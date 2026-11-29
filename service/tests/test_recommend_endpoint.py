@@ -208,7 +208,7 @@ def test_recommend_returns_200(
         "comparison_table": [],
         # The engine that answered: the chain's Anthropic link, the only
         # provider with a key here. No usage: the fake makes no provider call.
-        "engine": "anthropic-claude-haiku-4-5",
+        "engine": "anthropic-claude-sonnet-5-5",
         "usage": None,
     }
 
@@ -644,8 +644,8 @@ def test_engine_params_come_from_the_registry(
         assert captured[spec.model] == spec.params(ladder=False), hint
 
     assert engines["google-gemini-3.8-flash"].params(ladder=False) == (0, 2048, 0.0)
-    assert engines["openai-gpt-5.6-luna"].params(ladder=False) == (0, 2048, None)
-    assert engines["anthropic-haiku-4-5"].params(ladder=False) == (None, None, None)
+    assert engines["openai-gpt-6-luna"].params(ladder=False) == (0, 2048, None)
+    assert engines["anthropic-claude-sonnet-5-5"].params(ladder=False) == (0, 4096, None)
 
     # No force_provider: the default engine answers with its own params.
     captured.clear()
@@ -694,10 +694,10 @@ def test_engine_without_a_key_is_skipped(monkeypatch: pytest.MonkeyPatch) -> Non
     result = recommend_module.recommend(
         recommend_module.RecommendRequest(
             task_description="pick a model",
-            context={"force_provider": "openai-gpt-6.1-sol"},
+            context={"force_provider": "openai-gpt-6-luna"},
         )
     )
-    assert result.engine == "anthropic-claude-haiku-4-5"
+    assert result.engine == "anthropic-claude-sonnet-5-5"
 
 
 def test_response_carries_the_engine_and_its_usage(

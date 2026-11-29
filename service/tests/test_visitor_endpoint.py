@@ -237,9 +237,9 @@ def test_an_evaluated_engine_of_the_key_provider_runs_even_on_the_founder_tier(
     "engine",
     [
         # Another provider's engine: the key cannot pay for it.
-        "openai-gpt-6.1-sol",
-        # No passing eval record: not offered.
-        "anthropic-haiku-4-5",
+        "openai-gpt-6-luna",
+        # No passing eval record yet: not offered.
+        "anthropic-claude-haiku-5-5",
         # Not an engine at all.
         "anthropic-nope",
     ],
@@ -249,7 +249,7 @@ def test_any_other_requested_engine_runs_the_provider_default(
 ) -> None:
     response = _post(client, "anthropic", VISITOR_KEYS["anthropic"], engine=engine)
     assert response.status_code == 200
-    assert response.json()["engine"] == "anthropic-claude-haiku-4-5"
+    assert response.json()["engine"] == "anthropic-claude-sonnet-5-5"
     assert [p for p, _, _ in recorder.calls] == ["anthropic"]
 
 
