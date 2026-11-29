@@ -326,3 +326,292 @@ def test_the_log_tee_skips_a_missing_console_stream(up: ModuleType, tmp_path: Pa
     tee.write("Checkouts:\n")
     tee.flush()
     assert log.getvalue() == "Checkouts:\n"
+
+
+# --------------------------------------------------------------------------
+# Detached trees, merged step branches and followed checkouts (2026-11-29).
+# An operator read "Not started" for a step whose PR had merged: the tree he
+# reads roadmaps in is kept detached at origin/main (another tree holds main),
+# and five projects sat on step branches whose PRs had merged. The sync skipped
+# both outright.
+# --------------------------------------------------------------------------
+
+
+def _detach(checkout: Path) -> None:
+    _git(checkout, "checkout", "-q", "--detach", "origin/main")
+
+
+def test_a_detached_tree_follows_origin(repos: tuple[Path, Path]) -> None:
+    checkout, seed = repos
+    _detach(checkout)
+    assert up_module.sync_checkout(checkout).state == "current"
+    _advance(seed, "phase19-roadmap.md", "Step 2: Complete\n")
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "updated" and "moved the detached HEAD 1 commit(s)" in got.detail
+    assert _git(checkout, "rev-parse", "HEAD") == _git(seed, "rev-parse", "HEAD")
+    assert (checkout / "phase19-roadmap.md").read_text(encoding="utf-8") == "Step 2: Complete\n"
+    # Still detached: the sync never takes a branch another tree may hold.
+    assert subprocess.run(
+        ["git", "-C", str(checkout), "symbolic-ref", "-q", "HEAD"], capture_output=True
+    ).returncode
+    assert up_module.sync_checkout(checkout).state == "current"
+
+
+def test_a_detached_linked_worktree_follows_while_another_tree_holds_main(
+    repos: tuple[Path, Path], tmp_path: Path
+) -> None:
+    """A production tree holds main; the dev tree beside it is detached."""
+    checkout, seed = repos
+    dev = tmp_path / "checkout-dev"
+    _git(checkout, "worktree", "add", "-q", "--detach", str(dev), "origin/main")
+    _advance(seed)
+    got = up_module.sync_checkout(dev)
+    assert got.state == "updated", got.detail
+    assert (dev / "docs.md").read_text(encoding="utf-8") == "v2\n"
+    # The tree on main fast-forwards as before.
+    assert up_module.sync_checkout(checkout).state == "updated"
+
+
+def test_a_detached_commit_origin_lacks_is_not_touched(repos: tuple[Path, Path]) -> None:
+    checkout, seed = repos
+    _detach(checkout)
+    _commit(checkout, "local.md", "only here\n")
+    _advance(seed)
+    head = _git(checkout, "rev-parse", "HEAD")
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "skipped" and "a commit origin/main lacks" in got.detail
+    assert _git(checkout, "rev-parse", "HEAD") == head
+
+
+def test_a_detached_tree_with_edits_is_not_moved(repos: tuple[Path, Path]) -> None:
+    checkout, seed = repos
+    _detach(checkout)
+    _advance(seed)
+    head = _git(checkout, "rev-parse", "HEAD")
+    (checkout / "docs.md").write_text("my edit\n", encoding="utf-8")
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "skipped" and "uncommitted edits to 1 tracked file(s)" in got.detail
+    assert _git(checkout, "rev-parse", "HEAD") == head
+    assert (checkout / "docs.md").read_text(encoding="utf-8") == "my edit\n"
+    # An untracked file does not count as work at risk.
+    _git(checkout, "checkout", "--", "docs.md")
+    (checkout / "scratch.txt").write_text("mine\n", encoding="utf-8")
+    assert up_module.sync_checkout(checkout).state == "updated"
+    assert (checkout / "scratch.txt").read_text(encoding="utf-8") == "mine\n"
+
+
+def test_a_detached_tree_gives_way_on_regenerated_kit_files(repos: tuple[Path, Path]) -> None:
+    checkout, seed = repos
+    (seed / "planning").mkdir()
+    _commit(seed, "planning/model-selector.txt", "speed 141.5\n")
+    _git(seed, "push", "-q", "origin", "HEAD:main")
+    _git(checkout, "fetch", "-q", "origin")
+    _detach(checkout)
+    _advance(seed, "planning/model-selector.txt", "speed 130.0\n")
+    (checkout / "planning" / "model-selector.txt").write_text("speed 121.8\n", encoding="utf-8")
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "updated" and "1 regenerated planning/ kit file(s)" in got.detail
+    assert (checkout / "planning" / "model-selector.txt").read_text() == "speed 130.0\n"
+
+
+def test_a_pinned_tree_is_never_moved(repos: tuple[Path, Path]) -> None:
+    """A run tree some other script advances on purpose opts out."""
+    checkout, seed = repos
+    _detach(checkout)
+    _advance(seed)
+    (checkout / ".git" / up_module.SYNC_PIN).write_text("", encoding="utf-8")
+    head = _git(checkout, "rev-parse", "HEAD")
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "skipped" and "pinned" in got.detail
+    assert _git(checkout, "rev-parse", "HEAD") == head
+
+
+def test_a_detached_dry_run_changes_nothing(repos: tuple[Path, Path]) -> None:
+    checkout, seed = repos
+    _detach(checkout)
+    _advance(seed)
+    head = _git(checkout, "rev-parse", "HEAD")
+    got = up_module.sync_checkout(checkout, dry_run=True)
+    assert got.state == "updated" and got.detail.startswith("would have moved")
+    assert _git(checkout, "rev-parse", "HEAD") == head
+
+
+def _merged_step(checkout: Path, seed: Path, *, prune: bool = True) -> str:
+    """An agent's step: a pushed branch, squash-merged on origin and deleted
+    there. Returns the branch tip."""
+    _git(checkout, "checkout", "-q", "-b", "feature/phase19-step2")
+    _commit(checkout, "builder.py", "v2 builder\n")
+    _git(checkout, "push", "-q", "-u", "origin", "feature/phase19-step2")
+    tip = _git(checkout, "rev-parse", "HEAD")
+    _git(seed, "pull", "-q", "origin", "main")
+    _commit(seed, "builder.py", "v2 builder\n")  # the squash commit
+    _commit(seed, "phase19-roadmap.md", "Step 2: Complete\n")
+    _git(seed, "push", "-q", "origin", "HEAD:main")
+    _git(seed, "push", "-q", "origin", "--delete", "feature/phase19-step2")
+    if prune:
+        _git(checkout, "fetch", "-q", "--prune", "origin")
+    return tip
+
+
+def _gh(monkeypatch: pytest.MonkeyPatch, heads: object) -> list[str]:
+    asked: list[str] = []
+
+    def fake(repo: Path, branch: str) -> object:
+        asked.append(branch)
+        return heads(branch) if callable(heads) else heads
+
+    monkeypatch.setattr(up_module, "_merged_pr_heads", fake)
+    return asked
+
+
+@pytest.mark.parametrize("prune", [True, False])
+def test_a_merged_step_branch_returns_to_main(
+    repos: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, prune: bool
+) -> None:
+    checkout, seed = repos
+    tip = _merged_step(checkout, seed, prune=prune)
+    asked = _gh(monkeypatch, [(1143, tip)])
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "updated", got.detail
+    assert "left feature/phase19-step2 (merged, PR #1143) for main" in got.detail
+    assert asked == ["feature/phase19-step2"]
+    assert _git(checkout, "symbolic-ref", "--short", "HEAD") == "main"
+    assert _git(checkout, "rev-parse", "HEAD") == _git(seed, "rev-parse", "HEAD")
+    assert (checkout / "phase19-roadmap.md").read_text(encoding="utf-8") == "Step 2: Complete\n"
+    # The branch is kept: the sync deletes nothing.
+    assert _git(checkout, "rev-parse", "feature/phase19-step2") == tip
+
+
+def test_a_step_branch_still_on_origin_is_left_alone(
+    repos: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checkout, seed = repos
+    _git(checkout, "checkout", "-q", "-b", "feature/phase19-step3")
+    _commit(checkout, "stocks.py", "wip\n")
+    _git(checkout, "push", "-q", "-u", "origin", "feature/phase19-step3")
+    _advance(seed)
+    asked = _gh(monkeypatch, [])
+    head = _git(checkout, "rev-parse", "HEAD")
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "skipped" and "it gets main when it rebases" in got.detail
+    assert asked == []  # an open PR needs no question
+    assert _git(checkout, "rev-parse", "HEAD") == head
+
+
+def test_commits_after_the_merge_keep_the_branch(
+    repos: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checkout, seed = repos
+    tip = _merged_step(checkout, seed)
+    _commit(checkout, "followup.md", "after the merge\n")
+    _gh(monkeypatch, [(1143, tip)])
+    head = _git(checkout, "rev-parse", "HEAD")
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "skipped" and "no merged PR ends at its tip" in got.detail
+    assert _git(checkout, "rev-parse", "HEAD") == head
+
+
+def test_without_gh_a_gone_branch_is_left_alone(
+    repos: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checkout, seed = repos
+    _merged_step(checkout, seed)
+    _gh(monkeypatch, None)
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "skipped" and "gh cannot say whether it merged" in got.detail
+    assert _git(checkout, "symbolic-ref", "--short", "HEAD") == "feature/phase19-step2"
+
+
+def test_a_merged_branch_with_edits_stays(
+    repos: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checkout, seed = repos
+    tip = _merged_step(checkout, seed)
+    _gh(monkeypatch, [(1143, tip)])
+    (checkout / "builder.py").write_text("unsaved idea\n", encoding="utf-8")
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "skipped" and "uncommitted edits" in got.detail
+    assert _git(checkout, "symbolic-ref", "--short", "HEAD") == "feature/phase19-step2"
+    assert (checkout / "builder.py").read_text(encoding="utf-8") == "unsaved idea\n"
+
+
+def test_a_merged_branch_detaches_when_another_tree_holds_main(
+    repos: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    checkout, seed = repos
+    dev = tmp_path / "checkout-dev"
+    _git(checkout, "worktree", "add", "-q", "--detach", str(dev), "origin/main")
+    tip = _merged_step(dev, seed)
+    _gh(monkeypatch, [(1143, tip)])
+    got = up_module.sync_checkout(dev)
+    assert got.state == "updated" and "detached: another tree holds main" in got.detail
+    assert _git(dev, "rev-parse", "HEAD") == _git(seed, "rev-parse", "HEAD")
+    assert _git(checkout, "symbolic-ref", "--short", "HEAD") == "main"
+
+
+def test_a_merged_branch_leaves_unpushed_main_commits_alone(
+    repos: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checkout, seed = repos
+    _commit(checkout, "local.md", "unpushed on main\n")
+    tip = _merged_step(checkout, seed)
+    _gh(monkeypatch, [(1143, tip)])
+    got = up_module.sync_checkout(checkout)
+    assert got.state == "skipped" and "local main has commits origin lacks" in got.detail
+    assert _git(checkout, "symbolic-ref", "--short", "HEAD") == "feature/phase19-step2"
+
+
+def test_followed_checkouts_are_synced_beside_the_registry(
+    up: ModuleType,
+    repos: tuple[Path, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys,
+) -> None:
+    checkout, seed = repos
+    dev = tmp_path / "checkout-dev"
+    _git(checkout, "worktree", "add", "-q", "--detach", str(dev), "origin/main")
+    monkeypatch.setattr(up, "CONFIG_DIR", tmp_path / "cfg")
+    monkeypatch.setattr(up, "should_self_update", lambda self_path=None: False)
+
+    assert up._main(["--follow-checkout", str(dev), str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert f"{dev.resolve()}: followed" in out and "not a git checkout" in out
+    assert up._main(["--follow-checkout", str(dev)]) == 0
+    assert "already followed" in capsys.readouterr().out
+    assert up.followed_checkouts() == [dev.resolve()]
+    text = (tmp_path / "cfg" / up.FOLLOW_FILE).read_text(encoding="utf-8")
+    assert text.startswith("# Checkouts the roadmodel sync keeps current")
+
+    registry = tmp_path / "projects.txt"
+    registry.write_text(f"{checkout}\n", encoding="utf-8")
+    assert up.sync_targets([checkout, dev]) == [checkout, dev]
+    _advance(seed)
+    assert up._main(["--sync-checkouts", "--projects-file", str(registry)]) == 0
+    out = capsys.readouterr().out
+    assert "checkout: updated" in out and "checkout-dev: updated" in out
+    assert (dev / "docs.md").read_text(encoding="utf-8") == "v2\n"
+
+
+def test_merged_pr_heads_reads_gh(
+    up: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[list[str]] = []
+
+    def fake_run(argv: list[str], **kw: object) -> subprocess.CompletedProcess[str]:
+        seen.append(argv)
+        return subprocess.CompletedProcess(argv, 0, '[{"number": 7, "headRefOid": "abc"}]', "")
+
+    monkeypatch.setattr(up.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(up.subprocess, "run", fake_run)
+    assert up._merged_pr_heads(tmp_path, "feature/x") == [(7, "abc")]
+    assert seen[0][1:7] == ["pr", "list", "--head", "feature/x", "--state", "merged"]
+
+    monkeypatch.setattr(
+        up.subprocess,
+        "run",
+        lambda argv, **kw: subprocess.CompletedProcess(argv, 1, "", "not logged in"),
+    )
+    assert up._merged_pr_heads(tmp_path, "feature/x") is None
+    monkeypatch.setattr(up.shutil, "which", lambda name: None)
+    assert up._merged_pr_heads(tmp_path, "feature/x") is None
