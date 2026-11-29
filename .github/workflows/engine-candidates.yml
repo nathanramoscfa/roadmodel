@@ -1,0 +1,87 @@
+name: Engine candidates
+
+# Keeps the /recommend engine registry (service/app/engines.json) in step with
+# the catalog, stage 1: once a day, with no model call and no key,
+# scripts/engine_candidates.py compares the two. Candidates (current models an
+# operator provider serves on its own API, affordable or the successor of an
+# engine's model) and engines whose model leaves the catalog (which would fail
+# every catalog refresh once it does) open or refresh one tracking issue; the
+# issue closes itself once the registry is in step. Nothing here edits the
+# registry: `python scripts/engine_candidates.py --write` applies the findings.
+
+on:
+  schedule:
+    # After the daily 16:00 catalog pass and the 17:00 trackers.
+    - cron: "45 17 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: engine-candidates
+  cancel-in-progress: false
+
+jobs:
+  check:
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Compare the engine registry with the catalog
+        run: |
+          set -euo pipefail
+          python scripts/engine_candidates.py > "$RUNNER_TEMP/report.md"
+          python scripts/engine_candidates.py --json > "$RUNNER_TEMP/findings.json"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open, refresh or close the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          TITLE="chore(engines): the recommender engine registry is behind the catalog"
+          # Candidates to add plus engines that must leave; a superseded engine
+          # that stays in the catalog is listed in the report but asks nothing.
+          count="$(python -c 'import json, sys; d = json.load(open(sys.argv[1])); print(len(d["candidates"]) + sum(1 for r in d["stale"] if r["leaves"]))' "$RUNNER_TEMP/findings.json")"
+
+          # Dedup by EXACT title over OPEN issues (cron-health.yml: never `--search`).
+          number="$(gh issue list --state open --limit 200 --json number,title \
+            -q "map(select(.title == \"$TITLE\")) | .[0].number // empty")"
+
+          if [ "$count" = "0" ]; then
+            echo "Engine registry in step with the catalog."
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body "In step again: no candidates and no engine whose model leaves the catalog. Closing. ($RUN_URL)"
+              gh issue close "$number"
+            fi
+            exit 0
+          fi
+
+          BODY="$RUNNER_TEMP/issue-body.md"
+          cp "$RUNNER_TEMP/report.md" "$BODY"
+          # Literal Markdown; shell expansion is not intended.
+          # shellcheck disable=SC2016
+          printf '\nApply with `python scripts/engine_candidates.py --write`. A candidate is added off the menu; it is offered only once `scripts/eval_recommend_engines.py` passes it.\n\nLast check: %s\n\nOpened automatically by `.github/workflows/engine-candidates.yml`. It closes itself once the registry is in step.\n' \
+            "$RUN_URL" >> "$BODY"
+
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$BODY"
+            echo "Refreshed #$number."
+          else
+            gh label create engine-candidates --color 1D76DB \
+              --description "Recommender engine registry behind the catalog" 2>/dev/null || true
+            gh issue create --title "$TITLE" --label engine-candidates --body-file "$BODY"
+            echo "Opened the tracking issue."
+          fi
