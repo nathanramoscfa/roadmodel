@@ -7,6 +7,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 import registry from "../data/engines.json";
 import type { MultiRecommendResponse } from "../lib/api";
+import { CATEGORY_ORDER } from "../lib/catalog-fields";
 import { getModelRows } from "../lib/catalog-models";
 import { effortPrice } from "../lib/pick-effort";
 import { openFreeText } from "./fixtures/lanes";
@@ -503,6 +504,37 @@ test("each pick is ranked three deep: a Runner-up and a Backup with platform, le
   // The engine's older single backup is not shown beside the ranks.
   await expect(page.getByTestId("rank-backup")).toHaveCount(3);
   await expect(page.getByTestId("rank-runner_up")).toHaveCount(3);
+});
+
+test("a pick's letters move with its level, as its AA Index and price do", async ({ page }) => {
+  await fulfill(page, RANKED);
+  await openFreeText(page);
+  await ask(page, "Refactor a 3,000-line Python data pipeline into typed modules with tests.");
+  const rows = getModelRows();
+  const derived = ["coding", "planning", "agentic", "long-context", "knowledge"] as const;
+  const letters = (c: ReturnType<typeof card>) => c.getByTestId("pick-ratings").locator("[data-basis]");
+  // Cost runs Gemini 4 Carbon at Low, below the level its estimate stands
+  // for: each derived letter is the one it earns at Low, read from its other
+  // level as its AA Index there is, so dashed (estimated).
+  const carbon = rows.find((m) => m.id === "gemini-4-carbon")!;
+  const atLow = carbon.tiers_by_effort?.low;
+  expect(atLow, "docs/effort-ratings.json letters Gemini 4 Carbon at Low").toBeTruthy();
+  const cheap = letters(card(page, "cheap"));
+  for (const cat of derived) {
+    const cell = cheap.nth(CATEGORY_ORDER.indexOf(cat));
+    await expect(cell).toHaveText(atLow![cat]!);
+    await expect(cell).toHaveAttribute("data-basis", "estimated");
+    await expect(cell).toHaveAttribute("title", /at Low \(estimated\)$/);
+  }
+  // Quality runs Opus 5.5 at XHigh, a level Artificial Analysis ran it at:
+  // the letters that run earns, filled (measured).
+  const opus = rows.find((m) => m.id === "claude-opus-5-5")!;
+  const best = letters(card(page, "best"));
+  for (const cat of derived) {
+    const cell = best.nth(CATEGORY_ORDER.indexOf(cat));
+    await expect(cell).toHaveText(opus.tiers_by_effort!.xhigh![cat]!);
+    await expect(cell).toHaveAttribute("data-basis", "measured");
+  }
 });
 
 test("the result says what the task was read as, and the ladder what it was ranked for", async ({ page }) => {

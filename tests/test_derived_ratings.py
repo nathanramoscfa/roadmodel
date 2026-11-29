@@ -325,20 +325,133 @@ def test_planning_letters_the_gap_to_the_leader_on_the_aa_intelligence_index() -
 
 
 def test_a_lower_effort_is_lettered_against_the_live_headline_field() -> None:
-    """A model's run at another effort takes its headline row's place among
-    the live models and earns the letter derive() gives it there."""
+    """A model's figures at another effort take its headline row's place among
+    the live models and earn the letter derive() gives them there: AA's run at
+    that effort, and between two runs a figure read between them."""
     bench = {
         "leader": {
             "aa_name": "leader",
-            "evaluations": {"hle": 0.60},
+            "evaluations": {"hle": 0.70},
             "aa_effort": "max",
             "effort_variants": {"low": {"evaluations": {"hle": 0.30}}},
         },
         "cheap-one": {"aa_name": "cheap-one", "evaluations": {"hle": 0.50}},
     }
-    letters = dr.effort_letters(SELECTOR, bench)
-    # At low the leader reads 30 against cheap-one's 50: 20 points behind (A).
-    assert letters == {"leader": {"low": {"knowledge": "A"}}}
+    letters = dr.effort_letters(SELECTOR, bench, {})
+    # At low (AA's run) the leader reads 30 against cheap-one's 50: 20 behind
+    # (A). Medium, high and xhigh sit a quarter, half and three quarters of
+    # the way to max: 40 (A), 50 and 60 (S).
+    assert letters == {
+        "leader": {
+            "low": {"knowledge": "A"},
+            "medium": {"knowledge": "A"},
+            "high": {"knowledge": "S"},
+            "xhigh": {"knowledge": "S"},
+        }
+    }
+
+
+def test_an_effort_beyond_every_run_moves_by_the_median_shift() -> None:
+    """Below every effort AA ran a model at, a figure is its nearest run moved
+    by the median shift between those two efforts across the other models AA
+    ran at both (scoring.estimated_aa_index), so its letter moves with it."""
+    index = "artificial_analysis_intelligence_index"
+    bench = {
+        "leader": {"aa_name": "leader", "aa_effort": "max", "evaluations": {index: 48.0}},
+        "cheap-one": {
+            "aa_name": "cheap-one",
+            "aa_effort": "max",
+            "evaluations": {index: 40.0},
+            "effort_variants": {"low": {"evaluations": {index: 20.0}}},
+        },
+    }
+    figures = dr.effort_figures(SELECTOR, bench, {})
+    # cheap-one drops 20 from max to low, so leader does too: 48 → 28. No
+    # model AA ran at medium, high or xhigh says how far it drops there.
+    assert figures["leader"] == {"low": {index: 28.0}}
+    # cheap-one reads between its two runs.
+    assert figures["cheap-one"] == {
+        "low": {index: 20.0},
+        "medium": {index: 25.0},
+        "high": {index: 30.0},
+        "xhigh": {index: 35.0},
+    }
+    # At headline (48) leader is S; at low, 28 against cheap-one's 40 is 12
+    # behind: A.
+    assert dr.effort_letters(SELECTOR, bench, {})["leader"] == {"low": {"planning": "A"}}
+
+
+def test_an_unmeasured_model_is_lettered_below_its_estimates_effort() -> None:
+    """A new series AA has not measured stands on roadmodel's estimate at its
+    top effort; below it every figure moves by the median shift, as its AA
+    Index does on /recommend (scoring._estimated_row)."""
+    index = "artificial_analysis_intelligence_index"
+    bench = {
+        "leader": {
+            "aa_name": "leader",
+            "aa_effort": "max",
+            "evaluations": {index: 60.0, "hle": 0.60},
+            "effort_variants": {
+                "high": {"evaluations": {index: 56.0, "hle": 0.56}},
+                "low": {"evaluations": {index: 40.0, "hle": 0.40}},
+            },
+        },
+        "cheap-one": {"aa_name": "cheap-one", "evaluations": {index: 30.0}},
+    }
+    estimates = {
+        "unmeasured": {"index": 58.0, "band": 4.0, "effort": "high", "figures": {"hle": 0.50}}
+    }
+    figures = dr.effort_figures(SELECTOR, bench, estimates)
+    # high → low moves leader 16 index points and 0.16 on HLE.
+    assert figures["unmeasured"] == {"low": {index: 42.0, "hle": 0.34}}
+    letters = dr.effort_letters(SELECTOR, bench, estimates)
+    # 42 against the leader's 60: 18 behind (A); HLE 34 against 60: 26 (B).
+    assert letters["unmeasured"] == {"low": {"planning": "A", "knowledge": "B"}}
+    # Without an estimate it has no figures, and keeps its headline letters.
+    assert "unmeasured" not in dr.effort_letters(SELECTOR, bench, {})
+
+
+def test_a_later_version_reads_its_predecessors_runs_moved_to_its_estimate() -> None:
+    """A later version AA has not measured stands on its predecessor's runs,
+    each figure moved by the gap between its estimate and the predecessor's
+    headline run (scoring.with_estimates)."""
+    index = "artificial_analysis_intelligence_index"
+    selector = SELECTOR.replace('id="unmeasured"', 'id="leader-2"')
+    bench = {
+        "leader": {
+            "aa_name": "leader",
+            "aa_effort": "max",
+            "evaluations": {index: 60.0, "hle": 0.60},
+            "effort_variants": {"low": {"evaluations": {index: 40.0, "hle": 0.30}}},
+        },
+    }
+    estimates = {
+        "leader-2": {"index": 64.0, "band": 4.0, "effort": "max", "figures": {"hle": 0.64}}
+    }
+    figures = dr.effort_figures(selector, bench, estimates)["leader-2"]
+    assert figures["low"] == {index: 44.0, "hle": 0.34}
+    assert figures["medium"] == {index: 49.0, "hle": 0.415}
+
+
+def test_effort_letters_read_the_aa_index_recommend_prints() -> None:
+    """At every effort a live model is lettered at, the planning figure is the
+    AA Index /recommend prints for it there (scoring.ladder_aa): its letters
+    and its AA Index move together."""
+    from roadmodel import scoring
+
+    selector = (REPO_ROOT / "docs" / "model-selector.txt").read_text()
+    bench = json.loads((REPO_ROOT / "docs" / "benchmarks.json").read_text())["models"]
+    catalog = json.loads((REPO_ROOT / "docs" / "catalog.json").read_text())
+    ladder = scoring.with_estimates(scoring.inherit_unmeasured(bench, catalog), catalog)
+    figures = dr.effort_figures(selector, bench)
+    checked = 0
+    for mid, levels in figures.items():
+        for level, figs in levels.items():
+            printed, _ = scoring.ladder_aa(ladder, mid, level)
+            assert printed is not None, (mid, level)
+            assert abs(printed - figs[dr.INDEX_KEY]) <= 0.15, (mid, level, printed, figs)
+            checked += 1
+    assert checked >= 50
 
 
 def test_committed_effort_ratings_match_the_derivation() -> None:
