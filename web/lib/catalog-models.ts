@@ -177,6 +177,33 @@ const EFFORT_RATINGS =
   (effortRatings as { models?: Record<string, Record<string, Partial<Record<Category, Rating>>>> })
     .models ?? {};
 
+// The benchmarks behind each derived letter (update/derive_ratings.py
+// CATEGORY_EVIDENCE and COMPOSITES' parts).
+const LETTER_FIGURES: [Category, string[]][] = [
+  ["coding", ["scicode", "terminalbench_v4_0"]],
+  ["planning", [INDEX_KEY]],
+  ["agentic", ["terminalbench_v4_0"]],
+  ["long-context", ["lcr"]],
+  ["knowledge", ["hle"]],
+];
+
+// The categories whose letter at each effort AA ran the model at stands on
+// that run: the run carries every benchmark behind the letter. Every other
+// per-effort letter (docs/effort-ratings.json) is read from the model's
+// other efforts, as its AA Index there is: estimated.
+function measuredByEffort(id: string): Record<string, Category[]> | undefined {
+  const raw = BENCH[id];
+  if (!raw) return undefined;
+  const out: Record<string, Category[]> = {};
+  for (const [level, row] of Object.entries(raw.effort_variants ?? {})) {
+    const ev = row.evaluations ?? {};
+    out[level] = LETTER_FIGURES.filter(([, keys]) =>
+      keys.every((k) => typeof ev[k] === "number" && Number.isFinite(ev[k])),
+    ).map(([cat]) => cat);
+  }
+  return out;
+}
+
 // The AA Index at each effort AA measured the model at, or undefined when it
 // names none.
 function indexByEffort(id: string): Record<string, number> | undefined {
@@ -281,6 +308,7 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       token_multiplier_by_effort: resolveTokenMultipliers(m.id, TOKEN_DOC),
       default_efforts: defaultEffortsFor(m.id),
       tiers_by_effort: EFFORT_RATINGS[m.id],
+      tiers_by_effort_measured: measuredByEffort(m.id),
       bench,
       value_score: null,
       value_frontier: false,

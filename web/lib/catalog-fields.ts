@@ -35,10 +35,14 @@ export interface ModelRow {
   cache_read_per_1m: number | null;
   tier_cost: CostTier;
   tiers: Record<Category, Rating>;
-  // The derived letters the model's run at each of its other measured efforts
-  // earns (docs/effort-ratings.json, update/derive_ratings.py), keyed by level;
-  // a category AA did not measure there keeps its headline letter in `tiers`.
+  // The derived letters the model earns at each effort below its headline one
+  // (docs/effort-ratings.json, update/derive_ratings.py), keyed by level: at
+  // AA's run there, else its figures read from its other efforts as its AA
+  // Index there is. A category with no figure keeps its headline letter.
   tiers_by_effort?: Record<string, Partial<Record<Category, Rating>>>;
+  // The categories whose letter at each level stands on AA's own run there;
+  // every other letter in `tiers_by_effort` is estimated.
+  tiers_by_effort_measured?: Record<string, Category[]>;
   jurisdiction: string;
   // The maker publishes the weights for download under a licence that permits
   // running them yourself: the catalog's local (Ollama) method lists the model.

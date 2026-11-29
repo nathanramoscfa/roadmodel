@@ -86,6 +86,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import statistics
 import sys
 from pathlib import Path
 from typing import Any
@@ -243,20 +244,170 @@ def derive(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str, dict[st
     return out
 
 
+# The efforts a pick runs at, lowest first (src/roadmodel/scoring.py
+# EFFORT_LADDER), and the benchmarks.json figures the derived letters read
+# (CATEGORY_EVIDENCE's keys and COMPOSITES' parts).
+EFFORT_LADDER: tuple[str, ...] = ("low", "medium", "high", "xhigh", "max")
+LETTER_FIGURES: tuple[str, ...] = (INDEX_KEY, "scicode", "terminalbench_v4_0", "lcr", "hle")
+
+
+def _letter_figures(evaluations: Any) -> dict[str, float]:
+    if not isinstance(evaluations, dict):
+        return {}
+    return {k: v for k in LETTER_FIGURES if (v := _figure(evaluations.get(k))) is not None}
+
+
+def _runs(row: Any) -> dict[str, dict[str, float]]:
+    """{level: figures}: AA's runs of a model on the effort ladder, its
+    headline row at its own level (``aa_effort``) and each ``effort_variants``
+    row (scoring.measured_levels). Empty when AA names no level for it."""
+    if not isinstance(row, dict):
+        return {}
+    out: dict[str, dict[str, float]] = {}
+    variants = row.get("effort_variants")
+    for level, variant in variants.items() if isinstance(variants, dict) else []:
+        if level in EFFORT_LADDER and isinstance(variant, dict):
+            out[level] = _letter_figures(variant.get("evaluations"))
+    level = row.get("aa_effort")
+    if isinstance(level, str) and level in EFFORT_LADDER:
+        out[level] = _letter_figures(row.get("evaluations"))
+    return out
+
+
+def _round(key: str, value: float) -> float:
+    # The index to a tenth, as scoring prints it; fractions to four places, so
+    # a float's last bits never split a rank tie.
+    return round(value, 1) if key == INDEX_KEY else round(value, 4)
+
+
+def _figure_at(
+    mid: str,
+    have: dict[str, float],
+    key: str,
+    want: str,
+    field_runs: dict[str, dict[str, dict[str, float]]],
+) -> float | None:
+    """Figure ``key`` at effort ``want`` from the efforts ``have`` holds, by
+    the rule scoring.estimated_aa_index reads the AA Index at an effort AA did
+    not run: between two efforts, read between them; above or below them all,
+    the nearest one moved by the median shift between those two efforts across
+    every model AA measured at both. None when nothing says how they differ."""
+    if want in have:
+        return have[want]
+    i = EFFORT_LADDER.index(want)
+    lo = [lv for lv in have if EFFORT_LADDER.index(lv) < i]
+    hi = [lv for lv in have if EFFORT_LADDER.index(lv) > i]
+    if lo and hi:
+        a, b = max(lo, key=EFFORT_LADDER.index), min(hi, key=EFFORT_LADDER.index)
+        t = (i - EFFORT_LADDER.index(a)) / (EFFORT_LADDER.index(b) - EFFORT_LADDER.index(a))
+        return _round(key, have[a] + t * (have[b] - have[a]))
+    if not lo and not hi:
+        return None
+    a = max(lo, key=EFFORT_LADDER.index) if lo else min(hi, key=EFFORT_LADDER.index)
+    shifts = [
+        runs[want][key] - runs[a][key]
+        for other, runs in field_runs.items()
+        if other != mid and key in runs.get(want, {}) and key in runs.get(a, {})
+    ]
+    if not shifts:
+        return None
+    return _round(key, have[a] + statistics.median(shifts))
+
+
+def _predecessor(mid: str, benchmarks: dict[str, dict[str, Any]]) -> str | None:
+    """The measured model whose row an unmeasured later version stands on
+    (scoring.inherit_unmeasured), or None for a new series."""
+    try:
+        from roadmodel import series
+    except ImportError:
+        sys.path.insert(0, str(REPO_ROOT / "src"))
+        from roadmodel import series
+    older = [m for m in benchmarks if series.is_newer(m, mid)]
+    return max(older, key=lambda m: (series.version(m), m)) if older else None
+
+
+def effort_figures(
+    selector: str,
+    benchmarks: dict[str, dict[str, Any]],
+    estimates: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, dict[str, dict[str, float]]]:
+    """{model_id: {level: figures}}: each live model's letter figures at every
+    effort below the one its headline letters stand for, read as /recommend
+    reads its AA Index there (scoring.ladder_aa). A measured model reads AA's
+    run at that effort, else :func:`_figure_at` over its runs. A model AA has
+    not measured stands on roadmodel's estimate (docs/index-estimates.json): a
+    later version on its predecessor's runs, each figure moved by the gap
+    between the estimate and the predecessor's headline run
+    (scoring.with_estimates); a new series on the estimate alone at its top
+    effort, moved by the median shift. A figure nothing reads is left out."""
+    estimates = load_estimates() if estimates is None else estimates
+    field_runs = {cid: _runs(row) for cid, row in benchmarks.items()}
+    out: dict[str, dict[str, dict[str, float]]] = {}
+    for mid in sorted(live_ids(selector)):
+        if mid in benchmarks:
+            runs, head = field_runs[mid], benchmarks[mid].get("aa_effort")
+        else:
+            e = estimates.get(mid) or {}
+            guess = {
+                k: v
+                for k in LETTER_FIGURES
+                if (
+                    v := _figure(
+                        e.get("index") if k == INDEX_KEY else (e.get("figures") or {}).get(k)
+                    )
+                )
+                is not None
+            }
+            if INDEX_KEY not in guess:
+                continue
+            source = _predecessor(mid, benchmarks)
+            src_head = benchmarks[source].get("aa_effort") if source else None
+            if source and src_head in field_runs[source]:
+                anchor = field_runs[source][src_head]
+                runs = {
+                    level: {
+                        k: _round(k, figs[k] + guess[k] - anchor[k])
+                        for k in guess
+                        if k in figs and k in anchor
+                    }
+                    for level, figs in field_runs[source].items()
+                }
+                head = src_head
+            else:
+                head = e.get("effort")
+                runs = {head: guess} if head in EFFORT_LADDER else {}
+        if head not in EFFORT_LADDER:
+            continue
+        for level in EFFORT_LADDER[: EFFORT_LADDER.index(head)]:
+            figures = {}
+            for key in LETTER_FIGURES:
+                have = {lv: figs[key] for lv, figs in runs.items() if key in figs}
+                if have and (v := _figure_at(mid, have, key, level, field_runs)) is not None:
+                    figures[key] = v
+            if figures:
+                out.setdefault(mid, {})[level] = figures
+    return out
+
+
 def effort_letters(
-    selector: str, benchmarks: dict[str, dict[str, Any]]
+    selector: str,
+    benchmarks: dict[str, dict[str, Any]],
+    estimates: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, dict[str, dict[str, str]]]:
-    """{model_id: {level: {category: letter}}}: the letters a model's run at
-    each of its other measured efforts would earn, its row at that effort
-    standing in for its headline row among the live models (the field the
-    selector's letters are drawn from; :func:`derive` unchanged). A pick that
-    runs below its top effort shows these (web PicksMatrix). A category AA did
-    not measure at that effort is left out: the headline letter stands."""
+    """{model_id: {level: {category: letter}}}: the letters a live model's run
+    at each effort below its headline one earns, its figures there
+    (:func:`effort_figures`) standing in for its headline row among the live
+    models (the field the selector's letters are drawn from; :func:`derive`
+    unchanged). So a pick's letters move with its effort as its AA Index and
+    price do. Whether AA ran the model there (a measured letter) or the
+    figures are read from its other efforts (an estimated one) the web reads
+    from benchmarks.json. A category with no figure there is left out: the
+    headline letter stands."""
     live = {cid: row for cid, row in benchmarks.items() if cid in live_ids(selector)}
     out: dict[str, dict[str, dict[str, str]]] = {}
-    for mid, row in sorted(live.items()):
-        for level, variant in (row.get("effort_variants") or {}).items():
-            field = {**live, mid: {"evaluations": variant.get("evaluations") or {}}}
+    for mid, levels in effort_figures(selector, benchmarks, estimates).items():
+        for level, figures in levels.items():
+            field = {**live, mid: {"evaluations": figures}}
             derived = derive(field)
             letters = {cat: rows[mid]["letter"] for cat, rows in derived.items() if mid in rows}
             if letters:
@@ -268,8 +419,9 @@ def render_effort_ratings(letters: dict[str, dict[str, dict[str, str]]]) -> str:
     doc = {
         "_comment": (
             "Generated by update/derive_ratings.py --write: the derived S-D letters each "
-            "model's run at its other measured efforts earns among the live models' "
-            "headline runs. Do not edit."
+            "model earns at each effort below its headline one, at AA's run there or "
+            "its figures read from its other efforts, among the live models' headline "
+            "runs. Do not edit."
         ),
         "models": letters,
     }

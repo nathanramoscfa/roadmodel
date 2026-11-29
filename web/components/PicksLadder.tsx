@@ -277,21 +277,24 @@ function Standing({ column, data }: { column: ColumnView; data: PicksData }) {
   );
 }
 
-// The Pick's letters at the level it runs: a derived category Artificial
-// Analysis measured there reads the letter that run earns
-// (docs/effort-ratings.json); the rest, and a pick at its top level, read the
-// model's headline letters. Filled is measured, dashed estimated.
+// The Pick's letters at the level it runs, as its AA Index and price are read
+// there: each derived category reads the letter the model earns at that level
+// (docs/effort-ratings.json), measured where Artificial Analysis ran it there
+// and estimated from its other levels otherwise; multimodal and speed, and a
+// pick at its headline level, read the model's headline letters. Filled is
+// measured, dashed estimated.
 function Ratings({ column }: { column: ColumnView }) {
   const o = column.pick;
   const row = o.row;
   if (!row) return <span className={FAINT}>—</span>;
   const atEffort = o.effort ? row.tiers_by_effort?.[o.effort] : undefined;
+  const measuredAt = (o.effort && row.tiers_by_effort_measured?.[o.effort]) || [];
   return (
     <span className="inline-grid grid-cols-7 gap-1" data-testid="pick-ratings">
       {CATEGORY_ORDER.map((cat) => {
         const own = atEffort?.[cat];
         const r = own ?? row.tiers[cat];
-        const isMeasured = own !== undefined || column.measured.includes(cat);
+        const isMeasured = own !== undefined ? measuredAt.includes(cat) : column.measured.includes(cat);
         const at = own !== undefined && o.effort ? ` at ${effortLabel(o.effort)}` : "";
         return (
           <span key={cat} className="flex flex-col items-center gap-0.5">
