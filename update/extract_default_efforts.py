@@ -20,13 +20,23 @@ model the source does not name stays out.
 Never guesses: a value outside the known levels, or two statements in a source
 that disagree, is an error. A vendor whose source fails keeps its committed
 entry and queues a review issue, so one reworded page neither blanks a vendor
-nor ships a misread. Writes ``update/default-efforts.json``; no LLM is involved.
+nor ships a misread. A blip (a timeout, a dropped connection, GitHub's rate
+limit) keeps the entry and queues nothing. A model a vendor stops naming queues
+a review only while it is a current catalog model: one the catalog has retired
+or superseded is expected to leave a vendor's docs. Writes
+``update/default-efforts.json``; no LLM is involved.
+
+The run also settles its own review issues (``--open-issues`` / ``--settled``):
+"could not read <vendor>" once that vendor reads cleanly, "<vendor> no longer
+states a default for <model>" once it states one again or the model is no
+longer a current catalog model. The workflow closes what it lists.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections.abc import Callable, Iterable, Mapping
@@ -78,6 +88,15 @@ _MARKED_DEFAULT_RE = re.compile(r"`(\w+)` \(default\)")
 # | `grok-4.7` | `reasoning.effort`: `"low"` / `"high"` (default) / ... | ... |
 _XAI_ROW_RE = re.compile(r'^\|\s*`(grok-[\w.-]+)`\s*\|[^|\n]*`"(\w+)"` \(default\)', re.M)
 _XAI_BLANKET_RE = re.compile(r'`reasoning_effort` defaults to `"(\w+)"`')
+# If not specified, `reasoning_effort` uses the model's default: `"high"` on
+# `grok-4.7`, `grok-4.6`, and `grok-4.5`, and `"low"` on `grok-4.3`.
+_XAI_PER_MODEL_RE = re.compile(r"`reasoning_effort` uses the model's default: ([^\n]+?)\.(?=\s|$)")
+_XAI_CLAUSE_RE = re.compile(r'`"(\w+)"` on ')
+_XAI_SLUG_RE = re.compile(r"`(grok-[\w.-]+)`")
+_COULD_NOT_READ_RE = re.compile(r"^chore\(default-efforts\): could not read (\S+)$")
+_STOPPED_NAMING_RE = re.compile(
+    r'^chore\(default-efforts\): (\S+) no longer states a default for "(.+)"$'
+)
 _GROQ_SECTION_RE = re.compile(r"^### \[Options for Reasoning Effort \((.+?)\)\]", re.M)
 _GROQ_ROW_RE = re.compile(r"^\|\s*(\w+)\s*\|[^|\n]*This is the default\.", re.M)
 _ZAI_AVAILABLE_RE = re.compile(r"Available values: `(\w+)` \(default")
@@ -93,9 +112,17 @@ class ExtractError(RuntimeError):
 
 def fetch_text(url: str) -> str:
     # A bare */*: xAI answers a `.md` URL with 404 if Accept names text/markdown.
+    headers = {"User-Agent": USER_AGENT, "Accept": "*/*"}
+    # GitHub's API allows 60 anonymous requests an hour per address, shared by
+    # every job on a hosted runner's address: Codex's release lookup hit it
+    # (#1609). The workflow's own token lifts that; it is sent to api.github.com
+    # alone.
+    token = os.environ.get("GITHUB_TOKEN")
+    if token and url.startswith("https://api.github.com/"):
+        headers["Authorization"] = f"Bearer {token}"
     response = requests.get(
         url,
-        headers={"User-Agent": USER_AGENT, "Accept": "*/*"},
+        headers=headers,
         timeout=FETCH_TIMEOUT,
         allow_redirects=True,
     )
@@ -192,13 +219,32 @@ def parse_codex(catalog: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
+def _xai_sentence(text: str) -> dict[str, str]:
+    """`"high"` on `grok-4.7` and `grok-4.6`, and `"low"` on `grok-4.3` -> per slug."""
+    clauses = list(_XAI_CLAUSE_RE.finditer(text))
+    stated: dict[str, str] = {}
+    for i, clause in enumerate(clauses):
+        end = clauses[i + 1].start() if i + 1 < len(clauses) else len(text)
+        for slug in _XAI_SLUG_RE.findall(text[clause.end() : end]):
+            stated.update(_agree(stated, {slug: _level(clause.group(1))}))
+    return stated
+
+
 def parse_xai(page: str) -> dict[str, str]:
-    """The model table, held to the sentence stating the blanket default."""
+    """The model table, held to the sentence stating the default: one level for
+    every model (until 2026-11), or one per model."""
+    rows = {slug: _level(level) for slug, level in _XAI_ROW_RE.findall(page)}
     blanket = _XAI_BLANKET_RE.search(page)
-    rows = {slug.capitalize(): _level(level) for slug, level in _XAI_ROW_RE.findall(page)}
-    if blanket is None or set(rows.values()) != {_level(blanket.group(1))}:
-        raise ExtractError(f"the sentence and the table disagree: {rows}")
-    return {name.replace("-", " "): level for name, level in rows.items()}
+    per_model = _XAI_PER_MODEL_RE.search(page)
+    if blanket is not None:
+        sentence = {slug: _level(blanket.group(1)) for slug in rows}
+    elif per_model is not None:
+        sentence = _xai_sentence(per_model.group(1))
+    else:
+        raise ExtractError("no sentence states the default")
+    if not rows or sentence != rows:
+        raise ExtractError(f"the sentence and the table disagree: {sentence} vs {rows}")
+    return {slug.capitalize().replace("-", " "): level for slug, level in rows.items()}
 
 
 def parse_groq(page: str, catalog_names: Iterable[str]) -> dict[str, str]:
@@ -268,10 +314,23 @@ SOURCES: dict[str, tuple[Callable[[Fetch, list[str]], dict[str, str]], str]] = {
 MAY_BE_EMPTY = frozenset({"groq-api"})
 
 
+def _rate_limited(exc: requests.RequestException) -> bool:
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status in (403, 429) and "rate limit" in str(exc).lower()
+
+
 def refresh(
-    previous: Mapping[str, Any], fetch: Fetch, catalog_names: list[str]
+    previous: Mapping[str, Any],
+    fetch: Fetch,
+    catalog_names: list[str],
+    current: Iterable[str] | None = None,
+    read_ok: set[str] | None = None,
 ) -> tuple[dict[str, Any], list[tuple[str, str]]]:
-    """A fresh snapshot, plus a review item for each thing it could not settle."""
+    """A fresh snapshot, plus a review item for each thing it could not settle.
+    ``current`` (the catalog's current model names) limits "no longer states a
+    default" reviews to models still current; ``read_ok`` collects the vendors
+    read cleanly."""
+    live = None if current is None else {name.lower() for name in current}
     snapshot: dict[str, Any] = {
         "_comment": (
             "Each vendor's default reasoning effort, from its own docs or catalog. "
@@ -292,21 +351,30 @@ def refresh(
             print(f"extract_default_efforts: {vendor}: {exc!r}; keeping it", file=sys.stderr)
             snapshot[vendor] = committed
             continue
+        except requests.HTTPError as exc:
+            # A rate limit is a blip like a timeout; any other HTTP error (a
+            # 404: the page moved) needs a look.
+            print(f"extract_default_efforts: {vendor}: {exc!r}; keeping it", file=sys.stderr)
+            snapshot[vendor] = committed
+            if not _rate_limited(exc):
+                review.append(_unreadable(vendor, url, exc))
+            continue
         except (requests.RequestException, ExtractError, KeyError, TypeError, ValueError) as exc:
             print(f"extract_default_efforts: {vendor}: {exc!r}; keeping it", file=sys.stderr)
             snapshot[vendor] = committed
-            review.append(
-                (
-                    f"chore(default-efforts): could not read {vendor}",
-                    f"{url} did not parse: `{exc!r}`.\n\nThe refresh kept the committed "
-                    f"`{vendor}` entry in `update/default-efforts.json`. Either the vendor "
-                    "changed what it says, or `update/extract_default_efforts.py` needs "
-                    "to learn the new wording.",
-                )
-            )
+            review.append(_unreadable(vendor, url, exc))
             continue
         snapshot[vendor] = dict(sorted(stated.items()))
+        if read_ok is not None:
+            read_ok.add(vendor)
         for model in sorted(set(committed) - set(stated)):
+            if live is not None and model.lower() not in live:
+                print(
+                    f"extract_default_efforts: {vendor}: no longer names {model}, "
+                    "which the catalog has retired or superseded; nothing to review",
+                    file=sys.stderr,
+                )
+                continue
             review.append(
                 (
                     f'chore(default-efforts): {vendor} no longer states a default for "{model}"',
@@ -318,8 +386,44 @@ def refresh(
     return snapshot, review
 
 
+def _unreadable(vendor: str, url: str, exc: Exception) -> tuple[str, str]:
+    return (
+        f"chore(default-efforts): could not read {vendor}",
+        f"{url} did not parse: `{exc!r}`.\n\nThe refresh kept the committed "
+        f"`{vendor}` entry in `update/default-efforts.json`. Either the vendor "
+        "changed what it says, or `update/extract_default_efforts.py` needs "
+        "to learn the new wording. This issue closes itself once a run reads it.",
+    )
+
+
+def settled(
+    title: str, snapshot: Mapping[str, Any], read_ok: set[str], current: Iterable[str]
+) -> str | None:
+    """How this run settles the review issue titled ``title``, or None."""
+    if m := _COULD_NOT_READ_RE.match(title):
+        return f"this run read `{m[1]}` cleanly." if m[1] in read_ok else None
+    if m := _STOPPED_NAMING_RE.match(title):
+        vendor, model = m[1], m[2].lower()
+        if vendor in read_ok and model in {
+            str(name).lower() for name in (snapshot.get(vendor) or {})
+        }:
+            return f"`{vendor}` states a default for `{m[2]}` again."
+        if model not in {name.lower() for name in current}:
+            return f"`{m[2]}` is no longer a current catalog model."
+    return None
+
+
 def _catalog_names(path: Path = CATALOG_PATH) -> list[str]:
     return [str(model["name"]) for model in json.loads(path.read_text())["models"]]
+
+
+def _current_names(path: Path = CATALOG_PATH) -> list[str]:
+    """The catalog models with no successor and no leave date."""
+    return [
+        str(model["name"])
+        for model in json.loads(path.read_text())["models"]
+        if not model.get("superseded_by") and not model.get("retires_on")
+    ]
 
 
 def main() -> int:
@@ -331,12 +435,34 @@ def main() -> int:
         default=None,
         help="queue each thing the run could not settle (update/review_queue.py)",
     )
+    parser.add_argument(
+        "--open-issues",
+        type=Path,
+        default=None,
+        help="the open issues as `gh issue list --json number,title` writes them",
+    )
+    parser.add_argument(
+        "--settled",
+        type=Path,
+        default=None,
+        help="write `<number>\\t<how>` for each open review issue this run settles",
+    )
     args = parser.parse_args()
 
     previous = json.loads(args.output.read_text()) if args.output.exists() else {}
-    snapshot, review = refresh(previous, fetch_text, _catalog_names())
+    read_ok: set[str] = set()
+    current = _current_names()
+    snapshot, review = refresh(previous, fetch_text, _catalog_names(), current, read_ok)
     args.output.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n")
     print(f"extract_default_efforts: wrote {args.output} ({len(review)} for review)")
+    if args.open_issues is not None and args.settled is not None:
+        lines = []
+        for issue in json.loads(args.open_issues.read_text()):
+            how = settled(str(issue["title"]), snapshot, read_ok, current)
+            if how is not None:
+                lines.append(f"{int(issue['number'])}\t{how}")
+        args.settled.write_text("".join(f"{line}\n" for line in lines))
+        print(f"extract_default_efforts: {len(lines)} review issue(s) settled")
     if review and args.review_queue is not None:
         import review_queue
 

@@ -34,6 +34,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
+      # Closing the review issues a run settles, with the workflow's own token
+      # (cron-health.yml found the App token's issue comments refused).
+      issues: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -66,10 +69,18 @@ jobs:
 
       - name: Refresh the default-effort snapshot
         id: snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Lifts GitHub's anonymous API limit for the Codex release lookup;
+          # update/extract_default_efforts.py sends it to api.github.com only.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          gh issue list --state open --limit 300 --json number,title > "$RUNNER_TEMP/open-issues.json" \
+            || echo "[]" > "$RUNNER_TEMP/open-issues.json"
           python update/extract_default_efforts.py \
-            --review-queue update/.cache/default-efforts-review.json
+            --review-queue update/.cache/default-efforts-review.json \
+            --open-issues "$RUNNER_TEMP/open-issues.json" --settled "$RUNNER_TEMP/settled.tsv"
           if git diff --quiet -- update/default-efforts.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -91,6 +102,24 @@ jobs:
             diff /tmp/catalog-run1.json docs/catalog.json || true
             exit 1
           fi
+
+      - name: Close the review issues this run settled
+        # "could not read <vendor>" once it reads cleanly; "no longer states a
+        # default for <model>" once it is stated again or the model is no
+        # longer a current catalog model (update/extract_default_efforts.py).
+        if: ${{ !cancelled() && github.event.inputs.dry_run != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ ! -s "$RUNNER_TEMP/settled.tsv" ]; then
+            echo "No review issue settled."
+            exit 0
+          fi
+          while IFS=$'\t' read -r number how; do
+            gh issue close "$number" --comment "Resolved automatically: ${how} Closed by update/extract_default_efforts.py." \
+              || echo "::warning::could not close #${number}"
+          done < "$RUNNER_TEMP/settled.tsv"
 
       - name: Route review items to issues
         # One issue per item, deduped on the EXACT title against open issues
