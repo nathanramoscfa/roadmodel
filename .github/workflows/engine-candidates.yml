@@ -1,14 +1,21 @@
 name: Engine candidates
 
 # Keeps the /recommend engine registry (service/app/engines.json) in step with
-# the catalog and the engine eval: once a day, with no model call and no key,
-# scripts/engine_candidates.py compares them. Candidates (current models an
-# operator provider serves on its own API, affordable or the successor of an
-# engine's model), engines whose model leaves the catalog (which would fail
-# every catalog refresh once it does) and the menu, default, fallback chain and
-# visitor defaults the promotion rules give open or refresh one tracking issue;
-# the issue closes itself once the registry is in step. Nothing here edits the
-# registry: `python scripts/engine_candidates.py --write` applies the findings.
+# the catalog and the engine eval. Once a day, with no model call and no key,
+# scripts/engine_candidates.py --write applies one run of the rules in
+# update/engine_rules.py: it adds candidates off the menu, removes engines
+# whose model leaves the catalog, and sets the menu, default, fallback chain
+# and visitor defaults from the eval. Any change goes out as one PR, which the
+# validated refresh merger (merge-refresh.yml) squash-merges once CI is green;
+# the refresh boundary admits it only as a change the rules make
+# (engine_rules.check). The catalog and benchmark refreshes apply the same
+# rules in their own PRs whenever they supersede or retire a model, so this run
+# mostly catches what an engine eval moves.
+#
+# What the rules cannot do keeps one tracking issue open: engines awaiting the
+# paid eval (scripts/eval_recommend_engines.py --registry-candidates), a
+# leaving engine nothing evaluated can replace, a choice no engine is eligible
+# for, or a run the check refused. The issue closes itself once none is left.
 
 on:
   schedule:
@@ -23,49 +30,121 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check:
+  refresh:
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
-      issues: write
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        id: app-token
         with:
-          persist-credentials: false
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5; zizmor: ignore[artipacked] credentials needed for scoped PR push
+        with:
+          persist-credentials: true
+          # App token so the PR triggers required-status workflows (the default
+          # GITHUB_TOKEN's PRs do not). Same pattern as the other crons.
+          token: ${{ steps.app-token.outputs.token }}
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
 
-      - name: Compare the engine registry with the catalog
+      - name: Apply the rules to the engine registry
+        id: rules
         run: |
           set -euo pipefail
           python scripts/engine_candidates.py > "$RUNNER_TEMP/report.md"
           python scripts/engine_candidates.py --json > "$RUNNER_TEMP/findings.json"
           cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          # A refusal leaves the registry as it is and asks for review below.
+          if python scripts/engine_candidates.py --write 2> "$RUNNER_TEMP/refused.txt"; then
+            echo "refused=false" >> "$GITHUB_OUTPUT"
+          else
+            cat "$RUNNER_TEMP/refused.txt"
+            echo "refused=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open the auto-merging PR if the registry changed
+        if: steps.rules.outputs.refused == 'false'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          DATE="$(date -u +%Y-%m-%d)"
+          BRANCH="chore/engine-registry-refresh-${DATE}"
+          # An open refresh from an earlier day is staler than this run: close
+          # it, as the benchmark refresh does, so no pile forms.
+          for old in $(gh pr list --state open --search "head:chore/engine-registry-refresh-" --json number,headRefName \
+              -q ".[] | select(.headRefName | startswith(\"chore/engine-registry-refresh-\")) | select(.headRefName != \"${BRANCH}\") | .number" || true); do
+            gh pr close "$old" --delete-branch --comment "Superseded by the ${DATE} engine registry run." || true
+          done
+          if git diff --quiet -- service/app/engines.json; then
+            echo "Engine registry in step: nothing to commit."
+            exit 0
+          fi
+          # The boundary's own check over every data file, as each refresh runs it.
+          python update/automation_integrity.py
+          git config user.name "roadmodel-bot"
+          git config user.email "roadmodel-bot@users.noreply.github.com"
+          git branch -D "$BRANCH" 2>/dev/null || true
+          git checkout -b "$BRANCH"
+          git add service/app/engines.json
+          git commit -m "Automated engine registry refresh: ${DATE}" -m "$(cat "$RUNNER_TEMP/report.md")"
+          # A same-day re-run (a dispatch after the scheduled run) replaces the
+          # day's branch; the open PR for it takes the new body.
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git push --force -u origin "$BRANCH"
+          else
+            git push -u origin "$BRANCH"
+          fi
+          # Literal Markdown; shell expansion is not intended.
+          # shellcheck disable=SC2016
+          body="$(printf '%s\n\n---\n\nOpened automatically by `.github/workflows/engine-candidates.yml`: one run of the engine rules (`update/engine_rules.py`) over the catalog and the engine eval, with no model call. The refresh boundary admits it only as a change those rules make, and the validated refresh merger squash-merges it once CI is green. To stop it: mark the PR as draft.' "$(cat "$RUNNER_TEMP/report.md")")"
+          PR_URL="$(gh pr list --head "$BRANCH" --state open --json url -q '.[0].url' || true)"
+          if [ -n "${PR_URL}" ]; then
+            gh pr edit "${PR_URL}" --body "${body}"
+            echo "Refreshed: $PR_URL"
+          else
+            PR_URL="$(gh pr create --base main --head "$BRANCH" \
+              --title "Automated engine registry refresh: ${DATE}" --body "${body}")"
+            echo "Opened: $PR_URL"
+          fi
+          echo "The validated refresh merger will evaluate $PR_URL."
 
       - name: Open, refresh or close the tracking issue
+        if: always() && steps.rules.outcome == 'success'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
+          REFUSED: ${{ steps.rules.outputs.refused }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          TITLE="chore(engines): the recommender engine registry is behind the catalog"
-          # Candidates to add, engines that must leave, promotions the rules
-          # give and choices they could not make; a superseded engine that
-          # stays in the catalog is listed in the report but asks nothing.
-          count="$(python -c 'import json, sys; d = json.load(open(sys.argv[1])); print(len(d["candidates"]) + sum(1 for r in d["stale"] if r["leaves"]) + len(d["promotions"]) + len(d["blocked"]))' "$RUNNER_TEMP/findings.json")"
+          TITLE="chore(engines): the recommender engine registry needs a hand"
+          # Only what the rules cannot do: engines awaiting the paid eval,
+          # leaving engines nothing replaces, choices no engine is eligible for,
+          # and a run the check refused. Everything else merges by itself.
+          count="$(python -c 'import json, sys; d = json.load(open(sys.argv[1])); print(len(d["blocked"]) + len(d["awaiting_eval"]))' "$RUNNER_TEMP/findings.json")"
+          if [ "$REFUSED" = "true" ]; then count=$((count + 1)); fi
 
           # Dedup by EXACT title over OPEN issues (cron-health.yml: never `--search`).
           number="$(gh issue list --state open --limit 200 --json number,title \
             -q "map(select(.title == \"$TITLE\")) | .[0].number // empty")"
 
           if [ "$count" = "0" ]; then
-            echo "Engine registry in step with the catalog."
+            echo "Nothing in the engine registry needs a hand."
             if [ -n "$number" ]; then
-              gh issue comment "$number" --body "In step again: no candidates, no engine whose model leaves the catalog and no promotion pending. Closing. ($RUN_URL)"
+              gh issue comment "$number" --body "Nothing left that needs a hand: no engine awaits the eval, nothing is blocked and the rules' run was admitted. Closing. ($RUN_URL)"
               gh issue close "$number"
             fi
             exit 0
@@ -73,9 +152,16 @@ jobs:
 
           BODY="$RUNNER_TEMP/issue-body.md"
           cp "$RUNNER_TEMP/report.md" "$BODY"
+          if [ "$REFUSED" = "true" ]; then
+            {
+              printf '\n**The rules check refused this run**, so the registry was left as it is:\n\n```\n'
+              cat "$RUNNER_TEMP/refused.txt"
+              printf '```\n\nA rule and its check disagree: fix update/engine_rules.py with a reviewed PR and a baseline admission.\n'
+            } >> "$BODY"
+          fi
           # Literal Markdown; shell expansion is not intended.
           # shellcheck disable=SC2016
-          printf '\nApply with `python scripts/engine_candidates.py --write`. A candidate is added off the menu; it is offered only once `scripts/eval_recommend_engines.py` passes it.\n\nLast check: %s\n\nOpened automatically by `.github/workflows/engine-candidates.yml`. It closes itself once the registry is in step.\n' \
+          printf '\nEverything the rules can do merges by itself in the daily PR. An engine awaiting the eval stays off the menu until `scripts/eval_recommend_engines.py --registry-candidates` passes it; the next run then promotes it.\n\nLast check: %s\n\nOpened automatically by `.github/workflows/engine-candidates.yml`. It closes itself once nothing needs a hand.\n' \
             "$RUN_URL" >> "$BODY"
 
           if [ -n "$number" ]; then
@@ -83,7 +169,7 @@ jobs:
             echo "Refreshed #$number."
           else
             gh label create engine-candidates --color 1D76DB \
-              --description "Recommender engine registry behind the catalog" 2>/dev/null || true
+              --description "Recommender engine registry needs a hand" 2>/dev/null || true
             gh issue create --title "$TITLE" --label engine-candidates --body-file "$BODY"
             echo "Opened the tracking issue."
           fi

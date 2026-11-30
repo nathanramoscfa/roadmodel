@@ -12,6 +12,7 @@ on:
       - Update benchmark layer (Artificial Analysis)
       - probe-availability
       - Update launch tables
+      - Engine candidates
     types: [completed]
   schedule:
     - cron: "50 */3 * * *"
