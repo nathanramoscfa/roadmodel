@@ -408,10 +408,14 @@ EVAL_PATH = REPO / "docs" / "engine-eval.json"
 
 
 def registry_candidates(
-    registry_path: pathlib.Path = REGISTRY_PATH, eval_path: pathlib.Path = EVAL_PATH
+    registry_path: pathlib.Path = REGISTRY_PATH,
+    eval_path: pathlib.Path = EVAL_PATH,
+    *,
+    include_evaluated: bool = False,
 ) -> list[Engine]:
     """Every registry engine on one of roadmodel's operator providers with no
-    eval record yet (scripts/engine_candidates.py adds them off the menu), at
+    eval record yet (scripts/engine_candidates.py adds them off the menu), or
+    every one with ``include_evaluated`` (--registry: re-testing them all), at
     exactly the settings the service runs it with: its provider id, reasoning
     dial, ladder output cap and temperature (service/app/engines.json)."""
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
@@ -421,7 +425,9 @@ def registry_candidates(
         evaluated = {}
     out: list[Engine] = []
     for e in registry.get("engines", []):
-        if e["provider"] not in ("openai", "google", "anthropic") or e["hint"] in evaluated:
+        if e["provider"] not in ("openai", "google", "anthropic"):
+            continue
+        if e["hint"] in evaluated and not include_evaluated:
             continue
         out.append(
             Engine(
@@ -438,6 +444,59 @@ def registry_candidates(
             )
         )
     return out
+
+
+# A conservative cost per recommendation for an engine not yet measured, for
+# --auto's budget: the ladder prompt (measured at 61k to 98k tokens) and a full
+# three-pick answer, at the engine's catalog list prices. Through the service a
+# recommendation is three calls on that prompt, the ladder and its
+# classification votes (service/app/recommend.py CLASSIFICATION_VOTES), so the
+# estimate counts three. OpenAI and Anthropic served 92-100% of the prompt from
+# their cache in every recorded eval (cache reads bill at about a tenth of
+# input), so their input counts at ESTIMATE_CACHED_INPUT of its price, three
+# times what the records show; Gemini's implicit cache hit 0-77%, so its input
+# counts in full.
+ESTIMATE_INPUT_TOKENS = 100_000
+ESTIMATE_OUTPUT_TOKENS = 3_000
+ESTIMATE_CACHED_INPUT = {"openai": 0.3, "anthropic": 0.3}
+SERVICE_CALLS = 3
+
+
+def estimated_battery_usd(
+    eng: Engine, catalog_by_id: dict[str, Any], probes: int, *, via_service: bool
+) -> float | None:
+    """What a full battery of ``probes`` should cost at most, or None when the
+    catalog does not price the engine's model."""
+    m = catalog_by_id.get(eng.catalog_id or eng.key)
+    if not m:
+        return None
+    per_call = (
+        ESTIMATE_INPUT_TOKENS
+        * float(m["input_price_per_1m"])
+        * ESTIMATE_CACHED_INPUT.get(eng.provider, 1.0)
+        + ESTIMATE_OUTPUT_TOKENS * float(m["output_price_per_1m"])
+    ) / 1_000_000
+    return probes * per_call * (SERVICE_CALLS if via_service else 1)
+
+
+def month_spend(summary_path: pathlib.Path, today: datetime.date) -> float:
+    """The eval spend this calendar month, from the summary's own records (a
+    record's mean cost times its probes), so a budget needs no other state."""
+    try:
+        records = json.loads(summary_path.read_text(encoding="utf-8")).get("engines") or {}
+    except (OSError, ValueError):
+        return 0.0
+    month = today.isoformat()[:7]
+    total = 0.0
+    for rec in records.values():
+        cost, probes = rec.get("mean_cost_usd"), rec.get("probes")
+        if (
+            str(rec.get("evaluated_on", "")).startswith(month)
+            and isinstance(cost, (int, float))
+            and isinstance(probes, int)
+        ):
+            total += float(cost) * probes
+    return total
 
 
 def _run_via_service(eng: Engine, prompt: str, url: str, token: str) -> dict[str, Any]:
@@ -592,6 +651,27 @@ def main() -> int:
         help="evaluate the registry engines with no eval record yet, at their registry settings",
     )
     ap.add_argument(
+        "--registry",
+        action="store_true",
+        help="evaluate every operator registry engine, records or not, at its registry settings",
+    )
+    ap.add_argument(
+        "--auto",
+        action="store_true",
+        help=(
+            "the daily job's mode: cheapest estimated battery first, start an engine only when "
+            "its estimate fits what is left of the cap, and an engine whose first probe fails "
+            "earns no record (it may not be deployed yet; the next run retries it)"
+        ),
+    )
+    ap.add_argument(
+        "--month-max-usd",
+        type=float,
+        default=0.0,
+        help="cap the run at this many dollars a calendar month, less what the summary's "
+        "records already spent this month",
+    )
+    ap.add_argument(
         "--max-usd",
         type=float,
         default=0.0,
@@ -606,7 +686,11 @@ def main() -> int:
     args = ap.parse_args()
 
     wanted = args.engines.split(",") if args.engines else []
-    pool = registry_candidates() if args.registry_candidates else ENGINES
+    pool = (
+        registry_candidates(include_evaluated=args.registry)
+        if args.registry_candidates or args.registry
+        else ENGINES
+    )
     selected = [e for e in pool if not wanted or e.key in wanted]
     selected.extend(_parse_extra(raw, args.extra_max_output_tokens) for raw in args.extra)
     probes = PROBES[: args.probes] if args.probes else PROBES
@@ -645,8 +729,23 @@ def main() -> int:
         ) / 1_000_000
 
     rows: list[dict[str, Any]] = []
-    # Engines --max-usd stopped before their last probe.
+    # Engines --max-usd stopped before their last probe, and --auto engines
+    # skipped for the budget or whose first probe failed: no record for any.
     cut: set[str] = set()
+    cap = args.max_usd or float("inf")
+    if args.month_max_usd:
+        summary_path = pathlib.Path(args.summary_json) if args.summary_json else EVAL_PATH
+        left = args.month_max_usd - month_spend(summary_path, datetime.date.today())
+        cap = min(cap, max(0.0, left))
+        print(f"Month budget: ${args.month_max_usd:g}, ${max(0.0, left):.2f} left")
+    if args.auto:
+        estimate = {
+            e.key: estimated_battery_usd(
+                e, catalog_by_id, len(probes), via_service=bool(args.via_service)
+            )
+            for e in selected
+        }
+        selected.sort(key=lambda e: (estimate[e.key] is None, estimate[e.key] or 0.0, e.key))
     if args.from_jsonl:
         rows = [json.loads(line) for line in pathlib.Path(args.from_jsonl).read_text().splitlines()]
         known = {e.key: e for e in ENGINES}
@@ -661,11 +760,20 @@ def main() -> int:
         spent = 0.0
         with raw_output.append() as jsonl:
             for eng in selected:
-                for probe in probes:
-                    if args.max_usd and spent >= args.max_usd:
-                        print(
-                            f"  {eng.key}: stopped, ${spent:.2f} reached --max-usd {args.max_usd:g}"
+                if args.auto and cap != float("inf"):
+                    est = estimate[eng.key]
+                    if est is None or spent + est > cap:
+                        why = (
+                            "the catalog does not price it"
+                            if est is None
+                            else f"its battery may cost ${est:.2f}, ${cap - spent:.2f} is left"
                         )
+                        print(f"  {eng.key}: SKIPPED, {why}")
+                        cut.add(eng.key)
+                        continue
+                for i, probe in enumerate(probes):
+                    if cap != float("inf") and spent >= cap:
+                        print(f"  {eng.key}: stopped, ${spent:.2f} reached the ${cap:.2f} cap")
                         cut.add(eng.key)
                         break
                     res = (
@@ -678,6 +786,14 @@ def main() -> int:
                     rows.append(rec)
                     jsonl.write(json.dumps(rec) + "\n")
                     jsonl.flush()
+                    if args.auto and i == 0 and (res.get("error") or res.get("skipped")):
+                        # Not deployed yet (the service answered with its
+                        # fallback), an outage or no key: a record would mark
+                        # the engine failed for good. The next run retries it.
+                        why = res.get("error") or res.get("skipped")
+                        print(f"  {eng.key}: NOT ANSWERING, first probe failed ({why}); no record")
+                        cut.add(eng.key)
+                        break
                     status = (
                         "skipped"
                         if res.get("skipped")
@@ -833,14 +949,16 @@ def main() -> int:
         path = pathlib.Path(args.summary_json)
         summary = json.loads(path.read_text()) if path.exists() else {"engines": {}}
         today = datetime.date.today().isoformat()
+        recorded = 0
         for eng in selected:
             a = agg(eng.key)
             if a["ran"] == 0:
                 continue
             if eng.key in cut:
-                # --max-usd stopped it mid-battery: a part of the battery
-                # proves nothing about the rest, so it earns no record.
-                print(f"Not recorded: --max-usd stopped {eng.key} after {a['total']} probes")
+                # Stopped mid-battery by the cap, or its first probe failed
+                # under --auto: a part of the battery proves nothing about the
+                # rest, so it earns no record.
+                print(f"Not recorded: {eng.key} stopped after {a['total']} probes")
                 continue
             checks = ("all_fields", "sections_parse", "no_task_leak", "on_catalog")
             summary["engines"][_service_hint(eng)] = {
@@ -864,6 +982,13 @@ def main() -> int:
                 "quality_pick_blended_per_1m": a["quality_pick_blended_per_1m"],
                 "via": "service" if args.via_service else "package",
             }
+            recorded += 1
+        if not recorded:
+            # Nothing measured (every engine skipped, cut or not answering):
+            # leave the file, its date included, exactly as it was.
+            print("No engine earned a record; the summary is left as it is.")
+            print(f"\nReport: {report}")
+            return 0
         summary["_comment"] = (
             "Generated by scripts/eval_recommend_engines.py --summary-json; do not hand-edit. "
             "The 12-probe battery per recommender engine: parse/field adherence, latency, and "

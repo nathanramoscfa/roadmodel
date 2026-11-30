@@ -48,6 +48,10 @@ DATA_PATHS = (
     # update/engine_rules.py (2026-11), so the daily engine run and the
     # refreshes that retire a model keep it in step with no admission.
     "service/app/engines.json",
+    # The engine eval and its service copy: the daily engine run adds a typed
+    # record for an engine that had none (update/engine_rules.py check_evals).
+    "docs/engine-eval.json",
+    "service/app/engine-eval.json",
 )
 VALIDATOR_FILES = tuple(
     "update/" + name + ".py"

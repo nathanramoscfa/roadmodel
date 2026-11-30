@@ -119,7 +119,7 @@ def test_max_usd_stops_starting_probes_at_the_cap(
         ev.Engine("openai-gpt-6-luna", "openai", "gpt-6-luna", catalog_id="gpt-6-luna"),
         ev.Engine("openai-gpt-6-luna-2", "openai", "gpt-6-luna", catalog_id="gpt-6-luna"),
     ]
-    monkeypatch.setattr(ev, "registry_candidates", lambda: engines)
+    monkeypatch.setattr(ev, "registry_candidates", lambda **_: engines)
     calls: list[str] = []
 
     def one(eng: Any, prompt: str) -> dict[str, Any]:
@@ -147,5 +147,135 @@ def test_max_usd_stops_starting_probes_at_the_cap(
     # never starts.
     assert calls == ["openai-gpt-6-luna"] * 3
     # Three passing probes of twelve earn no record: a cut-short run never
-    # makes an engine choosable.
-    assert json.loads((tmp_path / "engine-eval.json").read_text())["engines"] == {}
+    # makes an engine choosable, and with nothing recorded the summary file
+    # is not written at all.
+    assert not (tmp_path / "engine-eval.json").exists()
+
+
+def test_registry_selects_every_operator_engine_records_or_not(
+    ev: Any, tmp_path: pathlib.Path
+) -> None:
+    registry = tmp_path / "engines.json"
+    registry.write_text(
+        json.dumps(
+            {
+                "engines": [
+                    _entry("openai-gpt-6-luna", "openai", menu="invited"),
+                    _entry("google-gemini-4-carbon", "google"),
+                    _entry("openrouter-gpt-6-luna", "openrouter"),
+                ]
+            }
+        )
+    )
+    evals = tmp_path / "engine-eval.json"
+    evals.write_text(json.dumps({"engines": {"openai-gpt-6-luna": {"probes": 12, "passed": 12}}}))
+    every = ev.registry_candidates(registry, evals, include_evaluated=True)
+    assert [e.key for e in every] == ["openai-gpt-6-luna", "google-gemini-4-carbon"]
+
+
+def _auto_run(
+    ev: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: pathlib.Path,
+    engines: list[Any],
+    one: Any,
+    *flags: str,
+    summary: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    tmp_path.chmod(0o700)
+    monkeypatch.setattr(ev, "registry_candidates", lambda **_: engines)
+    monkeypatch.setattr(ev, "_run_one", one)
+    out = tmp_path / "engine-eval.json"
+    out.write_text(json.dumps(summary or {"engines": {}}))
+    report = tmp_path / f"r{len(list(tmp_path.glob('r*.md')))}"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "eval",
+            "--registry-candidates",
+            "--auto",
+            *flags,
+            "--out",
+            str(report),
+            "--summary-json",
+            str(out),
+        ],  # fmt: skip
+    )
+    assert ev.main() == 0
+    return dict(json.loads(out.read_text())["engines"])
+
+
+def test_auto_runs_the_cheapest_first_and_skips_what_the_cap_cannot_cover(
+    ev: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    # GPT-6 Luna ($0.10/$0.50 per 1M, input at 30% for the cache):
+    # 12 x (100k x 0.03 + 3k x 0.50) / 1M = $0.054 a battery by package.
+    # Opus 5.5 ($4/$20): 12 x (100k x 1.20 + 3k x 20) / 1M = $2.16, over $1.
+    engines = [
+        ev.Engine(
+            "anthropic-claude-opus-5-5",
+            "anthropic",
+            "claude-opus-5-5",
+            catalog_id="claude-opus-5-5",
+        ),  # fmt: skip
+        ev.Engine("openai-gpt-6-luna", "openai", "gpt-6-luna", catalog_id="gpt-6-luna"),
+    ]
+    calls: list[str] = []
+
+    def one(eng: Any, prompt: str) -> dict[str, Any]:
+        calls.append(eng.key)
+        return _scored(1_000)
+
+    got = _auto_run(ev, monkeypatch, tmp_path, engines, one, "--max-usd", "1")
+    assert calls == ["openai-gpt-6-luna"] * 12
+    assert set(got) == {"openai-gpt-6-luna"} and got["openai-gpt-6-luna"]["passed"] == 12
+
+
+def test_auto_records_nothing_for_an_engine_whose_first_probe_fails(
+    ev: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """Through the service a not-yet-deployed engine is answered by the
+    fallback chain (unexpected_engine): a record would fail it for good."""
+    engines = [ev.Engine("openai-gpt-6-luna", "openai", "gpt-6-luna", catalog_id="gpt-6-luna")]
+    calls: list[str] = []
+
+    def one(eng: Any, prompt: str) -> dict[str, Any]:
+        calls.append(eng.key)
+        return {"error": "unexpected_engine", "latency_s": 1.0}
+
+    assert _auto_run(ev, monkeypatch, tmp_path, engines, one) == {}
+    assert calls == ["openai-gpt-6-luna"]
+
+
+def test_the_month_budget_counts_this_months_records(
+    ev: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    import datetime
+
+    month = datetime.date.today().isoformat()[:7]
+    spent = {
+        "engines": {
+            # 12 x $2 this month = $24 of a $25 budget; last month's never counts.
+            "google-x": {"evaluated_on": f"{month}-01", "probes": 12, "mean_cost_usd": 2.0},
+            "google-y": {"evaluated_on": "2020-01-01", "probes": 12, "mean_cost_usd": 9.0},
+        }
+    }
+    path = tmp_path / "spent.json"
+    path.write_text(json.dumps(spent))
+    assert ev.month_spend(path, datetime.date.today()) == pytest.approx(24.0)
+    engines = [ev.Engine("openai-gpt-6-luna", "openai", "gpt-6-luna", catalog_id="gpt-6-luna")]
+    calls: list[str] = []
+
+    def one(eng: Any, prompt: str) -> dict[str, Any]:
+        calls.append(eng.key)
+        return _scored(1_000)
+
+    # $1 left; Luna's $0.054 battery fits.
+    got = _auto_run(ev, monkeypatch, tmp_path, engines, one, "--month-max-usd", "25", summary=spent)
+    assert "openai-gpt-6-luna" in got and len(calls) == 12
+    # At $0.01 left it does not.
+    spent["engines"]["google-x"]["mean_cost_usd"] = 2.0825
+    calls.clear()
+    got = _auto_run(ev, monkeypatch, tmp_path, engines, one, "--month-max-usd", "25", summary=spent)
+    assert "openai-gpt-6-luna" not in got and calls == []

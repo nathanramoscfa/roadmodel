@@ -10,8 +10,8 @@ lifecycle tags and access lists may name only catalogued ids, and a decline
 line must carry a rule's reason. The /recommend engine registry changes by
 rule too (update/engine_rules.py): an engine added from its provider's
 template, removed when its model leaves, or moved on the menu and among the
-defaults as the engine eval allows. Everything else outside the typed fields
-still needs review.
+defaults as the engine eval allows; the eval gains a record for an engine
+that had none. Everything else outside the typed fields still needs review.
 """
 
 from __future__ import annotations
@@ -62,11 +62,12 @@ EFFORT_RATINGS = "docs/effort-ratings.json"
 # whenever a refresh changes them.
 LAUNCH_TABLES = "update/launch-tables.json"
 INDEX_ESTIMATES = "docs/index-estimates.json"
-# The /recommend engine registry, kept in step by scripts/engine_candidates.py
-# and admitted by update/engine_rules.py against the candidate's catalog and
-# its (reviewed) engine eval, which is read but never admitted here.
+# The /recommend engine registry, kept in step by scripts/engine_candidates.py,
+# and the engine eval with its service copy, which the daily run adds new
+# records to: both admitted by update/engine_rules.py.
 ENGINES = engine_rules.REGISTRY
 ENGINE_EVAL = engine_rules.EVAL
+ENGINE_EVAL_MIRROR = engine_rules.EVAL_MIRROR
 INPUTS = (
     SELECTOR,
     COST,
@@ -81,6 +82,8 @@ INPUTS = (
     LAUNCH_TABLES,
     INDEX_ESTIMATES,
     ENGINES,
+    ENGINE_EVAL,
+    ENGINE_EVAL_MIRROR,
 )
 BODY = r'(?:[^"/]|/(?!>)|"(?:[^"\\]|\\.)*")*?'
 PAIR = re.compile(r'([a-z][a-z0-9-]*)="((?:[^"\\]|\\.)*)"', re.S)
@@ -573,12 +576,19 @@ def validate_documents(
         launch_data.check_launch_tables(json.loads(head[LAUNCH_TABLES]), roster, known)
     if head[INDEX_ESTIMATES] != base[INDEX_ESTIMATES]:
         launch_data.check_index_estimates(json.loads(head[INDEX_ESTIMATES]), roster, known)
+    if (
+        head[ENGINE_EVAL] != base[ENGINE_EVAL]
+        or head[ENGINE_EVAL_MIRROR] != base[ENGINE_EVAL_MIRROR]
+    ):
+        if head[ENGINE_EVAL_MIRROR] != head[ENGINE_EVAL]:
+            raise ValueError("engine_eval_mirror")
+        engine_rules.check_evals(json.loads(base[ENGINE_EVAL]), json.loads(head[ENGINE_EVAL]))
     if head[ENGINES] != base[ENGINES]:
         engine_rules.check(
             json.loads(base[ENGINES]),
             json.loads(head[ENGINES]),
             json.loads(head[CATALOG]),
-            json.loads(after(ENGINE_EVAL)),
+            json.loads(head[ENGINE_EVAL]),
         )
     available = availability(base[AVAILABILITY], head[AVAILABILITY], head[SELECTOR])
     final_selector(base[SELECTOR], head[SELECTOR], bench, day, available)
