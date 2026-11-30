@@ -48,6 +48,7 @@
     "GPT-6.2 Sol": "low"
   },
   "xai-api": {
+    "Grok 4.3": "low",
     "Grok 4.5": "high",
     "Grok 4.6": "high",
     "Grok 4.7": "high"
