@@ -87,6 +87,18 @@ XAI = """If not specified, `reasoning_effort` defaults to `"high"`. Reasoning ca
 | `grok-4.20-multi-agent` | `reasoning.effort`: `"low"` / `"medium"` / `"high"` / `"xhigh"` | Controls agent count |
 """
 
+# xAI's wording since 2026-11: one default per model, in the sentence and the table.
+XAI_PER_MODEL = """If not specified, `reasoning_effort` uses the model's default: `"high"` on `grok-4.7`, `grok-4.6`, and `grok-4.5`, and `"low"` on `grok-4.3`. Only `grok-4.3` accepts `"none"`, which turns reasoning off.
+
+| Model | `reasoning` parameter | Behavior |
+|---|---|---|
+| `grok-4.7` | `reasoning.effort`: `"low"` / `"medium"` / `"high"` (default) / `"xhigh"` | Controls reasoning depth |
+| `grok-4.6` | `reasoning.effort`: `"low"` / `"medium"` / `"high"` (default) / `"xhigh"` | Controls reasoning depth |
+| `grok-4.5` | `reasoning.effort`: `"low"` / `"medium"` / `"high"` (default) | Controls reasoning depth |
+| `grok-4.3` | `reasoning.effort`: `"none"` / `"low"` (default) / `"medium"` | Controls reasoning depth |
+| `grok-4.20-multi-agent` | `reasoning.effort`: `"low"` / `"medium"` / `"high"` / `"xhigh"` | Controls agent count |
+"""
+
 GROQ = """### [Options for Reasoning Effort (Muse Spark Open)](#options-for-reasoning-effort-muse-spark-open)
 
 | reasoning\\_effort Options | Description |
@@ -180,6 +192,37 @@ def test_xai_table_and_sentence_must_agree() -> None:
         ext.parse_xai(XAI.replace('defaults to `"high"`', 'defaults to `"low"`'))
 
 
+def test_xai_reads_a_default_per_model_held_to_its_table() -> None:
+    """xAI's 2026-11 wording (#1676): "high" on three models, "low" on one."""
+    assert ext.parse_xai(XAI_PER_MODEL) == {
+        "Grok 4.7": "high",
+        "Grok 4.6": "high",
+        "Grok 4.5": "high",
+        "Grok 4.3": "low",
+    }
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        # The sentence moves Grok 4.3 and the table does not.
+        '`"low"` on `grok-4.3`. Only',
+        # The sentence drops a model the table still lists.
+        "`grok-4.6`, and `grok-4.5`, and",
+        # No sentence at all.
+        "`reasoning_effort` uses the model's default:",
+    ],
+)
+def test_xai_per_model_sentence_and_table_must_agree(broken: str) -> None:
+    replacement = {
+        '`"low"` on `grok-4.3`. Only': '`"medium"` on `grok-4.3`. Only',
+        "`grok-4.6`, and `grok-4.5`, and": "and `grok-4.5`, and",
+        "`reasoning_effort` uses the model's default:": "the model picks:",
+    }[broken]
+    with pytest.raises(ext.ExtractError):
+        ext.parse_xai(XAI_PER_MODEL.replace(broken, replacement))
+
+
 def test_groq_reads_the_marked_row_of_each_options_table() -> None:
     """Scoped to the options tables: a later "This is the default." row is not one."""
     assert ext.parse_groq(GROQ, ["gpt-oss-20b"]) == {"Muse Spark Open": "xhigh"}
@@ -258,6 +301,43 @@ def test_a_blip_keeps_the_entry_without_filing_an_issue(
     snapshot, review = ext.refresh({"xai-api": {"Grok 4.7": "high"}}, str, [])
     assert snapshot["xai-api"] == {"Grok 4.7": "high"}
     assert review == []
+
+
+def _rate_limit() -> requests.HTTPError:
+    response = requests.Response()
+    response.status_code = 403
+    return requests.HTTPError("403 Client Error: rate limit exceeded for url", response=response)
+
+
+def test_a_rate_limit_is_a_blip_and_a_forbidden_page_is_not(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#1609: GitHub's anonymous API limit failed the Codex read once."""
+    _one_source(monkeypatch, _failing(_rate_limit()))
+    snapshot, review = ext.refresh({"xai-api": {"Grok 4.7": "high"}}, str, [])
+    assert snapshot["xai-api"] == {"Grok 4.7": "high"} and review == []
+    response = requests.Response()
+    response.status_code = 403
+    _one_source(monkeypatch, _failing(requests.HTTPError("403 Forbidden", response=response)))
+    assert len(ext.refresh({}, str, [])[1]) == 1
+
+
+def test_the_workflow_token_goes_to_githubs_api_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: dict[str, dict[str, str]] = {}
+
+    def get(url: str, headers: dict[str, str], **_: Any) -> Any:
+        sent[url] = headers
+        response = requests.Response()
+        response.status_code = 200
+        response._content = b"{}"
+        return response
+
+    monkeypatch.setattr(ext.requests, "get", get)
+    monkeypatch.setenv("GITHUB_TOKEN", "t0ken")
+    ext.fetch_text(ext.CODEX_RELEASE_URL)
+    ext.fetch_text(ext.XAI_URL)
+    assert sent[ext.CODEX_RELEASE_URL]["Authorization"] == "Bearer t0ken"
+    assert "Authorization" not in sent[ext.XAI_URL]
 
 
 def test_a_model_the_vendor_stops_naming_is_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -406,3 +486,57 @@ def test_the_cron_merges_through_the_validated_lane() -> None:
     assert f"      - {name}\n" in merger
     assert "runs-on: ubuntu-latest" in workflow
     assert "chore/default-efforts-refresh-" in workflow
+
+
+def test_a_model_the_catalog_retired_leaving_a_vendors_docs_asks_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#1608: GPT-5.6 Sol left OpenAI's guides after it left the catalog."""
+    _one_source(monkeypatch, _reader({"Grok 4.7": "high"}))
+    committed = {"xai-api": {"Grok 4.3": "low", "Grok 4.6": "high", "Grok 4.7": "high"}}
+    read_ok: set[str] = set()
+    _, review = ext.refresh(committed, str, [], ["Grok 4.6", "Grok 4.7"], read_ok)
+    assert [t for t, _ in review] == [
+        'chore(default-efforts): xai-api no longer states a default for "Grok 4.6"'
+    ]
+    assert read_ok == {"xai-api"}
+
+
+def test_a_run_settles_its_own_review_issues() -> None:
+    snapshot = {"zai-api": {"GLM-5.3-Flash": "max"}, "codex": {"GPT-6.1 Sol": "low"}}
+    read_ok = {"zai-api", "codex"}
+    current = ["GLM-5.3-Flash", "GPT-6.1 Sol"]
+
+    def how(title: str) -> str | None:
+        return ext.settled(title, snapshot, read_ok, current)
+
+    assert how("chore(default-efforts): could not read codex") == "this run read `codex` cleanly."
+    assert how("chore(default-efforts): could not read xai-api") is None
+    # Stated again (vendors and issues spell names in different cases).
+    assert how('chore(default-efforts): zai-api no longer states a default for "GLM-5.3-FLASH"')
+    # Gone from the catalog: expected to leave a vendor's docs.
+    assert (
+        how('chore(default-efforts): openai-api no longer states a default for "GPT-5.6 Sol"')
+        == "`GPT-5.6 Sol` is no longer a current catalog model."
+    )
+    # Still current and still unnamed: the issue stands.
+    assert (
+        how('chore(default-efforts): codex no longer states a default for "GLM-5.3-Flash"') is None
+    )
+    assert how("chore(catalog): something else") is None
+
+
+def test_the_workflow_closes_what_a_run_settles_with_its_own_token() -> None:
+    import yaml
+
+    data = yaml.safe_load(
+        (REPO_ROOT / ".github" / "workflows" / "update-default-efforts.yml").read_text()
+    )
+    job = data["jobs"]["update"]
+    steps = {st.get("name", ""): st for st in job["steps"]}
+    snapshot = steps["Refresh the default-effort snapshot"]
+    assert "--open-issues" in snapshot["run"] and "--settled" in snapshot["run"]
+    assert snapshot["env"]["GITHUB_TOKEN"] == "${{ github.token }}"  # noqa: S105 - a reference
+    close = steps["Close the review issues this run settled"]
+    assert close["env"]["GH_TOKEN"] == "${{ github.token }}"  # noqa: S105 - a reference
+    assert "dry_run" in close["if"] and job["permissions"]["issues"] == "write"
