@@ -4,7 +4,7 @@
 The engines are the models that read a task and write the three picks
 (service/app/engines.json). This reads docs/catalog.json, the registry and
 docs/engine-eval.json, and calls no model and needs no key, so it can run daily
-for free. It reports two things:
+for free. It reports three things:
 
 Candidates. A catalog model one of roadmodel's operator providers serves on
 its own API (OPERATOR_PROVIDERS), current (no successor and no leave date),
@@ -24,6 +24,24 @@ it, --write first puts in its provider's cheapest evaluated current engine
 (replacement), and refuses when that provider has none. A superseded engine
 that stays in the catalog is listed, not removed: it must already be off the
 menu (test_menu_engines_are_current_catalog_models).
+
+Promotion. Which evaluated engines the menu offers, and to whom; the default;
+the fallback chain; and each provider's visitor default, by rule from
+docs/engine-eval.json (promotions). An engine is eligible when its model is
+current, its provider is an operator provider and its eval record passes (at
+least PASS_SHARE of the probes). Every cost below is per engine call
+(call_cost), since the service meters a ladder call plus its classification
+votes and the package route the ladder call alone.
+- Menu: an eligible engine at most INVITED_MAX_USD a call is open to the invite
+  list ("invited"), a dearer one to the operator ("founder"); any other engine
+  is off the menu (null), a superseded one included.
+- Default: the cheapest invited engine that passed every probe.
+- Visitor default: each provider's cheapest eligible engine.
+- Fallback chain: the default, then every other provider's visitor default,
+  the one that passed the larger share of the probes first, then the cheaper.
+An incumbent keeps its place while it is eligible and no more than HYSTERESIS
+times the cheapest, so a re-run eval's noise never flips a choice back and
+forth.
 
     python scripts/engine_candidates.py            # markdown report
     python scripts/engine_candidates.py --json     # the findings as JSON
@@ -80,6 +98,13 @@ TEMPLATES: dict[str, dict[str, Any]] = {
     },
 }
 PASS_SHARE = 0.9  # service/app/engines.py PASS_SHARE
+INVITED_MAX_USD = 0.025
+HYSTERESIS = 1.25
+# The service meters one ladder call plus CLASSIFICATION_VOTES short
+# classification calls on the same cached prompt (service/app/recommend.py,
+# since #1000 on 2026-10-07); the package route meters the ladder call alone.
+VOTE_CALLS = 2
+VOTES_SINCE = "2026-10-07"
 
 
 def api_model(provider: str, catalog_id: str) -> str | None:
@@ -134,18 +159,33 @@ def _successor(models: dict[str, dict[str, Any]], catalog_id: str) -> str | None
     return None
 
 
+def _share(rec: Any) -> float:
+    """The share of the probes an eval record passed (0 for none)."""
+    if not isinstance(rec, dict):
+        return 0.0
+    probes, passed = rec.get("probes"), rec.get("passed")
+    if isinstance(probes, int) and isinstance(passed, int) and probes > 0:
+        return passed / probes
+    return 0.0
+
+
+def call_cost(rec: dict[str, Any]) -> float:
+    """An eval record's measured cost per engine call (inf if none): a
+    service-route record since the votes began metered 1 + VOTE_CALLS calls."""
+    cost = rec.get("mean_cost_usd")
+    if not isinstance(cost, (int, float)) or isinstance(cost, bool):
+        return float("inf")
+    votes = rec.get("via") == "service" and str(rec.get("evaluated_on", "")) >= VOTES_SINCE
+    return float(cost) / (1 + VOTE_CALLS if votes else 1)
+
+
 def _evaluated(evals: dict[str, Any]) -> dict[str, float]:
-    """Passing hint -> its measured cost per recommendation (inf if none)."""
-    out: dict[str, float] = {}
-    for hint, rec in (evals.get("engines") or {}).items():
-        if not isinstance(rec, dict):
-            continue
-        probes, passed = rec.get("probes"), rec.get("passed")
-        if isinstance(probes, int) and isinstance(passed, int) and probes > 0:
-            if passed / probes >= PASS_SHARE:
-                cost = rec.get("mean_cost_usd")
-                out[str(hint)] = float(cost) if isinstance(cost, (int, float)) else float("inf")
-    return out
+    """Passing hint -> its measured cost per engine call (inf if none)."""
+    return {
+        str(hint): call_cost(rec)
+        for hint, rec in (evals.get("engines") or {}).items()
+        if _share(rec) >= PASS_SHARE
+    }
 
 
 def candidates(catalog: dict[str, Any], registry: dict[str, Any]) -> list[dict[str, Any]]:
@@ -268,10 +308,110 @@ def apply(
     return out
 
 
-def report(adds: list[dict[str, Any]], old: list[dict[str, Any]]) -> str:
+def promotions(
+    catalog: dict[str, Any], registry: dict[str, Any], evals: dict[str, Any]
+) -> dict[str, Any]:
+    """The menu, default, fallback chain and visitor defaults the rules give
+    (module docstring, Promotion), with ``changes``: what differs from
+    ``registry``, one line each, and ``blocked``: a choice the rules could not
+    make, which keeps its current value."""
+    models = _models(catalog)
+    records = evals.get("engines") or {}
+    engines = {
+        e["hint"]: e for e in registry.get("engines", []) if e["provider"] in OPERATOR_PROVIDERS
+    }
+    eligible = [
+        h
+        for h, e in engines.items()
+        if _current(models.get(e["catalog_id"])) and _share(records.get(h)) >= PASS_SHARE
+    ]
+
+    def rank(h: str) -> tuple[float, float, str]:
+        p50 = records[h].get("p50_latency_s")
+        return (
+            call_cost(records[h]),
+            float(p50) if isinstance(p50, (int, float)) else float("inf"),
+            h,
+        )
+
+    def keep_or_cheapest(incumbent: str | None, pool: list[str]) -> str:
+        best = min(pool, key=rank)
+        if incumbent in pool and call_cost(records[incumbent]) <= HYSTERESIS * call_cost(
+            records[best]
+        ):
+            return incumbent
+        return best
+
+    menu: dict[str, str | None] = {
+        h: ("invited" if call_cost(records[h]) <= INVITED_MAX_USD else "founder")
+        if h in eligible
+        else None
+        for h in engines
+    }
+    blocked: list[str] = []
+    full = [h for h in eligible if menu[h] == "invited" and _share(records[h]) == 1.0]
+    default = registry.get("default")
+    if full:
+        default = keep_or_cheapest(default, full)
+    else:
+        blocked.append("default: no invited engine passed every probe")
+    visitor = dict(registry.get("visitor_defaults") or {})
+    for provider in OPERATOR_PROVIDERS:
+        pool = [h for h in eligible if engines[h]["provider"] == provider]
+        if pool:
+            visitor[provider] = keep_or_cheapest(visitor.get(provider), pool)
+        else:
+            blocked.append(f"visitor_defaults.{provider}: no eligible {provider} engine")
+    lead = (engines.get(default) or {}).get("provider")
+    others = [visitor[p] for p in OPERATOR_PROVIDERS if p != lead and visitor.get(p) in eligible]
+    others.sort(key=lambda h: (-_share(records[h]), call_cost(records[h]), h))
+    chain = [default, *others]
+
+    changes: list[str] = []
+    for e in registry.get("engines", []):
+        h = e["hint"]
+        if h in menu and e.get("menu") != menu[h]:
+            changes.append(f"`{h}`: menu {e.get('menu') or 'off'} → {menu[h] or 'off'}")
+    if default != registry.get("default"):
+        changes.append(f"default: `{registry.get('default')}` → `{default}`")
+    if chain != list(registry.get("fallback_chain", [])):
+        was = ", ".join(f"`{h}`" for h in registry.get("fallback_chain", []))
+        changes.append(f"fallback_chain: {was} → " + ", ".join(f"`{h}`" for h in chain))
+    for p, h in visitor.items():
+        if (registry.get("visitor_defaults") or {}).get(p) != h:
+            changes.append(f"visitor_defaults.{p}: `{registry['visitor_defaults'].get(p)}` → `{h}`")
+    return {
+        "menu": menu,
+        "default": default,
+        "fallback_chain": chain,
+        "visitor_defaults": visitor,
+        "changes": changes,
+        "blocked": blocked,
+    }
+
+
+def apply_promotions(registry: dict[str, Any], target: dict[str, Any]) -> dict[str, Any]:
+    """The registry with :func:`promotions`' choices in place."""
+    out: dict[str, Any] = json.loads(json.dumps(registry))
+    for e in out["engines"]:
+        if e["hint"] in target["menu"]:
+            e["menu"] = target["menu"][e["hint"]]
+    out["default"] = target["default"]
+    out["fallback_chain"] = target["fallback_chain"]
+    out["visitor_defaults"] = target["visitor_defaults"]
+    return out
+
+
+def report(
+    adds: list[dict[str, Any]],
+    old: list[dict[str, Any]],
+    promoted: dict[str, Any] | None = None,
+) -> str:
     lines = ["## Recommender engine registry", ""]
-    if not adds and not old:
-        return "\n".join([*lines, "In step with the catalog: no candidates, no stale engines.", ""])
+    changes = (promoted or {}).get("changes") or []
+    blocked = (promoted or {}).get("blocked") or []
+    if not adds and not old and not changes and not blocked:
+        return "\n".join([*lines, "In step: no candidates, no stale engines, no promotions.", ""])
     if adds:
         lines += [
             f"**{len(adds)} candidate(s)** to add, off the menu until evaluated:",
@@ -300,6 +440,10 @@ def report(adds: list[dict[str, Any]], old: list[dict[str, Any]]) -> str:
             refs = ", ".join(row["refs"]) or "—"
             lines.append(f"| `{row['hint']}` | {row['why']} | {refs} | {action} |")
         lines.append("")
+    if changes:
+        lines += [f"**{len(changes)} promotion(s)** by rule:", "", *(f"- {c}" for c in changes), ""]
+    if blocked:
+        lines += ["**Kept as they are:**", "", *(f"- {b}" for b in blocked), ""]
     return "\n".join(lines)
 
 
@@ -319,11 +463,28 @@ def main(argv: list[str] | None = None) -> int:
 
     catalog, registry, evals = _load(CATALOG), _load(REGISTRY), _load(EVAL)
     adds, old = candidates(catalog, registry), stale(catalog, registry, evals)
+    day = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    try:
+        staged = apply(registry, adds, old, day)
+    except SystemExit:
+        if args.write:
+            raise
+        staged = registry  # the report names the blocked engine
+    promoted = promotions(catalog, staged, evals)
     if args.json:
-        print(json.dumps({"candidates": adds, "stale": old}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "candidates": adds,
+                    "stale": old,
+                    "promotions": promoted["changes"],
+                    "blocked": promoted["blocked"],
+                },
+                indent=2,
+            )
+        )
     elif args.write:
-        day = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-        updated = apply(registry, adds, old, day)
+        updated = apply_promotions(staged, promoted)
         if updated != registry:
             REGISTRY.write_text(
                 json.dumps(updated, indent=2, ensure_ascii=True) + "\n", encoding="utf-8"
@@ -332,7 +493,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print("No changes.")
     else:
-        print(report(adds, old))
+        print(report(adds, old, promoted))
     return 0
 
 

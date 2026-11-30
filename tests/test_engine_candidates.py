@@ -164,3 +164,126 @@ def test_the_committed_registry_loads_with_every_added_engine_off_the_menu() -> 
     for e in registry["engines"]:
         if "scripts/engine_candidates.py" in e.get("notes", "") and e["hint"] not in evaluated:
             assert e["menu"] is None, e["hint"]
+
+
+# --- Promotion (stage 3) -------------------------------------------------------
+
+
+def _rec(
+    passed: int, cost: float, via: str = "package", on: str = "2026-11-29", p50: float = 5.0
+) -> dict[str, Any]:
+    return {"probes": 12, "passed": passed, "mean_cost_usd": cost, "via": via,
+            "evaluated_on": on, "p50_latency_s": p50}  # fmt: skip
+
+
+def _promo_catalog() -> dict[str, Any]:
+    catalog = _catalog()
+    catalog["models"] += [_model("gemini-y"), _model("gemini-z", "medium")]
+    return catalog
+
+
+def _promo_registry() -> dict[str, Any]:
+    return {
+        "default": "openai-gpt-b",
+        "fallback_chain": ["openai-gpt-b", "anthropic-claude-opus-5-5"],
+        "visitor_defaults": {
+            "openai": "openai-gpt-b",
+            "google": "google-gemini-y",
+            "anthropic": "anthropic-claude-opus-5-5",
+            "openrouter": "openrouter-gpt-b",
+        },
+        "engines": [
+            _engine("openai-gpt-a", "gpt-a", "openai", "invited"),  # superseded
+            _engine("openai-gpt-b", "gpt-b", "openai", "invited"),
+            _engine("openai-gpt-mid", "gpt-mid", "openai"),
+            _engine("google-gemini-y", "gemini-y", "google"),
+            _engine("google-gemini-z", "gemini-z", "google"),
+            _engine("anthropic-claude-haiku-5-5", "claude-haiku-5-5", "anthropic"),
+            _engine("anthropic-claude-opus-5-5", "claude-opus-5-5", "anthropic", "founder"),
+            _engine("openrouter-gpt-b", "gpt-b", "openrouter"),
+        ],
+    }
+
+
+def _promo_evals() -> dict[str, Any]:
+    return {
+        "engines": {
+            "openai-gpt-a": _rec(12, 0.001),
+            "openai-gpt-b": _rec(12, 0.002, via="service", on="2026-10-02"),
+            "openai-gpt-mid": _rec(12, 0.040),
+            "google-gemini-y": _rec(12, 0.016),
+            "google-gemini-z": _rec(10, 0.010),  # 10/12: below the bar
+            # Service route since the votes: three calls, so $0.0015 a call.
+            "anthropic-claude-haiku-5-5": _rec(11, 0.0045, via="service"),
+            "anthropic-claude-opus-5-5": _rec(12, 0.067, via="service", on="2026-10-02"),
+        }
+    }
+
+
+def test_call_cost_divides_a_service_record_since_the_votes_by_its_calls() -> None:
+    assert ec.call_cost(_rec(12, 0.009, via="service")) == pytest.approx(0.003)
+    assert ec.call_cost(_rec(12, 0.009, via="service", on="2026-10-02")) == 0.009
+    assert ec.call_cost(_rec(12, 0.009)) == 0.009
+    assert ec.call_cost({"mean_cost_usd": None}) == float("inf")
+
+
+def test_the_vote_count_is_the_services() -> None:
+    import re
+
+    text = (REPO / "service" / "app" / "recommend.py").read_text()
+    match = re.search(r"^CLASSIFICATION_VOTES = (\d+)$", text, re.M)
+    assert match is not None and int(match.group(1)) == ec.VOTE_CALLS
+
+
+def test_promotion_sets_menu_default_chain_and_visitor_defaults_by_rule() -> None:
+    target = ec.promotions(_promo_catalog(), _promo_registry(), _promo_evals())
+    assert target["menu"] == {
+        "openai-gpt-a": None,  # superseded: off the menu
+        "openai-gpt-b": "invited",
+        "openai-gpt-mid": "founder",  # $0.040 a call: above the invite cap
+        "google-gemini-y": "invited",
+        "google-gemini-z": None,  # failed the eval
+        "anthropic-claude-haiku-5-5": "invited",
+        "anthropic-claude-opus-5-5": "founder",
+    }
+    assert "openrouter-gpt-b" not in target["menu"]  # visitors' keys only
+    assert target["default"] == "openai-gpt-b"
+    # Each provider's cheapest eligible engine; Haiku 5.5 is 45x cheaper a call.
+    assert target["visitor_defaults"] == {
+        "openai": "openai-gpt-b",
+        "google": "google-gemini-y",
+        "anthropic": "anthropic-claude-haiku-5-5",
+        "openrouter": "openrouter-gpt-b",
+    }
+    # The default, then the full pass (Gemini) ahead of the cheaper 11/12.
+    assert target["fallback_chain"] == [
+        "openai-gpt-b",
+        "google-gemini-y",
+        "anthropic-claude-haiku-5-5",
+    ]
+    assert target["blocked"] == []
+    out = ec.apply_promotions(_promo_registry(), target)
+    assert {e["hint"]: e["menu"] for e in out["engines"]}["openrouter-gpt-b"] is None
+    assert ec.promotions(_promo_catalog(), out, _promo_evals())["changes"] == []
+
+
+def test_an_incumbent_keeps_its_place_within_the_hysteresis() -> None:
+    evals = _promo_evals()
+    # gpt-mid drops to $0.0018: cheaper than gpt-b's $0.002, but within 25%.
+    evals["engines"]["openai-gpt-mid"] = _rec(12, 0.0018)
+    assert ec.promotions(_promo_catalog(), _promo_registry(), evals)["default"] == "openai-gpt-b"
+    # At $0.0015 it is more than 25% cheaper: it takes the default.
+    evals["engines"]["openai-gpt-mid"] = _rec(12, 0.0015)
+    target = ec.promotions(_promo_catalog(), _promo_registry(), evals)
+    assert target["default"] == "openai-gpt-mid"
+    assert target["fallback_chain"][0] == "openai-gpt-mid"
+
+
+def test_the_default_needs_every_probe_passed() -> None:
+    evals = _promo_evals()
+    evals["engines"]["openai-gpt-b"] = _rec(11, 0.002)
+    evals["engines"]["google-gemini-y"] = _rec(11, 0.016)
+    target = ec.promotions(_promo_catalog(), _promo_registry(), evals)
+    # gpt-b passed 11/12; the only full pass on the invite list is none.
+    assert target["default"] == "openai-gpt-b"
+    assert target["blocked"] == ["default: no invited engine passed every probe"]

@@ -4,12 +4,12 @@
   "fallback_chain": [
     "openai-gpt-6-luna",
     "google-gemini-3.8-flash",
-    "anthropic-claude-sonnet-5-5"
+    "anthropic-claude-haiku-5-5"
   ],
   "visitor_defaults": {
     "openai": "openai-gpt-6-luna",
     "google": "google-gemini-3.8-flash",
-    "anthropic": "anthropic-claude-sonnet-5-5",
+    "anthropic": "anthropic-claude-haiku-5-5",
     "openrouter": "openrouter-gpt-6-luna"
   },
   "engines": [
@@ -82,7 +82,7 @@
       "max_output_tokens": 2048,
       "ladder_max_output_tokens": 6144,
       "temperature": null,
-      "menu": null,
+      "menu": "invited",
       "notes": "Added 2026-11-29 by scripts/engine_candidates.py (successor of GPT-5.6 Terra). Off the menu until scripts/eval_recommend_engines.py passes it."
     },
     {
@@ -94,7 +94,7 @@
       "max_output_tokens": 2048,
       "ladder_max_output_tokens": 6144,
       "temperature": null,
-      "menu": null,
+      "menu": "founder",
       "notes": "Added 2026-11-29 by scripts/engine_candidates.py (successor of GPT-6.1 Sol). Off the menu until scripts/eval_recommend_engines.py passes it."
     },
     {
@@ -106,7 +106,7 @@
       "max_output_tokens": 2048,
       "ladder_max_output_tokens": 6144,
       "temperature": 0.0,
-      "menu": null,
+      "menu": "invited",
       "notes": "Added 2026-11-29 by scripts/engine_candidates.py (current low-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
     },
     {
@@ -118,7 +118,7 @@
       "max_output_tokens": 2048,
       "ladder_max_output_tokens": 6144,
       "temperature": 0.0,
-      "menu": null,
+      "menu": "founder",
       "notes": "Added 2026-11-29 by scripts/engine_candidates.py (current medium-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
     },
     {
@@ -130,7 +130,7 @@
       "max_output_tokens": 2048,
       "ladder_max_output_tokens": 6144,
       "temperature": 0.0,
-      "menu": null,
+      "menu": "founder",
       "notes": "Added 2026-11-29 by scripts/engine_candidates.py (current medium-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
     },
     {
@@ -142,7 +142,7 @@
       "max_output_tokens": 2048,
       "ladder_max_output_tokens": 6144,
       "temperature": 0.0,
-      "menu": null,
+      "menu": "founder",
       "notes": "Added 2026-11-29 by scripts/engine_candidates.py (current low-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
     },
     {
@@ -154,7 +154,7 @@
       "max_output_tokens": 4096,
       "ladder_max_output_tokens": 8192,
       "temperature": null,
-      "menu": null,
+      "menu": "invited",
       "notes": "Added 2026-11-29 by scripts/engine_candidates.py (successor of Haiku 4.5). Off the menu until scripts/eval_recommend_engines.py passes it."
     }
   ]
