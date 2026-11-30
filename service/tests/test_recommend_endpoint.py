@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import importlib
 import inspect
+import json
 import sys
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -12,14 +14,33 @@ from fastapi.testclient import TestClient
 from roadmodel import usage  # type: ignore[import-untyped]
 from roadmodel.errors import MalformedResponseError  # type: ignore[import-untyped]
 
-# The fallback chain's Anthropic link (service/app/engines.json, chosen by
-# scripts/engine_candidates.py's promotion rules): the engine that answers when
-# only an Anthropic key is set.
-_ANTHROPIC_LINK = next(
-    h
-    for h in importlib.import_module("app.engines").REGISTRY.fallback_chain
-    if h.startswith("anthropic-")
-)
+# The engines these tests name come from the registry (service/app/engines.json),
+# which the engine rules change with no review (update/engine_rules.py), so no
+# test here may name one: a rule's PR would fail on it and never merge.
+_REGISTRY = importlib.import_module("app.engines").REGISTRY
+_ENGINES_JSON = {
+    e["hint"]: e
+    for e in json.loads((Path(__file__).resolve().parents[1] / "app" / "engines.json").read_text())[
+        "engines"
+    ]
+}
+_KEY_ENV = {
+    "openai": "OPENAI_API_KEY",
+    "google": "GOOGLE_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+}
+# The fallback chain's Anthropic link: the engine that answers when only an
+# Anthropic key is set.
+_ANTHROPIC_LINK = next(h for h in _REGISTRY.fallback_chain if h.startswith("anthropic-"))
+# The chain's first two links: the default, and the engine that answers when it fails.
+_FIRST, _SECOND = _REGISTRY.fallback_chain[:2]
+# OpenAI's visitor default: an evaluated OpenAI engine, for the OpenAI-key tests.
+_OPENAI_ENGINE = _REGISTRY.visitor_defaults["openai"]
+
+
+def _every_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    for env in _KEY_ENV.values():
+        monkeypatch.setenv(env, f"test-{env.lower()}")
 
 
 _MODULES_TO_RESET = (
@@ -520,10 +541,10 @@ def test_recommend_falls_back_to_next_provider_on_malformed_response(
     provider must fall through to the next provider in the chain instead of
     leaking a 500. Mirrors the 2026-05-31 incident shape where the primary's
     response failed the regex while a fallback could still succeed."""
-    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
-    monkeypatch.setenv("GOOGLE_API_KEY", "test-google-key")
+    _every_key(monkeypatch)
     recommend_module = importlib.import_module("app.recommend")
     attempted: list[str] = []
+    first = _REGISTRY.engines[_FIRST].provider
 
     def _fake_recommend_structured(
         prompt: str,
@@ -541,7 +562,7 @@ def test_recommend_falls_back_to_next_provider_on_malformed_response(
         temperature: float | None = None,
     ) -> dict[str, Any]:
         attempted.append(config.provider)
-        if config.provider == "openai":
+        if config.provider == first:
             raise MalformedResponseError("ORCHESTRATION: Ultracode\n<unparseable for old regex>")
         return dict(_RECOMMEND_DICT)
 
@@ -550,11 +571,11 @@ def test_recommend_falls_back_to_next_provider_on_malformed_response(
     response = client.post("/v1/recommend", json=_request_payload())
 
     assert response.status_code == 200
-    # Primary (openai) raised MalformedResponseError; loop fell through to
-    # google, which succeeded, and the response says google answered.
-    assert attempted == ["openai", "google"]
+    # The default raised MalformedResponseError; the loop fell through to the
+    # chain's next link, which succeeded, and the response says it answered.
+    assert attempted == [first, _REGISTRY.engines[_SECOND].provider]
     assert response.json()["model"] == _RECOMMEND_DICT["model"]
-    assert response.json()["engine"] == "google-gemini-3.8-flash"
+    assert response.json()["engine"] == _SECOND
 
 
 def test_recommend_attempts_all_providers_then_raises_when_all_malformed(
@@ -653,9 +674,14 @@ def test_engine_params_come_from_the_registry(
         run(hint)
         assert captured[spec.model] == spec.params(ladder=False), hint
 
-    assert engines["google-gemini-3.8-flash"].params(ladder=False) == (0, 2048, 0.0)
-    assert engines["openai-gpt-6-luna"].params(ladder=False) == (0, 2048, None)
-    assert engines["anthropic-claude-sonnet-5-5"].params(ladder=False) == (0, 4096, None)
+    # Each engine's params are its own registry entry's dial, cap and temperature.
+    for hint, spec in engines.items():
+        raw = _ENGINES_JSON[hint]
+        assert spec.params(ladder=False) == (
+            raw["thinking_budget"],
+            raw["max_output_tokens"],
+            raw["temperature"],
+        ), hint
 
     # No force_provider: the default engine answers with its own params.
     captured.clear()
@@ -666,7 +692,7 @@ def test_engine_params_come_from_the_registry(
 
 def test_ladder_uses_the_ladder_cap(monkeypatch: pytest.MonkeyPatch) -> None:
     """Ladder mode emits three blocks, so each engine's ladder cap applies."""
-    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
+    _every_key(monkeypatch)
     recommend_module = importlib.import_module("app.recommend")
     engines = importlib.import_module("app.engines").REGISTRY.engines
     captured: dict[str, Any] = {}
@@ -684,11 +710,12 @@ def test_ladder_uses_the_ladder_cap(monkeypatch: pytest.MonkeyPatch) -> None:
     recommend_module.recommend_ladder(
         recommend_module.RecommendRequest(
             task_description="pick a model",
-            context={"force_provider": "openai-gpt-6-luna"},
+            context={"force_provider": _OPENAI_ENGINE},
         )
     )
-    assert captured["params"] == engines["openai-gpt-6-luna"].params(ladder=True)
-    assert captured["params"] == (0, 6144, None)
+    raw = _ENGINES_JSON[_OPENAI_ENGINE]
+    assert captured["params"] == engines[_OPENAI_ENGINE].params(ladder=True)
+    assert captured["params"][1] == raw["ladder_max_output_tokens"] != raw["max_output_tokens"]
 
 
 def test_engine_without_a_key_is_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -704,7 +731,7 @@ def test_engine_without_a_key_is_skipped(monkeypatch: pytest.MonkeyPatch) -> Non
     result = recommend_module.recommend(
         recommend_module.RecommendRequest(
             task_description="pick a model",
-            context={"force_provider": "openai-gpt-6-luna"},
+            context={"force_provider": _OPENAI_ENGINE},
         )
     )
     assert result.engine == _ANTHROPIC_LINK
@@ -733,12 +760,12 @@ def test_response_carries_the_engine_and_its_usage(
     monkeypatch.setattr(recommend_module, "recommend_structured_ladder", _fake_ladder)
     body = client.post(
         "/v1/recommend/ladder",
-        json={"task_description": "pick", "context": {"force_provider": "openai-gpt-6-luna"}},
+        json={"task_description": "pick", "context": {"force_provider": _OPENAI_ENGINE}},
     ).json()
-    assert body["engine"] == "openai-gpt-6-luna"
+    assert body["engine"] == _OPENAI_ENGINE
     assert body["usage"] == {
         "provider": "openai",
-        "model": "gpt-6-luna",
+        "model": _REGISTRY.engines[_OPENAI_ENGINE].model,
         "input_tokens": 60929,
         "cached_input_tokens": 60926,
         "cache_write_tokens": 0,
@@ -750,19 +777,19 @@ def test_response_carries_the_engine_and_its_usage(
 def test_a_failed_engine_does_not_report_its_usage(monkeypatch: pytest.MonkeyPatch) -> None:
     """Usage is reset before each engine call, so a failed engine's numbers can
     never be billed to the engine that answered after it."""
-    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
-    monkeypatch.setenv("GOOGLE_API_KEY", "test-google-key")
+    _every_key(monkeypatch)
     recommend_module = importlib.import_module("app.recommend")
+    first = _REGISTRY.engines[_FIRST].provider
 
     def _fake(prompt: str, config: Any, **_kwargs: Any) -> dict[str, Any]:
-        if config.provider == "openai":
-            usage.record("openai", config.model, input_tokens=99, output_tokens=99)
+        if config.provider == first:
+            usage.record(first, config.model, input_tokens=99, output_tokens=99)
             raise MalformedResponseError("<unparseable>")
         return dict(_RECOMMEND_DICT)
 
     monkeypatch.setattr(recommend_module, "recommend_structured", _fake)
     result = recommend_module.recommend(recommend_module.RecommendRequest(task_description="x"))
-    assert result.engine == "google-gemini-3.8-flash"
+    assert result.engine == _SECOND
     assert result.usage is None
 
 

@@ -37,6 +37,21 @@ _TOKEN = "test-internal-token"
 _PATH = "/v1/visitor/recommend/ladder"
 _PROVIDERS = ("openai", "google", "anthropic", "openrouter")
 
+# The engines these tests name come from the registry, which the engine rules
+# change with no review (update/engine_rules.py): no test may name one.
+_ENGINES = importlib.import_module("app.engines")
+_DEFAULTS = _ENGINES.REGISTRY.visitor_defaults
+# An evaluated Anthropic engine other than Anthropic's visitor default, the
+# operator's founder tier first: a visitor paying with their key may name it.
+_ANTHROPIC_OTHER = min(
+    (
+        h
+        for h, s in _ENGINES.REGISTRY.engines.items()
+        if s.provider == "anthropic" and h in _ENGINES.EVALUATED and h != _DEFAULTS["anthropic"]
+    ),
+    key=lambda h: (_ENGINES.REGISTRY.engines[h].menu != "founder", h),
+)
+
 
 def _fake_key(prefix: str) -> str:
     # Assembled at runtime from parts, so no secret-shaped literal is committed.
@@ -224,23 +239,22 @@ def test_one_call_on_the_visitor_key_and_the_provider_default_engine(
 def test_an_evaluated_engine_of_the_key_provider_runs_even_on_the_founder_tier(
     client: TestClient, recorder: _Recorder
 ) -> None:
-    # Opus 5.5 is founder-only on the operator's account; the visitor pays.
-    response = _post(
-        client, "anthropic", VISITOR_KEYS["anthropic"], engine="anthropic-claude-opus-5-5"
-    )
+    # A founder-only engine on the operator's account; the visitor pays.
+    response = _post(client, "anthropic", VISITOR_KEYS["anthropic"], engine=_ANTHROPIC_OTHER)
     assert response.status_code == 200
-    assert response.json()["engine"] == "anthropic-claude-opus-5-5"
-    assert recorder.calls == [("anthropic", "claude-opus-5-5", VISITOR_KEYS["anthropic"])]
+    assert response.json()["engine"] == _ANTHROPIC_OTHER
+    model = _ENGINES.REGISTRY.engines[_ANTHROPIC_OTHER].model
+    assert recorder.calls == [("anthropic", model, VISITOR_KEYS["anthropic"])]
 
 
 @pytest.mark.parametrize(
     "engine",
     [
         # Another provider's engine: the key cannot pay for it.
-        "openai-gpt-6-luna",
+        _DEFAULTS["openai"],
         # A registry engine with no passing eval record: not offered (the
         # record is taken away here, so the case holds whatever the eval says).
-        "anthropic-claude-sonnet-5-5",
+        _ANTHROPIC_OTHER,
         # Not an engine at all.
         "anthropic-nope",
     ],
@@ -249,7 +263,7 @@ def test_any_other_requested_engine_runs_the_provider_default(
     client: TestClient, recorder: _Recorder, engine: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     visitor = importlib.import_module("app.visitor")
-    monkeypatch.setattr(visitor, "EVALUATED", visitor.EVALUATED - {"anthropic-claude-sonnet-5-5"})
+    monkeypatch.setattr(visitor, "EVALUATED", visitor.EVALUATED - {_ANTHROPIC_OTHER})
     response = _post(client, "anthropic", VISITOR_KEYS["anthropic"], engine=engine)
     assert response.status_code == 200
     assert response.json()["engine"] == visitor.REGISTRY.visitor_defaults["anthropic"]
@@ -335,9 +349,9 @@ def test_openrouter_runs_the_compatible_adapter_on_the_visitor_key_once(
     key = VISITOR_KEYS["openrouter"]
     response = _post(client, "openrouter", key)
     assert response.status_code == 200, response.text
-    assert response.json()["engine"] == "openrouter-gpt-6-luna"
+    assert response.json()["engine"] == _DEFAULTS["openrouter"]
     # One client, on the visitor's key, at OpenRouter's endpoint; one call, on
-    # OpenRouter's id for GPT-6 Luna. No other adapter ran.
+    # OpenRouter's id for its engine's model. No other adapter ran.
     assert openrouter_sdk.clients == [
         {
             "api_key": key,
@@ -346,7 +360,9 @@ def test_openrouter_runs_the_compatible_adapter_on_the_visitor_key_once(
             "max_retries": 0,
         }
     ]
-    assert [c["model"] for c in openrouter_sdk.creates] == ["openai/gpt-6-luna"]
+    assert [c["model"] for c in openrouter_sdk.creates] == [
+        _ENGINES.REGISTRY.engines[_DEFAULTS["openrouter"]].model
+    ]
     assert recorder.calls == []
     _assert_no_canary(response, caplog, key)
 

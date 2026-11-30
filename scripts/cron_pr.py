@@ -20,6 +20,10 @@ if str(UPDATE) not in sys.path:
 from automation_integrity import INPUTS, validate_documents  # noqa: E402
 
 COMMON = {"docs/model-selector.txt", "docs/model-selector.md", "docs/catalog.json"}
+# The refreshes that can supersede or retire a model carry the engine registry
+# with it (scripts/engine_candidates.py --write), so a menu engine never
+# outlives its model; the daily engine run carries nothing else.
+ENGINES = "service/app/engines.json"
 POLICIES: dict[str, tuple[str, set[str]]] = {
     "update-models.yml": (
         "chore/catalog-refresh-",
@@ -30,6 +34,7 @@ POLICIES: dict[str, tuple[str, set[str]]] = {
             "docs/effort-ratings.json",
             "docs/index-estimates.json",
             "update/launch-tables.json",
+            ENGINES,
         }
         | {
             f"update/catalog-{provider}.json"
@@ -68,12 +73,14 @@ POLICIES: dict[str, tuple[str, set[str]]] = {
             "docs/index-estimates.json",
             "update/aa-model-map.json",
             "update/launch-tables.json",
+            ENGINES,
         },
     ),
     "probe-availability.yml": (
         "auto/availability-",
         COMMON | {"infra/model-availability.json"},
     ),
+    "engine-candidates.yml": ("chore/engine-registry-refresh-", {ENGINES}),
     "update-launch-tables.yml": (
         "chore/launch-tables-refresh-",
         COMMON

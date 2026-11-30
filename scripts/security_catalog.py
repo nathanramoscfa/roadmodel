@@ -44,6 +44,10 @@ DATA_PATHS = (
     # (2026-11), so a new model's estimate and letters merge with no admission.
     "update/launch-tables.json",
     "docs/index-estimates.json",
+    # The /recommend engine registry: engines added, removed and promoted by
+    # update/engine_rules.py (2026-11), so the daily engine run and the
+    # refreshes that retire a model keep it in step with no admission.
+    "service/app/engines.json",
 )
 VALIDATOR_FILES = tuple(
     "update/" + name + ".py"
@@ -51,6 +55,7 @@ VALIDATOR_FILES = tuple(
         "automation_integrity",
         "build_catalog",
         "derive_ratings",
+        "engine_rules",
         "launch_data",
         "lifecycle_rules",
         "model_prose",

@@ -7,7 +7,10 @@ prose is reconstructed from BASE prose and validated numbers.
 A model joins or retires by rule (update/lifecycle_rules.py): a new ``<model>``
 must be exactly the discovery lane's template filled with validated values,
 lifecycle tags and access lists may name only catalogued ids, and a decline
-line must carry a rule's reason. Everything else outside the typed fields
+line must carry a rule's reason. The /recommend engine registry changes by
+rule too (update/engine_rules.py): an engine added from its provider's
+template, removed when its model leaves, or moved on the menu and among the
+defaults as the engine eval allows. Everything else outside the typed fields
 still needs review.
 """
 
@@ -31,6 +34,7 @@ if str(UPDATE) not in sys.path:
 
 import build_catalog  # noqa: E402
 import derive_ratings  # noqa: E402
+import engine_rules  # noqa: E402
 import launch_data  # noqa: E402
 import lifecycle_rules as rules  # noqa: E402
 import model_prose  # noqa: E402
@@ -58,6 +62,11 @@ EFFORT_RATINGS = "docs/effort-ratings.json"
 # whenever a refresh changes them.
 LAUNCH_TABLES = "update/launch-tables.json"
 INDEX_ESTIMATES = "docs/index-estimates.json"
+# The /recommend engine registry, kept in step by scripts/engine_candidates.py
+# and admitted by update/engine_rules.py against the candidate's catalog and
+# its (reviewed) engine eval, which is read but never admitted here.
+ENGINES = engine_rules.REGISTRY
+ENGINE_EVAL = engine_rules.EVAL
 INPUTS = (
     SELECTOR,
     COST,
@@ -71,6 +80,7 @@ INPUTS = (
     EFFORT_RATINGS,
     LAUNCH_TABLES,
     INDEX_ESTIMATES,
+    ENGINES,
 )
 BODY = r'(?:[^"/]|/(?!>)|"(?:[^"\\]|\\.)*")*?'
 PAIR = re.compile(r'([a-z][a-z0-9-]*)="((?:[^"\\]|\\.)*)"', re.S)
@@ -563,6 +573,13 @@ def validate_documents(
         launch_data.check_launch_tables(json.loads(head[LAUNCH_TABLES]), roster, known)
     if head[INDEX_ESTIMATES] != base[INDEX_ESTIMATES]:
         launch_data.check_index_estimates(json.loads(head[INDEX_ESTIMATES]), roster, known)
+    if head[ENGINES] != base[ENGINES]:
+        engine_rules.check(
+            json.loads(base[ENGINES]),
+            json.loads(head[ENGINES]),
+            json.loads(head[CATALOG]),
+            json.loads(after(ENGINE_EVAL)),
+        )
     available = availability(base[AVAILABILITY], head[AVAILABILITY], head[SELECTOR])
     final_selector(base[SELECTOR], head[SELECTOR], bench, day, available)
     if head[MARKDOWN] != render_md.render(head[SELECTOR]):

@@ -449,13 +449,19 @@ jobs:
           base="$RUNNER_TEMP/refresh-base"
           rm -rf "$base" "$RUNNER_TEMP/refresh-hold"
           mkdir -p "$base" "$RUNNER_TEMP/refresh-hold"
-          git archive HEAD docs update infra | tar -x -C "$base"
+          git archive HEAD docs update infra service/app/engines.json | tar -x -C "$base"
           # shellcheck disable=SC2086  # one path per word
           python update/split_identity.py --base-dir "$base" --hold "$RUNNER_TEMP/refresh-hold" --paths $REFRESH_PATHS
           python update/render_md.py
+          # The engine registry follows the admitted catalog in this same PR, so
+          # a menu engine never outlives its model (update/engine_rules.py; the
+          # gate below admits only a change those rules make). A refusal leaves
+          # the registry as it is and the daily engine run reports it.
+          python scripts/engine_candidates.py > "$RUNNER_TEMP/engines.md" || true
+          python scripts/engine_candidates.py --write || echo "::warning::scripts/engine_candidates.py left the engine registry as it is"
           # Validate final generated data before publishing or promoting source hashes.
           python update/automation_integrity.py
-          if git diff --quiet -- docs/ update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json; then
+          if git diff --quiet -- docs/ update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json service/app/engines.json; then
             echo "No changes to commit."
             exit 0
           fi
@@ -486,7 +492,10 @@ jobs:
           if [ -s update/.last-held.md ]; then
             warnings="${warnings}${nl}${nl}$(cat update/.last-held.md)${nl}${nl}They wait in the draft PR from \`chore/catalog-review\`."
           fi
-          git add docs/model-selector.txt docs/model-selector.md docs/model-tier-cost-scale.md docs/catalog.json docs/context-windows.json docs/effort-ratings.json docs/index-estimates.json update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json
+          if ! git diff --quiet -- service/app/engines.json; then
+            warnings="${warnings}${nl}${nl}$(sed 's/^## /### /' "$RUNNER_TEMP/engines.md")"
+          fi
+          git add docs/model-selector.txt docs/model-selector.md docs/model-tier-cost-scale.md docs/catalog.json docs/context-windows.json docs/effort-ratings.json docs/index-estimates.json update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json service/app/engines.json
           git commit -m "Automated catalog refresh: ${DATE}" -m "${summary}${warnings}"
           # Literal Markdown/jq syntax; shell expansion is not intended.
           # shellcheck disable=SC2016

@@ -1,8 +1,8 @@
-"""scripts/engine_candidates.py: the engine registry kept in step with the
-catalog. Candidates are current models an operator provider serves on its API,
-affordable or the successor of an engine's model; an engine whose model leaves
-the catalog is removed, its references moved to its provider's cheapest
-evaluated current engine first."""
+"""scripts/engine_candidates.py and the rules it applies (update/engine_rules.py):
+the engine registry kept in step with the catalog. Candidates are current
+models an operator provider serves on its API, affordable or the successor of
+an engine's model; an engine whose model leaves the catalog is removed, its
+references moved to its provider's cheapest evaluated current engine first."""
 
 from __future__ import annotations
 
@@ -94,7 +94,9 @@ def test_candidates_are_current_affordable_or_successor_models_on_an_operator_ap
     assert set(adds) == {"openai-gpt-mid", "anthropic-claude-haiku-5-5"}
     assert adds["openai-gpt-mid"]["reason"] == "current medium-cost model"
     haiku = adds["anthropic-claude-haiku-5-5"]
-    assert haiku["reason"] == "successor of CLAUDE-4.5-HAIKU"
+    # The predecessor by catalog id: the dated note quotes it, and the boundary
+    # admits only that alphabet there (engine_rules.NOTE).
+    assert haiku["reason"] == "successor of claude-4.5-haiku"
     assert haiku["menu"] is None
     assert {k: haiku[k] for k in ec.TEMPLATES["anthropic"]} == ec.TEMPLATES["anthropic"]
     assert haiku["model"] == "claude-haiku-5-5"
@@ -107,7 +109,7 @@ def test_a_premium_successor_is_a_candidate() -> None:
             m.update(superseded_by="claude-opus-5-6")
     catalog["access_methods"][1]["supports_models"].append("claude-opus-5-6")
     adds = {a["hint"]: a["reason"] for a in ec.candidates(catalog, _registry())}
-    assert adds["anthropic-claude-opus-5-6"] == "successor of CLAUDE-OPUS-5-5"
+    assert adds["anthropic-claude-opus-5-6"] == "successor of claude-opus-5-5"
 
 
 def test_a_leaving_engine_is_replaced_by_its_providers_cheapest_evaluated_engine() -> None:
@@ -142,10 +144,22 @@ def test_a_superseded_engine_that_stays_is_listed_not_removed() -> None:
     assert "openai-gpt-b" in {e["hint"] for e in out["engines"]}
 
 
-def test_write_refuses_when_nothing_can_replace_a_named_engine() -> None:
-    old = ec.stale(_catalog(), _registry(), _evals())  # nothing evaluated
-    with pytest.raises(SystemExit, match="no other anthropic engine"):
-        ec.apply(_registry(), [], old, "2026-11-29")
+def test_a_named_leaving_engine_nothing_replaces_stays_off_the_menu() -> None:
+    """It keeps running until it leaves (a refresh must not stall on it), the
+    run takes it off the menu, and the daily issue asks for an eval."""
+    registry = _registry()
+    registry["engines"][2]["menu"] = "invited"  # Haiku 4.5, leaving 2026-12-01
+    old = ec.stale(_catalog(), registry, _evals())  # nothing evaluated
+    out = ec.apply(registry, [], old, "2026-11-29")
+    assert "anthropic-claude-haiku-4-5" in {e["hint"] for e in out["engines"]}
+    assert out["visitor_defaults"]["anthropic"] == "anthropic-claude-haiku-4-5"
+    run = ec.engine_rules.step(_catalog(), registry, _evals(), "2026-11-29")
+    assert {e["hint"]: e["menu"] for e in run["registry"]["engines"]}[
+        "anthropic-claude-haiku-4-5"
+    ] is None
+    assert any("`anthropic-claude-haiku-4-5` leaves" in b for b in run["blocked"])
+    # The boundary admits it: a menu taken away is always a change the rules make.
+    ec.engine_rules.check(registry, run["registry"], _catalog(), _evals())
 
 
 def test_write_adds_candidates_off_the_menu_with_a_dated_note() -> None:

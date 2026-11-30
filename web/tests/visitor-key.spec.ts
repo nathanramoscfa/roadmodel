@@ -29,7 +29,21 @@ import { env } from "../lib/env";
 import { decideLane } from "../lib/funding-lane";
 import { VISITOR_DAILY_LIMIT, VISITOR_REJECTED_LIMIT, setTestVisitorLimiters } from "../lib/ratelimit";
 import registry from "../data/engines.json";
+import evals from "../data/engine-eval.json";
 import { _setSpendCounterForTest, _setSpendReaderForTest } from "../lib/spend-guard";
+
+// The engines these tests name come from the registry, which the engine rules
+// change with no review (update/engine_rules.py): no test may name one.
+const OPENAI_ENGINE = registry.visitor_defaults.openai;
+const passes = (hint: string) => {
+  const e = (evals as { engines: Record<string, { probes: number; passed: number }> }).engines[hint];
+  return e !== undefined && e.probes > 0 && e.passed / e.probes >= 0.9;
+};
+// An evaluated Anthropic engine other than Anthropic's visitor default, the
+// operator's founder tier first: a visitor paying with their key may name it.
+const ANTHROPIC_OTHER = registry.engines
+  .filter((e) => e.provider === "anthropic" && e.hint !== registry.visitor_defaults.anthropic && passes(e.hint))
+  .sort((a, b) => Number(b.menu === "founder") - Number(a.menu === "founder") || a.hint.localeCompare(b.hint))[0].hint;
 
 const INVITED = "invited-test-uid"; // seed-test-env: RECOMMEND_INVITED_USER_IDS
 
@@ -77,7 +91,7 @@ function ladderResponse(): Response {
       },
       // A collapsed ladder is still the visitor's answer: no fan-out.
       guard: { healthy: false },
-      engine: "openai-gpt-6-luna",
+      engine: OPENAI_ENGINE,
       usage: { input_tokens: 61000, cached_input_tokens: 56000, cache_write_tokens: 0, output_tokens: 900 },
     }),
     { status: 200, headers: { "Content-Type": "application/json" } },
@@ -279,7 +293,7 @@ test("the ledger: funded_by visitor, cost_usd null, visitor_cost_usd set, the op
   expect(ok[0].cost_usd).toBeUndefined();
   expect(ok[0].cache_stats).toMatchObject({
     provider: "recommend-engine",
-    engine: "openai-gpt-6-luna",
+    engine: OPENAI_ENGINE,
     visitor_provider: "openai",
     cost_source: "measured",
   });
@@ -300,17 +314,17 @@ test("the operator's tripped cap never blocks a visitor's own key", async () => 
 });
 
 test("engine: any evaluated engine of the key's provider, founder tier included; else its default", async () => {
-  await POST(post(keyed("anthropic"), { task_description: "t", engine: "anthropic-claude-opus-5-5" }));
-  await POST(post(keyed("google"), { task_description: "t", engine: "openai-gpt-6-luna" }));
+  await POST(post(keyed("anthropic"), { task_description: "t", engine: ANTHROPIC_OTHER }));
+  await POST(post(keyed("google"), { task_description: "t", engine: OPENAI_ENGINE }));
   await POST(post(keyed("openai"), { task_description: "t", engine: "openai-nope" }));
   // An OpenRouter key runs OpenRouter's engine, whatever it names.
-  await POST(post(keyed("openrouter"), { task_description: "t", engine: "openai-gpt-6-luna" }));
+  await POST(post(keyed("openrouter"), { task_description: "t", engine: OPENAI_ENGINE }));
   const engines = calls.map((c) => (JSON.parse(c.body) as { context: { force_provider: string } }).context.force_provider);
   expect(engines).toEqual([
-    "anthropic-claude-opus-5-5",
+    ANTHROPIC_OTHER,
     registry.visitor_defaults.google,
     registry.visitor_defaults.openai,
-    "openrouter-gpt-6-luna",
+    registry.visitor_defaults.openrouter,
   ]);
   expect(calls.map((c) => c.headers["x-roadmodel-visitor-provider"])).toEqual([
     "anthropic",
