@@ -271,3 +271,21 @@ test("portaled GlossaryTerm opens on mobile tap with close button and source lin
   await closeBtn.tap();
   await expect(glossary).toHaveCount(0);
 });
+
+test("the engine menu opens inside the screen on a phone", async ({ page }) => {
+  // The menu hangs from the picker, which sits right of the composer's other
+  // controls: anchored at the picker's left edge it ran past the right edge of
+  // a phone, cutting off its prices.
+  await openFreeText(page);
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 812 });
+    await page.getByTestId("engine-picker").click();
+    const menu = page.getByTestId("engine-menu");
+    await expect(menu).toBeVisible();
+    const box = (await menu.boundingBox())!;
+    expect(box.x, `menu left edge at ${width}px`).toBeGreaterThanOrEqual(8);
+    expect(box.x + box.width, `menu right edge at ${width}px`).toBeLessThanOrEqual(width - 8);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  }
+});

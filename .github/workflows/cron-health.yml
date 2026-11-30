@@ -21,6 +21,16 @@ name: Cron health
 #      audit_log and fails on an operator row outside founder / invited /
 #      bypass. It prints counts and row ids only.)
 #
+# And a fourth, with the engine registry's automation (2026-11):
+#
+#   4. Does the recommender keep answering from its backup engines?
+#      (scripts/check_engine_fallbacks.py reads the last week of answered
+#      operator calls, the daily soak's included, and compares the engine
+#      asked for with the one that answered. It prints engine hints and
+#      counts only, and files its own tracking issue: a failing engine is
+#      the registry's problem, not the refresh pipeline's, and the caller
+#      still got an answer, so it never fails this run.)
+#
 # This is where tests/test_freshness.py's staleness assertion lives now. It
 # used to run in the per-PR matrix, where a broken cron turned every pull
 # request red — including the PR fixing the cron. See that module's docstring.
@@ -126,6 +136,62 @@ jobs:
         run: |
           set -o pipefail
           python scripts/check_funding_invariant.py 2>&1 | tee /tmp/funding.txt
+
+      - name: Engine fallbacks (scripts/check_engine_fallbacks.py)
+        id: engine_fallbacks
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -o pipefail
+          python scripts/check_engine_fallbacks.py 2>&1 | tee /tmp/fallbacks.txt
+
+      - name: File or clear the engine-fallback issue
+        if: always() && steps.engine_fallbacks.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ENGINE_FALLBACK_OUTCOME: ${{ steps.engine_fallbacks.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          TITLE="chore(engines): the recommender keeps answering from its backup engines"
+          number="$(gh issue list --state open --limit 200 --json number,title \
+            -q "map(select(.title == \"$TITLE\")) | .[0].number // empty")"
+          # Exit 2 (the ledger could not be read) is reported, never treated
+          # as healthy: the step's outcome is failure either way, so read the
+          # script's own verdict line.
+          if [ "$ENGINE_FALLBACK_OUTCOME" = "success" ]; then
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body "Recovered: in the last week, backup engines answered under the alarm's thresholds. Closing. ($RUN_URL)"
+              gh issue close "$number"
+              echo "Closed #$number."
+            fi
+            exit 0
+          fi
+          if ! grep -q "FALLING BACK" /tmp/fallbacks.txt; then
+            echo "::warning::check_engine_fallbacks.py could not read the ledger; no verdict today."
+            exit 0
+          fi
+          BODY=/tmp/fallback-issue.md
+          {
+            printf 'The recommender keeps answering from its backup engines: the engine asked for failed and the next one in the fallback chain (service/app/engines.json) answered. Callers still got answers, so nothing else shows it.\n\n'
+            # Literal Markdown; shell expansion is not intended.
+            # shellcheck disable=SC2016
+            printf '```\n%s\n```\n\n' "$(cat /tmp/fallbacks.txt)"
+            # shellcheck disable=SC2016
+            printf 'Likely causes: a provider outage or a revoked key (every engine of one provider falls back), a retired or renamed model id (one engine falls back), or a parse failure after a model update. The engine eval (scripts/eval_recommend_engines.py --via-service) re-tests one engine end to end.\n\nCheck run: %s\n\nOpened automatically by `.github/workflows/cron-health.yml`. It closes itself once a week of answers is back under the thresholds.\n' "$RUN_URL"
+          } > "$BODY"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$BODY"
+            echo "Commented on existing #$number."
+          else
+            gh label create engine-fallbacks --color D93F0B \
+              --description "Recommender engines falling back to the backup chain" 2>/dev/null || true
+            gh issue create --title "$TITLE" --label engine-fallbacks --body-file "$BODY"
+            echo "Opened the engine-fallback issue."
+          fi
 
       - name: File or clear the tracking issue
         env:

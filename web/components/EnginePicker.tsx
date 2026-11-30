@@ -12,7 +12,7 @@
 "use client";
 
 import { Check, ChevronDown, Lock } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { cents, costLine, costNote, lockReason, seconds } from "@/lib/engine-format";
 import type { EngineOption } from "@/lib/recommend-engines";
@@ -56,6 +56,9 @@ export function EnginePicker({
   const wrap = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  // How far the open menu moves left of the picker's edge to stay on screen.
+  const [shift, setShift] = useState(0);
   const listId = useId();
   const current = options.find((o) => o.hint === value) ?? options[0];
 
@@ -69,6 +72,29 @@ export function EnginePicker({
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [open, options, value]);
+
+  // The menu hangs from the picker's left edge, and the picker sits right of
+  // the composer's other controls, so on a phone the menu ran past the screen's
+  // right edge. Measure it once it is open and move it left just enough to
+  // keep a gutter on both sides (and again if the window is resized).
+  useLayoutEffect(() => {
+    if (!open) {
+      setShift(0);
+      return;
+    }
+    const GUTTER = 16;
+    const place = () => {
+      const anchor = wrap.current?.getBoundingClientRect();
+      const width = menu.current?.offsetWidth;
+      if (!anchor || !width) return;
+      const viewport = document.documentElement.clientWidth;
+      const over = anchor.left + width - (viewport - GUTTER);
+      setShift(over > 0 ? Math.min(over, anchor.left - GUTTER) : 0);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open]);
 
   function choose(i: number) {
     const o = options[i];
@@ -128,7 +154,11 @@ export function EnginePicker({
       </button>
 
       {open && (
-        <div className="absolute bottom-full left-0 z-40 mb-2 w-[min(30rem,calc(100vw-2rem))] rounded-xl border border-brand-slate-200 bg-white p-2 shadow-xl shadow-brand-slate-900/10 dark:border-brand-slate-600 dark:bg-brand-slate-800 dark:shadow-black/40 sm:bottom-auto sm:top-full sm:mb-0 sm:mt-2">
+        <div
+          ref={menu}
+          data-testid="engine-menu"
+          style={shift ? { left: -shift } : undefined}
+          className="absolute bottom-full left-0 z-40 mb-2 w-[min(30rem,calc(100vw-2rem))] rounded-xl border border-brand-slate-200 bg-white p-2 shadow-xl shadow-brand-slate-900/10 dark:border-brand-slate-600 dark:bg-brand-slate-800 dark:shadow-black/40 sm:bottom-auto sm:top-full sm:mb-0 sm:mt-2">
           <p className="px-2 pb-2 pt-1 text-xs leading-5 text-brand-slate-500 dark:text-brand-slate-400">
             The engine reads your task and writes the three picks; it is not the model it
             recommends. Cost is what one recommendation costs at the engine&rsquo;s API price
