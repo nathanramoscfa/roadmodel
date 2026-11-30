@@ -189,17 +189,39 @@ reaches a project's checkout only when it pulls, so the editor kept showing
 the old version. `--install-sync-schedule [MINUTES]` (default 15) registers
 `--sync-checkouts` on its own schedule: launchd, Task Scheduler while the user
 is logged on, or cron. Every full run also syncs, after its roadmap refresh.
-For each registered checkout that sits on its default branch, it fetches
-origin and fast-forwards (`git merge --ff-only`). It never merges, rebases,
-stashes, resets or cleans. It leaves alone, and reports in the log, any
-checkout that:
-- is on a feature branch (an agent's step, which gets main when it rebases);
-- has local commits;
+For each registered checkout, and each followed one, it fetches origin and
+brings the checkout to `origin/<default>` wherever nothing local can be lost:
+- **on the default branch:** it fast-forwards (`git merge --ff-only`);
+- **detached** (roadmodel 0.2.120 on), as a tree kept "detached at
+  origin/main" because another tree holds main is: it moves the tree to
+  `origin/<default>`, only when its HEAD is already in origin's history;
+- **on a step branch whose PR has merged** (0.2.120 on): it returns the
+  checkout to the default branch (detached at `origin/<default>` when another
+  tree holds that branch), only when the branch is gone from origin and a
+  merged PR's head, read with `gh`, is exactly the local tip. The branch is
+  kept.
+
+It never merges, rebases, stashes, resets, cleans or deletes a branch. It
+leaves alone, and reports in the log, any checkout that:
+- is on a step branch still on origin, never pushed, or with commits after
+  its PR merged (an agent's work in progress), or when `gh` cannot say;
+- has local commits (on the default branch, or a detached commit origin lacks);
 - has a merge or rebase in progress;
-- has uncommitted changes to a file the update changes. Regenerated `planning/`
-  kit files are the exception: when they are the only clash, they take the
-  merged copy and the next daily run re-exports the kit. The personal
+- is pinned: a `roadmodel-pinned` file in the checkout's own git dir (a run
+  tree some other script advances on purpose);
+- has uncommitted changes: on the default branch, to a file the update changes;
+  detached or on a merged step branch, to any tracked file. Regenerated
+  `planning/` kit files are the exception: when they are the only clash, they
+  take the merged copy and the next daily run re-exports the kit. The personal
   `planning/user-context.md` copy never gives way.
+
+**Followed checkouts** are linked worktrees an operator reads roadmaps in that
+are not projects of their own (a dev tree beside a production one):
+`--follow-checkout DIR...` lists them in `~/.config/roadmodel/checkouts.txt`,
+and the sync keeps them current without the daily run exporting a kit into
+them. Detached trees and merged step branches were skipped outright until
+2026-11-29, when an operator again read "Not started" for a step whose PR had
+merged.
 
 Untracked files are never touched. `--uninstall-sync-schedule` removes it.
 The operator asked for this on 2026-10-25: install it on every machine, peers

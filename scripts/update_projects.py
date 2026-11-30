@@ -2709,15 +2709,33 @@ def uninstall_sync_schedule(dry_run: bool = False) -> str:
 # other machine) reached that checkout only after a manual `git pull`, so the
 # editor kept showing the old version (2026-10-25). --sync-checkouts runs on
 # its own schedule (every SYNC_MINUTES) and at the end of every full run, and
-# only ever fast-forwards where nothing can be lost:
-# - the checkout must sit on its default branch; a feature branch, an agent's
-#   step, is left alone and gets main when it rebases;
-# - `git merge --ff-only` only: never a merge commit, rebase, stash, reset or
-#   clean, and untracked files are never touched;
-# - local commits, a merge/rebase/cherry-pick in progress, or uncommitted
-#   changes to a file the update changes leave the checkout as it is.
+# only ever moves a checkout where nothing can be lost:
+# - on its default branch: `git merge --ff-only`, never a merge commit, rebase,
+#   stash, reset or clean, and untracked files are never touched;
+# - detached (a tree kept "detached at origin/main" because another tree holds
+#   main, as a dev tree beside a production one is): moved to origin/<default> only when its
+#   HEAD is already in origin's history, so no commit is left behind;
+# - on a step branch: returned to the default branch only once that branch is
+#   gone from origin AND a merged PR's head is exactly the local tip, so every
+#   commit on it has landed; the branch itself is kept. A branch still on
+#   origin, never pushed, or with commits after its PR merged is an agent's
+#   work in progress and is left alone;
+# - local commits, a merge/rebase/cherry-pick in progress, uncommitted changes
+#   to tracked files (outside a branch that only fast-forwards: to a file the
+#   update changes), or a pin (a `roadmodel-pinned` file in the checkout's git
+#   dir) leave the checkout as it is. Regenerated planning/ kit files give way.
+# Detached trees and parked step branches were skipped outright until
+# 2026-11-29, and an operator again read "Not started" for a step whose PR had
+# merged: a detached dev tree, and five projects left on merged step branches.
+#
+# Besides the registry's projects, the sync keeps the checkouts listed in
+# checkouts.txt current (FOLLOW_FILE; --follow-checkout adds one): linked
+# worktrees an operator reads roadmaps in that are not projects of their own,
+# so the daily run does not export a kit into them.
 
 SYNC_GIT_TIMEOUT = 120
+SYNC_PIN = "roadmodel-pinned"  # in a checkout's own git dir: the sync never moves it
+FOLLOW_FILE = "checkouts.txt"  # under CONFIG_DIR: extra checkouts the sync keeps current
 _SYNC_BUSY = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")
 
 
@@ -2762,15 +2780,87 @@ def default_branch(repo: Path) -> Optional[str]:
     return None
 
 
-def _checkout_busy(repo: Path) -> bool:
+def _checkout_git_dir(repo: Path) -> Optional[Path]:
+    """This checkout's own git dir (a linked worktree's, not the shared one)."""
     cp = _checkout_git(repo, "rev-parse", "--git-dir")
     if cp.returncode != 0:
-        return False
+        return None
     git_dir = Path(cp.stdout.strip())
-    if not git_dir.is_absolute():
-        git_dir = repo / git_dir
+    return git_dir if git_dir.is_absolute() else repo / git_dir
+
+
+def _checkout_busy(repo: Path) -> bool:
+    git_dir = _checkout_git_dir(repo)
+    if git_dir is None:
+        return False
     markers = (*_SYNC_BUSY, "index.lock")
     return any((git_dir / marker).exists() for marker in markers)
+
+
+def _checkout_pinned(repo: Path) -> bool:
+    """A `roadmodel-pinned` file in the checkout's own git dir: a tree some
+    other tool moves on purpose (a run tree advanced only by its own
+    script), which the sync must never move."""
+    git_dir = _checkout_git_dir(repo)
+    return git_dir is not None and (git_dir / SYNC_PIN).exists()
+
+
+def _regenerated(path: str) -> bool:
+    """A planning/ kit file the daily run re-exports (the personal
+    user-context copy is not regenerated text)."""
+    return path.startswith("planning/") and path != "planning/user-context.md"
+
+
+def _tracked_edits(repo: Path) -> Optional[list[str]]:
+    """Tracked files that differ from HEAD (staged or not); None when git
+    cannot tell."""
+    cp = _checkout_git(repo, "diff", "--name-only", "-z", "HEAD")
+    if cp.returncode != 0:
+        return None
+    return sorted(filter(None, cp.stdout.split("\0")))
+
+
+def _is_ancestor(repo: Path, older: str, newer: str) -> bool:
+    return _checkout_git(repo, "merge-base", "--is-ancestor", older, newer).returncode == 0
+
+
+def _merged_pr_heads(repo: Path, branch: str) -> Optional[list[tuple[int, str]]]:
+    """Merged PRs from ``branch`` as (number, head commit), or None when gh
+    cannot tell (not installed, not signed in, offline)."""
+    gh = shutil.which("gh")
+    if not gh:
+        return None
+    try:
+        cp = subprocess.run(  # noqa: S603 — gh resolved from PATH, literal argv
+            [gh, "pr", "list", "--head", branch, "--state", "merged", "--limit", "20"]
+            + ["--json", "number,headRefOid"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=SYNC_GIT_TIMEOUT,
+        )
+        if cp.returncode != 0:
+            return None
+        return [(int(pr["number"]), str(pr["headRefOid"])) for pr in json.loads(cp.stdout or "[]")]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _branch_elsewhere(repo: Path, branch: str) -> bool:
+    """True when another worktree of this repo has ``branch`` checked out."""
+    cp = _checkout_git(repo, "worktree", "list", "--porcelain")
+    if cp.returncode != 0:
+        return False
+    here = _checkout_git(repo, "rev-parse", "--show-toplevel").stdout.strip()
+    tree = ""
+    for line in cp.stdout.splitlines():
+        if line.startswith("worktree "):
+            tree = line[len("worktree ") :]
+        elif line == f"branch refs/heads/{branch}" and Path(tree) != Path(here):
+            return True
+    return False
 
 
 def _kit_clash(repo: Path, default: str) -> list[str]:
@@ -2797,23 +2887,28 @@ def _kit_clash(repo: Path, default: str) -> list[str]:
 
 
 def sync_checkout(repo: Path, *, dry_run: bool = False) -> SyncOutcome:
-    """Fast-forward ``repo`` to ``origin/<default branch>`` when it is on that
-    branch and nothing of its own would be lost; otherwise leave it and say
-    why. Regenerated planning/ kit edits give way (_kit_clash)."""
+    """Bring ``repo`` to ``origin/<default branch>`` when nothing of its own
+    would be lost; otherwise leave it and say why. On the default branch it
+    fast-forwards; detached, it follows origin (_follow_detached); on a step
+    branch whose PR has merged, it returns to the default branch
+    (_leave_merged_branch). Regenerated planning/ kit edits give way
+    (_kit_clash)."""
     repo = Path(repo)
     if not (repo / ".git").exists():
         return SyncOutcome(repo, "skipped", "not a git checkout")
+    if _checkout_pinned(repo):
+        return SyncOutcome(repo, "skipped", f"pinned ({SYNC_PIN} in its git dir)")
     head = _checkout_git(repo, "symbolic-ref", "--quiet", "--short", "HEAD")
-    if head.returncode != 0:
-        return SyncOutcome(repo, "skipped", "detached HEAD")
-    branch = head.stdout.strip()
+    branch = head.stdout.strip() if head.returncode == 0 else ""
     if _checkout_busy(repo):
         return SyncOutcome(repo, "skipped", "a merge, rebase or cherry-pick is in progress")
     default = default_branch(repo)
     if default is None:
         return SyncOutcome(repo, "skipped", "origin has no main or master")
+    if not branch:
+        return _follow_detached(repo, default, dry_run)
     if branch != default:
-        return SyncOutcome(repo, "skipped", f"on {branch}; it gets {default} when it rebases")
+        return _leave_merged_branch(repo, branch, default, dry_run)
     fetched = _checkout_git(repo, "fetch", "--quiet", "origin", default)
     if fetched.returncode != 0:
         return SyncOutcome(repo, "failed", f"fetch failed: {_first_line(fetched)}")
@@ -2852,6 +2947,188 @@ def sync_checkout(repo: Path, *, dry_run: bool = False) -> SyncOutcome:
         )
     sha = _checkout_git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
     return SyncOutcome(repo, "updated", f"fast-forwarded {behind} commit(s) to {sha}{kit_note}")
+
+
+def _move(
+    repo: Path,
+    default: str,
+    steps: list[list[str]],
+    plan: str,
+    dry_run: bool,
+) -> SyncOutcome:
+    """Run ``steps`` (git argv) to move a detached or merged checkout, once
+    no tracked file but a regenerated kit file differs from HEAD; ``plan``
+    says what moves, in the past tense."""
+    edits = _tracked_edits(repo)
+    if edits is None:
+        return SyncOutcome(repo, "failed", "cannot read its local changes")
+    own = [path for path in edits if not _regenerated(path)]
+    if own:
+        return SyncOutcome(
+            repo, "skipped", f"uncommitted edits to {len(own)} tracked file(s); not touched"
+        )
+    kit = _kit_clash(repo, default)
+    kit_note = (
+        f"; {len(kit)} regenerated planning/ kit file(s) took the merged copy"
+        " (the daily run re-exports the kit)"
+        if kit
+        else ""
+    )
+    if dry_run:
+        return SyncOutcome(repo, "updated", f"would have {plan}{kit_note}")
+    if kit:
+        restored = _checkout_git(repo, "checkout", "HEAD", "--", *kit)
+        if restored.returncode != 0:
+            return SyncOutcome(
+                repo, "failed", f"could not set aside kit edits: {_first_line(restored)}"
+            )
+    for argv in steps:
+        done = _checkout_git(repo, *argv)
+        if done.returncode != 0:
+            return SyncOutcome(
+                repo, "skipped", f"could not finish ({' '.join(argv[:2])}): {_first_line(done)}"
+            )
+    sha = _checkout_git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
+    return SyncOutcome(repo, "updated", f"{plan}, now at {sha}{kit_note}")
+
+
+def _follow_detached(repo: Path, default: str, dry_run: bool) -> SyncOutcome:
+    """A detached checkout follows ``origin/<default>`` when its HEAD is
+    already in origin's history: nothing of its own is left behind."""
+    fetched = _checkout_git(repo, "fetch", "--quiet", "origin", default)
+    if fetched.returncode != 0:
+        return SyncOutcome(repo, "failed", f"fetch failed: {_first_line(fetched)}")
+    target = f"origin/{default}"
+    if not _is_ancestor(repo, "HEAD", target):
+        return SyncOutcome(repo, "skipped", f"detached at a commit {target} lacks; not touched")
+    count = _checkout_git(repo, "rev-list", "--count", f"HEAD..{target}")
+    if count.returncode != 0:
+        return SyncOutcome(repo, "failed", f"cannot compare with origin: {_first_line(count)}")
+    behind = int(count.stdout.strip() or 0)
+    if behind == 0:
+        return SyncOutcome(repo, "current", f"detached at {target}, up to date")
+    return _move(
+        repo,
+        default,
+        [["checkout", "--quiet", "--detach", target]],
+        f"moved the detached HEAD {behind} commit(s) to {target}",
+        dry_run,
+    )
+
+
+def _leave_merged_branch(repo: Path, branch: str, default: str, dry_run: bool) -> SyncOutcome:
+    """A checkout parked on a step branch returns to ``default`` once the
+    branch is gone from origin and a merged PR's head is its exact tip."""
+    parked = SyncOutcome(repo, "skipped", f"on {branch}; it gets {default} when it rebases")
+    # The branch's configured upstream, which outlives `git fetch --prune`
+    # (an agent's cleanup removes the remote-tracking ref, not this).
+    remote = _checkout_git(repo, "config", "--get", f"branch.{branch}.remote").stdout.strip()
+    merge = _checkout_git(repo, "config", "--get", f"branch.{branch}.merge").stdout.strip()
+    if remote != "origin" or not merge.startswith("refs/heads/"):
+        return parked  # never pushed: work in progress
+    name = merge[len("refs/heads/") :]
+    listed = _checkout_git(repo, "ls-remote", "--heads", "origin", name)
+    if listed.returncode != 0:
+        return SyncOutcome(
+            repo, "failed", f"cannot ask origin about {branch}: {_first_line(listed)}"
+        )
+    if listed.stdout.strip():
+        return parked  # still on origin: its PR is open, or was closed unmerged
+    tip = _checkout_git(repo, "rev-parse", "HEAD").stdout.strip()
+    merged = _merged_pr_heads(repo, name)
+    if merged is None:
+        return SyncOutcome(
+            repo,
+            "skipped",
+            f"on {branch}, gone from origin; gh cannot say whether it merged, so not touched",
+        )
+    number = next((n for n, head in merged if head == tip), None)
+    if number is None:
+        return SyncOutcome(
+            repo,
+            "skipped",
+            f"on {branch}, gone from origin, but no merged PR ends at its tip; not touched",
+        )
+    fetched = _checkout_git(repo, "fetch", "--quiet", "origin", default)
+    if fetched.returncode != 0:
+        return SyncOutcome(repo, "failed", f"fetch failed: {_first_line(fetched)}")
+    target = f"origin/{default}"
+    local = f"refs/heads/{default}"
+    if _branch_elsewhere(repo, default):
+        steps = [["checkout", "--quiet", "--detach", target]]
+        where = f"{target} (detached: another tree holds {default})"
+    elif _checkout_git(repo, "rev-parse", "--verify", "--quiet", local).returncode != 0:
+        steps = [["checkout", "--quiet", "-b", default, "--track", target]]
+        where = default
+    elif _is_ancestor(repo, local, target):
+        steps = [["checkout", "--quiet", default], ["merge", "--ff-only", "--quiet", target]]
+        where = default
+    else:
+        return SyncOutcome(
+            repo,
+            "skipped",
+            f"{branch} merged (PR #{number}), but local {default} has commits origin lacks; "
+            "not touched",
+        )
+    return _move(repo, default, steps, f"left {branch} (merged, PR #{number}) for {where}", dry_run)
+
+
+def followed_checkouts(file: Optional[Path] = None) -> list[Path]:
+    """The extra checkouts the sync keeps current: one path per line of
+    checkouts.txt, `#` starting a comment."""
+    path = file if file is not None else CONFIG_DIR / FOLLOW_FILE
+    if not path.is_file():
+        return []
+    out: list[Path] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        text = line.split("#", 1)[0].strip()
+        if text:
+            out.append(Path(text).expanduser())
+    return out
+
+
+def follow_checkouts(paths: list[str], dry_run: bool = False) -> list[str]:
+    """Add ``paths`` to checkouts.txt (each once), one line of output each."""
+    file = CONFIG_DIR / FOLLOW_FILE
+    known = {str(p.resolve()).lower() for p in followed_checkouts(file)}
+    lines: list[str] = []
+    added: list[str] = []
+    for raw in paths:
+        path = Path(raw).expanduser().resolve()
+        if not (path / ".git").exists():
+            lines.append(f"{path}: not a git checkout; not followed")
+        elif str(path).lower() in known:
+            lines.append(f"{path}: already followed")
+        else:
+            known.add(str(path).lower())
+            added.append(str(path))
+            lines.append(f"{path}: followed")
+    if added and not dry_run:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        existing = (
+            file.read_text(encoding="utf-8")
+            if file.is_file()
+            else (
+                "# Checkouts the roadmodel sync keeps current besides the registered projects:\n"
+                "# one path per line (update_projects.py --follow-checkout PATH adds one).\n"
+            )
+        )
+        if existing and not existing.endswith("\n"):
+            existing += "\n"
+        file.write_text(existing + "\n".join(added) + "\n", encoding="utf-8")
+    return lines
+
+
+def sync_targets(project_paths: list[Path]) -> list[Path]:
+    """The registry's projects, then the followed checkouts, each once."""
+    seen: set[str] = set()
+    out: list[Path] = []
+    for path in [*project_paths, *followed_checkouts()]:
+        key = str(Path(path).resolve()).lower()
+        if key not in seen:
+            seen.add(key)
+            out.append(Path(path))
+    return out
 
 
 def sync_checkouts(paths: list[Path], dry_run: bool = False) -> list[str]:
@@ -3453,9 +3730,16 @@ def _parser() -> argparse.ArgumentParser:
         "--sync-checkouts",
         action="store_true",
         help=(
-            "fast-forward each registered checkout that sits on its default branch to "
-            "origin, when nothing local would be lost; no package upgrades"
+            "bring each registered and followed checkout up to origin's default branch "
+            "(fast-forward on it; follow it when detached; leave a step branch whose PR "
+            "merged), when nothing local would be lost; no package upgrades"
         ),
+    )
+    ap.add_argument(
+        "--follow-checkout",
+        nargs="+",
+        metavar="DIR",
+        help=f"keep these checkouts current too (adds them to {CONFIG_DIR / FOLLOW_FILE}), then exit",
     )
     ap.add_argument(
         "--install-sync-schedule",
@@ -3634,11 +3918,16 @@ def _main(argv: Optional[list[str]] = None) -> int:
 
     if args.context_source and not args.context_sync:
         raise SystemExit("--context-source needs --context-sync OWNER/REPO")
+    if args.follow_checkout:
+        print("Followed checkouts:")
+        for line in follow_checkouts(args.follow_checkout, dry_run=args.dry_run):
+            print(f"  {line}")
+        return 0
     if args.sync_checkouts:
-        # Its own frequent schedule: only git fast-forwards, no upgrades.
-        paths = [Path(p) for p in args.projects] or [
-            e.path for e in project_entries(args.projects_file)
-        ]
+        # Its own frequent schedule: only git moves that lose nothing, no upgrades.
+        paths = [Path(p) for p in args.projects] or sync_targets(
+            [e.path for e in project_entries(args.projects_file)]
+        )
         print("Checkouts:")
         for line in sync_checkouts(paths, dry_run=args.dry_run):
             print(f"  {line}")
@@ -3800,9 +4089,9 @@ def _main(argv: Optional[list[str]] = None) -> int:
             print(f"  {line}")
 
     # After the refresh, which may have merged roadmap PRs: bring each checkout
-    # on its default branch up to origin so the editor shows them.
+    # (and each followed one) up to origin so the editor shows them.
     print("\nCheckouts:")
-    for line in sync_checkouts([e.path for e in entries], dry_run=args.dry_run):
+    for line in sync_checkouts(sync_targets([e.path for e in entries]), dry_run=args.dry_run):
         print(f"  {line}")
 
     peers_ok = upgrade_peers(args)
