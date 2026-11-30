@@ -62,8 +62,9 @@ EVAL = REPO / engine_rules.EVAL
 
 def awaiting(catalog: dict[str, Any], registry: dict[str, Any], evals: dict[str, Any]) -> list[str]:
     """Operator engines on a current model with no eval record: nobody can run
-    them until the paid eval (scripts/eval_recommend_engines.py
-    --registry-candidates) passes them, and nothing automatic runs it."""
+    them until the eval (scripts/eval_recommend_engines.py --registry-candidates)
+    passes them. The daily run tests the ones the deployed service already
+    runs, under its budget."""
     models = {str(m["id"]): m for m in catalog.get("models", []) if isinstance(m, dict)}
     records = evals.get("engines") or {}
     return [
@@ -122,8 +123,8 @@ def report(
         lines += ["**Kept as they are:**", "", *(f"- {b}" for b in blocked), ""]
     if waiting:
         lines += [
-            f"**{len(waiting)} engine(s) awaiting the paid eval** (off the menu until it passes "
-            "them: `python scripts/eval_recommend_engines.py --registry-candidates --max-usd 10`):",
+            f"**{len(waiting)} engine(s) awaiting the eval** (off the menu until it passes them; "
+            "the daily run tests each one the deployed service runs, within its budget):",
             "",
             *(f"- `{h}`" for h in waiting),
             "",
@@ -150,6 +151,9 @@ def main(argv: list[str] | None = None) -> int:
     run = engine_rules.step(catalog, registry, evals, day)
     updated = run["registry"]
     waiting = awaiting(catalog, updated, evals)
+    # The engines the deployed service runs now (the registry as committed)
+    # that no eval has passed or failed: the daily run's eval tests these.
+    deployed = awaiting(catalog, registry, evals)
     if args.json:
         print(
             json.dumps(
@@ -159,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
                     "promotions": run["promotions"]["changes"],
                     "blocked": run["blocked"],
                     "awaiting_eval": waiting,
+                    "deployed_awaiting_eval": deployed,
                     "changes": updated != registry,
                 },
                 indent=2,
