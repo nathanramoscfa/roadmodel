@@ -1,6 +1,6 @@
 {
   "about": "roadmodel's estimate of each unmeasured catalog model's AA Intelligence Index, from its launch table, or from later launch tables that list it when its own is too thin (src/roadmodel/estimate.py). Shown \u2248 on /models until Artificial Analysis measures the model. Regenerate with update/build_index_estimates.py.",
-  "launch_tables_sha256": "82e18696c33f58d1547085606315bd6d7cffd9924597a1ceee340b3b584af324",
+  "launch_tables_sha256": "0aec6c2971341d82e750a3bd5157c52a1f58d50a7fa101b1944edd9a33c70594",
   "models": {
     "claude-fable-5.2": {
       "anchors": [
