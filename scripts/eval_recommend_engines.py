@@ -403,6 +403,43 @@ def _service_hint(eng: Engine) -> str:
     return eng.hint or f"{eng.provider}-{eng.api_model}"
 
 
+REGISTRY_PATH = REPO / "service" / "app" / "engines.json"
+EVAL_PATH = REPO / "docs" / "engine-eval.json"
+
+
+def registry_candidates(
+    registry_path: pathlib.Path = REGISTRY_PATH, eval_path: pathlib.Path = EVAL_PATH
+) -> list[Engine]:
+    """Every registry engine on one of roadmodel's operator providers with no
+    eval record yet (scripts/engine_candidates.py adds them off the menu), at
+    exactly the settings the service runs it with: its provider id, reasoning
+    dial, ladder output cap and temperature (service/app/engines.json)."""
+    registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    try:
+        evaluated = json.loads(eval_path.read_text(encoding="utf-8")).get("engines") or {}
+    except (OSError, ValueError):
+        evaluated = {}
+    out: list[Engine] = []
+    for e in registry.get("engines", []):
+        if e["provider"] not in ("openai", "google", "anthropic") or e["hint"] in evaluated:
+            continue
+        out.append(
+            Engine(
+                e["hint"],
+                e["provider"],
+                e["model"],
+                thinking_budget=e.get("thinking_budget"),
+                max_output_tokens=e.get("ladder_max_output_tokens"),
+                temperature=e.get("temperature"),
+                ga=True,
+                catalog_id=e["catalog_id"],
+                hint=e["hint"],
+                note="registry candidate",
+            )
+        )
+    return out
+
+
 def _run_via_service(eng: Engine, prompt: str, url: str, token: str) -> dict[str, Any]:
     """One probe through the DEPLOYED service's ladder endpoint, forcing this
     engine. Exercises the production path end to end (the service's keys, its
@@ -550,6 +587,17 @@ def main() -> int:
         help="also write the per-engine summary the /recommend menu reads (docs/engine-eval.json)",
     )
     ap.add_argument(
+        "--registry-candidates",
+        action="store_true",
+        help="evaluate the registry engines with no eval record yet, at their registry settings",
+    )
+    ap.add_argument(
+        "--max-usd",
+        type=float,
+        default=0.0,
+        help="stop starting probes once the run's measured cost reaches this many dollars",
+    )
+    ap.add_argument(
         "--extra-max-output-tokens",
         type=int,
         default=None,
@@ -557,7 +605,9 @@ def main() -> int:
     )
     args = ap.parse_args()
 
-    selected = [e for e in ENGINES if (not args.engines or e.key in args.engines.split(","))]
+    wanted = args.engines.split(",") if args.engines else []
+    pool = registry_candidates() if args.registry_candidates else ENGINES
+    selected = [e for e in pool if not wanted or e.key in wanted]
     selected.extend(_parse_extra(raw, args.extra_max_output_tokens) for raw in args.extra)
     probes = PROBES[: args.probes] if args.probes else PROBES
 
@@ -569,42 +619,6 @@ def main() -> int:
     report_output = PrivateArtifact(pathlib.Path(f"{args.out}.md"))
     raw_output = None if args.from_jsonl else PrivateArtifact(pathlib.Path(f"{args.out}.jsonl"))
 
-    rows: list[dict[str, Any]] = []
-    if args.from_jsonl:
-        rows = [json.loads(line) for line in pathlib.Path(args.from_jsonl).read_text().splitlines()]
-        known = {e.key: e for e in ENGINES}
-        selected = [
-            known.get(key)
-            or Engine(key, "?", key, ga=next(r["ga"] for r in rows if r["engine"] == key))
-            for key in dict.fromkeys(r["engine"] for r in rows)
-        ]
-    else:
-        if raw_output is None:
-            raise RuntimeError("Private output was not initialized.")
-        with raw_output.append() as jsonl:
-            for eng in selected:
-                for probe in probes:
-                    res = (
-                        _run_via_service(eng, probe["task"], args.via_service, token)
-                        if args.via_service
-                        else _run_one(eng, probe["task"])
-                    )
-                    rec = {"engine": eng.key, "ga": eng.ga, "probe": probe["id"], **res}
-                    rows.append(rec)
-                    jsonl.write(json.dumps(rec) + "\n")
-                    jsonl.flush()
-                    status = (
-                        "skipped"
-                        if res.get("skipped")
-                        else "request_failed"
-                        if res.get("error")
-                        else f"{float(res['latency_s']):.2f}s"
-                    )
-                    print(f"  {eng.key:24s} {probe['id']:16s} {status}", flush=True)
-
-    # Baseline picks per probe for agreement.
-    baseline = args.baseline
-    base = {r["probe"]: r for r in rows if r["engine"] == baseline and "picks" in r}
     catalog_by_id = {
         m["id"]: m for m in json.loads((REPO / "docs" / "catalog.json").read_text())["models"]
     }
@@ -630,6 +644,55 @@ def main() -> int:
             + u["output_tokens"] * m["output_price_per_1m"]
         ) / 1_000_000
 
+    rows: list[dict[str, Any]] = []
+    # Engines --max-usd stopped before their last probe.
+    cut: set[str] = set()
+    if args.from_jsonl:
+        rows = [json.loads(line) for line in pathlib.Path(args.from_jsonl).read_text().splitlines()]
+        known = {e.key: e for e in ENGINES}
+        selected = [
+            known.get(key)
+            or Engine(key, "?", key, ga=next(r["ga"] for r in rows if r["engine"] == key))
+            for key in dict.fromkeys(r["engine"] for r in rows)
+        ]
+    else:
+        if raw_output is None:
+            raise RuntimeError("Private output was not initialized.")
+        spent = 0.0
+        with raw_output.append() as jsonl:
+            for eng in selected:
+                for probe in probes:
+                    if args.max_usd and spent >= args.max_usd:
+                        print(
+                            f"  {eng.key}: stopped, ${spent:.2f} reached --max-usd {args.max_usd:g}"
+                        )
+                        cut.add(eng.key)
+                        break
+                    res = (
+                        _run_via_service(eng, probe["task"], args.via_service, token)
+                        if args.via_service
+                        else _run_one(eng, probe["task"])
+                    )
+                    rec = {"engine": eng.key, "ga": eng.ga, "probe": probe["id"], **res}
+                    spent += call_cost(rec) or 0.0
+                    rows.append(rec)
+                    jsonl.write(json.dumps(rec) + "\n")
+                    jsonl.flush()
+                    status = (
+                        "skipped"
+                        if res.get("skipped")
+                        else "request_failed"
+                        if res.get("error")
+                        else f"{float(res['latency_s']):.2f}s"
+                    )
+                    print(f"  {eng.key:24s} {probe['id']:16s} {status}", flush=True)
+
+    # A rebuilt report's engines come from its JSONL: bill those too.
+    known_engines.update({e.key: e for e in selected})
+
+    # Baseline picks per probe for agreement.
+    baseline = args.baseline
+    base = {r["probe"]: r for r in rows if r["engine"] == baseline and "picks" in r}
     by_name = {m["name"].lower(): m for m in catalog_by_id.values()}
 
     def quality_pick_price(name: str | None) -> float | None:
@@ -666,7 +729,7 @@ def main() -> int:
         ran = [r for r in er if "picks" in r]
         total = len(er)
         if not ran:
-            reason = er[0].get("skipped") or er[0].get("error") or "no runs"
+            reason = (er[0].get("skipped") or er[0].get("error") or "no runs") if er else "not run"
             return {"ran": 0, "total": total, "reason": reason}
         n = len(ran)
 
@@ -773,6 +836,11 @@ def main() -> int:
         for eng in selected:
             a = agg(eng.key)
             if a["ran"] == 0:
+                continue
+            if eng.key in cut:
+                # --max-usd stopped it mid-battery: a part of the battery
+                # proves nothing about the rest, so it earns no record.
+                print(f"Not recorded: --max-usd stopped {eng.key} after {a['total']} probes")
                 continue
             checks = ("all_fields", "sections_parse", "no_task_leak", "on_catalog")
             summary["engines"][_service_hint(eng)] = {
