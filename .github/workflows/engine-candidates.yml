@@ -1,12 +1,13 @@
 name: Engine candidates
 
 # Keeps the /recommend engine registry (service/app/engines.json) in step with
-# the catalog, stage 1: once a day, with no model call and no key,
-# scripts/engine_candidates.py compares the two. Candidates (current models an
+# the catalog and the engine eval: once a day, with no model call and no key,
+# scripts/engine_candidates.py compares them. Candidates (current models an
 # operator provider serves on its own API, affordable or the successor of an
-# engine's model) and engines whose model leaves the catalog (which would fail
-# every catalog refresh once it does) open or refresh one tracking issue; the
-# issue closes itself once the registry is in step. Nothing here edits the
+# engine's model), engines whose model leaves the catalog (which would fail
+# every catalog refresh once it does) and the menu, default, fallback chain and
+# visitor defaults the promotion rules give open or refresh one tracking issue;
+# the issue closes itself once the registry is in step. Nothing here edits the
 # registry: `python scripts/engine_candidates.py --write` applies the findings.
 
 on:
@@ -52,9 +53,10 @@ jobs:
         run: |
           set -euo pipefail
           TITLE="chore(engines): the recommender engine registry is behind the catalog"
-          # Candidates to add plus engines that must leave; a superseded engine
-          # that stays in the catalog is listed in the report but asks nothing.
-          count="$(python -c 'import json, sys; d = json.load(open(sys.argv[1])); print(len(d["candidates"]) + sum(1 for r in d["stale"] if r["leaves"]))' "$RUNNER_TEMP/findings.json")"
+          # Candidates to add, engines that must leave, promotions the rules
+          # give and choices they could not make; a superseded engine that
+          # stays in the catalog is listed in the report but asks nothing.
+          count="$(python -c 'import json, sys; d = json.load(open(sys.argv[1])); print(len(d["candidates"]) + sum(1 for r in d["stale"] if r["leaves"]) + len(d["promotions"]) + len(d["blocked"]))' "$RUNNER_TEMP/findings.json")"
 
           # Dedup by EXACT title over OPEN issues (cron-health.yml: never `--search`).
           number="$(gh issue list --state open --limit 200 --json number,title \
@@ -63,7 +65,7 @@ jobs:
           if [ "$count" = "0" ]; then
             echo "Engine registry in step with the catalog."
             if [ -n "$number" ]; then
-              gh issue comment "$number" --body "In step again: no candidates and no engine whose model leaves the catalog. Closing. ($RUN_URL)"
+              gh issue comment "$number" --body "In step again: no candidates, no engine whose model leaves the catalog and no promotion pending. Closing. ($RUN_URL)"
               gh issue close "$number"
             fi
             exit 0

@@ -12,6 +12,16 @@ from fastapi.testclient import TestClient
 from roadmodel import usage  # type: ignore[import-untyped]
 from roadmodel.errors import MalformedResponseError  # type: ignore[import-untyped]
 
+# The fallback chain's Anthropic link (service/app/engines.json, chosen by
+# scripts/engine_candidates.py's promotion rules): the engine that answers when
+# only an Anthropic key is set.
+_ANTHROPIC_LINK = next(
+    h
+    for h in importlib.import_module("app.engines").REGISTRY.fallback_chain
+    if h.startswith("anthropic-")
+)
+
+
 _MODULES_TO_RESET = (
     "app.main",
     "app.recommend",
@@ -208,7 +218,7 @@ def test_recommend_returns_200(
         "comparison_table": [],
         # The engine that answered: the chain's Anthropic link, the only
         # provider with a key here. No usage: the fake makes no provider call.
-        "engine": "anthropic-claude-sonnet-5-5",
+        "engine": _ANTHROPIC_LINK,
         "usage": None,
     }
 
@@ -697,7 +707,7 @@ def test_engine_without_a_key_is_skipped(monkeypatch: pytest.MonkeyPatch) -> Non
             context={"force_provider": "openai-gpt-6-luna"},
         )
     )
-    assert result.engine == "anthropic-claude-sonnet-5-5"
+    assert result.engine == _ANTHROPIC_LINK
 
 
 def test_response_carries_the_engine_and_its_usage(

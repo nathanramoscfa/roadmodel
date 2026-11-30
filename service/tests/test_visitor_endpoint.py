@@ -240,7 +240,7 @@ def test_an_evaluated_engine_of_the_key_provider_runs_even_on_the_founder_tier(
         "openai-gpt-6-luna",
         # A registry engine with no passing eval record: not offered (the
         # record is taken away here, so the case holds whatever the eval says).
-        "anthropic-claude-haiku-5-5",
+        "anthropic-claude-sonnet-5-5",
         # Not an engine at all.
         "anthropic-nope",
     ],
@@ -249,10 +249,10 @@ def test_any_other_requested_engine_runs_the_provider_default(
     client: TestClient, recorder: _Recorder, engine: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     visitor = importlib.import_module("app.visitor")
-    monkeypatch.setattr(visitor, "EVALUATED", visitor.EVALUATED - {"anthropic-claude-haiku-5-5"})
+    monkeypatch.setattr(visitor, "EVALUATED", visitor.EVALUATED - {"anthropic-claude-sonnet-5-5"})
     response = _post(client, "anthropic", VISITOR_KEYS["anthropic"], engine=engine)
     assert response.status_code == 200
-    assert response.json()["engine"] == "anthropic-claude-sonnet-5-5"
+    assert response.json()["engine"] == visitor.REGISTRY.visitor_defaults["anthropic"]
     assert [p for p, _, _ in recorder.calls] == ["anthropic"]
 
 
