@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.121] — 2026-11-29
+
 - **The engine registry merges its own changes, and moves in the same PR as the model it follows.** `service/app/engines.json` is now refresh data like the catalog: `update/engine_rules.py` holds the engine rules (candidates, stale engines, promotion) and the check the refresh boundary runs on a registry change (`update/automation_integrity.py`, `scripts/security_catalog.py`). It admits a change with no review when every difference is one the rules make, along any run of days: an added engine is exactly its provider's template for a catalog model, with a dated note in a fixed form; an engine leaves only when its model does; a kept engine changes nothing but its menu; a changed menu, default or visitor default is one the engine eval allows now; and a changed fallback chain is the one the defaults give. Anything else, a changed reasoning dial or output cap for one, still needs review and a baseline admission. The daily `engine-candidates.yml` run now applies the rules and opens a PR the validated refresh merger squash-merges once CI is green, and the catalog and benchmark refreshes apply them in their own PRs, so a refresh that supersedes or retires a menu engine no longer fails `service/tests/test_engines.py` waiting for someone to edit the registry. A leaving engine that nothing evaluated can replace now stays, off the menu, until it leaves, where the run used to stop. The tracking issue lists only what the rules cannot do: engines awaiting the paid eval, choices no engine is eligible for, and a run the check refused.
 
 ## [0.2.120] — 2026-11-29
