@@ -254,7 +254,7 @@ def test_full_valid_context_and_unicode_preserve_semantics() -> None:
         availability_authoritative=True,
         budget_priority="balanced",
         consumption_headroom="auto",
-        force_provider="openai-gpt-6-luna",
+        force_provider=importlib.import_module("app.engines").REGISTRY.default,
         classification="coding/high/novel",
         pool_states=[
             dict(
