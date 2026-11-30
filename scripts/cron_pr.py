@@ -80,7 +80,12 @@ POLICIES: dict[str, tuple[str, set[str]]] = {
         "auto/availability-",
         COMMON | {"infra/model-availability.json"},
     ),
-    "engine-candidates.yml": ("chore/engine-registry-refresh-", {ENGINES}),
+    # The daily engine run also tests new engines through the deployed service
+    # and records them (scripts/eval_recommend_engines.py --auto).
+    "engine-candidates.yml": (
+        "chore/engine-registry-refresh-",
+        {ENGINES, "docs/engine-eval.json", "service/app/engine-eval.json"},
+    ),
     "update-launch-tables.yml": (
         "chore/launch-tables-refresh-",
         COMMON

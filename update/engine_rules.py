@@ -54,16 +54,25 @@ nothing but its menu; a changed menu, default or visitor default is one the
 rules allow now; and a changed chain is the one the head's default and visitor
 defaults give. It never asks that the head be fully in step: a catalog refresh
 that makes the registry behind must still merge, so the next run can catch up.
+
+The engine eval (docs/engine-eval.json and its copy beside the registry) is
+data too, written by scripts/eval_recommend_engines.py --auto in the daily run:
+:func:`check_evals` admits a new record, typed numbers only, for an operator
+engine that had none, and nothing else. A re-test of an engine that already has
+a record changes what the menu shows, so it still needs review.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any
 
 REGISTRY = "service/app/engines.json"
 EVAL = "docs/engine-eval.json"
+# The copy the service reads beside its registry (it deploys from service/).
+EVAL_MIRROR = "service/app/engine-eval.json"
 
 # The providers whose engines run on roadmodel's own keys, each with the
 # catalog access method that is its pay-per-token API. OpenRouter carries
@@ -594,3 +603,91 @@ def check(base: Any, head: Any, catalog: dict[str, Any], evals: dict[str, Any]) 
             raise ValueError("engine_registry_visitor_default")
     if chain != _chain(default, visitor, operator, records, eligible):
         raise ValueError("engine_registry_chain")
+
+
+# --- The engine eval ------------------------------------------------------------
+
+EVAL_KEYS = frozenset({"_comment", "engines", "generated_at"})
+RECORD_KEYS = frozenset(
+    {
+        "cached_share",
+        "evaluated_on",
+        "healthy_ladder",
+        "mean_cost_usd",
+        "mean_input_tokens",
+        "p50_latency_s",
+        "parsed",
+        "passed",
+        "probes",
+        "quality_pick_blended_per_1m",
+        "via",
+    }
+)
+HINT = re.compile(r"(?:openai|google|anthropic)-[a-z0-9][a-z0-9.-]{0,63}")
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+# Each measured figure: None (not measured) or a finite number in [0, bound].
+FIGURE_BOUNDS = {
+    "cached_share": 1.0,
+    "mean_cost_usd": 10.0,
+    "mean_input_tokens": 2_000_000.0,
+    "p50_latency_s": 600.0,
+    "quality_pick_blended_per_1m": 10_000.0,
+}
+
+
+def _count(value: Any, low: int, high: int) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
+
+
+def _check_record(rec: Any) -> None:
+    if not isinstance(rec, dict) or set(rec) != RECORD_KEYS:
+        raise ValueError("engine_eval_record_shape")
+    probes = rec["probes"]
+    if (
+        not _count(probes, 1, 50)
+        or not _count(rec["parsed"], 0, probes)
+        or not _count(rec["passed"], 0, rec["parsed"])
+        or not _count(rec["healthy_ladder"], 0, probes)
+        or rec["via"] != "service"
+        or not isinstance(rec["evaluated_on"], str)
+        or DATE.fullmatch(rec["evaluated_on"]) is None
+    ):
+        raise ValueError("engine_eval_record_values")
+    for key, bound in FIGURE_BOUNDS.items():
+        value = rec[key]
+        if value is None:
+            continue
+        if (
+            not isinstance(value, (int, float))
+            or isinstance(value, bool)
+            or not math.isfinite(value)
+            or not 0 <= value <= bound
+        ):
+            raise ValueError("engine_eval_record_values")
+
+
+def check_evals(base: Any, head: Any) -> None:
+    """Raise ValueError unless ``head`` is ``base`` plus new records only: one
+    per operator engine hint that had none, each written by the service-route
+    eval with typed figures. Records are never changed or removed."""
+    if (
+        not isinstance(base, dict)
+        or not isinstance(head, dict)
+        or set(head) != set(base)
+        or not set(head) <= EVAL_KEYS
+        or head.get("_comment") != base.get("_comment")
+    ):
+        raise ValueError("engine_eval_keys")
+    day = head.get("generated_at")
+    if "generated_at" in head and (not isinstance(day, str) or DATE.fullmatch(day) is None):
+        raise ValueError("engine_eval_generated_at")
+    old, new = base.get("engines"), head.get("engines")
+    if not isinstance(old, dict) or not isinstance(new, dict):
+        raise ValueError("engine_eval_keys")
+    for hint, rec in old.items():
+        if new.get(hint) != rec:
+            raise ValueError("engine_eval_record_changed")
+    for hint in new.keys() - old.keys():
+        if not isinstance(hint, str) or HINT.fullmatch(hint) is None:
+            raise ValueError("engine_eval_record_hint")
+        _check_record(new[hint])

@@ -1,21 +1,36 @@
 name: Engine candidates
 
 # Keeps the /recommend engine registry (service/app/engines.json) in step with
-# the catalog and the engine eval. Once a day, with no model call and no key,
-# scripts/engine_candidates.py --write applies one run of the rules in
-# update/engine_rules.py: it adds candidates off the menu, removes engines
-# whose model leaves the catalog, and sets the menu, default, fallback chain
-# and visitor defaults from the eval. Any change goes out as one PR, which the
-# validated refresh merger (merge-refresh.yml) squash-merges once CI is green;
-# the refresh boundary admits it only as a change the rules make
-# (engine_rules.check). The catalog and benchmark refreshes apply the same
-# rules in their own PRs whenever they supersede or retire a model, so this run
-# mostly catches what an engine eval moves.
+# the catalog and the engine eval, once a day:
 #
-# What the rules cannot do keeps one tracking issue open: engines awaiting the
-# paid eval (scripts/eval_recommend_engines.py --registry-candidates), a
-# leaving engine nothing evaluated can replace, a choice no engine is eligible
-# for, or a run the check refused. The issue closes itself once none is left.
+#   1. The engines the deployed service already runs with no eval record yet
+#      are tested through it (scripts/eval_recommend_engines.py --auto): the
+#      12-probe battery, the cheapest estimate first, capped at MAX_USD a run
+#      and MONTH_MAX_USD a calendar month (the month's spend is read back from
+#      the records themselves). An engine whose estimate does not fit what is
+#      left, or whose first probe fails (not deployed yet, an outage), earns no
+#      record and is tried again the next day.
+#   2. scripts/engine_candidates.py --write applies one run of the rules in
+#      update/engine_rules.py: it adds candidates off the menu, removes engines
+#      whose model leaves the catalog, and sets the menu, default, fallback
+#      chain and visitor defaults from the eval, the new records included.
+#
+# Any change goes out as one PR, which the validated refresh merger
+# (merge-refresh.yml) squash-merges once CI is green; the refresh boundary
+# admits only a change the rules make (engine_rules.check) and only new, typed
+# eval records (engine_rules.check_evals). The catalog and benchmark refreshes
+# apply the same rules in their own PRs whenever they supersede or retire a
+# model. An engine added today is tested tomorrow, once the service runs it.
+#
+# What this run cannot do keeps one tracking issue open: an engine the eval
+# skipped for the budget or that did not answer, a leaving engine nothing
+# evaluated can replace, a choice no engine is eligible for, or a run the check
+# refused. The issue closes itself once none is left.
+#
+# The eval pays the deployed service's own provider keys. Worst case a month:
+# MONTH_MAX_USD. Measured batteries through the service ran $0.05 (GPT-6 Luna,
+# Haiku 5.5) to about $5 (Gemini 4 Argon); the estimate the budget uses is
+# higher by design.
 
 on:
   schedule:
@@ -29,13 +44,19 @@ concurrency:
   group: engine-candidates
   cancel-in-progress: false
 
+env:
+  SERVICE_URL: https://roadmodel-api.vercel.app
+  MAX_USD: "10"
+  MONTH_MAX_USD: "25"
+
 jobs:
   refresh:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
+      issues: write
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 75
     steps:
       - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
         id: app-token
@@ -46,7 +67,6 @@ jobs:
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
           permission-pull-requests: write
-          permission-issues: write
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5; zizmor: ignore[artipacked] credentials needed for scoped PR push
         with:
@@ -58,6 +78,34 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
+
+      - name: List the engines the service runs with no eval record
+        id: awaiting
+        run: |
+          set -euo pipefail
+          python scripts/engine_candidates.py --json > "$RUNNER_TEMP/before.json"
+          hints="$(python -c 'import json, sys; print(",".join(json.load(open(sys.argv[1]))["deployed_awaiting_eval"]))' "$RUNNER_TEMP/before.json")"
+          echo "hints=${hints}" >> "$GITHUB_OUTPUT"
+          echo "Awaiting the eval: ${hints:-none}"
+
+      - name: Test them through the deployed service, within the budget
+        if: steps.awaiting.outputs.hints != ''
+        env:
+          ROADMODEL_INTERNAL_TOKEN: ${{ secrets.ROADMODEL_INTERNAL_TOKEN }}
+          HINTS: ${{ steps.awaiting.outputs.hints }}
+        run: |
+          set -euo pipefail
+          touch "$RUNNER_TEMP/eval.log"
+          if [ -z "${ROADMODEL_INTERNAL_TOKEN}" ]; then
+            echo "::warning::No ROADMODEL_INTERNAL_TOKEN secret: the engines wait for an eval."
+            echo "NOT TESTED: the ROADMODEL_INTERNAL_TOKEN secret is missing" > "$RUNNER_TEMP/eval.log"
+            exit 0
+          fi
+          install -d -m 700 "$RUNNER_TEMP/eval"
+          python scripts/eval_recommend_engines.py --registry-candidates --engines "$HINTS" --auto \
+            --via-service "$SERVICE_URL" --max-usd "$MAX_USD" --month-max-usd "$MONTH_MAX_USD" \
+            --summary-json docs/engine-eval.json --out "$RUNNER_TEMP/eval/results" \
+            2>&1 | tee "$RUNNER_TEMP/eval.log"
 
       - name: Apply the rules to the engine registry
         id: rules
@@ -74,7 +122,7 @@ jobs:
             echo "refused=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Open the auto-merging PR if the registry changed
+      - name: Open the auto-merging PR if the registry or the eval changed
         if: steps.rules.outputs.refused == 'false'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -82,23 +130,28 @@ jobs:
           set -euo pipefail
           DATE="$(date -u +%Y-%m-%d)"
           BRANCH="chore/engine-registry-refresh-${DATE}"
+          FILES=(service/app/engines.json docs/engine-eval.json service/app/engine-eval.json)
           # An open refresh from an earlier day is staler than this run: close
           # it, as the benchmark refresh does, so no pile forms.
           for old in $(gh pr list --state open --search "head:chore/engine-registry-refresh-" --json number,headRefName \
               -q ".[] | select(.headRefName | startswith(\"chore/engine-registry-refresh-\")) | select(.headRefName != \"${BRANCH}\") | .number" || true); do
             gh pr close "$old" --delete-branch --comment "Superseded by the ${DATE} engine registry run." || true
           done
-          if git diff --quiet -- service/app/engines.json; then
-            echo "Engine registry in step: nothing to commit."
+          if git diff --quiet -- "${FILES[@]}"; then
+            echo "Engine registry and eval in step: nothing to commit."
             exit 0
           fi
           # The boundary's own check over every data file, as each refresh runs it.
           python update/automation_integrity.py
+          tested=""
+          if [ -s "$RUNNER_TEMP/eval.log" ]; then
+            tested="$(grep -E '^Summary:|SKIPPED|NOT ANSWERING|Not recorded|Month budget' "$RUNNER_TEMP/eval.log" | sed 's/^ */- /' || true)"
+          fi
           git config user.name "roadmodel-bot"
           git config user.email "roadmodel-bot@users.noreply.github.com"
           git branch -D "$BRANCH" 2>/dev/null || true
           git checkout -b "$BRANCH"
-          git add service/app/engines.json
+          git add "${FILES[@]}"
           git commit -m "Automated engine registry refresh: ${DATE}" -m "$(cat "$RUNNER_TEMP/report.md")"
           # A same-day re-run (a dispatch after the scheduled run) replaces the
           # day's branch; the open PR for it takes the new body.
@@ -107,9 +160,11 @@ jobs:
           else
             git push -u origin "$BRANCH"
           fi
+          evalsec=""
+          if [ -n "$tested" ]; then evalsec="### Eval"$'\n\n'"$tested"; fi
           # Literal Markdown; shell expansion is not intended.
           # shellcheck disable=SC2016
-          body="$(printf '%s\n\n---\n\nOpened automatically by `.github/workflows/engine-candidates.yml`: one run of the engine rules (`update/engine_rules.py`) over the catalog and the engine eval, with no model call. The refresh boundary admits it only as a change those rules make, and the validated refresh merger squash-merges it once CI is green. To stop it: mark the PR as draft.' "$(cat "$RUNNER_TEMP/report.md")")"
+          body="$(printf '%s\n\n%s\n\n---\n\nOpened automatically by `.github/workflows/engine-candidates.yml`: new engines tested through the deployed service within the budget, then one run of the engine rules (`update/engine_rules.py`). The refresh boundary admits only a change those rules make and only new, typed eval records, and the validated refresh merger squash-merges it once CI is green. To stop it: mark the PR as draft.' "$(cat "$RUNNER_TEMP/report.md")" "$evalsec")"
           PR_URL="$(gh pr list --head "$BRANCH" --state open --json url -q '.[0].url' || true)"
           if [ -n "${PR_URL}" ]; then
             gh pr edit "${PR_URL}" --body "${body}"
@@ -124,17 +179,29 @@ jobs:
       - name: Open, refresh or close the tracking issue
         if: always() && steps.rules.outcome == 'success'
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          # The workflow's own token (permissions: issues: write above):
+          # cron-health found the App token's issue comments refused.
+          GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           REFUSED: ${{ steps.rules.outputs.refused }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           TITLE="chore(engines): the recommender engine registry needs a hand"
-          # Only what the rules cannot do: engines awaiting the paid eval,
-          # leaving engines nothing replaces, choices no engine is eligible for,
-          # and a run the check refused. Everything else merges by itself.
-          count="$(python -c 'import json, sys; d = json.load(open(sys.argv[1])); print(len(d["blocked"]) + len(d["awaiting_eval"]))' "$RUNNER_TEMP/findings.json")"
+          # Only what this run could not do: deployed engines the eval left
+          # without a record (over the budget, not answering, no token),
+          # leaving engines nothing replaces, choices no engine is eligible
+          # for, and a run the check refused. An engine added today waits for
+          # tomorrow's test and asks nothing.
+          still="$(python - "$RUNNER_TEMP/before.json" docs/engine-eval.json <<'EOF'
+          import json, sys
+          before = json.load(open(sys.argv[1]))["deployed_awaiting_eval"]
+          records = json.load(open(sys.argv[2])).get("engines") or {}
+          print("\n".join(h for h in before if h not in records))
+          EOF
+          )"
+          count="$(python -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["blocked"]))' "$RUNNER_TEMP/findings.json")"
+          if [ -n "$still" ]; then count=$((count + $(grep -c . <<<"$still"))); fi
           if [ "$REFUSED" = "true" ]; then count=$((count + 1)); fi
 
           # Dedup by EXACT title over OPEN issues (cron-health.yml: never `--search`).
@@ -144,7 +211,7 @@ jobs:
           if [ "$count" = "0" ]; then
             echo "Nothing in the engine registry needs a hand."
             if [ -n "$number" ]; then
-              gh issue comment "$number" --body "Nothing left that needs a hand: no engine awaits the eval, nothing is blocked and the rules' run was admitted. Closing. ($RUN_URL)"
+              gh issue comment "$number" --body "Nothing left that needs a hand: every engine the service runs has an eval record, nothing is blocked and the rules' run was admitted. Closing. ($RUN_URL)"
               gh issue close "$number"
             fi
             exit 0
@@ -152,6 +219,21 @@ jobs:
 
           BODY="$RUNNER_TEMP/issue-body.md"
           cp "$RUNNER_TEMP/report.md" "$BODY"
+          if [ -n "$still" ]; then
+            {
+              printf '\n**Not tested today** (each stays off the menu and is tried again tomorrow):\n\n'
+              # shellcheck disable=SC2016  # literal backticks for Markdown
+              printf '%s\n' "$still" | sed 's/^/- `/; s/$/`/'
+              if [ -s "$RUNNER_TEMP/eval.log" ]; then
+                printf '\nWhy, from the eval:\n\n```\n'
+                grep -E 'SKIPPED|NOT ANSWERING|NOT TESTED|Month budget' "$RUNNER_TEMP/eval.log" || true
+                printf '```\n'
+              fi
+              # Literal Markdown; shell expansion is not intended.
+              # shellcheck disable=SC2016
+              printf '\nAn engine over the budget can be tested by hand: `scripts/with-prod-secrets.sh -- .venv/bin/python scripts/eval_recommend_engines.py --registry-candidates --via-service %s --summary-json docs/engine-eval.json`, then a reviewed PR.\n' "$SERVICE_URL"
+            } >> "$BODY"
+          fi
           if [ "$REFUSED" = "true" ]; then
             {
               printf '\n**The rules check refused this run**, so the registry was left as it is:\n\n```\n'
@@ -161,7 +243,7 @@ jobs:
           fi
           # Literal Markdown; shell expansion is not intended.
           # shellcheck disable=SC2016
-          printf '\nEverything the rules can do merges by itself in the daily PR. An engine awaiting the eval stays off the menu until `scripts/eval_recommend_engines.py --registry-candidates` passes it; the next run then promotes it.\n\nLast check: %s\n\nOpened automatically by `.github/workflows/engine-candidates.yml`. It closes itself once nothing needs a hand.\n' \
+          printf '\nEverything else merges by itself in the daily PR.\n\nLast check: %s\n\nOpened automatically by `.github/workflows/engine-candidates.yml`. It closes itself once nothing needs a hand.\n' \
             "$RUN_URL" >> "$BODY"
 
           if [ -n "$number" ]; then

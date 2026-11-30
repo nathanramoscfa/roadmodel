@@ -449,7 +449,7 @@ jobs:
           base="$RUNNER_TEMP/refresh-base"
           rm -rf "$base" "$RUNNER_TEMP/refresh-hold"
           mkdir -p "$base" "$RUNNER_TEMP/refresh-hold"
-          git archive HEAD docs update infra service/app/engines.json | tar -x -C "$base"
+          git archive HEAD docs update infra service/app/engines.json service/app/engine-eval.json | tar -x -C "$base"
           # shellcheck disable=SC2086  # one path per word
           python update/split_identity.py --base-dir "$base" --hold "$RUNNER_TEMP/refresh-hold" --paths $REFRESH_PATHS
           python update/render_md.py
