@@ -46,7 +46,8 @@
     "GLM-5.3-Flash": "glm-5.3-flash"
   },
   "unexpected_slugs": [
-    "GLM-5.3-FlashX-Legal"
+    "GLM-5.3-FlashX-Legal",
+    "GLM-5.4"
   ],
   "missing_mapped_models": [
     "glm-4.5-air"
