@@ -93,7 +93,7 @@ table and surface material cost / availability / capability constraints.
 | Gemini 3.6 Flash           | $1.50 | –           | $0.15      | $7.50  | Low    | Hidden by default |
 | Gemini 3.7 Flash           | $0.75 | –           | $0.075     | $3.50  | Low    | Hidden by default |
 | Gemini 3.8 Flash           | $0.75 | –           | $0.075     | $3.50  | Low    | -                 |
-| Gemini 4 Argon             | $2.00 | –           | $0.10      | $10.00 | Medium | -                 |
+| Gemini 4 Argon             | $2.00 | –           | $0.20      | $10.00 | Medium | -                 |
 
 
 ### API Pool — Meta
@@ -452,3 +452,4 @@ model per line, in exactly this form:
 - google/Gemini Robotics Er 2 — an image, audio, video, embedding, robotics or computer-use model; the catalog rates general text models (declined 2026-10-07)
 - zai/GLM-5.3-FlashX-Legal — no price on the provider page; re-checked each run (declined 2026-11-12)
 - anthropic/Claude Mythos 5.2 — the provider page's name for `claude-fable-5.2`, which the catalog carries (declined 2026-11-12)
+- zai/GLM-5.4 — no price on the provider page; re-checked each run (declined 2026-12-03)

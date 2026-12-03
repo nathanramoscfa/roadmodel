@@ -110,18 +110,6 @@
       "notes": "Added 2026-11-29 by scripts/engine_candidates.py (current low-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
     },
     {
-      "hint": "google-gemini-4-argon",
-      "catalog_id": "gemini-4-argon",
-      "provider": "google",
-      "model": "gemini-4-argon",
-      "thinking_budget": 0,
-      "max_output_tokens": 2048,
-      "ladder_max_output_tokens": 6144,
-      "temperature": 0.0,
-      "menu": "founder",
-      "notes": "Added 2026-11-29 by scripts/engine_candidates.py (current medium-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
-    },
-    {
       "hint": "google-gemini-4-carbon",
       "catalog_id": "gemini-4-carbon",
       "provider": "google",
@@ -156,6 +144,18 @@
       "temperature": null,
       "menu": "invited",
       "notes": "Added 2026-11-29 by scripts/engine_candidates.py (successor of Haiku 4.5). Off the menu until scripts/eval_recommend_engines.py passes it."
+    },
+    {
+      "hint": "google-gemini-4-neon",
+      "catalog_id": "gemini-4-neon",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "thinking_budget": 0,
+      "max_output_tokens": 2048,
+      "ladder_max_output_tokens": 6144,
+      "temperature": 0.0,
+      "menu": null,
+      "notes": "Added 2026-12-03 by scripts/engine_candidates.py (successor of gemini-4-argon). Off the menu until scripts/eval_recommend_engines.py passes it."
     }
   ]
 }
