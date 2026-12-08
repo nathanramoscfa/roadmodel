@@ -45,8 +45,13 @@ _UPDATE_DIR = Path(__file__).resolve().parent
 if str(_UPDATE_DIR) not in sys.path:
     sys.path.insert(0, str(_UPDATE_DIR))
 # E402/I001 are expected after the path guard above.
-from build_catalog import SELECTOR_TO_COST_SCALE_NAME, _parse_models  # noqa: E402, I001
-from selector_re import model_element_re  # noqa: E402, I001
+from build_catalog import (  # noqa: E402, I001
+    SELECTOR_TO_COST_SCALE_NAME,
+    _parse_attrs,
+    _parse_models,
+    cost_tier_for_output_price,
+)
+from selector_re import MODEL_RE, model_element_re  # noqa: E402, I001
 
 REPO_ROOT = _UPDATE_DIR.parent
 SELECTOR_PATH = REPO_ROOT / "docs" / "model-selector.txt"
@@ -62,21 +67,6 @@ VALID_METHOD_JURISDICTIONS = VALID_JURISDICTIONS | {"local"}
 
 class MergeError(RuntimeError):
     """A catalog snapshot or composition is malformed."""
-
-
-def cost_tier_for_output_price(price: float) -> str:
-    """Output-price -> cost tier, per docs/model-tier-cost-scale.md boundaries.
-
-    Low < $10; Medium $10-14.99; High $15-24.99; Very High >= $25. Inclusive on
-    the lower bound of each tier.
-    """
-    if price < 10:
-        return "low"
-    if price < 15:
-        return "medium"
-    if price < 25:
-        return "high"
-    return "very-high"
 
 
 @dataclass
@@ -353,6 +343,44 @@ def apply_price_overlay(
     return current, applied, flags
 
 
+_PLAIN_PRICE_RE = re.compile(r"\$([0-9]+(?:\.[0-9]+)?)")
+
+
+def apply_tier_moves(current: str) -> tuple[str, list[str]]:
+    """Move each model whose output price no longer fits its ``<tier cost>``
+    block to the end of the block it now belongs in: a price that crossed a
+    boundary, as Gemini 4 Argon's did when Google raised it from $10 to $20 on
+    2026-12-01. Only a plain ``$X`` output price places a model; a routing
+    rate (``~$1.25 …``, ``varies …``) stays where it is. Moves run in id order,
+    the order the refresh gate (update/automation_integrity.py) expects.
+    Returns ``(new_current, moved)``, each move as ``"id: from -> to"``."""
+    options = _OPTIONS_RE.search(current)
+    if not options:
+        return current, []
+    targets: dict[str, tuple[str, str]] = {}
+    for tier_m in _TIER_BLOCK_RE.finditer(options.group(1)):
+        for model_m in MODEL_RE.finditer(tier_m.group(3)):
+            attrs = _parse_attrs(model_m.group(1))
+            price = _PLAIN_PRICE_RE.fullmatch(attrs.get("output-price-per-1m", ""))
+            if not attrs.get("id") or price is None:
+                continue
+            want = cost_tier_for_output_price(float(price.group(1)))
+            if want != tier_m.group(2):
+                targets[attrs["id"]] = (tier_m.group(2), want)
+    moved: list[str] = []
+    for mid in sorted(targets):
+        element = extract_element(current, mid)
+        if element is None:
+            continue
+        before, want = targets[mid]
+        new_current = _insert_into_tier(current.replace(element + "\n", "", 1), element, want)
+        if new_current is None:  # no such block: leave the model where it is
+            continue
+        current = new_current
+        moved.append(f"{mid}: {before} -> {want}")
+    return current, moved
+
+
 def apply_cost_scale_price_overlay(
     cost_scale: str, price_map: dict[str, dict[str, float]]
 ) -> tuple[str, list[str], list[str]]:
@@ -581,13 +609,17 @@ def _run_write(selector_path: Path, base_path: Path, cost_scale_path: Path) -> i
     prices = snapshot_price_map(snaps)
     flags: list[str] = []
 
-    # Selector: re-add dropped off-Cursor elements from base, then force every
-    # provider-direct price from the snapshots.
+    # Selector: re-add dropped off-Cursor elements from base, force every
+    # provider-direct price from the snapshots, then move any model whose price
+    # crossed a cost-tier boundary into its new <tier> block.
     original = selector_path.read_text()
     current, el_applied, el_flags = apply_overlay(
         original, base_path.read_text(), provider_direct_ids(snaps)
     )
     current, px_applied, px_flags = apply_price_overlay(current, prices)
+    current, moved = apply_tier_moves(current)
+    for move in moved:
+        print(f"merge_catalog: price tier moved ({move})")
     current, synced = apply_method_sync(current, snaps)
     for method_id, added in synced.items():
         print(f"merge_catalog: {method_id} supports-models added (provider price list): {added}")

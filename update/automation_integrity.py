@@ -299,11 +299,54 @@ def _generated(text: str, available: dict[str, Any] | None) -> str:
     return text
 
 
+TIER_TAG = re.compile(r'^[ \t]*<(/?)tier(?:\s+cost="([a-z-]*)")?\s*>[ \t]*$', re.M)
+
+
+def tiers(text: str, spans: dict[str, re.Match[str]]) -> dict[str, str]:
+    """Each model's ``<tier cost>`` block ("" for one outside a block)."""
+    tags = [(tag.start(), "" if tag[1] else tag[2] or "") for tag in TIER_TAG.finditer(text)]
+    return {
+        mid: next((cost for start, cost in reversed(tags) if start < match.start()), "")
+        for mid, match in spans.items()
+    }
+
+
+def tier_moves(
+    base: str,
+    old_spans: dict[str, re.Match[str]],
+    proposed: str,
+    new_spans: dict[str, re.Match[str]],
+    new: dict[str, dict[str, str]],
+) -> set[str]:
+    """The models the proposal moves to another ``<tier cost>`` block. Each may
+    move only into the block its proposed output price belongs in
+    (``build_catalog.cost_tier_for_output_price``): the move
+    update/merge_catalog.py makes when a price crosses a boundary."""
+    before, after = tiers(base, old_spans), tiers(proposed, new_spans)
+    moved = {mid for mid in old_spans if before[mid] != after[mid]}
+    for mid in moved:
+        price = new[mid].get("output-price-per-1m", "")
+        if not money(price) or after[mid] != build_catalog.cost_tier_for_output_price(
+            float(price[1:])
+        ):
+            raise ValueError("selector_tier_requires_review")
+    return moved
+
+
+def _drop(text: str, ids: set[str]) -> str:
+    """``text`` without the elements of ``ids``."""
+    spans = models(text)[1]
+    for mid in sorted(ids, key=lambda m: -spans[m].start()):
+        text = text[: spans[mid].start()] + text[spans[mid].end() :]
+    return text
+
+
 def lifecycle_seed(base: str, proposed: str, available: dict[str, Any] | None = None) -> str:
     """The proposal with every element rebuilt from what the rules allow, its
     prose as base has it (empty for a new model): typed values, lifecycle tags,
     access lists naming catalogued ids, and new models from the template. No
-    model leaves the selector; a retired one keeps its element."""
+    model leaves the selector; a retired one keeps its element. A model may
+    change ``<tier cost>`` block only into the one its new price belongs in."""
     old, old_spans = models(base)
     new, new_spans = models(proposed)
     if old.keys() - new.keys():
@@ -322,13 +365,13 @@ def lifecycle_seed(base: str, proposed: str, available: dict[str, Any] | None = 
     lists = _supports(proposed, known | listed)
     if set(lists) != set(base_lists):
         raise ValueError("selector_method_identity")
+    moved = tier_moves(base, old_spans, proposed, new_spans, new)
     seed = _swap(proposed, new_spans, elements)
-    # Without the new models, the seed must be base with only those edits.
-    without, without_spans = seed, models(seed)[1]
-    for mid in sorted(added, key=lambda m: -without_spans[m].start()):
-        match = without_spans[mid]
-        without = without[: match.start()] + without[match.end() :]
-    expected = _with_supports(_swap(base, old_spans, elements), lists)
+    # Without the new models, and without the moved ones on either side (each
+    # move was checked against its price above), the seed must be base with
+    # only those edits.
+    without = _drop(seed, added | moved)
+    expected = _drop(_with_supports(_swap(base, old_spans, elements), lists), moved)
     if _generated(without, available) != _generated(expected, available):
         raise ValueError("selector_instructions_require_review")
     return seed

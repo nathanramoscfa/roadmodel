@@ -306,6 +306,62 @@ def test_a_shutdown_day_is_an_admitted_lifecycle_tag() -> None:
         _final(SELECTOR.replace(old, bad))
 
 
+# --- A price across a cost-tier boundary moves the model (2026-12) ---
+
+import merge_catalog  # noqa: E402
+
+
+def _a_medium_model() -> str:
+    spans = guard.models(SELECTOR)[1]
+    return next(mid for mid, tier in guard.tiers(SELECTOR, spans).items() if tier == "medium")
+
+
+def _priced(text: str, mid: str, output: str) -> str:
+    element = guard.models(text)[1][mid].group(0)
+    price = guard.models(text)[0][mid]["output-price-per-1m"]
+    new = element.replace(f'output-price-per-1m="{price}"', f'output-price-per-1m="{output}"', 1)
+    return text.replace(element, new, 1)
+
+
+def _block_of(text: str, mid: str) -> str:
+    return guard.tiers(text, guard.models(text)[1])[mid]
+
+
+def test_a_price_across_a_tier_boundary_moves_the_model_and_is_admitted() -> None:
+    """Gemini 4 Argon and Carbon went from $10 to $20 output on 2026-12-01: the
+    refresh moves each into the high block, and the gate admits that move."""
+    mid = _a_medium_model()
+    moved, moves = merge_catalog.apply_tier_moves(_priced(SELECTOR, mid, "$20.00"))
+    assert moves == [f"{mid}: medium -> high"]
+    assert _block_of(moved, mid) == "high"
+    _final(moved)
+    _final(_generated(moved))  # with the prose model_prose rewrites ("at a high price")
+
+
+@pytest.mark.parametrize(
+    ("output", "block"),
+    [
+        ("$12.00", "high"),  # the price still fits medium
+        ("$20.00", "very-high"),  # a block the new price does not fit
+        ("$20.00", "low"),
+    ],
+)
+def test_a_tier_move_the_price_does_not_justify_is_refused(output: str, block: str) -> None:
+    mid = _a_medium_model()
+    priced = _priced(SELECTOR, mid, output)
+    element = guard.models(priced)[1][mid].group(0)
+    proposed = merge_catalog._insert_into_tier(
+        priced.replace(element, "", 1), element.rstrip("\n"), block
+    )
+    assert proposed is not None and _block_of(proposed, mid) == block
+    with pytest.raises(ValueError, match="selector_tier_requires_review"):
+        _final(proposed)
+
+
+def test_the_committed_selector_needs_no_tier_move() -> None:
+    assert merge_catalog.apply_tier_moves(SELECTOR) == (SELECTOR, [])
+
+
 def test_decline_lines_carry_a_rules_reason() -> None:
     cost = (ROOT / guard.COST).read_text()
     rule = f"- google/Gemini 9 Nova — {rules.NO_PRICE} (declined 2026-11-11)\n"
