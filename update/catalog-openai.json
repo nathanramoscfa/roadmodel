@@ -22,22 +22,6 @@
       "cache_read_per_1m": 0.1
     },
     {
-      "id": "gpt-6-astra",
-      "slug": "gpt-6-astra",
-      "name": "gpt-6-astra",
-      "input_price_per_1m": 10.0,
-      "output_price_per_1m": 50.0,
-      "cache_read_per_1m": 1.0
-    },
-    {
-      "id": "gpt-6.1-sol",
-      "slug": "gpt-6.1-sol",
-      "name": "gpt-6.1-sol",
-      "input_price_per_1m": 2.0,
-      "output_price_per_1m": 10.0,
-      "cache_read_per_1m": 0.1
-    },
-    {
       "id": "gpt-6.1-terra",
       "slug": "gpt-6.1-terra",
       "name": "gpt-6.1-terra",
@@ -97,8 +81,6 @@
   "slug_to_id": {
     "gpt-6.2-astra": "gpt-6.2-astra",
     "gpt-6.2-sol": "gpt-6.2-sol",
-    "gpt-6-astra": "gpt-6-astra",
-    "gpt-6.1-sol": "gpt-6.1-sol",
     "gpt-6.1-terra": "gpt-6.1-terra",
     "gpt-6-luna": "gpt-6-luna",
     "gpt-5.6-sol": "gpt-5.6-sol",
@@ -116,7 +98,7 @@
     "gpt-5.4-mini",
     "gpt-5.4-nano"
   ],
-  "section_sha256": "b6d1534e6874f5ed634daed3851a381f89ae1b161aa5e0b951336c6825ed2df0",
+  "section_sha256": "330b9d252be92b172b9204f4ebc555fb3ee764927f87ebc670496390ad475a5f",
   "deprecations": [],
   "deprecations_source_url": "https://developers.openai.com/api/docs/deprecations.md"
 }
