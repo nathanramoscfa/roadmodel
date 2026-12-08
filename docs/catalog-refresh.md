@@ -91,6 +91,25 @@ refuses — the curation pass's own prose or decline reasons — waits in the
 draft PR from `chore/catalog-review`. A later refresh that passes the gate
 whole closes that draft, since nothing in it still waits.
 
+## Refresh PRs open at the same time
+
+Every refresh workflow rebuilds `docs/catalog.json`, so two refresh PRs open
+together could each change it. A rebuild that changed only the build time
+(`generated_at_utc`) keeps main's file (`update/keep_build_time.py`), so a
+tracker refresh no longer touches the catalog when nothing in it changed.
+
+When a PR falls behind main, `unstick-cron-prs.yml` rebases it. When it
+conflicts, a rebase cannot help:
+
+- a refresh that a newer one from the same workflow supersedes is closed;
+- the catalog refresh is rebuilt on current main: the sweeper dispatches
+  `update-models.yml` with `rebuild` (the deterministic refresh, never the
+  curation pass), at most twice per PR. A rebuild that finds nothing to add
+  closes the stale refresh PRs. The hourly runs cannot do this themselves:
+  the run that opened the PR promoted its source hashes, so they see no
+  change;
+- any other conflict gets a warning in the sweeper's run.
+
 ## When to run manually
 
 Run this procedure whenever any of the following hold:

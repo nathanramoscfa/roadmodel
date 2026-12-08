@@ -87,6 +87,9 @@ jobs:
           DATE="$(date -u +%Y-%m-%d)"
           BRANCH="auto/availability-${DATE}-${{ github.run_id }}"
           # Validate final generated data before publishing or promoting source hashes.
+          # A rebuild that moved only the build time keeps main's catalog, so
+          # two refresh PRs open at once do not conflict on it (#1746).
+          python update/keep_build_time.py
           python update/automation_integrity.py
           git config user.name "roadmodel-bot"
           git config user.email "roadmodel-bot@users.noreply.github.com"
