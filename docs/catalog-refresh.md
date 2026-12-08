@@ -17,9 +17,9 @@ The cron checks every hour. Each run reads every provider's own pricing page
 names the docs trackers have seen with the last run's signature:
 
 - **A provider's own source changed** (a new model or price on Google's,
-  Anthropic's or OpenAI's page, a deprecation on one of their deprecations
-  pages, or a tracker naming a new model): the deterministic refresh runs
-  within the hour and adds, prices or retires models by rule. No model call.
+  Anthropic's or OpenAI's page, a deprecation notice from any maker, or a
+  tracker naming a new model): the deterministic refresh runs within the hour
+  and adds, prices or retires models by rule. No model call.
 - **A model's leave day came** (its `retires_on` in `docs/catalog.json`):
   the refresh runs that hour and retires it, though no page changed.
 - **Cursor's page changed:** on the daily 16:00 UTC run, the curation pass
@@ -28,7 +28,7 @@ names the docs trackers have seen with the last run's signature:
 
 A price reader that fails keeps its committed snapshot and opens one
 `catalog-reader-failure` issue, closed on the first run it reads again. The
-deprecations reader does the same for each maker's deprecations page.
+deprecations reader does the same for each maker's notices.
 
 ## How a model joins or retires
 
@@ -45,15 +45,32 @@ A refresh PR merges itself when the gate admits it
   Fable N) is declined, not added.
 - **A retirement** (`update/supersede.py`) merges with its tags, the letters
   it moves and the effort ratings.
-- **A deprecation.** `update/extract_deprecations.py` reads Google's, OpenAI's
-  and Anthropic's deprecations pages into a `deprecations` list in each
-  maker's price snapshot. A catalog model its maker gives a shutdown date
-  carries `shutdown-on`; the replacement the maker names supersedes it the
-  same day when the catalog carries it (the recommender stops offering it,
-  whatever the benchmarks say), and it retires on its shutdown day, or 14 days
-  after it was superseded if sooner. When the catalog lacks the replacement,
-  the model stays a candidate until the shutdown day and the run opens a
-  `catalog-deprecation` issue, which closes once the gap does.
+- **A deprecation.** `update/extract_deprecations.py` reads each maker's own
+  notices into a `deprecations` list in its price snapshot, with no model
+  call:
+
+  | Maker | Where it says so |
+  | --- | --- |
+  | Google, OpenAI, Anthropic | Deprecations page (tables) |
+  | Mistral | "Deprecated & retired models" table on its models page |
+  | xAI | A migration guide per retirement; a "Deprecated" mark on its models page |
+  | DeepSeek | Its change log |
+
+  Z.ai, Moonshot (Kimi), Meta (Muse) and Cursor (Composer) publish no
+  notices; for them the delisting rule below stands in. Groq's page covers
+  models it hosts for others, and the catalog's gpt-oss models run locally
+  and on OpenRouter whatever Groq does, so it is not read.
+
+  A deprecated model carries `shutdown-on` when the maker gives a day. The
+  replacement the maker names supersedes it the same day when the catalog
+  carries it (the recommender stops offering it, whatever the benchmarks
+  say; /models tags it), and it retires on its shutdown day, or 14 days after
+  it was superseded if sooner. With no successor in the catalog it retires
+  the day the notice is read: nothing takes its place, so it leaves /models
+  and the recommender at once rather than stay a pick until the shutdown.
+  When the maker named a replacement the catalog lacks, the run opens a
+  `catalog-deprecation` issue naming it, which closes once the catalog
+  carries it.
 - **A price that crosses a cost tier.** `update/merge_catalog.py` moves a
   model whose new output price no longer fits its `<tier cost>` block to the
   end of the block it now fits (Low under $10, Medium under $15, High under
@@ -63,7 +80,10 @@ A refresh PR merges itself when the gate admits it
   2026-12-01.
 - **A model its maker stops pricing.** A price reader reports a mapped model
   its page no longer prices in `missing_mapped_models`, and the refresh
-  retires it, as it did Gemini 2.5 Flash after its 2026-12-01 shutdown.
+  retires it, as it did Gemini 2.5 Flash after its 2026-12-01 shutdown. A
+  model with no successor retires this way too, provided the page still lists
+  another live model of the maker's, so a page that lost every row retires
+  nothing.
 
 The price readers map every carried model by name, so a model added this way
 is priced from its provider's page on every later run. What the gate still

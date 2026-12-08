@@ -257,12 +257,16 @@ def test_a_tag_the_curation_pass_dropped_comes_back_with_its_date() -> None:
 def test_committed_tags_are_well_formed() -> None:
     """Stable invariants on the committed selector (not a re-run of the rule,
     which depends on the day's benchmarks): every tag names a real model,
-    carries ISO dates, and retirement date is never earlier than supersession."""
+    carries ISO dates, and retirement date is never earlier than supersession.
+    A model retired with no successor (deprecated or delisted by its maker)
+    carries no supersession date."""
     text = (REPO_ROOT / "docs" / "model-selector.txt").read_text()
     models = {m.id: m for m in supersede.parse_models(text, {})}
     for m in models.values():
         if m.by is None:
-            assert m.since is None and m.retired is None, m.id
+            assert m.since is None, m.id
+            if m.retired:
+                dt.date.fromisoformat(m.retired)
             continue
         assert m.by in models and m.by != m.id, f"{m.id} superseded by unknown {m.by!r}"
         since = dt.date.fromisoformat(m.since or "")
@@ -574,18 +578,59 @@ def test_a_deprecated_model_retires_on_its_shutdown_day_or_the_usual_day_if_soon
     assert supersede.retire_day(None, None) is None
 
 
-def test_without_a_replacement_in_the_catalog_it_stays_until_shutdown() -> None:
+def test_without_a_replacement_in_the_catalog_it_retires_at_once() -> None:
+    # Mistral deprecated Mistral Medium 3.5 for Mistral Large 4, which the
+    # catalog lacks (2026-12): nothing takes its place, so it leaves now
+    # rather than stay recommended until the shutdown months away.
     text = _unmeasured_successor()
     notice = supersede.Deprecation("2026-10-01", None, "gemini-9-nova")
     p = _dep_plan(text, TODAY, {"old": notice})
-    assert p.tags["old"] == supersede.Tags("", "", None, "2026-10-01")
+    assert p.tags["old"] == supersede.Tags("", "", TODAY.isoformat(), "2026-10-01")
+    assert p.retired == ["old"] and p.delisted == []
     assert p.unreplaced == {"old": "gemini-9-nova"}
     tagged = supersede.apply(text, p)
-    assert 'shutdown-on="2026-10-01"' in tagged and "superseded-by" not in tagged
-    # Still a candidate (no superseded-by) until the day, then retired.
-    gone = _dep_plan(tagged, dt.date(2026, 10, 1), {"old": notice})
-    assert gone.retired == ["old"] and gone.tags["old"].retired == "2026-10-01"
-    assert supersede.base_tags(supersede.apply(tagged, gone))["old"].shutdown == "2026-10-01"
+    assert 'shutdown-on="2026-10-01" retired-on="2026-09-24"' in tagged
+    assert "superseded-by" not in tagged
+    # Retirement is sticky: later runs keep the record, notice or not.
+    later = _dep_plan(tagged, dt.date(2026, 10, 2), {})
+    assert later.retired == [] and later.tags["old"].retired == "2026-09-24"
+    assert supersede.base_tags(tagged)["old"].shutdown == "2026-10-01"
+
+
+def test_a_notice_that_names_no_replacement_retires_the_model_and_files_nothing() -> None:
+    # Mistral deprecated Codestral with no alternative (2026-12).
+    text = _unmeasured_successor()
+    p = _dep_plan(text, TODAY, {"old": supersede.Deprecation("2026-12-31", None, None)})
+    assert p.retired == ["old"] and p.unreplaced == {}
+
+
+def test_an_undated_notice_supersedes_or_retires_like_a_dated_one() -> None:
+    # xAI marks a model Deprecated on its models page with no day.
+    text = _unmeasured_successor()
+    replaced = _dep_plan(text, TODAY, {"old": supersede.Deprecation(None, "new", "new")})
+    assert replaced.tags["old"] == supersede.Tags("new", TODAY.isoformat(), None, None)
+    tagged = supersede.apply(text, replaced)
+    assert "shutdown-on" not in tagged
+    usual = TODAY + dt.timedelta(days=supersede.RETIRE_AFTER_DAYS)
+    notice = {"old": supersede.Deprecation(None, "new", "new")}
+    assert _dep_plan(tagged, usual - dt.timedelta(days=1), notice).retired == []
+    assert _dep_plan(tagged, usual, notice).retired == ["old"]
+    alone = _dep_plan(text, TODAY, {"old": supersede.Deprecation(None, None, None)})
+    assert alone.tags["old"] == supersede.Tags("", "", TODAY.isoformat(), None)
+
+
+def test_a_delisted_model_with_no_successor_retires_while_its_page_lists_others() -> None:
+    text = _unmeasured_successor()
+    gone = supersede.plan(
+        text, {}, TODAY, delisted={"maker": {"old"}}, listed={"maker": {"new"}}, deprecated={}
+    )
+    assert gone.retired == ["old"] and gone.delisted == ["old"]
+    assert gone.tags["old"] == supersede.Tags("", "", TODAY.isoformat())
+    # A page that lost every row of the maker's retires nothing.
+    empty = supersede.plan(
+        text, {}, TODAY, delisted={"maker": {"old"}}, listed={"maker": set()}, deprecated={}
+    )
+    assert empty.retired == [] and empty.tags == {}
 
 
 def test_a_benchmark_successor_stands_in_when_the_makers_pick_is_missing() -> None:
@@ -605,6 +650,7 @@ def test_a_deprecated_model_succeeds_nothing() -> None:
     notice = supersede.Deprecation("2026-12-01", None, None)
     p = _dep_plan(text, TODAY, {"new": notice})
     assert "old" not in p.tags and p.tags["new"].shutdown == "2026-12-01"
+    assert p.retired == ["new"]
 
 
 def test_a_withdrawn_notice_clears_and_an_unread_page_keeps_the_tag() -> None:
@@ -637,6 +683,7 @@ def test_notices_are_read_from_the_snapshots_that_carry_them(tmp_path: Path) -> 
                         "replacement_api": "gemini-4-carbon",
                     },
                     {"id": "bad", "shutdown": "soon"},
+                    {"id": "gemini-4-neon", "shutdown": None, "replacement": None},
                 ],
             }
         )
@@ -647,7 +694,9 @@ def test_notices_are_read_from_the_snapshots_that_carry_them(tmp_path: Path) -> 
         "google": {
             "gemini-4-argon": supersede.Deprecation(
                 "2026-12-15", "gemini-4-carbon", "gemini-4-carbon"
-            )
+            ),
+            # Deprecated with no day given.
+            "gemini-4-neon": supersede.Deprecation(None, None, None),
         }
     }
 
@@ -664,7 +713,10 @@ def test_the_cli_names_deprecations_and_gaps(
     monkeypatch.setattr(supersede, "unavailable_ids", lambda: frozenset())
     assert supersede.main(["--selector", str(selector), "--today", "2026-09-24"]) == 0
     out = capsys.readouterr().out
-    assert "DEPRECATED Old: shuts down 2026-10-01" in out
+    assert (
+        "RETIRED Old (its maker deprecated it, shutting it down on 2026-10-01, "
+        "and nothing in the catalog succeeds it)"
+    ) in out
     assert (
         "NO-REPLACEMENT old: its maker shuts it down on 2026-10-01 and names `gemini-9-nova` "
         "as the replacement, which the catalog does not carry"

@@ -117,11 +117,13 @@ jobs:
           # script re-writes the manual snapshot from its constant and DRIFT-CHECKS the
           # gpt-oss model names against groq.com/pricing (it does not parse prices).
           python update/extract_groq_catalog.py || echo "groq drift-check flagged or failed; catalog-groq.json prices are manually maintained — review"
-          # Each maker's own deprecations page (Google, OpenAI, Anthropic),
-          # written into the snapshots the readers above just rewrote: a model
-          # its maker shuts down is superseded by the maker's replacement and
-          # retires on its shutdown day (update/supersede.py). A page it cannot
-          # read keeps the committed list and is reported like a price reader.
+          # Each maker's own deprecation notices (Google, OpenAI, Anthropic,
+          # Mistral, xAI, DeepSeek), written into the snapshots the readers
+          # above just rewrote: a model its maker deprecates is superseded by
+          # the maker's replacement and retires on its shutdown day, or retires
+          # at once when the catalog lacks a replacement (update/supersede.py).
+          # A page it cannot read keeps the committed list and is reported
+          # like a price reader.
           python update/extract_deprecations.py | tee "$RUNNER_TEMP/deprecations.txt"
           sed -n 's/^FAILED \(.*\)$/deprecations-\1/p' "$RUNNER_TEMP/deprecations.txt" >> "$RUNNER_TEMP/reader-failures.txt"
           # The Gemini and Claude Code docs pages, read live into update/.cache/
@@ -335,8 +337,9 @@ jobs:
           python update/derive_ratings.py --write
           # Lifecycle tags: re-apply the supersession rule, restoring any tag
           # (and its date) the curation pass dropped from the committed file.
-          # Its NO-REPLACEMENT lines (a deprecated model whose replacement the
-          # catalog lacks) are filed by "Report failing price readers".
+          # Its NO-REPLACEMENT lines (a deprecated model whose maker names a
+          # replacement the catalog lacks) are filed by "Report failing price
+          # readers".
           python update/supersede.py --write --base /tmp/base-selector.txt | tee "$RUNNER_TEMP/supersede.txt"
           # The day each new model joined: /models counts its New tag from it
           # until Artificial Analysis dates the release (update/stamp_added.py).
@@ -406,6 +409,10 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' || steps.gate.outputs.changed == 'true') && github.event.inputs.dry_run != 'true'
         run: |
           set -euo pipefail
+          # Build first: the prune reads docs/catalog.json, and the build
+          # before update/supersede.py still lists a model it retired, whose
+          # launch table would then fail the committed-tables check.
+          python update/build_catalog.py
           python update/collect_launch_tables.py --prune-only
           python update/build_catalog.py
           cp docs/catalog.json /tmp/catalog-run1.json
@@ -607,7 +614,7 @@ jobs:
           done
           # The deprecations reader (update/extract_deprecations.py), one issue
           # per maker, filed and closed the same way.
-          for provider in anthropic google openai; do
+          for provider in anthropic deepseek google mistral openai xai; do
             title="chore(catalog): the ${provider} deprecations reader is failing"
             number="$(printf '%s' "${open_issues}" | jq -r --arg t "${title}" '.[] | select(.title == $t) | .number' | head -1)"
             if grep -Fqx "deprecations-${provider}" "${failures}"; then
@@ -628,20 +635,21 @@ jobs:
                 || echo "could not close #${number}"
             fi
           done
-          # A deprecated model whose replacement the catalog lacks keeps being
-          # recommended until its shutdown day (update/supersede.py prints
-          # NO-REPLACEMENT): one issue per model, closed once a run no longer
-          # prints it. Only a run that applied the rule says so either way.
+          # A deprecated model whose maker names a replacement the catalog
+          # lacks retires at once (update/supersede.py prints NO-REPLACEMENT
+          # the run it retires it): one issue per model, naming the
+          # replacement, closed once the catalog carries it.
           deprecated="$RUNNER_TEMP/supersede.txt"
           if [ -f "${deprecated}" ]; then
             gh label create catalog-deprecation --color D93F0B \
-              --description "A model's maker shuts it down and the catalog lacks the replacement" 2>/dev/null || true
-            listed="$(sed -n 's/^NO-REPLACEMENT \([^:]*\):.*/\1/p' "${deprecated}")"
+              --description "A model's maker deprecated it and the catalog lacks the replacement" 2>/dev/null || true
             while IFS= read -r line; do
               [ -z "${line}" ] && continue
               mid="$(printf '%s' "${line}" | sed -E 's/^NO-REPLACEMENT ([^:]+):.*/\1/')"
               detail="$(printf '%s' "${line}" | sed -E 's/^NO-REPLACEMENT [^:]+: //')"
-              title="chore(catalog): \"${mid}\" is deprecated and the catalog lacks its replacement"
+              wanted="${line#* names \`}"
+              wanted="${wanted%%\` as the replacement*}"
+              title="chore(catalog): \"${mid}\" is deprecated and the catalog lacks its replacement \"${wanted}\""
               if printf '%s' "${open_issues}" | jq -e --arg t "${title}" 'any(.[]; .title == $t)' >/dev/null; then
                 echo "Issue already open for ${mid}."
                 continue
@@ -649,15 +657,15 @@ jobs:
               gh issue create \
                 --title "${title}" \
                 --label catalog-deprecation \
-                --body "\`${mid}\`: ${detail}. It stays a recommendation candidate until that day, then retires. The replacement joins through the usual discovery lane once its maker prices it; this issue closes itself once a run no longer finds the gap ([run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}))." \
+                --body "\`${mid}\`: ${detail}. It has left the catalog: a deprecated model with no successor there retires the day the notice is read. Its maker's replacement joins through the discovery lane once a provider page prices it (Mistral's prices are kept by hand in \`update/catalog-mistral.json\`). This issue closes itself once the catalog carries \`${wanted}\` ([run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}))." \
                 || echo "issue create failed for ${mid}"
             done < <(grep '^NO-REPLACEMENT ' "${deprecated}" || true)
             printf '%s' "${open_issues}" \
-              | jq -r '.[] | select(.title | test("^chore\\(catalog\\): \".*\" is deprecated and the catalog lacks its replacement$")) | "\(.number) \(.title)"' \
-              | while read -r number rest; do
-                  mid="$(printf '%s' "${rest}" | sed -E 's/^chore\(catalog\): "([^"]+)".*/\1/')"
-                  if ! printf '%s\n' "${listed}" | grep -Fqx "${mid}"; then
-                    gh issue close "${number}" --comment "The catalog no longer lacks a replacement for \`${mid}\` ([run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}))." \
+              | jq -r '.[] | select(.title | test("^chore\\(catalog\\): \".*\" is deprecated and the catalog lacks its replacement \".*\"$")) | "\(.number)\t\(.title)"' \
+              | while IFS="$(printf '\t')" read -r number rest; do
+                  wanted="$(printf '%s' "${rest}" | sed -E 's/.* lacks its replacement "([^"]+)"$/\1/')"
+                  if python update/extract_deprecations.py --carries "${wanted}"; then
+                    gh issue close "${number}" --comment "The catalog carries \`${wanted}\` now ([run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}))." \
                       || echo "could not close #${number}"
                   fi
                 done
