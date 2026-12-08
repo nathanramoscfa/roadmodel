@@ -139,5 +139,7 @@
     }
   ],
   "missing_mapped_models": [],
-  "section_sha256": "e063b5e9d58d039d8e9c6c51265f71dd23f1c33ef88b53c8efed68664ed00d6d"
+  "section_sha256": "e063b5e9d58d039d8e9c6c51265f71dd23f1c33ef88b53c8efed68664ed00d6d",
+  "deprecations": [],
+  "deprecations_source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations.md"
 }

@@ -57,9 +57,9 @@
       "id": "gpt-5.6-sol",
       "slug": "gpt-5.6-sol",
       "name": "gpt-5.6-sol",
-      "input_price_per_1m": 4.0,
-      "output_price_per_1m": 20.0,
-      "cache_read_per_1m": 0.4
+      "input_price_per_1m": 5.0,
+      "output_price_per_1m": 30.0,
+      "cache_read_per_1m": 0.5
     },
     {
       "id": "gpt-5.6-terra",
@@ -116,5 +116,7 @@
     "gpt-5.4-mini",
     "gpt-5.4-nano"
   ],
-  "section_sha256": "86afe7b9a6d73961f0fafc75ed8f01b97ae63674bf3972d8832244a0b540e466"
+  "section_sha256": "b6d1534e6874f5ed634daed3851a381f89ae1b161aa5e0b951336c6825ed2df0",
+  "deprecations": [],
+  "deprecations_source_url": "https://developers.openai.com/api/docs/deprecations.md"
 }
