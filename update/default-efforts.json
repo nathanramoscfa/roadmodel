@@ -28,8 +28,7 @@
     "Sonnet 5.5": "high"
   },
   "openai-api": {
-    "GPT-5.6 Luna": "medium",
-    "GPT-5.6 Terra": "medium",
+    "GPT-5.6": "medium",
     "GPT-6 Luna": "medium",
     "GPT-6 Sol": "medium",
     "GPT-6.1 Sol": "medium"
@@ -57,8 +56,6 @@
     "Muse Spark Open": "xhigh"
   },
   "zai-api": {
-    "GLM-5.2": "max",
-    "GLM-5.3": "max",
-    "GLM-5.3-Flash": "max"
+    "GLM-5.2": "max"
   }
 }

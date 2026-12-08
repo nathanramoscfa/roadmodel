@@ -1,7 +1,7 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-08T20:11:14Z",
+  "generated_at_utc": "2026-12-08T20:36:00Z",
   "source_doc_sha256": {
     "model-selector.txt": "9e6fe432f84a0139cf70d4e6b4efb2cf34cbce31c0d93055ba435a86d47ea287",
     "model-tier-cost-scale.md": "83cb3fe3f83a3c21c94a3b7c190931b203ccf09f0e8f9f8ea4548d1d1423160c"
@@ -1284,11 +1284,7 @@
       "exposes_max_mode": "no",
       "exposes_thinking": "yes",
       "exposes_orchestration": "no",
-      "best_for": "Direct z.ai (Zhipu AI) API access (provider-direct per-token; OpenAI-format and Anthropic-format endpoints at api.z.ai) for the GLM models \u2014 cost-conscious coding / reasoning / agentic work when the cn jurisdiction is acceptable and a zai-api-key is configured. Exposes the GLM thinking dial. Not routed via the Cursor pool. cn-jurisdiction: excluded by the default allowed-jurisdictions list unless the user opts into cn.",
-      "default_effort_by_model": {
-        "glm-5.3": "max",
-        "glm-5.3-flash": "max"
-      }
+      "best_for": "Direct z.ai (Zhipu AI) API access (provider-direct per-token; OpenAI-format and Anthropic-format endpoints at api.z.ai) for the GLM models \u2014 cost-conscious coding / reasoning / agentic work when the cn jurisdiction is acceptable and a zai-api-key is configured. Exposes the GLM thinking dial. Not routed via the Cursor pool. cn-jurisdiction: excluded by the default allowed-jurisdictions list unless the user opts into cn."
     }
   ],
   "max_mode_rules": {
