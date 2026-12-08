@@ -11,7 +11,7 @@ import { test, expect } from "@playwright/test";
 import { fundingNoteForModel, personalizeComparison } from "../lib/funding";
 
 test("a held subscription that funds the model yields a $0 path", () => {
-  const note = fundingNoteForModel("Claude 4.5 Haiku", ["claude-max"], []);
+  const note = fundingNoteForModel("Claude Haiku 5.5", ["claude-max"], []);
   expect(note).toContain("$0 path");
   expect(note).toContain("Claude Max");
   // The "($200)" disambiguator is stripped from the note.
@@ -19,14 +19,14 @@ test("a held subscription that funds the model yields a $0 path", () => {
 });
 
 test("an enabled API provider yields a pay-per-token path", () => {
-  const note = fundingNoteForModel("Claude 4.5 Haiku", [], ["anthropic"]);
+  const note = fundingNoteForModel("Claude Haiku 5.5", [], ["anthropic"]);
   expect(note).toContain("Anthropic API");
   expect(note).toMatch(/\/M output/);
 });
 
 test("a held subscription beats an enabled API key", () => {
   const note = fundingNoteForModel(
-    "Claude 4.5 Haiku",
+    "Claude Haiku 5.5",
     ["claude-max"],
     ["anthropic"],
   );
@@ -34,17 +34,20 @@ test("a held subscription beats an enabled API key", () => {
 });
 
 test("the legacy family-prefixed name still resolves (service releases lag the catalog)", () => {
-  // The catalog says "Haiku 4.5"; a service built from an older PyPI release
-  // still answers "Claude 4.5 Haiku". Both must reach the same $0 path.
-  const legacy = fundingNoteForModel("Claude 4.5 Haiku", ["claude-max"], []);
-  const current = fundingNoteForModel("Haiku 4.5", ["claude-max"], []);
+  // The catalog says "Haiku 5.5"; a service built from an older PyPI release
+  // may answer with the family in front, in either order ("Claude 4.5 Haiku"
+  // was the form for Haiku 4.5, retired 2026-12-01). All reach the same $0 path.
+  const legacy = fundingNoteForModel("Claude 5.5 Haiku", ["claude-max"], []);
+  const prefixed = fundingNoteForModel("Claude Haiku 5.5", ["claude-max"], []);
+  const current = fundingNoteForModel("Haiku 5.5", ["claude-max"], []);
   expect(legacy).toContain("$0 path");
+  expect(prefixed).toContain("$0 path");
   expect(current).toContain("$0 path");
-  expect(fundingNoteForModel("haiku 4.5", ["claude-max"], [])).toContain("$0 path");
+  expect(fundingNoteForModel("haiku 5.5", ["claude-max"], [])).toContain("$0 path");
 });
 
 test("no declared funding → no note (recommendation still shown)", () => {
-  expect(fundingNoteForModel("Claude 4.5 Haiku", [], [])).toBeNull();
+  expect(fundingNoteForModel("Claude Haiku 5.5", [], [])).toBeNull();
 });
 
 test("an unknown model → no note", () => {

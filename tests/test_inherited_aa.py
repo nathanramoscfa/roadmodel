@@ -74,11 +74,14 @@ def test_the_copies_change_no_statistic_over_the_measured_models() -> None:
     catalog = json.loads((ROOT / "docs" / "catalog.json").read_text(encoding="utf-8"))
     bench = json.loads((ROOT / "docs" / "benchmarks.json").read_text(encoding="utf-8"))["models"]
     # Two of the catalog's newest versions, unmeasured: their rows are dropped.
+    # The earlier version they inherit from may have left the catalog (Fable
+    # 5.1 retired 2026-12-01); its benchmark row stays, and that is all
+    # inherit_unmeasured reads.
     measured = {m["id"] for m in catalog["models"] if m["id"] in bench}
     newest = [
         mid
         for mid in sorted(measured)
-        if any(scoring._series.is_newer(o, mid) for o in measured)
+        if any(scoring._series.is_newer(o, mid) for o in bench)
         and not any(scoring._series.is_newer(mid, o) for o in measured)
     ][:2]
     assert newest, "the catalog has no measured later version to test with"

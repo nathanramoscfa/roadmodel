@@ -138,7 +138,7 @@ def test_a_model_that_always_thinks_gets_no_thinking_key() -> None:
     """Claude Code 2.1.281 / 2.1.300: no Thinking switch on Opus 5.5, Sonnet 5.5,
     Haiku 5.5 or Fable, and a saved "off" has no effect — so neither an engine's
     On nor its Off may reach the display as a setting to apply."""
-    for model in ("Opus 5.5", "claude-opus-5-5", "Claude Fable 5.1", "Haiku 5.5"):
+    for model in ("Opus 5.5", "claude-opus-5-5", "Claude Fable 5.2", "Haiku 5.5"):
         for thinking in ("On", "Off"):
             got = _structured_settings(
                 {"platform": "Claude Code", "model": model, "effort": "High", "thinking": thinking}

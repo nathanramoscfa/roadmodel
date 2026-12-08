@@ -260,23 +260,45 @@ def test_active_tier_matches_a_price_the_operator_rounded() -> None:
     assert cost_module._match_active_tier(tiers, [("Google AI Pro", "google", 25.0)]) is None
 
 
+def _staying_models() -> list[dict[str, object]]:
+    """Catalog models with no leave date. Each test picks its examples here, so
+    a retirement (Fable 5.1 and GPT-6.1 Sol left on 2026-12-01 and 12-03) never
+    breaks it."""
+    import json
+
+    catalog = json.loads((REPO_ROOT / "docs" / "catalog.json").read_text())
+    return [m for m in catalog["models"] if not m.get("retires_on")]
+
+
+def _first(models: list[dict[str, object]], prefix: str, name_start: str) -> dict[str, object]:
+    for m in models:
+        if str(m["id"]).startswith(prefix) and str(m["name"]).startswith(name_start):
+            return m
+    raise AssertionError(f"the catalog has no staying {prefix}{name_start} model")
+
+
 def test_maker_prefixed_names_resolve_to_the_catalog_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Engines name picks with the maker in front ("Claude Fable 5.1"), and the
+    """Engines name picks with the maker in front ("Claude Fable 5.2"), and the
     pick resolved to nothing: no cost table, tier or backup guard (#623)."""
     from roadmodel import cost
 
     monkeypatch.setenv("ROADMODEL_CATALOG_PATH", str(REPO_ROOT / "docs" / "catalog.json"))
+    models = _staying_models()
+    claude = _first(models, "claude-", "")
+    name, mid = str(claude["name"]), str(claude["id"])
+    gpt = str(_first(models, "gpt-", "GPT-")["name"])
+    gemini = str(_first(models, "gemini-", "Gemini ")["name"])
 
-    assert cost.canonical_model_name("Claude Fable 5.1") == "Fable 5.1"
-    assert cost.model_id_of("Claude Fable 5.1") == "claude-fable-5.1"
-    assert cost.model_provider("Claude Fable 5.1") == "anthropic"
-    assert cost.canonical_model_name("Anthropic Claude Opus 5.5") == "Opus 5.5"
-    assert cost.canonical_model_name("OpenAI GPT-6.1 Sol") == "GPT-6.1 Sol"
-    assert cost.canonical_model_name("Google Gemini 3 Flash") == "Gemini 3 Flash"
+    assert cost.canonical_model_name(f"Claude {name}") == name
+    assert cost.model_id_of(f"Claude {name}") == mid
+    assert cost.model_provider(f"Claude {name}") == "anthropic"
+    assert cost.canonical_model_name(f"Anthropic Claude {name}") == name
+    assert cost.canonical_model_name(f"OpenAI {gpt}") == gpt
+    assert cost.canonical_model_name(f"Google {gemini}") == gemini
     # Only a leading maker word is dropped, and only after an exact miss.
-    for ref in ("Claude", "Claude Nonexistent 9", "Cursor Fable 5.1", "Fable 5.1 Claude"):
+    for ref in ("Claude", "Claude Nonexistent 9", f"Cursor {name}", f"{name} Claude"):
         assert cost.model_id_of(ref) is None, ref
 
 
@@ -286,15 +308,17 @@ def test_always_thinks_resolves_ids_names_and_the_claude_prefix(
     from roadmodel.cost import always_thinks
 
     monkeypatch.setenv("ROADMODEL_CATALOG_PATH", str(REPO_ROOT / "docs" / "catalog.json"))
-
-    for ref in (
-        "claude-opus-5-5",
-        "Opus 5.5",
-        "Claude Opus 5.5",
-        "Fable 5.1",
-        "Fable 5.2",
-        "Haiku 5.5",
-    ):
-        assert always_thinks(ref) is True, ref
-    for ref in ("Opus 5", "claude-opus-5", "Opus 4.8", "GPT-6.1 Sol", "", "not a model"):
+    models = _staying_models()
+    thinking = [m for m in models if m["always_thinks"]]
+    assert thinking, "the catalog marks no staying model always_thinks"
+    for m in thinking:
+        refs = [str(m["id"]), str(m["name"])]
+        if str(m["id"]).startswith("claude-"):
+            refs.append(f"Claude {m['name']}")
+        for ref in refs:
+            assert always_thinks(ref) is True, ref
+    others = [str(m["name"]) for m in models if not m["always_thinks"]]
+    assert others, "every staying model always thinks"
+    # Retired ids and names resolve to nothing, so they read False too.
+    for ref in (*others, "Opus 5", "claude-opus-5", "Opus 4.8", "", "not a model"):
         assert always_thinks(ref) is False, ref

@@ -751,6 +751,16 @@ ALWAYS_THINKING_IDS = (
 )
 
 
+def _live_listed(selector: str) -> int:
+    """How many of ALWAYS_THINKING_IDS the selector still offers. Check H skips
+    a retired model, and each one retires on its own date (Fable 5 on
+    2026-10-28, Fable 5.1 on 2026-12-01), so a fixed count breaks the day the
+    next one leaves."""
+    gate = _load_conformance()
+    live = {a.get("id") for a in gate.selector_models(selector) if "retired-on" not in a}
+    return sum(1 for mid in ALWAYS_THINKING_IDS if mid in live)
+
+
 def test_extractor_reads_the_2026_10_20_no_disable_wording() -> None:
     mod = _load_extractor()
     snap = mod.build_snapshot(LIVE_MD_1020.read_text(), source_url="file://live")
@@ -951,14 +961,15 @@ def test_check_h_warns_but_passes_without_the_attribute(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stderr
     assert "PASS" in result.stdout
-    # Five models are listed; retired Fable 5 is skipped.
-    assert result.stdout.count("WARNING check H") == 4
+    # Five models are listed; each retired one is skipped.
+    live = _live_listed(selector)
+    assert result.stdout.count("WARNING check H") == live
     titles = [item["title"] for item in json.loads(queue.read_text())]
     assert (
         'chore(selector): "claude-opus-5-5" always thinks in Claude Code but lacks always-thinks="yes"'
         in titles
     )
-    assert len(titles) == 4
+    assert len(titles) == live
 
 
 def test_check_h_is_silent_when_selector_and_docs_agree(tmp_path: Path) -> None:
@@ -992,10 +1003,9 @@ def test_check_h_warns_on_a_marked_model_the_docs_do_not_list() -> None:
     # And the stale empty list warns on every marked model, the other direction.
     stale = json.loads(json.dumps(snapshot))
     stale["extended_thinking"]["cannot_disable_on"] = []
-    assert (
-        len(gate.check_always_thinks(_mark_always_thinks(selector, ALWAYS_THINKING_IDS), stale))
-        == 4
-    )
+    assert len(
+        gate.check_always_thinks(_mark_always_thinks(selector, ALWAYS_THINKING_IDS), stale)
+    ) == _live_listed(selector)
     items = gate.always_thinks_review_items(warnings)
     assert (
         items[0][0]

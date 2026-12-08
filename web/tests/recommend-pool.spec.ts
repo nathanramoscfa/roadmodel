@@ -170,19 +170,28 @@ test.describe("signed in with saved Settings", () => {
   });
 
   test("a category specialist off the frontier reads as the top model for its category", async ({ page }) => {
+    // A model the frontier over the viewer's own models marks beaten, picked
+    // from live data: a fixed name breaks on its retirement day (Fable 5.1
+    // left on 2026-12-01, and every Claude model left stands on the Claude
+    // Max frontier), so the viewer holds ChatGPT Pro as well.
+    const models = getModelRows();
+    const pool = viewerPool(models, reachableModelIds(["claude-max", "chatgpt-pro"], [], ALL))!;
+    const rows = picksData(models, { pool }).rows;
+    const beaten = [...pool].map((id) => rows[id]).find((r) => r.aa_index !== null && !r.value_frontier)!;
+    expect(beaten, "a model in the pool off its frontier").toBeTruthy();
+
     await signInViaCallback(page);
     await page.getByLabel(/Claude Max.*\$200\/mo/i).check();
+    await page.getByLabel(/ChatGPT Pro.*\$200\/mo/i).check();
     await page.getByRole("button", { name: /Save and continue/i }).click();
     await expect(page).toHaveURL("/");
 
-    // Fable 5.1 costs more than Opus 5.5 and scores lower on the AA Index, so
-    // the frontier would mark it beaten; as the multimodal specialist it is the
-    // top model for that work.
+    // As the multimodal specialist it is the top model for that work.
     const body = JSON.parse(FIXTURE);
     const best = body.recommendations.find((r: { priority: string }) => r.priority === "best");
     Object.assign(best, {
-      model: "Fable 5.1",
-      platform: "Claude Code",
+      model: beaten.name,
+      platform: beaten.id.startsWith("claude-") ? "Claude Code" : "Codex",
       specialist: true,
       specialist_category: "multimodal",
     });
