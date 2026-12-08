@@ -72,7 +72,10 @@ def test_the_catalog_carries_the_stamp_to_the_web() -> None:
     catalog = json.loads((REPO_ROOT / "docs" / "catalog.json").read_text())
     by_id = {m["id"]: m for m in catalog["models"]}
     assert all("added_on" in m for m in catalog["models"])
-    assert by_id["gpt-6.1-sol"]["added_on"] == "2026-10-01"
+    # The day a model joined, for every model stamped since the stamp began
+    # (no fixed id: each one retires in time, as GPT-6.1 Sol did on 2026-12-03).
+    stamped = [m["added_on"] for m in by_id.values() if m["added_on"]]
+    assert stamped and all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) for day in stamped)
     web = (REPO_ROOT / "web" / "lib" / "catalog-models.ts").read_text()
     assert "newUntil(bench?.release_date ?? m.added_on, now)" in web
 

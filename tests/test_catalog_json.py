@@ -591,10 +591,14 @@ def test_always_thinks_marks_exactly_the_models_that_cannot_turn_thinking_off() 
     catalog = json.loads(CATALOG_PATH.read_text())
     assert all(isinstance(m.get("always_thinks"), bool) for m in catalog["models"])
     marked = {m["id"] for m in catalog["models"] if m["always_thinks"]}
-    assert marked == {
+    # Each leaves the catalog on its own retirement date (Fable 5.1 on
+    # 2026-12-01), so the check is against the ones still in it.
+    always = {
         "claude-opus-5-5",
         "claude-sonnet-5-5",
         "claude-haiku-5-5",
         "claude-fable-5.1",
         "claude-fable-5.2",
     }
+    assert marked
+    assert marked == always & {m["id"] for m in catalog["models"]}

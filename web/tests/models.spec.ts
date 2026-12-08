@@ -15,6 +15,7 @@ import { test, expect } from "@playwright/test";
 import { scoresFor } from "../lib/benchmark-scores";
 import {
   bandFor,
+  benchSortValue,
   blendedPrice,
   fitScoreModel,
   formatBench,
@@ -601,9 +602,11 @@ test("the benchmark-scores view is a uniform grid: one AA column per evaluation"
   }
 
   // Every measured cell is tinted by its within-column quintile, computed over
-  // the whole catalog with the same helper the page uses.
-  const hleSorted = Object.values(benchmarks.models)
-    .map((m) => m.evaluations.hle)
+  // the rows the page shows with the same helpers it uses. Not over every
+  // benchmark row: a retired model keeps its row in benchmarks.json, but it
+  // leaves the table on its retires_on day (ten did on 2026-12-01 and 12-03).
+  const hleSorted = getModelRows()
+    .map((r) => benchSortValue(r.bench, "hle"))
     .filter((v): v is number => typeof v === "number")
     .sort((a, b) => a - b);
   await expect(row.locator('[data-bench="hle"]')).toHaveAttribute("data-band", String(bandFor(hle, hleSorted)));
@@ -621,8 +624,8 @@ test("the benchmark-scores view is a uniform grid: one AA column per evaluation"
   // Headers link to the source and are sortable; sorting Coding Index puts the
   // top value first and rows without one last.
   await page.getByRole("button", { name: "Sort by Artificial Analysis Coding Index" }).click();
-  const values = Object.values(benchmarks.models)
-    .map((m) => m.evaluations.artificial_analysis_coding_index)
+  const values = getModelRows()
+    .map((r) => benchSortValue(r.bench, "artificial_analysis_coding_index"))
     .filter((v): v is number => typeof v === "number");
   const top = Math.max(...values);
   await expect(
@@ -1457,7 +1460,9 @@ test("the expanded row carries the cited (mixed-source) benchmarks and pricing d
   await expect(detail).toContainText("Benchmarks cited");
   // The benchmark name is a glossary link (its hidden tooltip sits between the
   // name and the figure in the DOM), so check the two halves separately.
-  await expect(detail.locator('a[href="https://www.tbench.ai/"]')).toHaveCount(1);
+  // One link per Terminal-Bench citation: a row may cite 4.0 beside 2.1.
+  const tbCitations = (tb.headline_benchmarks ?? "").match(/Terminal-Bench \d/g)!.length;
+  await expect(detail.locator('a[href="https://www.tbench.ai/"]')).toHaveCount(tbCitations);
   await expect(detail).toContainText(`2.1 ${tbScore}`);
   // Pricing detail moved out of the main table into the row.
   await expect(detail).toContainText("Cache read");
