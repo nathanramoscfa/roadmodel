@@ -409,6 +409,10 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' || steps.gate.outputs.changed == 'true') && github.event.inputs.dry_run != 'true'
         run: |
           set -euo pipefail
+          # Build first: the prune reads docs/catalog.json, and the build
+          # before update/supersede.py still lists a model it retired, whose
+          # launch table would then fail the committed-tables check.
+          python update/build_catalog.py
           python update/collect_launch_tables.py --prune-only
           python update/build_catalog.py
           cp docs/catalog.json /tmp/catalog-run1.json
@@ -643,7 +647,8 @@ jobs:
               [ -z "${line}" ] && continue
               mid="$(printf '%s' "${line}" | sed -E 's/^NO-REPLACEMENT ([^:]+):.*/\1/')"
               detail="$(printf '%s' "${line}" | sed -E 's/^NO-REPLACEMENT [^:]+: //')"
-              wanted="$(printf '%s' "${line}" | sed -E 's/.* names `([^`]+)` as the replacement.*/\1/')"
+              wanted="${line#* names \`}"
+              wanted="${wanted%%\` as the replacement*}"
               title="chore(catalog): \"${mid}\" is deprecated and the catalog lacks its replacement \"${wanted}\""
               if printf '%s' "${open_issues}" | jq -e --arg t "${title}" 'any(.[]; .title == $t)' >/dev/null; then
                 echo "Issue already open for ${mid}."

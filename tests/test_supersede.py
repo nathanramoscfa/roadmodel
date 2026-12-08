@@ -257,12 +257,16 @@ def test_a_tag_the_curation_pass_dropped_comes_back_with_its_date() -> None:
 def test_committed_tags_are_well_formed() -> None:
     """Stable invariants on the committed selector (not a re-run of the rule,
     which depends on the day's benchmarks): every tag names a real model,
-    carries ISO dates, and retirement date is never earlier than supersession."""
+    carries ISO dates, and retirement date is never earlier than supersession.
+    A model retired with no successor (deprecated or delisted by its maker)
+    carries no supersession date."""
     text = (REPO_ROOT / "docs" / "model-selector.txt").read_text()
     models = {m.id: m for m in supersede.parse_models(text, {})}
     for m in models.values():
         if m.by is None:
-            assert m.since is None and m.retired is None, m.id
+            assert m.since is None, m.id
+            if m.retired:
+                dt.date.fromisoformat(m.retired)
             continue
         assert m.by in models and m.by != m.id, f"{m.id} superseded by unknown {m.by!r}"
         since = dt.date.fromisoformat(m.since or "")
