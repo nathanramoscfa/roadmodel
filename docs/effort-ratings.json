@@ -33,21 +33,21 @@
     },
     "claude-haiku-5-5": {
       "low": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
-        "agentic": "A",
+        "agentic": "B",
         "long-context": "A",
         "knowledge": "B"
       },
       "medium": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "A",
         "long-context": "A",
         "knowledge": "B"
       },
       "high": {
-        "coding": "A",
+        "coding": "B",
         "planning": "A",
         "agentic": "A",
         "long-context": "A",
@@ -93,7 +93,7 @@
     },
     "claude-sonnet-5-5": {
       "low": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "A",
         "long-context": "A",
@@ -123,21 +123,21 @@
     },
     "deepseek-flash": {
       "low": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "B",
         "long-context": "A",
         "knowledge": "C"
       },
       "medium": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "A",
         "long-context": "A",
         "knowledge": "B"
       },
       "high": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "A",
         "long-context": "A",
@@ -284,21 +284,21 @@
         "knowledge": "C"
       },
       "medium": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "B",
         "long-context": "A",
         "knowledge": "B"
       },
       "high": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "B",
         "long-context": "A",
         "knowledge": "B"
       },
       "xhigh": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "B",
         "long-context": "A",
@@ -309,21 +309,21 @@
       "low": {
         "coding": "B",
         "planning": "B",
-        "agentic": "B",
+        "agentic": "C",
         "long-context": "A",
         "knowledge": "B"
       },
       "medium": {
         "coding": "B",
         "planning": "B",
-        "agentic": "B",
+        "agentic": "C",
         "long-context": "A",
         "knowledge": "B"
       },
       "high": {
         "coding": "B",
         "planning": "A",
-        "agentic": "B",
+        "agentic": "C",
         "long-context": "A",
         "knowledge": "B"
       },
@@ -452,7 +452,7 @@
     },
     "kimi-k3": {
       "low": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "B",
         "long-context": "A",
@@ -461,28 +461,28 @@
       "medium": {
         "coding": "A",
         "planning": "B",
-        "agentic": "A",
+        "agentic": "B",
         "long-context": "S",
         "knowledge": "B"
       },
       "high": {
         "coding": "A",
         "planning": "B",
-        "agentic": "A",
+        "agentic": "B",
         "long-context": "S",
         "knowledge": "B"
       },
       "xhigh": {
         "coding": "A",
         "planning": "A",
-        "agentic": "A",
+        "agentic": "B",
         "long-context": "S",
         "knowledge": "A"
       }
     },
     "muse-spark-1.3": {
       "low": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "D",
         "long-context": "A",

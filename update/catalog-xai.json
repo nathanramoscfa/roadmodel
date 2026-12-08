@@ -32,5 +32,7 @@
     "grok-4.20-multi-agent-0309"
   ],
   "missing_mapped_models": [],
-  "section_sha256": "087b61168c7c80da6cbe17239fd89619c4520245188eb6ba49eff128cb16cbf5"
+  "section_sha256": "087b61168c7c80da6cbe17239fd89619c4520245188eb6ba49eff128cb16cbf5",
+  "deprecations": [],
+  "deprecations_source_url": "https://docs.x.ai/developers/models.md"
 }
