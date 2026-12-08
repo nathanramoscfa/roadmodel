@@ -61,14 +61,6 @@
       "cache_read_per_1m": null
     },
     {
-      "id": "gemini-3.1-flash-lite",
-      "slug": "Gemini 3.1 Flash-Lite",
-      "name": "Gemini 3.1 Flash-Lite",
-      "input_price_per_1m": 0.25,
-      "output_price_per_1m": 1.5,
-      "cache_read_per_1m": null
-    },
-    {
       "id": "gemini-3.1-pro",
       "slug": "Gemini 3.1 Pro",
       "name": "Gemini 3.1 Pro",
@@ -92,7 +84,6 @@
     "Gemini 4 Argon": "gemini-4-argon",
     "Gemini 3.8 Flash": "gemini-3.8-flash",
     "Gemini 3.5 Flash-Lite": "gemini-3.5-flash-lite",
-    "Gemini 3.1 Flash-Lite": "gemini-3.1-flash-lite",
     "Gemini 3.1 Pro": "gemini-3.1-pro",
     "Gemini 3 Flash": "gemini-3-flash"
   },
@@ -101,14 +92,8 @@
   "missing_mapped_models": [
     "gemini-2.5-flash"
   ],
-  "section_sha256": "a344e4cb1ec33bdc764d33fcf0b45f53e21531daa2dfac8050cd478b9c5971ea",
+  "section_sha256": "f8b316b9238a7bffa69e7e0a1440d54fbe22325bd0c882d0db38a0bf2d8aa6a9",
   "deprecations": [
-    {
-      "id": "gemini-3.1-flash-lite",
-      "shutdown": "2027-05-07",
-      "replacement": "gemini-3.5-flash-lite",
-      "replacement_api": "gemini-3.5-flash-lite"
-    },
     {
       "id": "gemini-4-argon",
       "shutdown": "2026-12-15",
