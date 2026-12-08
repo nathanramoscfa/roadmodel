@@ -1,7 +1,7 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-08T18:44:27Z",
+  "generated_at_utc": "2026-12-08T18:52:40Z",
   "source_doc_sha256": {
     "model-selector.txt": "9e6fe432f84a0139cf70d4e6b4efb2cf34cbce31c0d93055ba435a86d47ea287",
     "model-tier-cost-scale.md": "6c0ce3c05e314583de9f804a2bd770f662094da2d013371903ee436822d3bbb1"
