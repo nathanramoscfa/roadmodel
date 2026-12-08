@@ -287,6 +287,25 @@ def test_lifecycle_tags_name_catalogued_successors() -> None:
         _final(SELECTOR.replace(old, bad))
 
 
+def test_a_shutdown_day_is_an_admitted_lifecycle_tag() -> None:
+    """update/supersede.py writes shutdown-on from a maker's deprecations page;
+    the gate admits it as it does superseded-on: a valid day, nothing else."""
+    old = guard.models(SELECTOR)[1]["opus-4.7"].group(0).rstrip()
+    tags = [
+        ("superseded-by", "claude-opus-5-5"),
+        ("superseded-on", "2026-12-08"),
+        ("shutdown-on", "2026-12-15"),
+    ]
+    tagged = rules.append_trailing(rules.TAG_ATTR_RE.sub("", old), tags)
+    _final(SELECTOR.replace(old, tagged))
+    # A deprecated model with no successor in the catalog carries it alone.
+    alone = rules.append_trailing(rules.TAG_ATTR_RE.sub("", old), [("shutdown-on", "2026-12-15")])
+    _final(SELECTOR.replace(old, alone))
+    bad = tagged.replace('shutdown-on="2026-12-15"', 'shutdown-on="soon"')
+    with pytest.raises(ValueError):
+        _final(SELECTOR.replace(old, bad))
+
+
 def test_decline_lines_carry_a_rules_reason() -> None:
     cost = (ROOT / guard.COST).read_text()
     rule = f"- google/Gemini 9 Nova — {rules.NO_PRICE} (declined 2026-11-11)\n"

@@ -47,6 +47,7 @@ interface RawModel {
   best_for?: string;
   superseded_by?: string | null;
   superseded_on?: string | null;
+  shutdown_on?: string | null;
   retires_on?: string | null;
   added_on?: string | null;
 }
@@ -315,6 +316,7 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       value_beaten_by: null,
       superseded_by: m.superseded_by ?? null,
       superseded_on: m.superseded_on ?? null,
+      shutdown_on: m.shutdown_on ?? null,
       retires_on: m.retires_on ?? null,
       added_on: m.added_on ?? null,
       // Counted from the release AA dates; before AA lists the model, from

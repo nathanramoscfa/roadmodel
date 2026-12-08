@@ -1,7 +1,7 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-11-30T22:06:39Z",
+  "generated_at_utc": "2026-12-08T05:10:08Z",
   "source_doc_sha256": {
     "model-selector.txt": "9ddf10388eee712bfa8d0983a200328d0292381e51a37d0ce8f22b333b0df041",
     "model-tier-cost-scale.md": "74533f200864dd588af41c015d24c11933787b6444aa82e1f26bdb515962b58b"
@@ -29,6 +29,7 @@
       "best_for": "Strong long context, with very fast output, at a low price. Its AA Intelligence Index of 16.9 ranks 24th of 29 measured models. Weakest at agentic work and knowledge (D), then coding and planning (C). Superseded by Haiku 5.5.",
       "superseded_by": "claude-haiku-5-5",
       "superseded_on": "2026-11-17",
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": "2026-12-01"
@@ -55,6 +56,7 @@
       "best_for": "Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge at a very high price. Its AA Intelligence Index of 53.4 ranks 3rd of 29 measured models. Weakest at speed (D). Superseded by Fable 5.2.",
       "superseded_by": "claude-fable-5.2",
       "superseded_on": "2026-11-17",
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": true,
       "retires_on": "2026-12-01"
@@ -81,6 +83,7 @@
       "best_for": "Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge at a very high price. Weakest at speed (D).",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-11-12",
       "always_thinks": true,
       "retires_on": null
@@ -107,6 +110,7 @@
       "best_for": "Strong coding, planning, agentic work, long context and knowledge, with very fast output, at a low price. Its AA Intelligence Index of 43.4 ranks 12th of 29 measured models, the highest of any model at its price or lower.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-10-20",
       "always_thinks": true,
       "retires_on": null
@@ -133,6 +137,7 @@
       "best_for": "Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, at a high price. Its AA Intelligence Index of 57.6 is the highest in the catalog. Weakest at speed (D).",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": true,
       "retires_on": null
@@ -159,6 +164,7 @@
       "best_for": "Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a medium price. Its AA Intelligence Index of 56.0 ranks 2nd of 29 measured models, the highest of any model at its price or lower.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": true,
       "retires_on": null
@@ -185,6 +191,7 @@
       "best_for": "Mistral's dedicated code model \u2014 fast, cheap ($0.90/M output) code completion and fill-in-the-middle under the EU jurisdiction, for autocomplete-style / high-throughput coding loops where an EU operator and low latency matter more than top-tier agentic reasoning. Reached via the `mistral-api` method (provider-direct per-token) with a mistral-api-key; prefer mistral-medium-3.5 for reasoning-heavy coding, codestral for fast bounded completions.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -211,6 +218,7 @@
       "best_for": "Strong coding and agentic work, with very fast output, at a low price. Weakest at multimodal input (D).",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -237,6 +245,7 @@
       "best_for": "Frontier-class long context, plus strong coding, planning and agentic work, with fast output, at a low price. Its AA Intelligence Index of 39.5 ranks 16th of 29 measured models. It is the cheapest model in the catalog rated S for long context. Weakest at multimodal input (C).",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -263,6 +272,7 @@
       "best_for": "Gemini 3 generation's cheap-tier model \u2014 meaningfully stronger planning, agentic, knowledge ratings than 2.5 Flash at slightly higher cost ($3.00/M output vs $2.50/M), with native multimodal-S; pick over 2.5 Flash when the task benefits from Gemini 3 family improvements and per-call cost discipline still matters",
       "superseded_by": "gemini-3.8-flash",
       "superseded_on": "2026-11-19",
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": "2026-12-03"
@@ -289,6 +299,7 @@
       "best_for": "Strong long context, with very fast output, at a low price. Its AA Intelligence Index of 15.6 ranks 25th of 29 measured models. Weakest at planning and knowledge (C). Superseded by Gemini 3.5 Flash-Lite.",
       "superseded_by": "gemini-3.5-flash-lite",
       "superseded_on": "2026-11-19",
+      "shutdown_on": null,
       "added_on": "2026-10-07",
       "always_thinks": false,
       "retires_on": "2026-12-03"
@@ -315,6 +326,7 @@
       "best_for": "Strong long context, with very fast output, at a low price. Its AA Intelligence Index of 22.2 ranks 23rd of 29 measured models. Weakest at planning and knowledge (C).",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-10-07",
       "always_thinks": false,
       "retires_on": null
@@ -341,6 +353,7 @@
       "best_for": "Frontier-class multimodal input, plus strong coding, planning, agentic work, long context and knowledge, with very fast output, at a low price. Its AA Intelligence Index of 40.9 ranks 15th of 29 measured models.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -367,6 +380,7 @@
       "best_for": "Frontier-class coding, planning, agentic work and knowledge, plus strong long context, at a medium price. Its AA Intelligence Index of 52.6 ranks 5th of 29 measured models.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-10-20",
       "always_thinks": false,
       "retires_on": null
@@ -393,6 +407,7 @@
       "best_for": "Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, at a medium price.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-11-12",
       "always_thinks": false,
       "retires_on": null
@@ -419,6 +434,7 @@
       "best_for": "Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for coding, planning and agentic work.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-11-13",
       "always_thinks": false,
       "retires_on": null
@@ -445,6 +461,7 @@
       "best_for": "Frontier-class coding, planning, agentic work and knowledge, plus strong multimodal input and long context, at a high price.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-11-18",
       "always_thinks": false,
       "retires_on": null
@@ -471,6 +488,7 @@
       "best_for": "Strong coding and long context at a low price. Its AA Intelligence Index of 33.7 ranks 19th of 29 measured models. Weakest at multimodal input (D). Superseded by GLM-5.3.",
       "superseded_by": "glm-5.3",
       "superseded_on": "2026-11-19",
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": "2026-12-03"
@@ -497,6 +515,7 @@
       "best_for": "Strong coding, planning, agentic work, long context and knowledge at a low price. Its AA Intelligence Index of 44.8 ranks 10th of 29 measured models. Weakest at multimodal input (D).",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -523,6 +542,7 @@
       "best_for": "Strong coding, planning, agentic work and long context, with very fast output, at a low price. Its AA Intelligence Index of 41.8 ranks 14th of 29 measured models.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -549,6 +569,7 @@
       "best_for": "OpenAI's smallest GPT-5.6 variant at low-tier pricing ($0.20/$1.20, 5x cheaper output than at initial listing) \u2014 strong AA Intelligence Index (37.3 max) for the price and very high output throughput (~151 tokens/s), positioning it as a very cost-efficient near-frontier alternative to Gemini 3.5 Flash and other cheap Flash-class models when GPT-family behavior is preferred; pick when latency and cost dominate but broader reasoning quality than smaller mini/nano variants is required.",
       "superseded_by": "gpt-6-luna",
       "superseded_on": "2026-11-19",
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": "2026-12-03"
@@ -575,6 +596,7 @@
       "best_for": "OpenAI's mid-tier GPT-5.6 variant between Sol (flagship) and Luna (mini) at medium-tier pricing ($2/$12) \u2014 Artificial Analysis Intelligence Index 42.1 (max) matches near-frontier reasoning while output speed (~105 tokens/s) is faster than most peers; pick for balanced near-frontier reasoning, agentic execution, and speed when Sol's high tier isn't justified but stronger throughput than GPT-5.4 is desired.",
       "superseded_by": "gpt-6.1-terra",
       "superseded_on": "2026-11-19",
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": "2026-12-03"
@@ -601,6 +623,7 @@
       "best_for": "Frontier-class coding, planning and agentic work, plus strong long context and knowledge, at a very high price. Its AA Intelligence Index of 52.7 ranks 4th of 29 measured models. Superseded by GPT-6.2 Astra.",
       "superseded_by": "gpt-6.2-astra",
       "superseded_on": "2026-11-19",
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": "2026-12-03"
@@ -627,6 +650,7 @@
       "best_for": "Strong coding, planning, agentic work and long context, with very fast output, at a low price. Its AA Intelligence Index of 38.1 ranks 17th of 29 measured models.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -653,6 +677,7 @@
       "best_for": "Frontier-class agentic work, plus strong coding, planning, multimodal input, long context and knowledge, at a medium price. Its AA Intelligence Index of 51.8 ranks 7th of 29 measured models. Weakest at speed (D). Superseded by GPT-6.2 Sol.",
       "superseded_by": "gpt-6.2-sol",
       "superseded_on": "2026-11-19",
+      "shutdown_on": null,
       "added_on": "2026-10-01",
       "always_thinks": false,
       "retires_on": "2026-12-03"
@@ -679,6 +704,7 @@
       "best_for": "Strong coding, planning, agentic work, multimodal input, long context and knowledge, with fast output, at a low price.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-11-12",
       "always_thinks": false,
       "retires_on": null
@@ -705,6 +731,7 @@
       "best_for": "Frontier-class planning, agentic work and long context, plus strong coding and knowledge, at a very high price.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-11-18",
       "always_thinks": false,
       "retires_on": null
@@ -731,6 +758,7 @@
       "best_for": "Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, at a medium price. Weakest at speed (D).",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-11-18",
       "always_thinks": false,
       "retires_on": null
@@ -757,6 +785,7 @@
       "best_for": "OpenAI's open-weight gpt-oss-120b (Apache-2.0) hosted by Groq \u2014 a very low-cost ($0.60/M output), fast (~500 tokens/s), us-jurisdiction reasoning model with an adjustable reasoning dial, for cost / throughput-sensitive reasoning and coding where an open-weight, self-hostable model (data-sovereignty, on-prem portability) is preferred. OpenAI positions it near o4-mini; 128K context; text-only. Reached via the `groq-api` method (provider-direct per-token) with a groq-api-key, or via the `ollama` method when docs/user-context.md declares it pulled locally (Apache-2.0 weights; ~65 GB at MXFP4) \u2014 recommendable whenever EITHER host is declared.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -783,6 +812,7 @@
       "best_for": "OpenAI's smaller open-weight gpt-oss-20b (Apache-2.0) hosted by Groq \u2014 the cheapest gpt-oss ($0.30/M output) and extremely fast (~1000 tokens/s), for high-throughput / latency-sensitive light reasoning, classification, and simple code under the us jurisdiction, or as an on-device / self-hostable open-weight option. OpenAI positions it near o3-mini; 128K context; text-only. Reached via the `groq-api` method (provider-direct per-token) with a groq-api-key, or via the `ollama` method when docs/user-context.md declares it pulled locally (Apache-2.0 weights; ~13 GB at MXFP4, fits 16 GB unified memory) \u2014 recommendable whenever EITHER host is declared. Prefer gpt-oss-120b when reasoning quality matters more than raw speed / cost.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -809,6 +839,7 @@
       "best_for": "Strong long context at a low price. Its AA Intelligence Index of 24.9 ranks 22nd of 29 measured models. Weakest at agentic work (D). Superseded by Grok 4.7.",
       "superseded_by": "grok-4.7",
       "superseded_on": "2026-11-19",
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": "2026-12-03"
@@ -835,6 +866,7 @@
       "best_for": "Strong coding, planning, agentic work, long context and knowledge at a low price. Its AA Intelligence Index of 46.4 ranks 9th of 29 measured models.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -861,6 +893,7 @@
       "best_for": "Strong long context at a low price. Its AA Intelligence Index of 25.8 ranks 21st of 29 measured models. Weakest at multimodal input (D).",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -887,6 +920,7 @@
       "best_for": "Moonshot's Kimi K3 flagship at high-tier pricing ($3/$15) \u2014 a strong near-frontier reasoning + coding model with 1M extended-context support at flat per-token rates and AA Intelligence Index 43.6 (max), competitive with GPT-5.6 Sol and Opus 5 on knowledge/coding indices; text-only (no multimodal) and notably slow (~38 tokens/s). Routed via Cursor's pool only; cn-jurisdiction excluded by the default allowed-jurisdictions list unless the user opts into cn.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -913,6 +947,7 @@
       "best_for": "Mistral's flagship unified model \u2014 the EU-jurisdiction choice for data-sovereignty / EU-regulatory workloads at low cost ($7.50/M output), with adjustable reasoning and multimodal (vision) input. Artificial Analysis Intelligence Index 14.2 places it well below the US/cn frontier (behind models such as Gemini 3.1 Pro or DeepSeek V4-Pro) \u2014 pick it when the operator's EU jurisdiction is the deciding constraint, not when raw capability is. Reached via the `mistral-api` method (provider-direct per-token) with a mistral-api-key.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -939,6 +974,7 @@
       "best_for": "Mistral's cheapest fast model ($0.30/M output) \u2014 a small EU-jurisdiction MoE with multimodal input and an optional reasoning dial, for high-throughput / latency-sensitive text and light multimodal work where the EU operator matters and a mistral-api-key is configured. Artificial Analysis Intelligence Index 11.3 is low, so it is a cost / sovereignty pick rather than a capability pick. Reached via the `mistral-api` method (provider-direct per-token).",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -965,6 +1001,7 @@
       "best_for": "Strong coding, planning, agentic work, long context and knowledge at a low price. Its AA Intelligence Index of 48.1 ranks 8th of 29 measured models, the highest of any model at its price or lower.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": null,
       "always_thinks": false,
       "retires_on": null
@@ -991,6 +1028,7 @@
       "best_for": "Frontier-class coding and agentic work, plus strong planning, long context and knowledge, at a high price. Its AA Intelligence Index of 52.4 ranks 6th of 29 measured models.",
       "superseded_by": null,
       "superseded_on": null,
+      "shutdown_on": null,
       "added_on": "2026-10-20",
       "always_thinks": false,
       "retires_on": null

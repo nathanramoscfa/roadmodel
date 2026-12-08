@@ -331,11 +331,19 @@ export function SupersededCard({ model: m, successor }: { model: ModelRow; succe
   return (
     <div className="w-[20rem] max-w-full" data-testid="superseded-card-body">
       <CardHeader name={m.name} tier={m.tier_cost} />
-      <p className={"mt-2 text-xs leading-[1.125rem] " + STRONG}>
-        <span className="font-semibold">Superseded by {name}.</span> {name}, from the same
-        maker, {samePriceOrLess ? `costs the same or less, ${score}` : `${score} in the next version of this series`}, and
-        replaces {m.name} across its maker&rsquo;s surfaces.
-      </p>
+      {m.shutdown_on ? (
+        // Deprecated: the maker's own notice decides, not the benchmark tests.
+        <p className={"mt-2 text-xs leading-[1.125rem] " + STRONG} data-testid="superseded-card-deprecated">
+          <span className="font-semibold">Superseded by {name}.</span> Its maker has deprecated{" "}
+          {m.name} and will shut it down on {m.shutdown_on}; {name} takes its place.
+        </p>
+      ) : (
+        <p className={"mt-2 text-xs leading-[1.125rem] " + STRONG}>
+          <span className="font-semibold">Superseded by {name}.</span> {name}, from the same
+          maker, {samePriceOrLess ? `costs the same or less, ${score}` : `${score} in the next version of this series`}, and
+          replaces {m.name} across its maker&rsquo;s surfaces.
+        </p>
+      )}
       {successor && successor.aa_index !== null && m.aa_index !== null && successorPrice !== null && (
         <div className="mt-2 space-y-0.5 text-xs">
           <Row label="AA Index" value={`${indexText(successor)} vs ${indexText(m)}`} valueClass={STRONG} />

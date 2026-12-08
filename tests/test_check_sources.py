@@ -146,3 +146,34 @@ def test_the_workflow_reads_the_docs_pages_before_the_gate() -> None:
         ("claude-code-effort", "extract_claude_code_effort"),
     ):
         assert f"python update/{script}.py --output update/.cache/{name}.json ||" in readers
+
+
+def test_a_leave_day_starts_a_refresh(tmp_path: Path) -> None:
+    """A maker's shutdown day is a date, not a page edit: the day a model is
+    due to leave changes the signature, so the refresh that retires it runs."""
+    import datetime as dt
+
+    update = tmp_path / "update"
+    update.mkdir()
+    (update / "catalog-google.json").write_text('{"models": []}')
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "catalog.json").write_text(
+        json.dumps(
+            {
+                "models": [
+                    {"id": "gemini-4-argon", "retires_on": "2026-12-15"},
+                    {"id": "gemini-4-carbon", "retires_on": None},
+                ]
+            }
+        )
+    )
+    before = cs.local_signature(update, None, dt.date(2026, 12, 14))
+    on_the_day = cs.local_signature(update, None, dt.date(2026, 12, 15))
+    assert "lifecycle" not in before
+    assert "lifecycle" in on_the_day
+    _, changed, _ = cs.decide(before, on_the_day, cursor_due=False)
+    assert changed == ["lifecycle"]
+    assert "a model's leave day" in cs.summary(changed)
+    assert cs.due_retirements(docs / "catalog.json", dt.date(2026, 12, 15)) == ["gemini-4-argon"]
+    assert cs.due_retirements(tmp_path / "missing.json", dt.date(2026, 12, 15)) is None

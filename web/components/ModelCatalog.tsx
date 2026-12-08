@@ -893,8 +893,10 @@ export function ModelCatalog({
                           m.name
                         )}
                         {m.new_until && <NewTag model={m} />}
-                        {m.superseded_by && (
+                        {m.superseded_by ? (
                           <SupersededTag model={m} successor={byId.get(m.superseded_by) ?? null} />
+                        ) : (
+                          m.shutdown_on && <ShutdownTag model={m} />
                         )}
                       </td>
                       {view === "ratings" && (
@@ -1322,6 +1324,21 @@ function SupersededTag({ model: m, successor }: { model: ModelRow; successor: Mo
         Superseded by {name}
       </HoverCard>
       {m.retires_on && <> · leaves {formatDay(m.retires_on)}</>}
+    </span>
+  );
+}
+
+// "Shuts down Dec 15" under a model its maker has deprecated with no
+// replacement the catalog carries (update/supersede.py): it stays a candidate
+// until that day.
+function ShutdownTag({ model: m }: { model: ModelRow }) {
+  return (
+    <span
+      className="mt-0.5 block max-w-[10.5rem] whitespace-normal text-[11px] font-normal leading-4 text-brand-slate-500 dark:text-brand-slate-400"
+      data-testid="shutdown-tag"
+      title={`${m.name}'s maker has announced it will shut the model down on ${m.shutdown_on}`}
+    >
+      Shuts down {formatDay(m.shutdown_on!)}
     </span>
   );
 }
