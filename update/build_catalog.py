@@ -144,6 +144,25 @@ SELECTOR_TO_COST_SCALE_NAME = {
 
 CURSOR_2X_PHRASE = "Long context (Max Mode) supports up to 1M tokens with 2x input pricing"
 
+
+def cost_tier_for_output_price(price: float) -> str:
+    """The ``<tier cost>`` block an output price per 1M tokens belongs in, per
+    docs/model-tier-cost-scale.md: Low < $10; Medium $10-14.99; High
+    $15-24.99; Very High >= $25, inclusive on each tier's lower bound.
+
+    The refresh moves a model whose price crosses a boundary
+    (update/merge_catalog.py), and the refresh gate admits exactly that move
+    (update/automation_integrity.py), so both read the boundaries here.
+    """
+    if price < 10:
+        return "low"
+    if price < 15:
+        return "medium"
+    if price < 25:
+        return "high"
+    return "very-high"
+
+
 _OPTIONS_RE = re.compile(r"<model-options>(.*?)</model-options>", re.DOTALL)
 _TIER_RE = re.compile(r'<tier\s+cost="([^"]+)"\s*>(.*?)</tier>', re.DOTALL)
 _ACCESS_METHODS_RE = re.compile(r"<access-methods>(.*?)</access-methods>", re.DOTALL)

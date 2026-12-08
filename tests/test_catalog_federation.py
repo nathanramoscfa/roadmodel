@@ -1035,7 +1035,12 @@ def test_google_extractor_raises_on_restructure() -> None:
 def test_google_committed_snapshot_matches_selector_prices() -> None:
     cat = json.loads(REAL_GOOGLE_CATALOG.read_text())
     assert cat["overlay_mode"] == "price-only"
-    assert cat["missing_mapped_models"] == []
+    # A mapped model the page stops pricing is reported missing, and the refresh
+    # retires it (update/supersede.py), as Gemini 2.5 Flash left the page after
+    # its 2026-12-01 shutdown. A missing model the catalog still offers is a
+    # rename or restructure to investigate.
+    rows = _load("automation_integrity").models(REAL_SELECTOR.read_text())[0]
+    assert [mid for mid in cat["missing_mapped_models"] if "retired-on" not in rows[mid]] == []
     mc = _load("merge_catalog")
     base = mc.base_models(REAL_SELECTOR.read_text())
     for m in cat["models"]:

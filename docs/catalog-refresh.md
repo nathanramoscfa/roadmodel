@@ -54,6 +54,16 @@ A refresh PR merges itself when the gate admits it
   after it was superseded if sooner. When the catalog lacks the replacement,
   the model stays a candidate until the shutdown day and the run opens a
   `catalog-deprecation` issue, which closes once the gap does.
+- **A price that crosses a cost tier.** `update/merge_catalog.py` moves a
+  model whose new output price no longer fits its `<tier cost>` block to the
+  end of the block it now fits (Low under $10, Medium under $15, High under
+  $25, Very High above, from `build_catalog.cost_tier_for_output_price`), and
+  the gate admits a move into exactly that block. Gemini 4 Argon and Carbon
+  moved from Medium to High when Google raised them to $20 output on
+  2026-12-01.
+- **A model its maker stops pricing.** A price reader reports a mapped model
+  its page no longer prices in `missing_mapped_models`, and the refresh
+  retires it, as it did Gemini 2.5 Flash after its 2026-12-01 shutdown.
 
 The price readers map every carried model by name, so a model added this way
 is priced from its provider's page on every later run. What the gate still

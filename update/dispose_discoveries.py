@@ -71,6 +71,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import derive_ratings  # noqa: E402
 import rating_guard  # noqa: E402
+from build_catalog import cost_tier_for_output_price  # noqa: E402
 from discovery import (  # noqa: E402
     DECLINED_HEADING,
     DECLINED_LINE_RE,
@@ -94,7 +95,6 @@ from lifecycle_rules import (  # noqa: E402
     valid_name,
 )
 from lifecycle_rules import model_element as _rule_element  # noqa: E402
-from merge_catalog import cost_tier_for_output_price  # noqa: E402
 from selector_re import ATTR_RE, METHOD_RE, MODEL_RE  # noqa: E402
 
 UPDATE_DIR = Path(__file__).resolve().parent

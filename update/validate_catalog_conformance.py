@@ -56,12 +56,11 @@ _UPDATE_DIR = Path(__file__).resolve().parent
 if str(_UPDATE_DIR) not in sys.path:
     sys.path.insert(0, str(_UPDATE_DIR))
 # E402/I001 are expected after the path guard above.
-from build_catalog import _parse_access_methods  # noqa: E402, I001
+from build_catalog import _parse_access_methods, cost_tier_for_output_price  # noqa: E402, I001
 from merge_catalog import (  # noqa: E402, I001
     VALID_JURISDICTIONS,
     base_models,
     compose,
-    cost_tier_for_output_price,
 )
 
 REPO_ROOT = _UPDATE_DIR.parent
