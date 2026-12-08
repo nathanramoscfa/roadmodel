@@ -59,6 +59,11 @@
       "medium",
       "high"
     ],
+    "Gemini Nano Banana 3": [
+      "minimal",
+      "medium",
+      "high"
+    ],
     "Gemini 3.1 Flash-Lite Image": [
       "minimal",
       "high"
@@ -71,16 +76,6 @@
     ],
     "Gemini 3 Pro": [
       "low",
-      "high"
-    ],
-    "Gemini 2.5 Pro": [
-      "low",
-      "medium",
-      "high"
-    ],
-    "Gemini 2.5 Flash": [
-      "low",
-      "medium",
       "high"
     ],
     "Gemini 2.5 Flash-Lite": [
@@ -105,11 +100,10 @@
     "Gemini 3.5 Flash-Lite": "minimal",
     "Gemini 3.1 Pro": "high",
     "Gemini 3.1 Flash-Lite": "minimal",
+    "Gemini Nano Banana 3": "medium",
     "Gemini 3.1 Flash-Lite Image": "minimal",
     "Gemini 3 Flash": "high",
     "Gemini 3 Pro": "high",
-    "Gemini 2.5 Pro": "on",
-    "Gemini 2.5 Flash": "on",
     "Gemini 2.5 Flash-Lite": "off",
     "Gemini Robotics Er 2": "high"
   },
@@ -123,8 +117,9 @@
     "Gemini 4 Carbon",
     "Gemini 4 Hydrogen",
     "Gemini 4 Neon",
+    "Gemini Nano Banana 3",
     "Gemini Robotics Er 2"
   ],
   "unexpected_levels": [],
-  "section_sha256": "1e78d13fcdf26a0b49e73a1d7c734099c599239a4f56373b7ee2f4ffecfb5c74"
+  "section_sha256": "6a5e7cea810d45cad65f569020c794e3ba5c8d35841674820ea6c2bb75e7f266"
 }
