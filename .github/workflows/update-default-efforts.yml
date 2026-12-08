@@ -156,6 +156,9 @@ jobs:
         run: |
           set -euo pipefail
           # Validate final generated data before publishing it.
+          # A rebuild that moved only the build time keeps main's catalog, so
+          # two refresh PRs open at once do not conflict on it (#1746).
+          python update/keep_build_time.py
           python update/automation_integrity.py
           if git diff --quiet -- docs/catalog.json update/default-efforts.json; then
             echo "No default changed — nothing to commit."

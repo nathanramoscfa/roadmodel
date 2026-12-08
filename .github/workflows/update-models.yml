@@ -17,6 +17,10 @@ on:
         description: "Preview only: gate + Opus --dry-run (prints the proposed catalog diff), but do NOT rebuild catalog.json, open a PR, or promote the source hash."
         type: boolean
         default: false
+      rebuild:
+        description: "Rebuild the day's refresh PR on current main (unstick-cron-prs.yml dispatches this when the PR conflicts with main): the deterministic refresh only, never the curation pass."
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -144,7 +148,7 @@ jobs:
         # the only one that starts the curation pass, on the daily run.
         id: gate
         env:
-          CURSOR_DUE: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 16 * * *' }}
+          CURSOR_DUE: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.rebuild != 'true') || github.event.schedule == '0 16 * * *' }}
         run: python update/check_sources.py --cursor-due "${CURSOR_DUE}" --codex-ids "$RUNNER_TEMP/codex-ids.txt"
 
       - name: Flag near-miss supersessions that last three days
@@ -208,9 +212,11 @@ jobs:
         # Runs when Cursor's page changed on the daily run. A change on a
         # provider's own page needs no model call: the deterministic steps
         # below add, price and retire models by rule. Manual workflow_dispatch
-        # always runs — the operator triggered it for a reason. A Cursor fetch
-        # error on the daily run counts as changed, so the pass surfaces it.
-        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.cursor_changed == 'true'
+        # always runs — the operator triggered it for a reason — except a
+        # rebuild of a conflicting PR (unstick-cron-prs.yml), which is the
+        # deterministic refresh only. A Cursor fetch error on the daily run
+        # counts as changed, so the pass surfaces it.
+        if: (github.event_name == 'workflow_dispatch' && github.event.inputs.rebuild != 'true') || steps.gate.outputs.cursor_changed == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AA_API_KEY: ${{ secrets.AA_API_KEY }}
@@ -452,6 +458,7 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' || steps.gate.outputs.changed == 'true') && github.event.inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REBUILD: ${{ github.event.inputs.rebuild }}
           REFRESH_PATHS: docs/model-selector.txt docs/model-selector.md docs/model-tier-cost-scale.md docs/catalog.json docs/context-windows.json docs/effort-ratings.json docs/index-estimates.json update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json
         run: |
           set -euo pipefail
@@ -476,9 +483,24 @@ jobs:
           python scripts/engine_candidates.py > "$RUNNER_TEMP/engines.md" || true
           python scripts/engine_candidates.py --write || echo "::warning::scripts/engine_candidates.py left the engine registry as it is"
           # Validate final generated data before publishing or promoting source hashes.
+          # A rebuild that moved only the build time keeps main's catalog, so
+          # two refresh PRs open at once do not conflict on it (#1746).
+          python update/keep_build_time.py
           python update/automation_integrity.py
           if git diff --quiet -- docs/ update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json service/app/engines.json; then
             echo "No changes to commit."
+            # A rebuild of a conflicting refresh PR that finds nothing to add
+            # to main: whatever that PR carried, main has it or the pages no
+            # longer say it, so the open refresh PRs are stale.
+            if [ "${REBUILD:-}" = "true" ]; then
+              gh pr list --state open --limit 20 --json number,headRefName \
+                -q '.[] | select(.headRefName | startswith("chore/catalog-refresh-")) | .number' \
+                | while read -r stale; do
+                    gh pr close "${stale}" --delete-branch \
+                      --comment "A rebuild on current main found nothing to add, so this refresh is stale ([run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}))." \
+                      || echo "could not close #${stale}"
+                  done
+            fi
             exit 0
           fi
           git config user.name "roadmodel-bot"
