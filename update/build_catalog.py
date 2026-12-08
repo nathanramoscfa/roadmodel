@@ -224,6 +224,9 @@ def _parse_models(selector_text: str) -> list[dict[str, Any]]:
                     # a newer same-maker model beats on every count, and when.
                     "superseded_by": attrs.get("superseded-by") or None,
                     "superseded_on": attrs.get("superseded-on") or None,
+                    # The day its maker shuts it down (its deprecations page,
+                    # update/extract_deprecations.py); it caps retires_on below.
+                    "shutdown_on": attrs.get("shutdown-on") or None,
                     "retired_on": attrs.get("retired-on") or None,
                     # The day the model joined the catalog (update/stamp_added.py);
                     # /models counts its New tag from it until AA dates the release.
@@ -565,15 +568,17 @@ def build_catalog() -> dict[str, Any]:
     models = [
         {k: v for k, v in m.items() if k != "retired_on"} for m in models if m["id"] not in retired
     ]
-    # The day a superseded model leaves the catalog, if it is still superseded
-    # then (update/supersede.py owns the rule and the delay).
+    # The day a superseded or deprecated model leaves the catalog
+    # (update/supersede.py owns the rule and the delay): RETIRE_AFTER_DAYS
+    # after it was superseded, or its maker's shutdown day if that is sooner.
     for m in models:
-        since = m["superseded_on"]
-        m["retires_on"] = (
-            (date.fromisoformat(since) + timedelta(days=RETIRE_AFTER_DAYS)).isoformat()
-            if since
-            else None
-        )
+        since, shutdown = m["superseded_on"], m["shutdown_on"]
+        days = []
+        if since:
+            days.append(date.fromisoformat(since) + timedelta(days=RETIRE_AFTER_DAYS))
+        if shutdown:
+            days.append(date.fromisoformat(shutdown))
+        m["retires_on"] = min(days).isoformat() if days else None
     _attach_cache_read(models, cost_scale_text)
     models.sort(key=lambda m: m["id"])
 

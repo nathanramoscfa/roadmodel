@@ -513,3 +513,159 @@ def test_superseded_model_off_makers_pricing_page_retires_immediately() -> None:
     )
     assert "gpt-5.1-codex-max" in p.retired
     assert p.tags["gpt-5.6-terra"].retired is None
+
+
+# --------------------------------------------------------------------------- #
+# A maker's deprecation notice (update/extract_deprecations.py): its named
+# replacement supersedes the model at once, and the model retires on its
+# shutdown day. Gemini 4 Argon (2026-12): Google deprecated it for Gemini 4
+# Carbon, which AA had not measured, so the benchmark tests could not move it.
+# --------------------------------------------------------------------------- #
+
+DEP_METHODS = {
+    "maker-api": ("maker", ["old", "new", "spare"]),
+    "cursor": ("cursor", ["old", "new", "spare"]),
+}
+
+
+def _dep_plan(
+    text: str,
+    today: dt.date,
+    notices: dict[str, supersede.Deprecation] | None,
+    base: dict[str, supersede.Tags] | None = None,
+) -> supersede.Plan:
+    deprecated = {} if notices is None else {"maker": notices}
+    return supersede.plan(text, {}, today, base, delisted={}, listed={}, deprecated=deprecated)
+
+
+def _unmeasured_successor() -> str:
+    # "new" has no AA Index: the benchmark tests never let it supersede "old".
+    return _selector([_model("old", 2, 10, 52.6), _model("new", 2, 10, None)], DEP_METHODS)
+
+
+def test_the_makers_replacement_supersedes_whatever_the_benchmarks_say() -> None:
+    text = _unmeasured_successor()
+    assert _dep_plan(text, TODAY, {}).tags == {}
+    notice = supersede.Deprecation("2026-10-01", "new", "new")
+    p = _dep_plan(text, TODAY, {"old": notice})
+    assert p.newly == ["old"]
+    assert p.tags["old"] == supersede.Tags("new", TODAY.isoformat(), None, "2026-10-01")
+    tagged = supersede.apply(text, p)
+    assert 'superseded-by="new" superseded-on="2026-09-24" shutdown-on="2026-10-01"' in tagged
+    # The recommender reads the tag the same way as a benchmark supersession.
+    assert supersede.parse_models(tagged, {})[0].shutdown == "2026-10-01"
+
+
+def test_a_deprecated_model_retires_on_its_shutdown_day_or_the_usual_day_if_sooner() -> None:
+    text = _unmeasured_successor()
+    soon = supersede.Deprecation("2026-10-01", "new", "new")
+    tagged = supersede.apply(text, _dep_plan(text, TODAY, {"old": soon}))
+    assert _dep_plan(tagged, dt.date(2026, 9, 30), {"old": soon}).retired == []
+    retire = _dep_plan(tagged, dt.date(2026, 10, 1), {"old": soon})
+    assert retire.retired == ["old"] and retire.tags["old"].retired == "2026-10-01"
+    # A shutdown months away: the usual RETIRE_AFTER_DAYS still comes first.
+    late = supersede.Deprecation("2027-06-01", "new", "new")
+    tagged = supersede.apply(text, _dep_plan(text, TODAY, {"old": late}))
+    usual = TODAY + dt.timedelta(days=supersede.RETIRE_AFTER_DAYS)
+    assert _dep_plan(tagged, usual, {"old": late}).retired == ["old"]
+    assert supersede.retire_day(TODAY.isoformat(), "2027-06-01") == usual.isoformat()
+    assert supersede.retire_day(TODAY.isoformat(), "2026-10-01") == "2026-10-01"
+    assert supersede.retire_day(None, "2026-10-01") == "2026-10-01"
+    assert supersede.retire_day(None, None) is None
+
+
+def test_without_a_replacement_in_the_catalog_it_stays_until_shutdown() -> None:
+    text = _unmeasured_successor()
+    notice = supersede.Deprecation("2026-10-01", None, "gemini-9-nova")
+    p = _dep_plan(text, TODAY, {"old": notice})
+    assert p.tags["old"] == supersede.Tags("", "", None, "2026-10-01")
+    assert p.unreplaced == {"old": "gemini-9-nova"}
+    tagged = supersede.apply(text, p)
+    assert 'shutdown-on="2026-10-01"' in tagged and "superseded-by" not in tagged
+    # Still a candidate (no superseded-by) until the day, then retired.
+    gone = _dep_plan(tagged, dt.date(2026, 10, 1), {"old": notice})
+    assert gone.retired == ["old"] and gone.tags["old"].retired == "2026-10-01"
+    assert supersede.base_tags(supersede.apply(tagged, gone))["old"].shutdown == "2026-10-01"
+
+
+def test_a_benchmark_successor_stands_in_when_the_makers_pick_is_missing() -> None:
+    text = _selector(
+        [_model("old", 2, 10, 40), _model("new", 2, 10, None), _model("spare", 1, 5, 50)],
+        DEP_METHODS,
+    )
+    notice = supersede.Deprecation("2026-10-01", None, "gemini-9-nova")
+    p = _dep_plan(text, TODAY, {"old": notice})
+    assert p.tags["old"].by == "spare" and p.unreplaced == {}
+
+
+def test_a_deprecated_model_succeeds_nothing() -> None:
+    # "new" beats "old" on every count, but its maker is shutting it down.
+    text = _selector([_model("old", 5, 25, 40), _model("new", 4, 20, 50)], DEP_METHODS)
+    assert _dep_plan(text, TODAY, {}).tags["old"].by == "new"
+    notice = supersede.Deprecation("2026-12-01", None, None)
+    p = _dep_plan(text, TODAY, {"new": notice})
+    assert "old" not in p.tags and p.tags["new"].shutdown == "2026-12-01"
+
+
+def test_a_withdrawn_notice_clears_and_an_unread_page_keeps_the_tag() -> None:
+    text = _unmeasured_successor()
+    notice = supersede.Deprecation("2026-10-01", "new", "new")
+    tagged = supersede.apply(text, _dep_plan(text, TODAY, {"old": notice}))
+    # The maker's page was read and no longer lists the model: the notice is gone.
+    withdrawn = _dep_plan(tagged, TODAY + dt.timedelta(days=1), {})
+    assert withdrawn.cleared == ["old"] and "old" not in withdrawn.tags
+    # The page could not be read (no list for the maker): the recorded tag stays.
+    kept = _dep_plan(tagged, TODAY + dt.timedelta(days=1), None)
+    assert kept.tags["old"] == supersede.Tags("new", TODAY.isoformat(), None, "2026-10-01")
+    # A regenerated selector that dropped the tags gets them back from base.
+    base = supersede.base_tags(tagged)
+    assert _dep_plan(text, TODAY + dt.timedelta(days=1), None, base).tags["old"].shutdown == (
+        "2026-10-01"
+    )
+
+
+def test_notices_are_read_from_the_snapshots_that_carry_them(tmp_path: Path) -> None:
+    (tmp_path / "catalog-google.json").write_text(
+        json.dumps(
+            {
+                "provider": "google",
+                "deprecations": [
+                    {
+                        "id": "gemini-4-argon",
+                        "shutdown": "2026-12-15",
+                        "replacement": "gemini-4-carbon",
+                        "replacement_api": "gemini-4-carbon",
+                    },
+                    {"id": "bad", "shutdown": "soon"},
+                ],
+            }
+        )
+    )
+    (tmp_path / "catalog-xai.json").write_text(json.dumps({"provider": "xai", "models": []}))
+    found = supersede.deprecations_by_provider(tmp_path)
+    assert found == {
+        "google": {
+            "gemini-4-argon": supersede.Deprecation(
+                "2026-12-15", "gemini-4-carbon", "gemini-4-carbon"
+            )
+        }
+    }
+
+
+def test_the_cli_names_deprecations_and_gaps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    selector = tmp_path / "selector.txt"
+    selector.write_text(_unmeasured_successor())
+    notice = supersede.Deprecation("2026-10-01", None, "gemini-9-nova")
+    monkeypatch.setattr(supersede, "deprecations_by_provider", lambda: {"maker": {"old": notice}})
+    monkeypatch.setattr(supersede, "delisted_by_provider", lambda: {})
+    monkeypatch.setattr(supersede, "listed_by_provider", lambda: {})
+    monkeypatch.setattr(supersede, "unavailable_ids", lambda: frozenset())
+    assert supersede.main(["--selector", str(selector), "--today", "2026-09-24"]) == 0
+    out = capsys.readouterr().out
+    assert "DEPRECATED Old: shuts down 2026-10-01" in out
+    assert (
+        "NO-REPLACEMENT old: its maker shuts it down on 2026-10-01 and names `gemini-9-nova` "
+        "as the replacement, which the catalog does not carry"
+    ) in out

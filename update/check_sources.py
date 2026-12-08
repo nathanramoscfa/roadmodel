@@ -13,7 +13,11 @@ Cursor to edit theirs: Gemini 4 Carbon sat undiscovered while every run said
   Anthropic's or OpenAI's own page starts a refresh;
 - ``tracker:<name>``: the model names a docs tracker has seen (the Gemini and
   Claude Code ``unexpected_models``, the vendor default-effort tables);
-- ``codex``: the models Codex lists (``--codex-ids``).
+- ``codex``: the models Codex lists (``--codex-ids``);
+- ``lifecycle``: the catalog models whose ``retires_on`` day has come, so the
+  day a superseded or deprecated model is due to leave starts the refresh
+  that retires it, even when no page changed that day (a maker's shutdown
+  day, update/extract_deprecations.py, is a date and not a page edit).
 
 Any changed line starts the deterministic refresh, which needs no model call.
 A changed ``cursor`` line starts the curation pass too, but only when
@@ -36,6 +40,7 @@ surfaces the problem instead of silently skipping a refresh.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import os
@@ -96,9 +101,28 @@ def tracker_models(snapshot: dict[str, object], field: str) -> list[str]:
     return sorted(names)
 
 
-def local_signature(update_dir: Path, codex_ids: Path | None) -> dict[str, str]:
+def due_retirements(catalog_path: Path, today: dt.date) -> list[str] | None:
+    """The catalog models whose leave day has come, or None without a catalog."""
+    if not catalog_path.exists():
+        return None
+    models = json.loads(catalog_path.read_text()).get("models") or []
+    return sorted(
+        str(m["id"])
+        for m in models
+        if isinstance(m, dict) and m.get("retires_on") and str(m["retires_on"]) <= today.isoformat()
+    )
+
+
+def local_signature(
+    update_dir: Path, codex_ids: Path | None, today: dt.date | None = None
+) -> dict[str, str]:
     """Every source this run read itself, keyed as in the signature file."""
     lines: dict[str, str] = {}
+    due = due_retirements(
+        update_dir.parent / "docs" / "catalog.json", today or dt.datetime.now(dt.UTC).date()
+    )
+    if due:
+        lines["lifecycle"] = _sha(json.dumps(due).encode())
     for path in sorted(update_dir.glob("catalog-*.json")):
         lines[f"provider:{path.stem.removeprefix('catalog-')}"] = _sha(path.read_bytes())
     for name, field in TRACKERS.items():
@@ -169,6 +193,7 @@ def summary(changed: list[str]) -> str:
     names = {
         "cursor": "Cursor's pricing page",
         "codex": "the Codex model list",
+        "lifecycle": "a model's leave day",
     }
     labels = [
         names.get(key)

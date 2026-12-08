@@ -602,3 +602,18 @@ def test_always_thinks_marks_exactly_the_models_that_cannot_turn_thinking_off() 
     }
     assert marked
     assert marked == always & {m["id"] for m in catalog["models"]}
+
+
+def test_a_model_leaves_on_the_sooner_of_its_supersession_clock_and_its_shutdown() -> None:
+    """retires_on is RETIRE_AFTER_DAYS after superseded_on, or the maker's
+    shutdown day (shutdown_on, update/extract_deprecations.py) if sooner; the
+    catalog publishes the same day update/supersede.py retires it on."""
+    sys.path.insert(0, str(REPO_ROOT / "update"))
+    import supersede
+
+    catalog = json.loads(CATALOG_PATH.read_text())
+    for m in catalog["models"]:
+        assert "shutdown_on" in m, m["id"]
+        assert m["retires_on"] == supersede.retire_day(m["superseded_on"], m["shutdown_on"]), m[
+            "id"
+        ]

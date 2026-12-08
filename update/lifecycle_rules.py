@@ -33,10 +33,12 @@ LETTERS = frozenset({"S", "A", "B", "C", "D"})
 
 # Written at the end of an element, just before "/>": the day a model joined
 # (update/stamp_added.py) and its lifecycle tags (update/supersede.py).
-TAG_FIELDS = ("superseded-by", "superseded-on", "retired-on")
+# shutdown-on is the day the model's maker shuts it down (its deprecations
+# page, update/extract_deprecations.py).
+TAG_FIELDS = ("superseded-by", "superseded-on", "shutdown-on", "retired-on")
 TRAILING_FIELDS = ("added-on", *TAG_FIELDS)
-DATE_FIELDS = frozenset({"added-on", "superseded-on", "retired-on"})
-TAG_ATTR_RE = re.compile(r'\s+(?:superseded-by|superseded-on|retired-on)="[^"]*"')
+DATE_FIELDS = frozenset({"added-on", "superseded-on", "shutdown-on", "retired-on"})
+TAG_ATTR_RE = re.compile(r'\s+(?:superseded-by|superseded-on|shutdown-on|retired-on)="[^"]*"')
 
 ID_RE = re.compile(r"[a-z0-9][a-z0-9.\-]{1,47}")
 NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .\-]{0,39}")

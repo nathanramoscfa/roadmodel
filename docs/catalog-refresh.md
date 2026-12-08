@@ -17,15 +17,18 @@ The cron checks every hour. Each run reads every provider's own pricing page
 names the docs trackers have seen with the last run's signature:
 
 - **A provider's own source changed** (a new model or price on Google's,
-  Anthropic's or OpenAI's page, or a tracker naming a new model): the
-  deterministic refresh runs within the hour and adds, prices or retires
-  models by rule. No model call.
+  Anthropic's or OpenAI's page, a deprecation on one of their deprecations
+  pages, or a tracker naming a new model): the deterministic refresh runs
+  within the hour and adds, prices or retires models by rule. No model call.
+- **A model's leave day came** (its `retires_on` in `docs/catalog.json`):
+  the refresh runs that hour and retires it, though no page changed.
 - **Cursor's page changed:** on the daily 16:00 UTC run, the curation pass
   (Opus) runs too, for Cursor's own models and the models Cursor offers.
 - **Nothing changed:** the run stops after the gate.
 
 A price reader that fails keeps its committed snapshot and opens one
-`catalog-reader-failure` issue, closed on the first run it reads again.
+`catalog-reader-failure` issue, closed on the first run it reads again. The
+deprecations reader does the same for each maker's deprecations page.
 
 ## How a model joins or retires
 
@@ -42,6 +45,15 @@ A refresh PR merges itself when the gate admits it
   Fable N) is declined, not added.
 - **A retirement** (`update/supersede.py`) merges with its tags, the letters
   it moves and the effort ratings.
+- **A deprecation.** `update/extract_deprecations.py` reads Google's, OpenAI's
+  and Anthropic's deprecations pages into a `deprecations` list in each
+  maker's price snapshot. A catalog model its maker gives a shutdown date
+  carries `shutdown-on`; the replacement the maker names supersedes it the
+  same day when the catalog carries it (the recommender stops offering it,
+  whatever the benchmarks say), and it retires on its shutdown day, or 14 days
+  after it was superseded if sooner. When the catalog lacks the replacement,
+  the model stays a candidate until the shutdown day and the run opens a
+  `catalog-deprecation` issue, which closes once the gap does.
 
 The price readers map every carried model by name, so a model added this way
 is priced from its provider's page on every later run. What the gate still

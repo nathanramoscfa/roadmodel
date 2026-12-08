@@ -41,6 +41,19 @@ for each one whose old model has no successor yet. The catalog cron checks
 each (method, model) pair against the method's own source, and a near-miss
 that lasts three days opens an issue that closes itself once it resolves.
 
+A model its maker has DEPRECATED (``deprecations`` in its price snapshot,
+update/extract_deprecations.py) carries ``shutdown-on``, the day the maker
+shuts it down. The maker's replacement, when the catalog carries it and it is
+available, supersedes it the day the notice is read, whatever the benchmark
+tests say: Google deprecated Gemini 4 Argon for Gemini 4 Carbon, which AA had
+not measured, so the tests above could not move it (2026-12). A deprecated
+model is no successor to another. It retires on its shutdown day, or
+RETIRE_AFTER_DAYS after it was superseded if that comes first; a deprecated
+model whose replacement the catalog lacks keeps its place until the shutdown
+day and prints a ``NO-REPLACEMENT`` line, which the catalog workflow files as
+an issue. A maker that withdraws a notice clears ``shutdown-on``; a maker
+whose page could not be read leaves the recorded tag as it is.
+
 Usage: ``python update/supersede.py --write [--today YYYY-MM-DD] [--base PATH]``
 (``--base``: the committed selector, to restore tags a regenerated file
 dropped). Prints one line per change for the PR body.
@@ -55,7 +68,7 @@ import datetime as dt
 import json
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
 
@@ -85,7 +98,7 @@ EFFORT_RATINGS_PATH = derive_ratings.EFFORT_RATINGS_PATH
 RATING_RANK = {"S": 5, "A": 4, "B": 3, "C": 2, "D": 1}
 _OPTIONS_RE = re.compile(r"<model-options>(.*?)</model-options>", re.DOTALL)
 _CITED_AA_RE = re.compile(r"AA Intelligence Index\s+(\d+(?:\.\d+)?)")
-_TAG_ATTR_RE = re.compile(r'\s+(?:superseded-by|superseded-on|retired-on)="[^"]*"')
+_TAG_ATTR_RE = re.compile(r'\s+(?:superseded-by|superseded-on|shutdown-on|retired-on)="[^"]*"')
 
 AGGREGATOR_METHODS: Final[frozenset[str]] = frozenset({"cursor", "openrouter", "ollama"})
 
@@ -134,6 +147,8 @@ class Model:
     since: str | None  # superseded-on, if tagged
     by: str | None  # superseded-by, if tagged
     retired: str | None  # retired-on, if retired
+    # shutdown-on: the day its maker shuts it down, if deprecated.
+    shutdown: str | None = None
     # The estimate less half its band, for a model AA has not measured.
     aa_estimate: float | None = None
     # The estimate plus half its band, for an unmeasured model as an incumbent.
@@ -230,6 +245,7 @@ def parse_models(
                 since=attrs.get("superseded-on") or None,
                 by=attrs.get("superseded-by") or None,
                 retired=attrs.get("retired-on") or None,
+                shutdown=attrs.get("shutdown-on") or None,
                 aa_estimate=estimated.get(mid) if aa_index is None else None,
                 aa_estimate_upper=upper.get(mid) if aa_index is None else None,
             )
@@ -292,6 +308,47 @@ def listed_by_provider(directory: Path = UPDATE_DIR) -> dict[str, set[str]]:
     return out
 
 
+@dataclass(frozen=True)
+class Deprecation:
+    """A maker's notice for one catalog model (update/extract_deprecations.py)."""
+
+    shutdown: str
+    replacement: str | None  # the catalog id of the maker's replacement
+    replacement_api: str | None = None  # the replacement as the page names it
+
+
+def deprecations_by_provider(directory: Path = UPDATE_DIR) -> dict[str, dict[str, Deprecation]]:
+    """Each maker whose snapshot carries a ``deprecations`` list -> the catalog
+    models it gives a shutdown date. A maker with no list is absent: nothing
+    is known about it, which is not the same as an empty list."""
+    out: dict[str, dict[str, Deprecation]] = {}
+    for p in sorted(directory.glob("catalog-*.json")):
+        raw = json.loads(p.read_text())
+        provider, rows = raw.get("provider"), raw.get("deprecations")
+        if not provider or not isinstance(rows, list):
+            continue
+        found: dict[str, Deprecation] = {}
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            mid, shutdown = row.get("id"), row.get("shutdown")
+            if not (isinstance(mid, str) and isinstance(shutdown, str)):
+                continue
+            try:
+                dt.date.fromisoformat(shutdown)
+            except ValueError:
+                continue
+            replacement = row.get("replacement")
+            replacement_api = row.get("replacement_api")
+            found[mid] = Deprecation(
+                shutdown,
+                replacement if isinstance(replacement, str) else None,
+                replacement_api if isinstance(replacement_api, str) else None,
+            )
+        out[str(provider)] = found
+    return out
+
+
 def _offered(selector_text: str) -> dict[str, set[str]]:
     """Each model id -> the access methods whose supports-models list it."""
     offered: dict[str, set[str]] = {}
@@ -341,9 +398,11 @@ def successors(
     models: list[Model],
     unavailable: frozenset[str] = frozenset(),
     delisted: dict[str, set[str]] | None = None,
+    leaving: frozenset[str] = frozenset(),
 ) -> dict[str, str]:
     """Each superseded model's id -> the active head of its superseding line.
-    A benched model is no successor."""
+    A benched model is no successor, and nor is one ``leaving`` (its maker
+    has announced its shutdown)."""
     makers = _makers(selector_text, models)
     offered = _offered(selector_text)
     method_providers = _method_providers(selector_text)
@@ -354,7 +413,7 @@ def successors(
         req = _required_methods(old.id, offered, method_providers, delisted)
         best: Model | None = None
         for new in models:
-            if not _beats(old, new, makers, unavailable):
+            if new.id in leaving or not _beats(old, new, makers, unavailable):
                 continue
             if not req <= offered.get(new.id, set()):
                 continue
@@ -447,13 +506,19 @@ def live_near_misses(
 
 @dataclass(frozen=True)
 class Tags:
-    by: str
-    since: str
+    by: str  # superseded-by; empty for a deprecated model with no successor
+    since: str  # superseded-on; empty when ``by`` is
     retired: str | None = None
+    shutdown: str | None = None  # shutdown-on, the maker's announced day
 
     def attrs(self) -> str:
-        out = f'superseded-by="{self.by}" superseded-on="{self.since}"'
-        return out + (f' retired-on="{self.retired}"' if self.retired else "")
+        pairs = [
+            ("superseded-by", self.by),
+            ("superseded-on", self.since),
+            ("shutdown-on", self.shutdown),
+            ("retired-on", self.retired),
+        ]
+        return " ".join(f'{key}="{value}"' for key, value in pairs if value)
 
 
 @dataclass
@@ -462,6 +527,21 @@ class Plan:
     newly: list[str]  # superseded for the first time this run
     cleared: list[str]  # no longer superseded (tag removed)
     retired: list[str]  # retired this run
+    # Deprecated, and the catalog lacks the maker's replacement: id -> the
+    # replacement as the maker's page names it (or None).
+    unreplaced: dict[str, str | None] = field(default_factory=dict)
+
+
+def retire_day(since: str | None, shutdown: str | None) -> str | None:
+    """The day a tagged model leaves the catalog: RETIRE_AFTER_DAYS after it
+    was superseded, or its maker's shutdown day if that comes first
+    (update/build_catalog.py publishes the same day as ``retires_on``)."""
+    days = []
+    if since:
+        days.append(dt.date.fromisoformat(since) + dt.timedelta(days=RETIRE_AFTER_DAYS))
+    if shutdown:
+        days.append(dt.date.fromisoformat(shutdown))
+    return min(days).isoformat() if days else None
 
 
 def plan(
@@ -473,6 +553,7 @@ def plan(
     estimates: dict[str, Any] | None = None,
     delisted: dict[str, set[str]] | None = None,
     listed: dict[str, set[str]] | None = None,
+    deprecated: dict[str, dict[str, Deprecation]] | None = None,
 ) -> Plan:
     """What each model's tags should be after this run. ``base`` holds the tags
     of the committed selector, so a tag a regenerated file dropped comes back
@@ -487,8 +568,9 @@ def plan(
         if retired:
             # Sticky: a retired model keeps its record whatever changes after.
             by = m.by or (recorded.by if recorded else "")
-            since = m.since or (recorded.since if recorded else retired)
-            result.tags[m.id] = Tags(by, since, retired)
+            since = m.since or (recorded.since if recorded else "") or (retired if by else "")
+            shutdown = m.shutdown or (recorded.shutdown if recorded else None)
+            result.tags[m.id] = Tags(by, since, retired, shutdown)
         else:
             live.append(m)
     delisted_default = delisted is None
@@ -496,16 +578,56 @@ def plan(
         delisted = delisted_by_provider()
     if listed is None:
         listed = listed_by_provider() if delisted_default else {}
+    if deprecated is None:
+        deprecated = deprecations_by_provider() if delisted_default else {}
     delisted_ids = {mid for ids in delisted.values() for mid in ids}
     makers = _makers(selector_text, live)
-    succ = successors(selector_text, live, unavailable, delisted)
+    live_ids = {m.id for m in live}
+
+    # Each live model's notice: the maker's page when it was read, else the
+    # recorded tags (the shutdown day and the model that took its place).
+    notices = {mid: d for found in deprecated.values() for mid, d in found.items()}
+    shutdowns: dict[str, str] = {}
     for m in live:
         recorded = base.get(m.id)
+        if m.id in notices:
+            shutdowns[m.id] = notices[m.id].shutdown
+        elif makers.get(m.id) not in deprecated:
+            kept = m.shutdown or (recorded.shutdown if recorded else None)
+            if kept:
+                shutdowns[m.id] = kept
+                kept_by = m.by or (recorded.by if recorded else "") or None
+                notices[m.id] = Deprecation(kept, kept_by)
+
+    leaving = frozenset(shutdowns)
+    succ = successors(selector_text, live, unavailable, delisted, leaving)
+    # The maker's replacement comes first, pointed at the head of its own line.
+    for mid in leaving:
+        notice = notices.get(mid)
+        pick = notice.replacement if notice else None
+        if pick and pick != mid and pick in live_ids and pick not in unavailable:
+            if pick not in leaving:
+                succ[mid] = succ.get(pick, pick)
+                continue
+        if mid not in succ and notice is not None and makers.get(mid) in deprecated:
+            result.unreplaced[mid] = notice.replacement_api
+
+    for m in live:
+        recorded = base.get(m.id)
+        shutdown = shutdowns.get(m.id)
+        shut_down = shutdown is not None and today >= dt.date.fromisoformat(shutdown)
         if m.id not in succ:
-            if m.since or recorded:
+            if shutdown:
+                # Deprecated with no successor in the catalog: it stays until
+                # its maker shuts it down.
+                retired_on = today.isoformat() if shut_down else None
+                result.tags[m.id] = Tags("", "", retired_on, shutdown)
+                if retired_on:
+                    result.retired.append(m.id)
+            if m.since or (recorded and recorded.since):
                 result.cleared.append(m.id)
             continue
-        first_seen = m.since or (recorded.since if recorded else None)
+        first_seen = m.since or (recorded.since if recorded else None) or None
         if first_seen is None:
             first_seen = today.isoformat()
             result.newly.append(m.id)
@@ -516,17 +638,18 @@ def plan(
         )
         maker = makers.get(m.id)
         off_maker_page = bool(maker and maker in listed and m.id not in listed[maker])
+        due = retire_day(first_seen, shutdown)
         retire_now = (
-            (today - dt.date.fromisoformat(first_seen)).days >= RETIRE_AFTER_DAYS
+            (due is not None and today >= dt.date.fromisoformat(due))
             or m.id in delisted_ids
             or off_maker_page
             or newer_versions >= 2
         )
         if retire_now:
-            result.tags[m.id] = Tags(succ[m.id], first_seen, today.isoformat())
+            result.tags[m.id] = Tags(succ[m.id], first_seen, today.isoformat(), shutdown)
             result.retired.append(m.id)
         else:
-            result.tags[m.id] = Tags(succ[m.id], first_seen)
+            result.tags[m.id] = Tags(succ[m.id], first_seen, None, shutdown)
     return result
 
 
@@ -585,8 +708,9 @@ def base_tags(base_text: str) -> dict[str, Tags]:
     for m in MODEL_RE.finditer(options.group(1)):
         attrs = _parse_attrs(m.group(1))
         mid, by, since = attrs.get("id"), attrs.get("superseded-by"), attrs.get("superseded-on")
-        if mid and by and since:
-            out[mid] = Tags(by, since, attrs.get("retired-on") or None)
+        shutdown = attrs.get("shutdown-on") or None
+        if mid and ((by and since) or shutdown):
+            out[mid] = Tags(by or "", since or "", attrs.get("retired-on") or None, shutdown)
     return out
 
 
@@ -634,8 +758,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"CLEARED {names.get(mid, mid)} (no longer superseded)")
     for mid in p.retired:
         t = p.tags[mid]
+        if t.by:
+            print(
+                f"RETIRED {names.get(mid, mid)} (superseded by {names.get(t.by, t.by)} since {t.since})"
+            )
+        else:
+            print(f"RETIRED {names.get(mid, mid)} (its maker shut it down on {t.shutdown})")
+    for mid, t in sorted(p.tags.items()):
+        if t.shutdown and not t.retired:
+            by = f", superseded by {names.get(t.by, t.by)}" if t.by else ""
+            print(f"DEPRECATED {names.get(mid, mid)}: shuts down {t.shutdown}{by}")
+    for mid, api in sorted(p.unreplaced.items()):
+        named = f"`{api}`" if api else "no model"
         print(
-            f"RETIRED {names.get(mid, mid)} (superseded by {names.get(t.by, t.by)} since {t.since})"
+            f"NO-REPLACEMENT {mid}: its maker shuts it down on {p.tags[mid].shutdown} and names "
+            f"{named} as the replacement, which the catalog does not carry"
         )
     for n in live_near_misses(selector_text, benchmarks, estimates):
         print(n.line())

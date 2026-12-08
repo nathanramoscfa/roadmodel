@@ -1316,6 +1316,31 @@ test("a superseded model is tagged with its successor and the day it leaves", as
   await expect(card).toContainText(`leaves the catalog on ${m.retires_on}`);
 });
 
+test("a deprecated model says its maker shuts it down", async ({ page }) => {
+  // update/extract_deprecations.py + update/supersede.py: shutdown_on is the
+  // maker's day. With a replacement in the catalog the model is superseded
+  // and its card says why; without one it is tagged "Shuts down <day>".
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/models");
+  const models = catalog.models as (CatalogModel & {
+    superseded_by?: string | null;
+    shutdown_on?: string | null;
+  })[];
+  const unreplaced = models.filter((m) => m.shutdown_on && !m.superseded_by);
+  await expect(page.getByTestId("shutdown-tag")).toHaveCount(unreplaced.length);
+  for (const m of unreplaced) {
+    const row = page.locator(`[data-testid="model-row"][data-model-id="${m.id}"]`);
+    await expect(row.getByTestId("shutdown-tag")).toContainText("Shuts down");
+  }
+  const replaced = models.find((m) => m.shutdown_on && m.superseded_by);
+  if (!replaced) return;
+  const row = page.locator(`[data-testid="model-row"][data-model-id="${replaced.id}"]`);
+  await row.getByTestId("superseded-trigger").hover();
+  await expect(page.getByTestId("superseded-card-deprecated")).toContainText(
+    `will shut it down on ${replaced.shutdown_on}`,
+  );
+});
+
 test("the leave date is a UTC day: hidden from its first second", () => {
   expect(pastLeaveDate("2026-10-24", new Date("2026-10-23T23:59:59Z"))).toBe(false);
   expect(pastLeaveDate("2026-10-24", new Date("2026-10-24T00:00:00Z"))).toBe(true);

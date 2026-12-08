@@ -119,11 +119,14 @@ export interface ModelRow {
   // highest AA Index at this model's blended price or less. Null on the
   // frontier and for an unmeasured model.
   value_beaten_by: string | null;
-  // The catalog's lifecycle tags (update/supersede.py): the newer model from
-  // the same maker that beats this one on every count, the day that began,
-  // and the day this model leaves the catalog. Null when not superseded.
+  // The catalog's lifecycle tags (update/supersede.py): the model that
+  // replaces this one (a newer model from the same maker that beats it on
+  // every count, or the replacement its maker names when it deprecates it),
+  // the day that began, the day its maker shuts it down, and the day this
+  // model leaves the catalog. Null when not superseded or deprecated.
   superseded_by: string | null;
   superseded_on: string | null;
+  shutdown_on: string | null;
   retires_on: string | null;
   // The day the model joined the catalog (update/stamp_added.py), for a model
   // added since the stamp began; null otherwise.
