@@ -37,3 +37,9 @@ updates:
     groups:
       python:
         update-types: [minor, patch]
+    ignore:
+      # mcp 2.0 removed FastMCP, which src/roadmodel/mcp_server.py is built
+      # on, so pyproject.toml and tests/requirements.txt keep mcp<2 until the
+      # move to 2.x lands as its own migration (#507).
+      - dependency-name: mcp
+        versions: [">= 2.0.0"]
