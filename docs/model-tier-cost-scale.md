@@ -454,3 +454,6 @@ model per line, in exactly this form:
 - anthropic/Claude Mythos 5.2 — the provider page's name for `claude-fable-5.2`, which the catalog carries (declined 2026-11-12)
 - zai/GLM-5.4 — no price on the provider page; re-checked each run (declined 2026-12-08)
 - google/Gemini Nano Banana 3 — an image, audio, video, embedding, robotics or computer-use model; the catalog rates general text models (declined 2026-12-08)
+- mistral/Ministral 3 14B — named by one source only; re-checked each run (declined 2026-12-09)
+- mistral/Ministral 3 3B — named by one source only; re-checked each run (declined 2026-12-09)
+- mistral/Ministral 3 8B — named by one source only; re-checked each run (declined 2026-12-09)

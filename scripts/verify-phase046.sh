@@ -176,9 +176,11 @@ run_static_checks() {
     record_fail 14 "thinking-context documents the DeepSeek + Mistral reasoning dials" "a provider bullet is missing"
   fi
 
-  # 15 — Mistral catalog is manually maintained + its extractor is a drift-checker (T5 source decision).
-  file_has 15 "Mistral catalog snapshot is manually maintained (no auto price parse)" \
-    update/catalog-mistral.json '"price_maintenance": "manual"'
+  # 15 — Mistral catalog is written by its price reader. T5 kept it by hand
+  # (no machine-readable source then); since 2026-12 the reader parses each
+  # model's structured record on docs.mistral.ai/models.
+  file_has 15 "Mistral catalog snapshot is written by its price reader" \
+    update/catalog-mistral.json 'update/extract_mistral_catalog.py'
 
   # 16 — cron is federation-aware: overlay step + provider-direct snapshot refresh.
   file_has 16 "Cron re-applies the federation overlay after the Opus refresh" \

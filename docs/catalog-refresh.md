@@ -30,6 +30,14 @@ A price reader that fails keeps its committed snapshot and opens one
 `catalog-reader-failure` issue, closed on the first run it reads again. The
 deprecations reader does the same for each maker's notices.
 
+Mistral's reader (`update/extract_mistral_catalog.py`) reads the structured
+record behind each model on docs.mistral.ai/models, the page its deprecation
+notices come from: display name, API ids, status, catalog group and prices per
+million tokens. Models other makers built (tagged `third-party`, such as the
+GLM and DeepSeek models Mistral hosts) are skipped. Until 2026-12 Mistral's
+prices were kept by hand, and Mistral Small 4 sat at $0.10/$0.30 after Mistral
+raised it to $0.15/$0.60.
+
 ## How a model joins or retires
 
 A refresh PR merges itself when the gate admits it
