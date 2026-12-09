@@ -53,19 +53,6 @@
   "unexpected_slugs": [],
   "missing_on_page": [],
   "section_sha256": "cfcbf346be415929ecc73a609e00ca0632f14f2b93dd4cba502ac6bcae2d42d6",
-  "deprecations": [
-    {
-      "id": "codestral",
-      "shutdown": "2026-12-31",
-      "replacement": null,
-      "replacement_api": null
-    },
-    {
-      "id": "mistral-medium-3.5",
-      "shutdown": "2027-04-30",
-      "replacement": null,
-      "replacement_api": "Mistral Large 4"
-    }
-  ],
+  "deprecations": [],
   "deprecations_source_url": "https://docs.mistral.ai/models"
 }
