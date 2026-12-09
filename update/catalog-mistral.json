@@ -1,7 +1,7 @@
 {
   "_comment": "Canonical Mistral catalog (pricing) facts. MANUALLY MAINTAINED — unlike the other provider-direct sources, Mistral publishes NO machine-readable price source (mistral.ai/pricing and docs.mistral.ai/.../pricing are both JS-rendered SPAs with scattered, self-conflicting price text and no static table / JSON island). Per the Phase 4.6 T5 decision, prices here are MANUALLY VERIFIED from the rendered mistral.ai/pricing page and updated by hand; update/extract_mistral_catalog.py only DRIFT-CHECKS that the committed model names still appear on the page (it does NOT parse prices). Re-verify prices manually when the page changes. Consumed OFFLINE by update/merge_catalog.py + update/validate_catalog_conformance.py. overlay_mode whole-element: Mistral is not on Cursor's pricing page, so the catalog cron's Opus pass drops these models and the de-clobber overlay re-adds them from the committed selector.",
   "price_maintenance": "manual",
-  "prices_verified_date": "2026-06-12",
+  "prices_verified_date": "2026-12-08",
   "source_url": "https://mistral.ai/pricing",
   "provider": "mistral",
   "jurisdiction": "eu",
@@ -42,17 +42,27 @@
       "output_price_per_1m": 0.9,
       "cache_read_per_1m": null,
       "multimodal": false
+    },
+    {
+      "id": "mistral-large-4",
+      "slug": "mistral-large-4",
+      "name": "Mistral Large 4",
+      "input_price_per_1m": 0.7,
+      "output_price_per_1m": 2.1,
+      "cache_read_per_1m": 0.07,
+      "multimodal": true
     }
   ],
   "slug_to_id": {
     "mistral-medium-3.5": "mistral-medium-3.5",
     "mistral-small-4": "mistral-small-4",
     "mistral-large-3": "mistral-large-3",
-    "codestral": "codestral"
+    "codestral": "codestral",
+    "mistral-large-4": "mistral-large-4"
   },
   "unexpected_slugs": [],
   "missing_on_page": [],
-  "section_sha256": "cfcbf346be415929ecc73a609e00ca0632f14f2b93dd4cba502ac6bcae2d42d6",
+  "section_sha256": "11aa72a0010ce721d09ab02d20e0de8f5a7650daf618d8b62a2946887e381626",
   "deprecations": [],
   "deprecations_source_url": "https://docs.mistral.ai/models"
 }

@@ -329,6 +329,12 @@ jobs:
           # step at a time, a new model from its computed placeholder). Edits
           # that break one are reverted; the report rides in the PR body.
           python update/rating_guard.py --apply --base /tmp/base-selector.txt --declarations update/.last-warnings.txt
+          # The day each new model joined: /models counts its New tag from it
+          # until Artificial Analysis dates the release (update/stamp_added.py).
+          # Before the estimates: a model with no stamp reads as curated, so the
+          # estimate would fit its inherited letters, not its price and date
+          # (Mistral Large 4 took Large 3's D letters that way).
+          python update/stamp_added.py --write --base /tmp/base-selector.txt
           # Launch-table estimates: build catalog so any newly admitted model is
           # visible on the roster, collect its vendor launch tables (fail-open
           # on transient API/budget limits), and compute day-one estimates +
@@ -347,9 +353,6 @@ jobs:
           # replacement the catalog lacks) are filed by "Report failing price
           # readers".
           python update/supersede.py --write --base /tmp/base-selector.txt | tee "$RUNNER_TEMP/supersede.txt"
-          # The day each new model joined: /models counts its New tag from it
-          # until Artificial Analysis dates the release (update/stamp_added.py).
-          python update/stamp_added.py --write --base /tmp/base-selector.txt
           # Best-for + headline-benchmarks prose written from the data above
           # (update/model_prose.py); after the letters and tags, before render.
           python update/model_prose.py --write
