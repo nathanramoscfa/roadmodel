@@ -34,7 +34,11 @@ Mistral's reader (`update/extract_mistral_catalog.py`) reads the structured
 record behind each model on docs.mistral.ai/models, the page its deprecation
 notices come from: display name, API ids, status, catalog group and prices per
 million tokens. Models other makers built (tagged `third-party`, such as the
-GLM and DeepSeek models Mistral hosts) are skipped. Until 2026-12 Mistral's
+GLM and DeepSeek models Mistral hosts) are skipped. A new model the page
+flags waits for a second source like any other: for Mistral, its reasoning
+docs, where `update/extract_default_efforts.py` reads what each model uses
+when `reasoning_effort` is omitted. A model those docs give no default, such
+as the Ministral 3 models, keeps waiting. Until 2026-12 Mistral's
 prices were kept by hand, and Mistral Small 4 sat at $0.10/$0.30 after Mistral
 raised it to $0.15/$0.60.
 

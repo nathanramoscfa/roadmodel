@@ -12,7 +12,8 @@ value written by hand anywhere:
   an API key runs on this copy (``/v1/models`` carries no reasoning fields);
   signed in with ChatGPT it fetches a live copy that needs that login, which
   can lead this one by a model until the next release catches up.
-- ``xai-api``, ``groq-api``, ``zai-api``: their reasoning docs.
+- ``xai-api``, ``groq-api``, ``zai-api``, ``mistral-api``: their reasoning
+  docs.
 
 A vendor that publishes no default has none here. Nothing is inferred, and a
 model the source does not name stays out.
@@ -67,6 +68,7 @@ CODEX_CATALOG_URL = (
 XAI_URL = "https://docs.x.ai/developers/model-capabilities/text/reasoning.md"
 GROQ_URL = "https://console.groq.com/docs/reasoning.md"
 ZAI_URL = "https://docs.z.ai/guides/capabilities/thinking.md"
+MISTRAL_URL = "https://docs.mistral.ai/llms/inference/conversations/reasoning/llms.txt"
 
 _FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 _SLUG_ITEM_RE = re.compile(r"^\s+- (claude-[a-z0-9-]+)\s*$", re.M)
@@ -102,6 +104,9 @@ _GROQ_ROW_RE = re.compile(r"^\|\s*(\w+)\s*\|[^|\n]*This is the default\.", re.M)
 _ZAI_AVAILABLE_RE = re.compile(r"Available values: `(\w+)` \(default")
 _ZAI_ONLY_RE = re.compile(r"For ([^,]+), only `")
 _ZAI_LISTED_RE = re.compile(r"For ([^,]+), the supported options are `(\w+)` \(default")
+# "If you omit `reasoning_effort`, Mistral Large 4 uses `high`." Its table's
+# "Recommended default" is advice, not what the API does, so it is not read.
+_MISTRAL_OMIT_RE = re.compile(r"If you omit `reasoning_effort`, ([^`\n]+?) uses? `(\w+)`")
 
 Fetch = Callable[[str], str]
 
@@ -275,6 +280,14 @@ def parse_zai(page: str) -> dict[str, str]:
     return _agree(stated, listed)
 
 
+def parse_mistral(page: str) -> dict[str, str]:
+    """What each model the page names uses when `reasoning_effort` is omitted."""
+    sentences = _MISTRAL_OMIT_RE.findall(page)
+    if not sentences:
+        raise ExtractError("no statement of what an omitted reasoning_effort uses")
+    return _agree(*({name: _level(word) for name in _names(named)} for named, word in sentences))
+
+
 def read_anthropic(fetch: Fetch, _catalog: list[str]) -> dict[str, str]:
     return parse_anthropic(fetch(ANTHROPIC_URL))
 
@@ -300,6 +313,10 @@ def read_zai(fetch: Fetch, _catalog: list[str]) -> dict[str, str]:
     return parse_zai(fetch(ZAI_URL))
 
 
+def read_mistral(fetch: Fetch, _catalog: list[str]) -> dict[str, str]:
+    return parse_mistral(fetch(MISTRAL_URL))
+
+
 SOURCES: dict[str, tuple[Callable[[Fetch, list[str]], dict[str, str]], str]] = {
     "anthropic-api": (read_anthropic, ANTHROPIC_URL),
     "openai-api": (read_openai, f"{OPENAI_REASONING_URL} and {OPENAI_LATEST_URL}"),
@@ -307,6 +324,7 @@ SOURCES: dict[str, tuple[Callable[[Fetch, list[str]], dict[str, str]], str]] = {
     "xai-api": (read_xai, XAI_URL),
     "groq-api": (read_groq, GROQ_URL),
     "zai-api": (read_zai, ZAI_URL),
+    "mistral-api": (read_mistral, MISTRAL_URL),
 }
 
 # Groq names only a default for models outside the catalog today, which is a

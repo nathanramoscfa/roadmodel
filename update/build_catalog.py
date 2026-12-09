@@ -86,6 +86,7 @@ DEFAULT_SOURCES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("default-efforts.json", "xai-api", ("xai-api",)),
     ("default-efforts.json", "groq-api", ("groq-api",)),
     ("default-efforts.json", "zai-api", ("zai-api",)),
+    ("default-efforts.json", "mistral-api", ("mistral-api",)),
 )
 # The order level names run in, lowest first, across every documented dial: a
 # snapshot lists levels in its docs' order, which is not always lowest first

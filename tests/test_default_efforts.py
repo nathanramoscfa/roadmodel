@@ -122,6 +122,17 @@ ZAI = """  * Available values: `max` (default and recommended, deep inference), 
   * * For GLM-5.2, the supported options are `max` (default and recommended, for deep inference), `xhigh`, `high`.
 """
 
+MISTRAL = """- [Mistral Large 4](/models/mistral-large-4-0) (`mistral-large-4-0`): Supports `low`, `medium`, and `high` reasoning effort. We recommend `reasoning_effort="high"` for the best quality.
+
+| `reasoning_effort` | When to use it |
+| --- | --- |
+| `low` | Minimize reasoning compute for simpler tasks. |
+| `medium` | Balance reasoning quality with token usage and latency. |
+| `high` | Use the most reasoning compute for complex tasks. **Recommended default** for the best quality. |
+
+Set `reasoning_effort="high"` explicitly as your starting point, then consider `medium` or `low` when token usage or latency is more important. If you omit `reasoning_effort`, Mistral Large 4 uses `high`. See the model card for Python, TypeScript, and curl examples.
+"""
+
 
 def test_anthropic_gives_every_listed_model_the_blanket_bar_its_exceptions() -> None:
     assert ext.parse_anthropic(ANTHROPIC) == {
@@ -242,6 +253,44 @@ def test_zai_with_no_stated_default_stops_the_read() -> None:
         ext.parse_zai(
             ZAI.replace("Available values: `max` (default and recommended", "Values: `max`")
         )
+
+
+def test_mistral_reads_what_an_omitted_effort_uses() -> None:
+    assert ext.parse_mistral(MISTRAL) == {"Mistral Large 4": "high"}
+
+
+def test_mistral_reads_one_statement_naming_two_models() -> None:
+    page = MISTRAL.replace(
+        "Mistral Large 4 uses `high`", "Mistral Large 4 and Mistral Small 5 use `medium`"
+    )
+    assert ext.parse_mistral(page) == {"Mistral Large 4": "medium", "Mistral Small 5": "medium"}
+
+
+def test_mistral_recommended_default_is_advice_not_a_default() -> None:
+    """The table's "Recommended default" is what Mistral advises setting, not
+    what the API does with no value, so a page with only that names nothing."""
+    page = MISTRAL.replace("If you omit `reasoning_effort`, Mistral Large 4 uses `high`.", "")
+    with pytest.raises(ext.ExtractError, match="omitted reasoning_effort"):
+        ext.parse_mistral(page)
+
+
+def test_mistral_statements_that_disagree_stop_the_read() -> None:
+    page = MISTRAL + "If you omit `reasoning_effort`, Mistral Large 4 uses `low`.\n"
+    with pytest.raises(ext.ExtractError, match="says both"):
+        ext.parse_mistral(page)
+
+
+def test_a_mistral_model_its_reasoning_page_names_is_a_second_source(tmp_path: Path) -> None:
+    """A new model Mistral's price page flags joins only once a second source
+    names it (update/dispose_discoveries.py): this read is that source."""
+    import dispose_discoveries
+    from discovery import _variants
+
+    page = MISTRAL.replace("Mistral Large 4 uses", "Mistral Large 5 uses")
+    snapshot = tmp_path / "default-efforts.json"
+    snapshot.write_text(json.dumps({"mistral-api": ext.parse_mistral(page)}))
+    assert UPDATE / "default-efforts.json" in dispose_discoveries.SECOND_SOURCES
+    assert _variants("Mistral Large 5") & dispose_discoveries.second_source_names((snapshot,))
 
 
 def test_a_word_outside_the_known_levels_never_reads_as_a_default() -> None:
