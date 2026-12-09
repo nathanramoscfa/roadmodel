@@ -1628,11 +1628,11 @@
     }
   ],
   "context_policy": {
-    "baseline_revision": "6af6f3a9f6710b877b5610a3ec8eb7bf4fddfbed",
+    "baseline_revision": "61b9adf404535b8f378e91a0649bb32ceb0c26ab",
     "code_context_sha256": "323c6982ad24753e5832874ab43734ce1da5d5c5c491b233d772991a79fb9cf0",
     "date_policy": "catalog-utc-date-v1",
     "mode": "typed-catalog-v1",
-    "validator_sha256": "f76fea278a3493d86343996c2fdbf44ee88d878ac145c3f84fc31bb1d946bed5"
+    "validator_sha256": "1ce0022ff61d576ee7ba024e7d3184570dacda0c01cb302b4db828420c32ee8d"
   },
   "schema": 1
 }
