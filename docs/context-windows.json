@@ -46,6 +46,7 @@
     "grok-4.7": 500000,
     "kimi-k2.7-code": 262144,
     "kimi-k3": 1048576,
+    "mistral-large-4": 1048576,
     "mistral-medium-3.5": 262144,
     "mistral-small-4": 262144,
     "muse-spark-1.3": 1048576,
