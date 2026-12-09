@@ -167,10 +167,12 @@ tweaks) — those should be plain PRs that do not touch
    `docs/model-tier-cost-scale.md`, and `docs/model-selector.md`.
 
 4. **Rebuild the catalog JSON.** This step is deterministic — running it
-   twice against unchanged prose docs MUST produce byte-identical output:
+   twice against unchanged prose docs MUST produce byte-identical output.
+   `--audit` first rebuilds the cost scale's classification audit table from
+   the selector, so a price, tier or model change reaches it too:
 
    ```bash
-   python update/build_catalog.py
+   python update/build_catalog.py --audit
    ```
 
 5. **Open the PR.** Stage all four artifacts together so the catalog

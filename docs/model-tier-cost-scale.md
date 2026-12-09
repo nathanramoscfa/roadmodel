@@ -236,72 +236,41 @@ appear here.
 
 ## Existing model-selector.txt Classification Audit
 
+Written by `update/build_catalog.py --audit` from `docs/model-selector.txt` on
+each catalog refresh; an edit by hand is refused. One row per current model:
+its output price per million tokens, the tier that price puts it in (Low under
+$10, Medium under $15, High under $25, Very High from $25) and the
+`<tier cost>` block it sits in. Status is ✓ when the two agree.
 
-| Model (file id)  | Output  | Correct Tier | Current Tier | Status |
-| ---------------- | ------- | ------------ | ------------ | ------ |
-| opus-4.7         | $25.00  | Very High    | Very High    | ✓      |
-| opus-4.8         | $25.00  | Very High    | Very High    | ✓      |
-| claude-opus-5    | $25.00  | Very High    | Very High    | ✓      |
-| claude-opus-5-5  | $20.00  | High         | High         | ✓      |
-| claude-fable-5   | $50.00  | Very High    | Very High    | ✓      |
-| claude-fable-5.1 | $50.00  | Very High    | Very High    | ✓      |
-| gpt-5.5          | $30.00  | Very High    | Very High    | ✓      |
-| gpt-6-astra      | $50.00  | Very High    | Very High    | ✓      |
-| gpt-5.6-sol      | $20.00  | High         | High         | ✓      |
-| sonnet-4.6       | $15.00  | High         | High         | ✓      |
-| claude-sonnet-5  | $10.00  | Medium       | Medium       | ✓      |
-| claude-sonnet-5-5 | $10.00 | Medium       | Medium       | ✓      |
-| gpt-5.4          | $15.00  | High         | High         | ✓      |
-| gpt-5.6-terra    | $12.00  | Medium       | Medium       | ✓      |
-| gpt-6-sol        | $10.00  | Medium       | Medium       | ✓      |
-| gpt-6.1-sol      | $10.00  | Medium       | Medium       | ✓      |
-| gpt-5.3-codex    | $14.00  | Medium       | Medium       | ✓      |
-| gpt-5.2          | $14.00  | Medium       | Medium       | ✓      |
-| gpt-5.2-codex    | $14.00  | Medium       | Medium       | ✓      |
-| kimi-k3          | $15.00  | High         | High         | ✓      |
-| gemini-3.1-pro   | $12.00  | Medium       | Medium       | ✓      |
-| gemini-4-argon   | $10.00  | Medium       | Medium       | ✓      |
-| gemini-3-pro     | $12.00  | Medium       | Medium       | ✓      |
-| gpt-5            | $10.00  | Medium       | Medium       | ✓      |
-| gpt-5.1-codex    | $10.00  | Medium       | Medium       | ✓      |
-| gpt-5.1-codex-max | $10.00 | Medium       | Medium       | ✓      |
-| gemini-3.5-flash | $9.00   | Low          | Low          | ✓      |
-| gemini-3.6-flash | $7.50   | Low          | Low          | ✓      |
-| gemini-3.7-flash | $3.50   | Low          | Low          | ✓      |
-| gemini-3.8-flash | $3.50   | Low          | Low          | ✓      |
-| gemini-3.5-flash-lite | $2.50 | Low        | Low          | ✓      |
-| gemini-3.1-flash-lite | $1.50 | Low        | Low          | ✓      |
-| mistral-medium-3.5 | $7.50 | Low          | Low          | ✓      |
-| grok-4.5         | $6.00   | Low          | Low          | ✓      |
-| grok-4.6         | $6.00   | Low          | Low          | ✓      |
-| grok-4.7         | $6.00   | Low          | Low          | ✓      |
-| gpt-5.6-luna     | $1.20   | Low          | Low          | ✓      |
-| gpt-6-luna       | $0.50   | Low          | Low          | ✓      |
-| claude-4.5-haiku | $5.00   | Low          | Low          | ✓      |
-| claude-haiku-5-5 | $0.50   | Low          | Low          | ✓      |
-| muse-spark-1.3   | $4.25   | Low          | Low          | ✓      |
-| muse-wonder      | $20.00  | High         | High         | ✓      |
-| gpt-5.4-mini     | $4.50   | Low          | Low          | ✓      |
-| glm-5.2          | $4.40   | Low          | Low          | ✓      |
-| glm-5.3          | $4.40   | Low          | Low          | ✓      |
-| glm-5.3-flash    | $0.50   | Low          | Low          | ✓      |
-| kimi-k2.7-code   | $4.00   | Low          | Low          | ✓      |
-| gemini-3-flash   | $3.00   | Low          | Low          | ✓      |
-| composer-2.5     | $2.50   | Low          | Low          | ✓      |
-| gemini-2.5-flash | $2.50   | Low          | Low          | ✓      |
-| grok-4.3         | $2.50   | Low          | Low          | ✓      |
-| glm-4.6          | $2.20   | Low          | Low          | ✓      |
-| gpt-5-mini       | $2.00   | Low          | Low          | ✓      |
-| gpt-5.1-codex-mini | $2.00 | Low          | Low          | ✓      |
-| mistral-large-3  | $1.50   | Low          | Low          | ✓      |
-| gpt-5.4-nano     | $1.25   | Low          | Low          | ✓      |
-| glm-4.5-air      | $1.10   | Low          | Low          | ✓      |
-| codestral        | $0.90   | Low          | Low          | ✓      |
-| deepseek-v4-pro  | $1.98   | Low          | Low          | ✓      |
-| gpt-oss-120b     | $0.60   | Low          | Low          | ✓      |
-| mistral-small-4  | $0.30   | Low          | Low          | ✓      |
-| gpt-oss-20b      | $0.30   | Low          | Low          | ✓      |
-| deepseek-flash   | $0.60   | Low          | Low          | ✓      |
+| Model (file id)       | Output | Correct Tier | Current Tier | Status |
+| --------------------- | ------ | ------------ | ------------ | ------ |
+| claude-fable-5.2      | $40.00 | Very High    | Very High    | ✓      |
+| gpt-6.2-astra         | $40.00 | Very High    | Very High    | ✓      |
+| claude-opus-5-5       | $20.00 | High         | High         | ✓      |
+| gemini-4-argon        | $20.00 | High         | High         | ✓      |
+| gemini-4-carbon       | $20.00 | High         | High         | ✓      |
+| muse-wonder           | $20.00 | High         | High         | ✓      |
+| gemini-4-neon         | $15.00 | High         | High         | ✓      |
+| kimi-k3               | $15.00 | High         | High         | ✓      |
+| claude-sonnet-5-5     | $10.00 | Medium       | Medium       | ✓      |
+| gpt-6.2-sol           | $10.00 | Medium       | Medium       | ✓      |
+| gemini-4-hydrogen     | $7.50  | Low          | Low          | ✓      |
+| grok-4.7              | $6.00  | Low          | Low          | ✓      |
+| gpt-6.1-terra         | $5.00  | Low          | Low          | ✓      |
+| glm-5.3               | $4.40  | Low          | Low          | ✓      |
+| muse-spark-1.3        | $4.25  | Low          | Low          | ✓      |
+| kimi-k2.7-code        | $4.00  | Low          | Low          | ✓      |
+| gemini-3.8-flash      | $3.75  | Low          | Low          | ✓      |
+| composer-2.5          | $2.50  | Low          | Low          | ✓      |
+| gemini-3.5-flash-lite | $2.50  | Low          | Low          | ✓      |
+| mistral-large-4       | $2.10  | Low          | Low          | ✓      |
+| deepseek-flash        | $0.60  | Low          | Low          | ✓      |
+| gpt-oss-120b          | $0.60  | Low          | Low          | ✓      |
+| mistral-small-4       | $0.60  | Low          | Low          | ✓      |
+| claude-haiku-5-5      | $0.50  | Low          | Low          | ✓      |
+| glm-5.3-flash         | $0.50  | Low          | Low          | ✓      |
+| gpt-6-luna            | $0.50  | Low          | Low          | ✓      |
+| gpt-oss-20b           | $0.30  | Low          | Low          | ✓      |
 
 
 Routing meta-models (Cursor's "Auto" / "Premium" modes; analogous
