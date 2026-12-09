@@ -17,6 +17,7 @@ Determinism contract:
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -162,6 +163,14 @@ def cost_tier_for_output_price(price: float) -> str:
     if price < 25:
         return "high"
     return "very-high"
+
+
+# docs/model-tier-cost-scale.md's classification audit: one row per current
+# model, derived from the selector alone (classification_audit), so the catalog
+# refresh rewrites it (``--audit``) and the refresh gate rebuilds it.
+AUDIT_HEADING = "## Existing model-selector.txt Classification Audit"
+AUDIT_HEADER = ("Model (file id)", "Output", "Correct Tier", "Current Tier", "Status")
+TIER_LABELS = {"very-high": "Very High", "high": "High", "medium": "Medium", "low": "Low"}
 
 
 _OPTIONS_RE = re.compile(r"<model-options>(.*?)</model-options>", re.DOTALL)
@@ -576,6 +585,63 @@ def _derive_generated_at() -> str:
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def audit_span(lines: list[str]) -> tuple[int, int]:
+    """(first, end) of the audit table's lines: the table after
+    AUDIT_HEADING, before the next heading. (len, len) when the heading is
+    absent; an empty span just after it when it has no table."""
+    try:
+        heading = next(i for i, line in enumerate(lines) if line.strip() == AUDIT_HEADING)
+    except StopIteration:
+        return len(lines), len(lines)
+    first = heading + 1
+    while first < len(lines) and not lines[first].lstrip().startswith(("|", "#")):
+        first += 1
+    if first == len(lines) or lines[first].lstrip().startswith("#"):
+        return heading + 1, heading + 1
+    end = first
+    while end < len(lines) and lines[end].lstrip().startswith("|"):
+        end += 1
+    return first, end
+
+
+def classification_audit(selector_text: str) -> list[str]:
+    """The audit table's lines: every current model (retired ones have left the
+    catalog), its output price, the tier that price puts it in and the
+    ``<tier cost>`` block it sits in. Most expensive block first, then by
+    price, highest first, then by id."""
+    order = list(TIER_LABELS)
+    models = [m for m in _parse_models(selector_text) if not m["retired_on"]]
+    models.sort(
+        key=lambda m: (
+            order.index(m["tier_cost"]) if m["tier_cost"] in order else len(order),
+            -(m["output_price_per_1m"] or 0.0),
+            m["id"],
+        )
+    )
+    rows: list[tuple[str, ...]] = []
+    for m in models:
+        price = m["output_price_per_1m"]
+        correct = "–" if price is None else TIER_LABELS[cost_tier_for_output_price(price)]
+        current = TIER_LABELS.get(m["tier_cost"], m["tier_cost"])
+        output = "–" if price is None else f"${price:.2f}"
+        rows.append((m["id"], output, correct, current, "✓" if correct == current else "✗"))
+    widths = [max(len(row[i]) for row in (AUDIT_HEADER, *rows)) for i in range(len(AUDIT_HEADER))]
+
+    def line(cells: tuple[str, ...]) -> str:
+        return "| " + " | ".join(c.ljust(w) for c, w in zip(cells, widths, strict=True)) + " |"
+
+    return [line(AUDIT_HEADER), line(tuple("-" * w for w in widths)), *map(line, rows)]
+
+
+def with_classification_audit(cost_scale_text: str, selector_text: str) -> str:
+    """``cost_scale_text`` with its audit table rebuilt from ``selector_text``."""
+    lines = cost_scale_text.split("\n")
+    first, end = audit_span(lines)
+    if first == len(lines):
+        raise ValueError(f"{AUDIT_HEADING!r} not found in the cost scale")
+    return "\n".join([*lines[:first], *classification_audit(selector_text), *lines[end:]])
+
+
 def build_catalog() -> dict[str, Any]:
     selector_text = SELECTOR_PATH.read_text()
     cost_scale_text = COST_SCALE_PATH.read_text()
@@ -633,7 +699,20 @@ def render_json(catalog: dict[str, Any]) -> str:
     return json.dumps(catalog, indent=2, sort_keys=False) + "\n"
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Write docs/catalog.json from the prose docs.")
+    parser.add_argument(
+        "--audit",
+        action="store_true",
+        help="first rebuild the cost scale's classification audit table from the selector",
+    )
+    args = parser.parse_args(argv)
+    if args.audit:
+        text = COST_SCALE_PATH.read_text()
+        audited = with_classification_audit(text, SELECTOR_PATH.read_text())
+        if audited != text:
+            COST_SCALE_PATH.write_text(audited)
+            print(f"Rebuilt the classification audit in {COST_SCALE_PATH.relative_to(REPO_ROOT)}")
     catalog = build_catalog()
     CATALOG_PATH.write_text(render_json(catalog))
     print(f"Wrote {CATALOG_PATH.relative_to(REPO_ROOT)}")

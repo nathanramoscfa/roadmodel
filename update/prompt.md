@@ -203,10 +203,10 @@ would then reject.
   removal rule above), also remove its `<model …/>` entry from
   `<model-options>` and its id from every `<method>` element's
   `supports-models` attribute in `<access-methods>`.
-- Regenerate the "Existing model-selector.txt Classification Audit" table
-  in `model-tier-cost-scale.md` so it reflects the updated pricing and
-  tier assignments. Set the Status column to ✓ when Correct Tier matches
-  Current Tier, ✗ otherwise.
+- Leave the "Existing model-selector.txt Classification Audit" table in
+  `model-tier-cost-scale.md` as it is: `update/build_catalog.py --audit`
+  rebuilds it from the selector after this pass, and the refresh gate
+  refuses any other content there.
 
 ## Subscription tiers
 

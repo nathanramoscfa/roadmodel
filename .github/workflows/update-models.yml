@@ -477,6 +477,10 @@ jobs:
           # shellcheck disable=SC2086  # one path per word
           python update/split_identity.py --base-dir "$base" --hold "$RUNNER_TEMP/refresh-hold" --paths $REFRESH_PATHS
           python update/render_md.py
+          # The cost scale's classification audit, rebuilt from the final
+          # selector (after the split, which keeps main's copy), then the
+          # catalog that hashes it. The gate admits main's table or this one.
+          python update/build_catalog.py --audit
           # The engine registry follows the admitted catalog in this same PR, so
           # a menu engine never outlives its model (update/engine_rules.py; the
           # gate below admits only a change those rules make). A refusal leaves

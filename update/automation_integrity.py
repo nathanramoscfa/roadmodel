@@ -492,9 +492,17 @@ def effort_ratings(base: str, proposed: str, known: set[str]) -> None:
                     raise ValueError("effort_ratings_value")
 
 
-def costscale(base: str, proposed: str) -> None:
-    """Only numeric cells in existing pricing rows and rule decline lines; all
-    names and prose stay fixed."""
+def _audit_rows(lines: list[str]) -> list[str]:
+    first, end = build_catalog.audit_span([line.rstrip("\n") for line in lines])
+    return [line.rstrip("\n") for line in lines[first:end]]
+
+
+def costscale(base: str, proposed: str, selector: str | None = None) -> None:
+    """Only numeric cells in existing pricing rows, rule decline lines, and the
+    classification audit as main has it or as ``selector`` (the proposal's)
+    derives it (update/build_catalog.py); all names and prose stay fixed.
+    Without ``selector`` (update/prose_guard.py, on the curation pass's own
+    edits, which leave the table to code) only main's table is admitted."""
     old, new = base.splitlines(keepends=True), proposed.splitlines(keepends=True)
     a0, a1 = _section(old)
     b0, b1 = _section(new)
@@ -502,6 +510,16 @@ def costscale(base: str, proposed: str) -> None:
         [line.rstrip("\n") for line in old[a0:a1]], [line.rstrip("\n") for line in new[b0:b1]]
     )
     old, new = old[:a0] + old[a1:], new[:b0] + new[b1:]
+    # Main's copy stays admissible: a lane that retires a model cannot write
+    # this file, and the next catalog refresh rewrites the table.
+    rows = _audit_rows(new)
+    if rows != _audit_rows(old) and (
+        selector is None or rows != build_catalog.classification_audit(selector)
+    ):
+        raise ValueError("costscale_audit_requires_review")
+    c0, c1 = build_catalog.audit_span([line.rstrip("\n") for line in old])
+    d0, d1 = build_catalog.audit_span([line.rstrip("\n") for line in new])
+    old, new = old[:c0] + old[c1:], new[:d0] + new[d1:]
     if len(old) != len(new):
         raise ValueError("costscale_structure_requires_review")
     header: list[str] = []
@@ -605,7 +623,7 @@ def validate_documents(
 ) -> None:
     base = {path: before(path) for path in INPUTS}
     head = {path: after(path) for path in INPUTS}
-    costscale(base[COST], head[COST])
+    costscale(base[COST], head[COST], head[SELECTOR])
     bench = benchmarks(base[BENCH], head[BENCH])
     known = set(models(head[SELECTOR])[0])
     for path in PROVIDER_SNAPSHOTS:
