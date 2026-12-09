@@ -3,7 +3,8 @@ name: Update vendor default efforts
 
 # Keeps each vendor's default reasoning effort current, for the vendors the
 # Claude Code, Gemini and DeepSeek trackers do not cover: the Anthropic and
-# OpenAI APIs, Codex, xAI, Groq and z.ai. See update/extract_default_efforts.py.
+# OpenAI APIs, Codex, xAI, Groq, z.ai and Mistral. See
+# update/extract_default_efforts.py.
 #
 # Deterministic, no LLM, no API cost. The output is level names only, so a
 # vendor's change merges through the validated refresh lane with no human step,
