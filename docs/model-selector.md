@@ -1378,6 +1378,14 @@ Tier ratings:
 - **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
 - **Best for:** Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for planning and agentic work.
 
+#### Mistral Large 4 — `mistral-large-4`
+
+- **Pricing:** Input $0.70/M · Output $2.10/M
+- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **D** · Long-context **A** · Knowledge **A** · Speed **A**
+- **Headline benchmarks:** Artificial Analysis has not measured Mistral Large 4 yet, so its letters are estimates
+- **Pricing notes:** Provider-direct Mistral API per-token pricing (not via the Cursor pool)
+- **Best for:** Strong coding, planning, agentic work, long context and knowledge, with fast output, at a low price. Weakest at multimodal input (D).
+
 ## Access Methods
 
 Each access method is a way to run one or more models from
@@ -1517,7 +1525,7 @@ Billing types:
 #### Mistral API — `mistral-api`
 
 - **Billing:** per-token (requires mistral-api-key)
-- **Supports models:** mistral-medium-3.5,mistral-small-4,mistral-large-3,codestral
+- **Supports models:** mistral-medium-3.5,mistral-small-4,mistral-large-3,codestral,mistral-large-4
 - **Toggles:** Max Mode — no · Thinking — yes · Orchestration — no
 - **Best for:** Direct Mistral API access (provider-direct per-token; La Plateforme at api.mistral.ai) for the Mistral models — the EU-jurisdiction option for data-sovereignty / EU-regulatory workloads at low cost. Exposes a reasoning dial on the unified models (Mistral Small 4 / Medium 3.5) via the `reasoning_effort` parameter. Not routed via the Cursor pool. eu-jurisdiction is in the default allowed-jurisdictions list, so Mistral surfaces for any user with a mistral-api-key configured (no jurisdiction opt-in required, unlike cn providers).
 

@@ -80,11 +80,15 @@ def test_the_catalog_carries_the_stamp_to_the_web() -> None:
     assert "newUntil(bench?.release_date ?? m.added_on, now)" in web
 
 
-def test_the_catalog_cron_stamps_after_the_lifecycle_tags() -> None:
+def test_the_catalog_cron_stamps_new_models_before_the_estimates() -> None:
+    # A model with no stamp reads as curated to the estimate's prior, which
+    # then fits its inherited letters rather than its price and date: Mistral
+    # Large 4 took Large 3's D letters and an index near 10 that way.
     wf = (REPO_ROOT / ".github" / "workflows" / "update-models.yml").read_text()
     at = wf.index("python update/stamp_added.py --write --base /tmp/base-selector.txt")
     assert wf.index("python update/dispose_discoveries.py --write") < at
-    assert wf.index("python update/supersede.py --write --base") < at
+    assert at < wf.index("python update/build_index_estimates.py")
+    assert at < wf.index("python update/derive_ratings.py --write")
     assert (
         at
         < wf.index("python update/model_prose.py --write")

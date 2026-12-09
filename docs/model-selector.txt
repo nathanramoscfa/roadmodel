@@ -1695,6 +1695,16 @@
              pricing-notes="Provider-direct Google API per-token pricing (not via the Cursor pool)"
              prose-generated="best-for headline-benchmarks"
              best-for="Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for planning and agentic work." added-on="2026-11-13"/>
+      <model id="mistral-large-4" name="Mistral Large 4"
+             input-price-per-1m="$0.70" output-price-per-1m="$2.10"
+             jurisdiction="eu"
+             tier-coding="A" tier-planning="A" tier-agentic="A"
+             tier-multimodal="D" tier-long-context="A" tier-knowledge="A"
+             tier-speed="A"
+             headline-benchmarks="Artificial Analysis has not measured Mistral Large 4 yet, so its letters are estimates"
+             pricing-notes="Provider-direct Mistral API per-token pricing (not via the Cursor pool)"
+             prose-generated="best-for headline-benchmarks"
+             best-for="Strong coding, planning, agentic work, long context and knowledge, with fast output, at a low price. Weakest at multimodal input (D)." added-on="2026-12-09"/>
     </tier>
   </model-options>
 
@@ -1838,7 +1848,7 @@
             provider="mistral" billing="per-token"
             provider-jurisdiction="eu"
             requires="mistral-api-key"
-            supports-models="mistral-medium-3.5,mistral-small-4,mistral-large-3,codestral"
+            supports-models="mistral-medium-3.5,mistral-small-4,mistral-large-3,codestral,mistral-large-4"
             exposes-max-mode="no" exposes-thinking="yes"
             exposes-orchestration="no"
             best-for="Direct Mistral API access (provider-direct per-token; La Plateforme at api.mistral.ai) for the Mistral models — the EU-jurisdiction option for data-sovereignty / EU-regulatory workloads at low cost. Exposes a reasoning dial on the unified models (Mistral Small 4 / Medium 3.5) via the `reasoning_effort` parameter. Not routed via the Cursor pool. eu-jurisdiction is in the default allowed-jurisdictions list, so Mistral surfaces for any user with a mistral-api-key configured (no jurisdiction opt-in required, unlike cn providers)." />

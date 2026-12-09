@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-08T23:04:54Z",
+  "generated_at_utc": "2026-12-09T00:47:46Z",
   "source_doc_sha256": {
-    "model-selector.txt": "2822ae04efc06ec3dee2e544c196068ab389072310fe371b98870efcf65a79ba",
+    "model-selector.txt": "2584d0a0808c4e510a656180f26a6b8d930f50c41e7415604327a2ee60a9df3e",
     "model-tier-cost-scale.md": "83cb3fe3f83a3c21c94a3b7c190931b203ccf09f0e8f9f8ea4548d1d1423160c"
   },
   "models": [
@@ -629,6 +629,33 @@
       "retires_on": null
     },
     {
+      "id": "mistral-large-4",
+      "name": "Mistral Large 4",
+      "input_price_per_1m": 0.7,
+      "output_price_per_1m": 2.1,
+      "cache_read_per_1m": null,
+      "tier_cost": "low",
+      "tiers": {
+        "coding": "A",
+        "planning": "A",
+        "agentic": "A",
+        "multimodal": "D",
+        "long-context": "A",
+        "knowledge": "A",
+        "speed": "A"
+      },
+      "jurisdiction": "eu",
+      "headline_benchmarks": "Artificial Analysis has not measured Mistral Large 4 yet, so its letters are estimates",
+      "pricing_notes": "Provider-direct Mistral API per-token pricing (not via the Cursor pool)",
+      "best_for": "Strong coding, planning, agentic work, long context and knowledge, with fast output, at a low price. Weakest at multimodal input (D).",
+      "superseded_by": null,
+      "superseded_on": null,
+      "shutdown_on": null,
+      "added_on": "2026-12-09",
+      "always_thinks": false,
+      "retires_on": null
+    },
+    {
       "id": "mistral-small-4",
       "name": "Mistral Small 4",
       "input_price_per_1m": 0.1,
@@ -1104,6 +1131,7 @@
       "billing": "per-token",
       "requires": "mistral-api-key",
       "supports_models": [
+        "mistral-large-4",
         "mistral-small-4"
       ],
       "exposes_max_mode": "no",
