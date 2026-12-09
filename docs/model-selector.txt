@@ -1558,14 +1558,15 @@
              prose-generated="best-for"
              best-for="Frontier-class long context, plus strong coding, planning and agentic work, with fast output, at a low price. Its AA Intelligence Index of 39.5 ranks 12th of 18 measured models. It is the cheapest model in the catalog rated S for long context. Weakest at multimodal input (C)." />
       <model id="mistral-small-4" name="Mistral Small 4"
-             input-price-per-1m="$0.10" output-price-per-1m="$0.30"
+             input-price-per-1m="$0.15" output-price-per-1m="$0.60"
              jurisdiction="eu"
              tier-coding="D" tier-planning="C" tier-agentic="D"
              tier-multimodal="B" tier-long-context="C" tier-knowledge="D"
              tier-speed="A"
              headline-benchmarks="AA Intelligence Index 11.3 (independently measured by Artificial Analysis); compact Mixture-of-Experts unifying the former Small / Magistral / Pixtral / Devstral lines; adjustable reasoning_effort; multimodal (text + image)"
              pricing-notes="Provider-direct Mistral API per-token pricing (not via the Cursor pool); eu-jurisdiction; prices manually maintained (Mistral publishes no machine-readable price source)"
-             best-for="Mistral's cheapest fast model ($0.30/M output) — a small EU-jurisdiction MoE with multimodal input and an optional reasoning dial, for high-throughput / latency-sensitive text and light multimodal work where the EU operator matters and a mistral-api-key is configured. Artificial Analysis Intelligence Index 11.3 is low, so it is a cost / sovereignty pick rather than a capability pick. Reached via the `mistral-api` method (provider-direct per-token)." />
+             prose-generated="best-for"
+             best-for="Competent multimodal input, with fast output, at a low price. Its AA Intelligence Index of 11.3 ranks 17th of 18 measured models. Weakest at coding, agentic work and knowledge (D), then planning and long context (C)." />
       <model id="mistral-large-3" name="Mistral Large 3"
              input-price-per-1m="$0.50" output-price-per-1m="$1.50"
              jurisdiction="eu"

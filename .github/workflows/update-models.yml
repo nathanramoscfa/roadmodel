@@ -105,19 +105,17 @@ jobs:
           # the pricing page dropped its HTML tables: the run stayed green, and
           # Gemini 4 Carbon was never discovered. So each failure is also listed
           # for the "Report failing price readers" step.
-          # z.ai (Zhipu / GLM) parses the Mintlify .md pricing source.
+          # z.ai (Zhipu / GLM) parses the Mintlify .md pricing source; Mistral
+          # reads each model's structured record on docs.mistral.ai/models (its
+          # prices were kept by hand until 2026-12).
           : > "$RUNNER_TEMP/reader-failures.txt"
-          for provider in anthropic openai google xai deepseek zai; do
+          for provider in anthropic openai google xai deepseek zai mistral; do
             if ! python "update/extract_${provider}_catalog.py"; then
               echo "::error::${provider} price reader FAILED; keeping the committed (now stale) snapshot — its prices are no longer verified"
               echo "${provider}" >> "$RUNNER_TEMP/reader-failures.txt"
             fi
           done
-          # Mistral has no machine-readable price source, so this is a DRIFT-CHECK
-          # (model-name presence), not a price refresh; it never rewrites the
-          # manually-maintained snapshot. Fail-open: a drift (exit 4) is logged.
-          python update/extract_mistral_catalog.py || echo "mistral drift-check flagged or failed; catalog-mistral.json prices are manually maintained — review"
-          # Groq-hosted gpt-oss: like Mistral, no machine-readable price table, so the
+          # Groq-hosted gpt-oss: no machine-readable price table, so the
           # script re-writes the manual snapshot from its constant and DRIFT-CHECKS the
           # gpt-oss model names against groq.com/pricing (it does not parse prices).
           python update/extract_groq_catalog.py || echo "groq drift-check flagged or failed; catalog-groq.json prices are manually maintained — review"
@@ -616,7 +614,7 @@ jobs:
           # REST issues API + EXACT title (tests/test_cron_issue_dedup.py).
           open_issues="$(gh issue list --state open --limit 200 --json number,title || echo '[]')"
           filed=false
-          for provider in anthropic openai google xai deepseek zai; do
+          for provider in anthropic openai google xai deepseek zai mistral; do
             title="chore(catalog): the ${provider} price reader is failing"
             number="$(printf '%s' "${open_issues}" | jq -r --arg t "${title}" '.[] | select(.title == $t) | .number' | head -1)"
             if grep -Fqx "${provider}" "${failures}"; then
@@ -682,7 +680,7 @@ jobs:
               gh issue create \
                 --title "${title}" \
                 --label catalog-deprecation \
-                --body "\`${mid}\`: ${detail}. It has left the catalog: a deprecated model with no successor there retires the day the notice is read. Its maker's replacement joins through the discovery lane once a provider page prices it (Mistral's prices are kept by hand in \`update/catalog-mistral.json\`). This issue closes itself once the catalog carries \`${wanted}\` ([run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}))." \
+                --body "\`${mid}\`: ${detail}. It has left the catalog: a deprecated model with no successor there retires the day the notice is read. Its maker's replacement joins through the discovery lane once a provider page prices it. This issue closes itself once the catalog carries \`${wanted}\` ([run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}))." \
                 || echo "issue create failed for ${mid}"
             done < <(grep '^NO-REPLACEMENT ' "${deprecated}" || true)
             printf '%s' "${open_issues}" \

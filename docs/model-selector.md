@@ -1268,11 +1268,11 @@ Tier ratings:
 
 #### Mistral Small 4 — `mistral-small-4`
 
-- **Pricing:** Input $0.10/M · Output $0.30/M
+- **Pricing:** Input $0.15/M · Output $0.60/M
 - **Tier ratings:** Coding **D** · Planning **C** · Agentic **D** · Multimodal **B** · Long-context **C** · Knowledge **D** · Speed **A**
 - **Headline benchmarks:** AA Intelligence Index 11.3 (independently measured by Artificial Analysis); compact Mixture-of-Experts unifying the former Small / Magistral / Pixtral / Devstral lines; adjustable reasoning_effort; multimodal (text + image)
 - **Pricing notes:** Provider-direct Mistral API per-token pricing (not via the Cursor pool); eu-jurisdiction; prices manually maintained (Mistral publishes no machine-readable price source)
-- **Best for:** Mistral's cheapest fast model ($0.30/M output) — a small EU-jurisdiction MoE with multimodal input and an optional reasoning dial, for high-throughput / latency-sensitive text and light multimodal work where the EU operator matters and a mistral-api-key is configured. Artificial Analysis Intelligence Index 11.3 is low, so it is a cost / sovereignty pick rather than a capability pick. Reached via the `mistral-api` method (provider-direct per-token).
+- **Best for:** Competent multimodal input, with fast output, at a low price. Its AA Intelligence Index of 11.3 ranks 17th of 18 measured models. Weakest at coding, agentic work and knowledge (D), then planning and long context (C).
 
 #### Mistral Large 3 — `mistral-large-3`
 

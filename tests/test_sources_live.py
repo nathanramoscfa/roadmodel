@@ -335,3 +335,23 @@ def test_extract_cursor_models_live_fetches_and_maps() -> None:
     md = cx.fetch_text(cx.pricing_url())
     ids = cx.cursor_ids(md, (REPO_ROOT / "docs" / "model-selector.txt").read_text())
     assert len(ids) >= 15, f"Expected >=15 catalogued Cursor models, got {len(ids)}: {ids}"
+
+
+def test_mistral_models_page_still_prices_the_catalogs_mistral_models() -> None:
+    """update/extract_mistral_catalog.py reads each model's structured record
+    on docs.mistral.ai/models (the page's server-rendered data). A page that
+    stops shipping those records, or stops pricing the catalog's Mistral
+    models, would freeze Mistral's prices: the reader fails and the refresh
+    keeps the committed snapshot."""
+    import extract_mistral_catalog as emc
+    from discovery import carried_ids
+
+    snapshot = emc.build_snapshot(
+        emc.fetch_text(emc.DOCS_URL),
+        source_url=emc.DOCS_URL,
+        selector_text=emc.SELECTOR_PATH.read_text(),
+        carried=carried_ids(),
+    )
+    models = snapshot["models"]
+    assert isinstance(models, list) and len(models) >= 2, models
+    assert all(m["input_price_per_1m"] > 0 and m["output_price_per_1m"] > 0 for m in models)
