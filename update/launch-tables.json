@@ -1069,6 +1069,85 @@
       "checked_on": "2026-11-18",
       "attempts": 1,
       "spent_usd": 0.604
+    },
+    "mistral-large-4": {
+      "release_date": "2026-10-06",
+      "tables": [
+        {
+          "source": "https://mistral.ai/news/mistral-large-4-oss/",
+          "columns": [
+            "mistral-large-4",
+            null,
+            "glm-5.3-flash",
+            "kimi-k3",
+            "glm-5.3",
+            "deepseek-flash"
+          ],
+          "rows": [
+            {
+              "benchmark": "Cognition FrontierCode 2.0",
+              "values": [
+                19.7,
+                2.9,
+                14.2,
+                17.3,
+                17.8,
+                19.3
+              ],
+              "higher_is_better": true
+            }
+          ]
+        },
+        {
+          "source": "https://mistral.ai/news/mistral-large-4-oss/",
+          "columns": [
+            null,
+            "mistral-large-4",
+            "glm-5.3",
+            "deepseek-v4-pro",
+            "kimi-k3"
+          ],
+          "rows": [
+            {
+              "benchmark": "FinWorkBench (Finch)",
+              "values": [
+                67.4,
+                73.3,
+                65.1,
+                67.4,
+                77.3
+              ],
+              "higher_is_better": true
+            }
+          ]
+        },
+        {
+          "source": "https://mistral.ai/news/mistral-large-4-oss/",
+          "columns": [
+            null,
+            "mistral-large-4",
+            "glm-5.3",
+            "deepseek-flash",
+            "kimi-k3"
+          ],
+          "rows": [
+            {
+              "benchmark": "BrowseComp",
+              "values": [
+                75.0,
+                84.5,
+                82.5,
+                83.4,
+                91.2
+              ],
+              "higher_is_better": true
+            }
+          ]
+        }
+      ],
+      "checked_on": "2026-12-09",
+      "attempts": 1,
+      "spent_usd": 0.748
     }
   }
 }

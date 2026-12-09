@@ -1,6 +1,6 @@
 {
   "about": "roadmodel's estimate of each unmeasured catalog model's AA Intelligence Index, from its launch table, or from later launch tables that list it when its own is too thin (src/roadmodel/estimate.py). Shown \u2248 on /models until Artificial Analysis measures the model. Regenerate with update/build_index_estimates.py.",
-  "launch_tables_sha256": "370e3dd902d77eb74cc30a9ec51fa0d89302fc6b1a9024a8c691c8a842b57411",
+  "launch_tables_sha256": "da210ce6e753b04966c0f4a84fc6ca6db8f93bcd0c214505607988cc98183597",
   "models": {
     "claude-fable-5.2": {
       "anchors": [
@@ -151,21 +151,27 @@
       "rows": 8
     },
     "mistral-large-4": {
-      "anchors": [],
-      "band": 6.0,
+      "anchors": [
+        "deepseek-flash",
+        "deepseek-v4-pro",
+        "glm-5.3",
+        "glm-5.3-flash",
+        "kimi-k3"
+      ],
+      "band": 3.5,
       "effort": null,
       "figures": {
-        "hle": 0.4573,
-        "lcr": 0.8121,
-        "scicode": 0.5696,
-        "terminalbench_v4_0": 0.3523
+        "hle": 0.3868,
+        "lcr": 0.8398,
+        "scicode": 0.5433,
+        "terminalbench_v4_0": 0.2726
       },
-      "index": 47.7,
+      "index": 40.9,
       "letters": {
         "speed": "A"
       },
-      "method": "prior",
-      "rows": 0
+      "method": "anchors",
+      "rows": 3
     }
   },
   "schema_version": 1
