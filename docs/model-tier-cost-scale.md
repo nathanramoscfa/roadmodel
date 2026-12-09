@@ -93,7 +93,7 @@ table and surface material cost / availability / capability constraints.
 | Gemini 3.6 Flash           | $1.50 | –           | $0.15      | $7.50  | Low    | Hidden by default |
 | Gemini 3.7 Flash           | $0.75 | –           | $0.075     | $3.50  | Low    | Hidden by default |
 | Gemini 3.8 Flash           | $0.75 | –           | $0.075     | $3.50  | Low    | -                 |
-| Gemini 4 Argon             | $2.00 | –           | $0.10      | $10.00 | Medium | -                 |
+| Gemini 4 Argon             | $2.00 | –           | $0.20      | $10.00 | Medium | -                 |
 
 
 ### API Pool — Meta
