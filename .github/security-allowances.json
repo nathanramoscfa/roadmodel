@@ -1628,7 +1628,7 @@
     }
   ],
   "context_policy": {
-    "baseline_revision": "cc36d51468596decf608ba5557697e05cedd7a55",
+    "baseline_revision": "6af6f3a9f6710b877b5610a3ec8eb7bf4fddfbed",
     "code_context_sha256": "e0ac6fb079fe8f8d3331779dd4ab93a151e2c8c5540a91c0822a7e6840456426",
     "date_policy": "catalog-utc-date-v1",
     "mode": "typed-catalog-v1",
