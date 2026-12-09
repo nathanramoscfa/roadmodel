@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-11-22T02:42:30Z",
+  "generated_at_utc": "2026-12-09T02:23:36Z",
   "source": "Measured by update/measure_effort_tokens.py: output tokens (reasoning included) per probe on a fixed set of short tasks, at every ladder effort the model's lane can set.",
   "probe_set_sha256": "db1a808e774b2c1afd25f380c9641b83ccacae87f1ead88fc7307f2c539aa4a0",
   "probes": 8,
@@ -1536,11 +1536,6 @@
       "medium",
       "high"
     ],
-    "gemini-4-argon": [
-      "low",
-      "medium",
-      "high"
-    ],
     "gemini-4-carbon": [
       "low",
       "medium",
@@ -1640,13 +1635,6 @@
     "max": 1.929
   },
   "derived": {
-    "codestral": {
-      "low": 0.58,
-      "medium": 0.816,
-      "high": 1.0,
-      "xhigh": 1.405,
-      "max": 1.929
-    },
     "composer-2.5": {
       "low": 0.58,
       "medium": 0.816,
@@ -1654,14 +1642,9 @@
       "xhigh": 1.405,
       "max": 1.929
     },
-    "glm-5.2": {
-      "low": 1.54,
-      "medium": 2.165,
-      "max": 7.688
-    },
-    "grok-4.3": {
-      "xhigh": 4.753,
-      "max": 6.526
+    "gemini-4-argon": {
+      "xhigh": 2.605,
+      "max": 3.576
     },
     "kimi-k2.7-code": {
       "low": 0.58,
@@ -1670,7 +1653,7 @@
       "xhigh": 1.405,
       "max": 1.929
     },
-    "mistral-medium-3.5": {
+    "mistral-large-4": {
       "low": 0.58,
       "medium": 0.816,
       "high": 1.0,
@@ -1686,12 +1669,6 @@
     }
   },
   "unmeasured": {
-    "codestral": "its lane sets no efforts",
-    "codestral@high": "OpenRouter cannot set this effort",
-    "codestral@low": "OpenRouter cannot set this effort",
-    "codestral@max": "OpenRouter cannot set this effort",
-    "codestral@medium": "OpenRouter cannot set this effort",
-    "codestral@xhigh": "OpenRouter cannot set this effort",
     "composer-2.5": "no lane serves it (not on OpenRouter, no subscription lane)",
     "deepseek-flash@medium": "OpenRouter cannot set this effort",
     "deepseek-flash@xhigh": "OpenRouter cannot set this effort",
@@ -1699,8 +1676,6 @@
     "gemini-3.5-flash-lite@xhigh": "OpenRouter cannot set this effort",
     "gemini-3.8-flash@max": "OpenRouter cannot set this effort",
     "gemini-3.8-flash@xhigh": "OpenRouter cannot set this effort",
-    "gemini-4-argon@max": "OpenRouter cannot set this effort",
-    "gemini-4-argon@xhigh": "OpenRouter cannot set this effort",
     "gemini-4-carbon@max": "OpenRouter cannot set this effort",
     "gemini-4-carbon@xhigh": "OpenRouter cannot set this effort",
     "gemini-4-hydrogen@max": "OpenRouter cannot set this effort",
@@ -1722,11 +1697,11 @@
     "kimi-k2.7-code@xhigh": "OpenRouter cannot set this effort",
     "kimi-k3@medium": "OpenRouter cannot set this effort",
     "kimi-k3@xhigh": "OpenRouter cannot set this effort",
-    "mistral-medium-3.5": "its lane sets ['high'] efforts",
-    "mistral-medium-3.5@low": "OpenRouter cannot set this effort",
-    "mistral-medium-3.5@max": "OpenRouter cannot set this effort",
-    "mistral-medium-3.5@medium": "OpenRouter cannot set this effort",
-    "mistral-medium-3.5@xhigh": "OpenRouter cannot set this effort",
+    "mistral-large-4": "its lane sets ['high'] efforts",
+    "mistral-large-4@low": "OpenRouter cannot set this effort",
+    "mistral-large-4@max": "OpenRouter cannot set this effort",
+    "mistral-large-4@medium": "OpenRouter cannot set this effort",
+    "mistral-large-4@xhigh": "OpenRouter cannot set this effort",
     "mistral-small-4": "its lane sets ['high'] efforts",
     "mistral-small-4@low": "OpenRouter cannot set this effort",
     "mistral-small-4@max": "OpenRouter cannot set this effort",
