@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-09T04:13:43Z",
+  "generated_at_utc": "2026-12-09T04:45:51Z",
   "source_doc_sha256": {
-    "model-selector.txt": "5066fb45f1dafdb02d99c5394be0d336c35301e1ac7d1a30f13ad6e10321252b",
+    "model-selector.txt": "bbaee3a75f995298327022dc23903b08184536a54d5dce3318803d2264626e0d",
     "model-tier-cost-scale.md": "10e318136f60bf40fdac7cbb25ea77c44eb74397797e62430f02c7aebdf1532d"
   },
   "models": [
@@ -673,7 +673,7 @@
       },
       "jurisdiction": "eu",
       "headline_benchmarks": "AA Intelligence Index 11.3 (independently measured by Artificial Analysis); compact Mixture-of-Experts unifying the former Small / Magistral / Pixtral / Devstral lines; adjustable reasoning_effort; multimodal (text + image)",
-      "pricing_notes": "Provider-direct Mistral API per-token pricing (not via the Cursor pool); eu-jurisdiction; prices manually maintained (Mistral publishes no machine-readable price source)",
+      "pricing_notes": "Provider-direct Mistral API per-token pricing (not via the Cursor pool); eu-jurisdiction",
       "best_for": "Competent multimodal input, with fast output, at a low price. Its AA Intelligence Index of 11.3 ranks 17th of 18 measured models. Weakest at coding, agentic work and knowledge (D), then planning and long context (C).",
       "superseded_by": null,
       "superseded_on": null,

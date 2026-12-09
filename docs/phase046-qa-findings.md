@@ -53,6 +53,10 @@ openai, google, xai, deepseek, mistral).
   conformance check (the `reasoning_effort` enum is ambiguous: `none`/`high` surfaced,
   `low`/`medium` may also be accepted). Both promote to real auto-trackers if Mistral
   ships a machine-readable source.
+  *Superseded 2026-12-09:* docs.mistral.ai/models carries structured per-model
+  prices, which `update/extract_mistral_catalog.py` now reads (#1763), and the
+  reasoning docs state Mistral Large 4's default effort, read by
+  `update/extract_default_efforts.py` (#1764).
 - **No check G.** Unlike the four reasoning-dial trackers (CC/Codex/Gemini/DeepSeek),
   Mistral's dial is not gated — see the Mistral reasoning note above.
 
