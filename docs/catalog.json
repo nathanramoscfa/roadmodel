@@ -1,10 +1,10 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-09T05:38:41Z",
+  "generated_at_utc": "2026-12-09T16:02:52Z",
   "source_doc_sha256": {
     "model-selector.txt": "bbaee3a75f995298327022dc23903b08184536a54d5dce3318803d2264626e0d",
-    "model-tier-cost-scale.md": "de1ae17c91e02ff89181697d7aa9b854fc3392e8def55bba91e3e865bcc8654c"
+    "model-tier-cost-scale.md": "2fedf67483f66c1f5f1c8891240ce139811a6e6b574e8095a81f32b744c014a1"
   },
   "models": [
     {
