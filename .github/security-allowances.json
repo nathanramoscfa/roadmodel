@@ -161,7 +161,7 @@
           "line_sha256": "4626dc3a8b7a3359db0bf6bd92983801d5000e6ab54710fd2746aaa1a8a60068",
           "mode": "100755",
           "path": "scripts/update_projects.py",
-          "sha256": "a2713b7ffaa38fc938f31fb0fccf8dddd17f6044c4ab5fd82684371d29b21cb0"
+          "sha256": "bcb02c48bd742a113808bcb4c31a66407877e85f772f4d2dcb60a7aa5525fb4f"
         },
         "tool_sha256": "5917f2052f7bc58a93b3e762734bb9cde65edfedf4e1a0851d9410750e48f402"
       },
@@ -441,7 +441,7 @@
           "line_sha256": "dc9fdec698bcddd7cf1f335f9bae3f74ce70320aaecd7a885c21bbc2f2410e16",
           "mode": "100644",
           "path": "tests/test_update_projects.py",
-          "sha256": "43d7ece03094dca1059ce32fc8034e505f3716ded794ab272f796f40430b6b2f"
+          "sha256": "7d6965f412443b899aaa6d25eaf06b5e5de4a3c1b0613c6b953f25d4ff64be92"
         },
         "tool_sha256": "5917f2052f7bc58a93b3e762734bb9cde65edfedf4e1a0851d9410750e48f402"
       },
@@ -460,7 +460,7 @@
         "language": "python",
         "rule_id": "py/clear-text-storage-sensitive-data",
         "rule_sha256": "6d2da207d4dd612a0dd14e77e1ec851e5136fe8f9481a5523ac94e9d438b6282",
-        "run_configuration_sha256": "1c09e0f17ec02aa114e7797a22f3440ccb4537fc664364424f529e19a68797d6",
+        "run_configuration_sha256": "c48b7f7cedd98b8a3d42339752d0fb1d25cfa7da65e14125840c5a7fbaec3e43",
         "sources": [
           {
             "mode": "100644",
@@ -650,7 +650,7 @@
         "language": "python",
         "rule_id": "py/clear-text-storage-sensitive-data",
         "rule_sha256": "6d2da207d4dd612a0dd14e77e1ec851e5136fe8f9481a5523ac94e9d438b6282",
-        "run_configuration_sha256": "1c09e0f17ec02aa114e7797a22f3440ccb4537fc664364424f529e19a68797d6",
+        "run_configuration_sha256": "c48b7f7cedd98b8a3d42339752d0fb1d25cfa7da65e14125840c5a7fbaec3e43",
         "sources": [
           {
             "mode": "100644",
@@ -829,7 +829,7 @@
         "language": "python",
         "rule_id": "py/clear-text-storage-sensitive-data",
         "rule_sha256": "6d2da207d4dd612a0dd14e77e1ec851e5136fe8f9481a5523ac94e9d438b6282",
-        "run_configuration_sha256": "1c09e0f17ec02aa114e7797a22f3440ccb4537fc664364424f529e19a68797d6",
+        "run_configuration_sha256": "c48b7f7cedd98b8a3d42339752d0fb1d25cfa7da65e14125840c5a7fbaec3e43",
         "sources": [
           {
             "mode": "100644",
