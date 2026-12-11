@@ -251,6 +251,7 @@ def _write_fixture_catalog(tmp_path: Path) -> Path:
                 "name": "OSS Test",
                 "input_price_per_1m": 0.1,
                 "output_price_per_1m": 0.5,
+                "tier_cost": "low",
                 "jurisdiction": "us",
             },
             {
@@ -258,6 +259,7 @@ def _write_fixture_catalog(tmp_path: Path) -> Path:
                 "name": "Only Router",
                 "input_price_per_1m": 1.0,
                 "output_price_per_1m": 2.0,
+                "tier_cost": "low",
                 "jurisdiction": "us",
             },
             {
@@ -265,6 +267,7 @@ def _write_fixture_catalog(tmp_path: Path) -> Path:
                 "name": "Only Local",
                 "input_price_per_1m": 1.0,
                 "output_price_per_1m": 2.0,
+                "tier_cost": "low",
                 "jurisdiction": "us",
             },
             {
@@ -272,6 +275,7 @@ def _write_fixture_catalog(tmp_path: Path) -> Path:
                 "name": "Opus Test",
                 "input_price_per_1m": 5.0,
                 "output_price_per_1m": 25.0,
+                "tier_cost": "very-high",
                 "jurisdiction": "us",
             },
         ],

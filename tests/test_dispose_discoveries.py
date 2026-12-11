@@ -87,13 +87,14 @@ def _flag(provider: str, slug: str, price: tuple[float, float] | None = None) ->
 
 def test_a_priced_successor_is_added_beside_its_predecessor() -> None:
     selector, cost_scale, actions = dd.dispose(
-        SELECTOR, COST_SCALE, [_flag("openai", "gpt-6.1-sol", (2.0, 10.0))], TODAY
+        SELECTOR, COST_SCALE, [_flag("openai", "gpt-6.1-sol", (8.0, 20.0))], TODAY
     )
     assert [a.kind for a in actions] == ["added"]
     models = rg.models(selector)
     assert models["gpt-6.1-sol"].name == "GPT-6.1 Sol"
     assert models["gpt-6.1-sol"].tiers == models["gpt-6-sol"].tiers
-    # Right after its predecessor, in the medium tier its $10 output price sets.
+    # Right after its predecessor, in the medium tier its price sets: a new
+    # model has no headline effort, so its plain blend, (3 x $8 + $20) / 4 = $11.
     assert selector.index('id="gpt-6.1-sol"') > selector.index('id="gpt-6-sol"')
     assert selector.index('id="gpt-6.1-sol"') < selector.index('<tier cost="low">')
     assert 'supports-models="gpt-6-sol,gpt-6.1-sol"' in selector
@@ -102,7 +103,7 @@ def test_a_priced_successor_is_added_beside_its_predecessor() -> None:
     # The rating guard accepts the letters as the new model's placeholder.
     assert rg.guard(SELECTOR, selector, "", {})[1] == []
     # A second run changes nothing.
-    again = dd.dispose(selector, cost_scale, [_flag("openai", "gpt-6.1-sol", (2.0, 10.0))], TODAY)
+    again = dd.dispose(selector, cost_scale, [_flag("openai", "gpt-6.1-sol", (8.0, 20.0))], TODAY)
     assert again == (selector, cost_scale, [])
 
 
@@ -124,7 +125,7 @@ def test_an_unpriced_model_is_declined_then_added_once_priced() -> None:
     assert rg.models(selector)["gemini-3.9-flash"].name == "Gemini 3.9 Flash"
 
 
-ARGON = dd.Flag("google", "Gemini 4 Argon", 2.0, 10.0, "provider page", "us")
+ARGON = dd.Flag("google", "Gemini 4 Argon", 8.0, 20.0, "provider page", "us")
 
 
 def test_a_priced_new_series_is_added_with_the_placeholder_letters() -> None:
@@ -136,7 +137,7 @@ def test_a_priced_new_series_is_added_with_the_placeholder_letters() -> None:
     assert argon.name == "Gemini 4 Argon"
     assert set(argon.tiers.values()) == {"B"}  # no Mini/Flash/Haiku/Nano/Lite word
     assert rg.check_new(argon, rg.models(SELECTOR), {}, {}) == []
-    # The medium tier its $10 output sets, the snapshot's jurisdiction, the provider's API.
+    # The medium tier its $11 blend sets, the snapshot's jurisdiction, the provider's API.
     at = selector.index('id="gemini-4-argon"')
     assert at < selector.index('<tier cost="low">')
     assert 'jurisdiction="us"' in selector[at : selector.index("/>", at)]
@@ -366,8 +367,8 @@ def test_a_provider_pages_other_name_is_declined_as_an_alias() -> None:
     """Anthropic's table lists "Claude Mythos N" for Fable N; the catalog carries
     Fable, and the Mythos row is declined, whatever order the flags come in."""
     flags = [
-        _flag("anthropic", "Claude Mythos 8.2", (8.0, 40.0)),
-        _flag("anthropic", "Claude Fable 8.2", (8.0, 40.0)),
+        _flag("anthropic", "Claude Mythos 8.2", (16.0, 80.0)),
+        _flag("anthropic", "Claude Fable 8.2", (16.0, 80.0)),
     ]
     selector, cost_scale, actions = dd.dispose(WITH_FABLE, COST_SCALE, flags, TODAY)
     assert [a.kind for a in actions] == ["added", "declined"]

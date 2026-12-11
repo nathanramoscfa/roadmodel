@@ -244,10 +244,18 @@ if git diff --quiet -- docs/effort-tokens.json; then
   exit 0
 fi
 
+# The cost tier goes by the effort-adjusted price, which these measurements
+# move: re-place the models, then regenerate what the selector feeds.
+python update/merge_catalog.py --retier
+python update/render_md.py
+python update/build_catalog.py --audit
+python update/keep_build_time.py
+
 DAY="$(date +%F)"
 BRANCH="chore/effort-tokens-$DAY"
 git checkout -q -B "$BRANCH"
-git add docs/effort-tokens.json
+git add docs/effort-tokens.json docs/model-selector.txt docs/model-selector.md \
+  docs/model-tier-cost-scale.md docs/catalog.json
 git commit -q -m "chore(effort-tokens): weekly measurement $DAY"
 git push -q --force -u origin "$BRANCH"
 
@@ -259,7 +267,7 @@ done
 if ! gh pr view "$BRANCH" --json number >/dev/null 2>&1; then
   gh pr create --base main --head "$BRANCH" \
     --title "chore(effort-tokens): token measurement $DAY" \
-    --body "Automated run of scripts/measure-weekly.sh: token measurements for new or noisy ladder efforts (update/measure_effort_tokens.py, OpenRouter cap \$$MAX_USD/run, \$$MAX_WEEKLY_USD/week). Data only."
+    --body "Automated run of scripts/measure-weekly.sh: token measurements for new or noisy ladder efforts (update/measure_effort_tokens.py, OpenRouter cap \$$MAX_USD/run, \$$MAX_WEEKLY_USD/week). Data only; any cost-tier move these measurements cause rides along (update/merge_catalog.py --retier)."
 fi
 
 if [ -x private/security-tools/finish-security.sh ]; then

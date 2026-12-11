@@ -68,7 +68,6 @@ COST_SCALE_REQUIRED_COLUMNS = (
     "Cache Write",
     "Cache Read",
     "Output",
-    "Tier",
     "Notes",
 )
 
@@ -517,33 +516,29 @@ def test_roadmodel_catalog_md_in_sync_with_bundled_txt() -> None:
     )
 
 
-def test_selector_tier_classification_matches_output_price() -> None:
-    """Output price must place each model in the correct <tier cost='...'>
-    bucket per the documented Low/Medium/High/Very High thresholds.
-    Catches: bot moving a model into the wrong bucket after a price change.
+def test_selector_tier_classification_matches_the_adjusted_price() -> None:
+    """Each model's effort-adjusted price (update/build_catalog.adjusted_price)
+    must place it in the correct <tier cost='...'> bucket per the documented
+    Low/Medium/High/Very High thresholds.
+    Catches: a price, estimate or token measurement that moved a model's
+    price across a boundary without the refresh re-placing it.
     """
+    sys.path.insert(0, str(REPO_ROOT / "update"))
+    try:
+        import build_catalog
+    finally:
+        sys.path.pop(0)
+    data = build_catalog.PriceData.from_docs()
     misplaced: list[str] = []
     for tier_cost, attrs in _parse_models():
-        sel_id = attrs.get("id", "")
-        price_str = attrs.get("output-price-per-1m", "")
-        # routing pseudo-models have non-numeric prices; skip
-        if "varies" in price_str or "~" in price_str:
-            continue
-        try:
-            price = float(price_str.lstrip("$"))
-        except ValueError:
-            continue
-        if price < 10:
-            expected = "low"
-        elif price < 15:
-            expected = "medium"
-        elif price < 25:
-            expected = "high"
-        else:
-            expected = "very-high"
-        if expected != tier_cost:
+        expected = build_catalog.cost_tier_for_model(attrs, data)
+        if expected is not None and expected != tier_cost:
             misplaced.append(
-                f"{sel_id} output=${price:.2f} is in <tier cost='{tier_cost}'> "
-                f"but should be '{expected}'"
+                f"{attrs.get('id', '')} is in <tier cost='{tier_cost}'> but its "
+                f"effort-adjusted price puts it in '{expected}'"
             )
-    assert not misplaced, "Tier classification errors:\n  " + "\n  ".join(misplaced)
+    assert not misplaced, (
+        "Tier classification errors (fix: python update/merge_catalog.py --retier, "
+        "then update/render_md.py and update/build_catalog.py --audit):\n  "
+        + "\n  ".join(misplaced)
+    )

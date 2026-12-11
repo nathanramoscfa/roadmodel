@@ -1,10 +1,10 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-09T16:02:52Z",
+  "generated_at_utc": "2026-12-11T16:45:46Z",
   "source_doc_sha256": {
-    "model-selector.txt": "bbaee3a75f995298327022dc23903b08184536a54d5dce3318803d2264626e0d",
-    "model-tier-cost-scale.md": "2fedf67483f66c1f5f1c8891240ce139811a6e6b574e8095a81f32b744c014a1"
+    "model-selector.txt": "114f8a630205413b810bba60be9a0b6a4dde9933a092208bd9502b03ee798f16",
+    "model-tier-cost-scale.md": "465920f2e0c64e26c9e5e03fbc17269d15776ce11e73748423a71be9bf6ba1e2"
   },
   "models": [
     {
@@ -67,7 +67,7 @@
       "input_price_per_1m": 4.0,
       "output_price_per_1m": 20.0,
       "cache_read_per_1m": null,
-      "tier_cost": "high",
+      "tier_cost": "very-high",
       "tiers": {
         "coding": "S",
         "planning": "S",
@@ -80,7 +80,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "AA Intelligence Index 57.6 (max); HLE 61.4% (max); SciCode 66.9 (max); AA-LCR 0.847",
       "pricing_notes": "Requires Max Mode on legacy request-based plans; Fast mode (`claude-opus-5-5-fast`) requires Max Mode on legacy request-based plans; 20% cheaper than Claude Opus 5 on input and output; Prompt-cache reads are $0.20/M (0.05x input), down from 0.10x input on Claude Opus 5; Regional and US-only endpoints are priced 10% higher ($4.40/M input, $22/M output); Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)",
-      "best_for": "Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, at a high price. Its AA Intelligence Index of 57.6 is the highest in the catalog. Weakest at speed (D).",
+      "best_for": "Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, at a very high price. Its AA Intelligence Index of 57.6 is the highest in the catalog. Weakest at speed (D).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -94,7 +94,7 @@
       "input_price_per_1m": 2.0,
       "output_price_per_1m": 10.0,
       "cache_read_per_1m": null,
-      "tier_cost": "medium",
+      "tier_cost": "low",
       "tiers": {
         "coding": "S",
         "planning": "S",
@@ -107,7 +107,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "AA Intelligence Index 56.0 (max); HLE 55.0% (max); SciCode 61.0 (max); AA-LCR 0.827",
       "pricing_notes": "Requires Max Mode on legacy request-based plans; Same per-token rates as Claude Sonnet 5; US-only endpoints are priced 10% higher ($2.20/M input, $11/M output); Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)",
-      "best_for": "Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a medium price. Its AA Intelligence Index of 56.0 ranks 2nd of 18 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for coding.",
+      "best_for": "Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a low price. Its AA Intelligence Index of 56.0 ranks 2nd of 18 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for coding.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -229,7 +229,7 @@
       "input_price_per_1m": 4.0,
       "output_price_per_1m": 20.0,
       "cache_read_per_1m": null,
-      "tier_cost": "high",
+      "tier_cost": "medium",
       "tiers": {
         "coding": "S",
         "planning": "S",
@@ -242,7 +242,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "AA Intelligence Index 52.6 (high); HLE 57.1%; SciCode 61.8; Terminal-Bench 4.0 57.1; AA-LCR 0.797; 1M-token context",
       "pricing_notes": "-",
-      "best_for": "Frontier-class coding, planning, agentic work and knowledge, plus strong long context, at a high price. Its AA Intelligence Index of 52.6 ranks 3rd of 18 measured models. Superseded by Gemini 4 Carbon.",
+      "best_for": "Frontier-class coding, planning, agentic work and knowledge, plus strong long context, at a medium price. Its AA Intelligence Index of 52.6 ranks 3rd of 18 measured models. Superseded by Gemini 4 Carbon.",
       "superseded_by": "gemini-4-carbon",
       "superseded_on": "2026-12-08",
       "shutdown_on": "2026-12-15",
@@ -283,7 +283,7 @@
       "input_price_per_1m": 1.5,
       "output_price_per_1m": 7.5,
       "cache_read_per_1m": null,
-      "tier_cost": "low",
+      "tier_cost": "medium",
       "tiers": {
         "coding": "A",
         "planning": "S",
@@ -296,7 +296,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Artificial Analysis has not measured Gemini 4 Hydrogen yet, so its letters are estimates",
       "pricing_notes": "Provider-direct Google API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for planning and agentic work.",
+      "best_for": "Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a medium price. It is the cheapest model in the catalog rated S for planning and agentic work.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -472,7 +472,7 @@
       "input_price_per_1m": 2.0,
       "output_price_per_1m": 10.0,
       "cache_read_per_1m": null,
-      "tier_cost": "medium",
+      "tier_cost": "low",
       "tiers": {
         "coding": "A",
         "planning": "S",
@@ -485,7 +485,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Artificial Analysis has not measured GPT-6.2 Sol yet, so its letters are estimates",
       "pricing_notes": "Provider-direct OpenAI API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, at a medium price. Weakest at speed (D).",
+      "best_for": "Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, at a low price. Weakest at speed (D).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -607,7 +607,7 @@
       "input_price_per_1m": 3.0,
       "output_price_per_1m": 15.0,
       "cache_read_per_1m": null,
-      "tier_cost": "high",
+      "tier_cost": "low",
       "tiers": {
         "coding": "A",
         "planning": "A",
@@ -715,7 +715,7 @@
       "input_price_per_1m": 4.0,
       "output_price_per_1m": 20.0,
       "cache_read_per_1m": null,
-      "tier_cost": "high",
+      "tier_cost": "medium",
       "tiers": {
         "coding": "S",
         "planning": "A",
@@ -728,7 +728,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "AA Intelligence Index 52.4 (max); HLE 50.1%; SciCode 60.3; Terminal-Bench 4.0 52.0; AA-LCR 0.807; 1M-token context in Cursor Max Mode",
       "pricing_notes": "Up to 1M tokens in Max Mode at the same per-token rates (no long-context surcharge); Cached input is billed at $0.20 per million tokens with no separate cache-write charge",
-      "best_for": "Frontier-class coding and agentic work, plus strong planning, long context and knowledge, at a high price. Its AA Intelligence Index of 52.4 ranks 4th of 18 measured models.",
+      "best_for": "Frontier-class coding and agentic work, plus strong planning, long context and knowledge, at a medium price. Its AA Intelligence Index of 52.4 ranks 4th of 18 measured models.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,

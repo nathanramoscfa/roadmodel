@@ -48,7 +48,7 @@ RULE_DECLINE = f"- google/Gemini 9 Test — {dd.NO_PRICE} (declined 2026-10-19)\
 
 
 def _tree(root: Path) -> None:
-    for path in {*ai.INPUTS, *PATHS}:
+    for path in {*ai.READS, *PATHS}:
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPO_ROOT / path, root / path)
     for snapshot in UPDATE_DIR.glob("catalog-*.json"):
@@ -117,7 +117,7 @@ def _add_nova(root: Path, decline: str) -> str:
     selector = selector.replace('output-price-per-1m="$4.25"', 'output-price-per-1m="$4.50"', 1)
     (root / ai.SELECTOR).write_text(selector)
     cost = (root / ai.COST).read_text()
-    cost = cost.replace("| $0.15      | $4.25  | Low  |", "| $0.15      | $4.50  | Low  |", 1)
+    cost = cost.replace("| $0.15      | $4.25  | Requires", "| $0.15      | $4.50  | Requires", 1)
     (root / ai.COST).write_text(cost.rstrip("\n") + "\n" + decline)
     snapshot = json.loads((root / GOOGLE).read_text())
     snapshot["unexpected_slugs"] = ["Gemini 9 Nova"]
@@ -168,7 +168,7 @@ def test_a_change_outside_the_rules_is_held_and_the_typed_part_ships(
     shipped = (root / ai.SELECTOR).read_text()
     assert "gemini-9-nova" not in shipped
     assert _muse_price(shipped) == "$4.50"
-    assert "| $0.15      | $4.50  | Low  |" in (root / ai.COST).read_text()
+    assert "| $0.15      | $4.50  | Requires" in (root / ai.COST).read_text()
     assert DECLINE not in (root / ai.COST).read_text()
     assert (root / GOOGLE).read_text() == (work["base"] / GOOGLE).read_text()
     # The held part: the whole candidate, for the review PR.

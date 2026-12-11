@@ -83,13 +83,18 @@ A refresh PR merges itself when the gate admits it
   When the maker named a replacement the catalog lacks, the run opens a
   `catalog-deprecation` issue naming it, which closes once the catalog
   carries it.
-- **A price that crosses a cost tier.** `update/merge_catalog.py` moves a
-  model whose new output price no longer fits its `<tier cost>` block to the
-  end of the block it now fits (Low under $10, Medium under $15, High under
-  $25, Very High above, from `build_catalog.cost_tier_for_output_price`), and
-  the gate admits a move into exactly that block. Gemini 4 Argon and Carbon
-  moved from Medium to High when Google raised them to $20 output on
-  2026-12-01.
+- **A price that crosses a cost tier.** A model's tier goes by its
+  effort-adjusted price, (3 × input + m × output) ÷ 4, where m is the output
+  tokens it draws at its headline effort (`build_catalog.adjusted_price`; the
+  Adj. price on /models). `update/merge_catalog.py --retier` moves a model
+  whose price no longer fits its `<tier cost>` block to the end of the block
+  it now fits (Low under $10, Medium under $15, High under $25, Very High
+  above, `build_catalog.cost_tier_for_price`), and the gate admits a move into
+  exactly that block. The catalog, launch-table and benchmark refreshes run it
+  once the price's inputs are final, and `scripts/measure-weekly.sh` runs it
+  after a token measurement. A list price change moves a model (Gemini 4 Argon
+  and Carbon moved from Medium to High when Google raised them to $20 output on
+  2026-12-01), and so does a new estimate or token measurement.
 - **A model its maker stops pricing.** A price reader reports a mapped model
   its page no longer prices in `missing_mapped_models`, and the refresh
   retires it, as it did Gemini 2.5 Flash after its 2026-12-01 shutdown. A

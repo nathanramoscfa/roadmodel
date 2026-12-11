@@ -47,9 +47,12 @@ if str(_UPDATE_DIR) not in sys.path:
 # E402/I001 are expected after the path guard above.
 from build_catalog import (  # noqa: E402, I001
     SELECTOR_TO_COST_SCALE_NAME,
+    PriceData,
     _parse_attrs,
     _parse_models,
-    cost_tier_for_output_price,
+    adjusted_price,
+    cost_tier_for_model,
+    cost_tier_for_price,
 )
 from selector_re import MODEL_RE, model_element_re  # noqa: E402, I001
 
@@ -95,10 +98,19 @@ def base_models(selector_text: str) -> dict[str, dict[str, Any]]:
     return {m["id"]: m for m in _parse_models(selector_text)}
 
 
-def _tier_from_facts(facts: dict[str, Any]) -> str | None:
-    out = facts.get("output_price_per_1m")
-    if isinstance(out, (int, float)):
-        return cost_tier_for_output_price(float(out))
+def _tier_from_facts(facts: dict[str, Any], data: PriceData | None = None) -> str | None:
+    """The tier a model's effort-adjusted price puts it in (build_catalog
+    adjusted_price over ``data``, else the docs' own), else its stated one."""
+    inp, out = facts.get("input_price_per_1m"), facts.get("output_price_per_1m")
+    if isinstance(inp, (int, float)) and isinstance(out, (int, float)):
+        price = adjusted_price(
+            str(facts.get("id", "")),
+            float(inp),
+            float(out),
+            str(facts.get("headline_benchmarks") or ""),
+            data or PriceData.from_docs(),
+        )
+        return cost_tier_for_price(price)
     tier = facts.get("tier_cost")
     return str(tier) if tier else None
 
@@ -114,8 +126,9 @@ def compose(
     applied). ``flags`` non-empty means a hard conformance failure.
     """
     flags: list[str] = []
+    data = PriceData.from_docs()
     composed: dict[str, ComposedModel] = {
-        mid: ComposedModel(id=mid, source="cursor", facts=m, cost_tier=_tier_from_facts(m))
+        mid: ComposedModel(id=mid, source="cursor", facts=m, cost_tier=_tier_from_facts(m, data))
         for mid, m in base.items()
     }
 
@@ -140,7 +153,7 @@ def compose(
                 continue
             claimed_by[mid] = provider
             composed[mid] = ComposedModel(
-                id=mid, source=provider, facts=model, cost_tier=_tier_from_facts(model)
+                id=mid, source=provider, facts=model, cost_tier=_tier_from_facts(model, data)
             )
     return composed, flags
 
@@ -343,29 +356,27 @@ def apply_price_overlay(
     return current, applied, flags
 
 
-_PLAIN_PRICE_RE = re.compile(r"\$([0-9]+(?:\.[0-9]+)?)")
-
-
-def apply_tier_moves(current: str) -> tuple[str, list[str]]:
-    """Move each model whose output price no longer fits its ``<tier cost>``
-    block to the end of the block it now belongs in: a price that crossed a
-    boundary, as Gemini 4 Argon's did when Google raised it from $10 to $20 on
-    2026-12-01. Only a plain ``$X`` output price places a model; a routing
-    rate (``~$1.25 …``, ``varies …``) stays where it is. Moves run in id order,
-    the order the refresh gate (update/automation_integrity.py) expects.
-    Returns ``(new_current, moved)``, each move as ``"id: from -> to"``."""
+def apply_tier_moves(current: str, data: PriceData | None = None) -> tuple[str, list[str]]:
+    """Move each model whose effort-adjusted price (build_catalog
+    adjusted_price, over ``data``, else the docs' own) no longer fits its
+    ``<tier cost>`` block to the end of the block it now belongs in: a list
+    price that crossed a boundary, as Gemini 4 Argon's did when Google raised
+    it from $10 to $20 on 2026-12-01, or a new headline effort or token
+    measurement. Only plain ``$X`` input and output prices place a model; a
+    routing rate (``~$1.25 …``, ``varies …``) stays where it is. Moves run in id
+    order, the order the refresh gate (update/automation_integrity.py)
+    expects. Returns ``(new_current, moved)``, each move as
+    ``"id: from -> to"``."""
     options = _OPTIONS_RE.search(current)
     if not options:
         return current, []
+    data = data or PriceData.from_docs()
     targets: dict[str, tuple[str, str]] = {}
     for tier_m in _TIER_BLOCK_RE.finditer(options.group(1)):
         for model_m in MODEL_RE.finditer(tier_m.group(3)):
             attrs = _parse_attrs(model_m.group(1))
-            price = _PLAIN_PRICE_RE.fullmatch(attrs.get("output-price-per-1m", ""))
-            if not attrs.get("id") or price is None:
-                continue
-            want = cost_tier_for_output_price(float(price.group(1)))
-            if want != tier_m.group(2):
+            want = cost_tier_for_model(attrs, data)
+            if want is not None and want != tier_m.group(2):
                 targets[attrs["id"]] = (tier_m.group(2), want)
     moved: list[str] = []
     for mid in sorted(targets):
@@ -400,8 +411,8 @@ def apply_cost_scale_price_overlay(
     flags: list[str] = []
     seen: set[str] = set()
     lines = cost_scale.split("\n")
-    # Price-table row: | Model | Input | Cache Write | Cache Read | Output | Tier | Notes |
-    # split("|") -> [0]="" [1]=Model [2]=Input [3]=CacheW [4]=CacheR [5]=Output [6]=Tier ...
+    # Price-table row: | Model | Input | Cache Write | Cache Read | Output | Notes |
+    # split("|") -> [0]="" [1]=Model [2]=Input [3]=CacheW [4]=CacheR [5]=Output [6]=Notes ...
     for i, line in enumerate(lines):
         if not line.lstrip().startswith("|"):
             continue
@@ -651,6 +662,19 @@ def _run_write(selector_path: Path, base_path: Path, cost_scale_path: Path) -> i
     return 1 if flags else 0
 
 
+def _run_retier(selector_path: Path) -> int:
+    """Re-place every model by its effort-adjusted price: the step each refresh
+    lane runs once the inputs of that price (prices, AA rows, estimates) are
+    final, so the selector it hands the gate needs no further move."""
+    original = selector_path.read_text()
+    current, moved = apply_tier_moves(original)
+    for move in moved:
+        print(f"merge_catalog: price tier moved ({move})")
+    if current != original:
+        selector_path.write_text(current)
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Compose (report) / overlay (--write) the federated model registry."
@@ -683,8 +707,16 @@ def main() -> int:
         help="Add --ids to this method's supports-models (additive; catalogued ids only).",
     )
     parser.add_argument("--ids", default="", help="Comma-separated model ids for --sync-method.")
+    parser.add_argument(
+        "--retier",
+        action="store_true",
+        help="Move every model whose effort-adjusted price no longer fits its <tier cost> "
+        "block; run after the index estimates are rebuilt, before render_md.py.",
+    )
     args = parser.parse_args()
 
+    if args.retier:
+        return _run_retier(args.selector)
     if args.sync_method:
         return _run_sync_method(args.selector, args.sync_method, args.ids)
     if args.check_additions:

@@ -103,7 +103,7 @@ def test_costscale_only_changes_existing_money_cells() -> None:
 
 
 def test_derived_catalog_cannot_carry_independent_prose() -> None:
-    files = {path: (ROOT / path).read_text() for path in guard.INPUTS}
+    files = {path: (ROOT / path).read_text() for path in guard.READS}
     guard.validate_documents(files.__getitem__, files.__getitem__, dt.date(2026, 10, 12))
     changed = copy.deepcopy(files)
     data = json.loads(changed[guard.CATALOG])
@@ -331,26 +331,32 @@ def _block_of(text: str, mid: str) -> str:
 
 def test_a_price_across_a_tier_boundary_moves_the_model_and_is_admitted() -> None:
     """Gemini 4 Argon and Carbon went from $10 to $20 output on 2026-12-01: the
-    refresh moves each into the high block, and the gate admits that move."""
+    refresh moves a model whose effort-adjusted price crosses a boundary into
+    its new block, and the gate admits that move. $400 output puts any model
+    past $25 whatever tokens it draws (m >= 0.6)."""
     mid = _a_medium_model()
-    moved, moves = merge_catalog.apply_tier_moves(_priced(SELECTOR, mid, "$20.00"))
-    assert moves == [f"{mid}: medium -> high"]
-    assert _block_of(moved, mid) == "high"
+    moved, moves = merge_catalog.apply_tier_moves(_priced(SELECTOR, mid, "$400.00"))
+    assert moves == [f"{mid}: medium -> very-high"]
+    assert _block_of(moved, mid) == "very-high"
     _final(moved)
-    _final(_generated(moved))  # with the prose model_prose rewrites ("at a high price")
+    _final(_generated(moved))  # with the prose model_prose rewrites ("at a very high price")
+
+
+def _output(mid: str) -> str:
+    return guard.models(SELECTOR)[0][mid]["output-price-per-1m"]
 
 
 @pytest.mark.parametrize(
     ("output", "block"),
     [
-        ("$12.00", "high"),  # the price still fits medium
-        ("$20.00", "very-high"),  # a block the new price does not fit
-        ("$20.00", "low"),
+        (None, "high"),  # the price still fits medium
+        ("$400.00", "high"),  # a block the new price does not fit
+        ("$400.00", "low"),
     ],
 )
-def test_a_tier_move_the_price_does_not_justify_is_refused(output: str, block: str) -> None:
+def test_a_tier_move_the_price_does_not_justify_is_refused(output: str | None, block: str) -> None:
     mid = _a_medium_model()
-    priced = _priced(SELECTOR, mid, output)
+    priced = _priced(SELECTOR, mid, output or _output(mid))
     element = guard.models(priced)[1][mid].group(0)
     proposed = merge_catalog._insert_into_tier(
         priced.replace(element, "", 1), element.rstrip("\n"), block
@@ -447,7 +453,7 @@ def test_the_new_data_paths_are_the_gate_inputs() -> None:
 def test_launch_tables_and_estimates_are_typed_data() -> None:
     """update-launch-tables.yml's two files merge as data: a new try, its
     ledger and a rebuilt estimate pass; an unknown id or free text fails."""
-    files = {path: (ROOT / path).read_text() for path in guard.INPUTS}
+    files = {path: (ROOT / path).read_text() for path in guard.READS}
     day = dt.date(2026, 11, 16)
     tables = json.loads(files[guard.LAUNCH_TABLES])
     mid = next(iter(tables["models"]))

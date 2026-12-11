@@ -117,7 +117,8 @@ def _exercise_shared_catalog_context():
         return result.stdout
 
     original = {
-        path: (source / path).read_bytes() for path in (*policy.DATA_PATHS, *policy.VALIDATOR_FILES)
+        path: (source / path).read_bytes()
+        for path in (*policy.DATA_PATHS, *policy.VALIDATOR_FILES, "docs/effort-tokens.json")
     }
     with tempfile.TemporaryDirectory(prefix="codeql-catalog-fixture-") as temporary:
         repo = Path(temporary) / "repo"

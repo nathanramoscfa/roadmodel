@@ -96,6 +96,10 @@ jobs:
           # The lifecycle rule (update/supersede.py): tag models a newer
           # same-maker model beats on every count, retire them 30 days on.
           python update/supersede.py --write | tee /tmp/supersede.out
+          # Re-place every model by its effort-adjusted price now that its inputs
+          # (prices, AA rows, index estimates) are final (update/merge_catalog.py;
+          # the gate admits exactly these moves).
+          python update/merge_catalog.py --retier
           # Best-for + headline-benchmarks prose written from the data above
           # (update/model_prose.py); after the letters and tags, before render.
           python update/model_prose.py --write
