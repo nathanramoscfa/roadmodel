@@ -213,9 +213,9 @@ export function CatalogLegend({ id }: { id?: string }) {
             ))}
           </dl>
           <p className="mt-3 text-xs text-brand-slate-500 dark:text-brand-slate-400">
-            The dot beside each output price is its tier. A tier&rsquo;s header row also gives
-            its blended range; the Score, charts, and frontier scale output at each model&rsquo;s
-            headline Effort. Cache-read and blended prices and the
+            The dot beside each Adj. price is the tier its output price sets. A tier&rsquo;s
+            header row also gives its effort-adjusted range, the price the Score, charts, and
+            frontier use. Cache-read and blended prices and the
             provider&rsquo;s pricing notes are in the expanded row.
           </p>
           <p className="mt-3 text-xs text-brand-slate-500 dark:text-brand-slate-400" data-testid="legend-superseded">

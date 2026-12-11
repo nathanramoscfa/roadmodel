@@ -1561,13 +1561,23 @@ test("the expanded row carries the cited (mixed-source) benchmarks and pricing d
   await expect(detail).toContainText(`Blended$${Number(blended.toFixed(2)).toString()}`);
 });
 
-test("the cost tier is a dot beside the output price, not a column", async ({ page }) => {
+test("the cost tier is a dot beside Adj. price (Output in the Benchmark scores view), not a column", async ({ page }) => {
   await page.goto("/models");
 
   const priciest = page.getByTestId("model-row").filter({ hasText: PRICIEST_MODEL }).first();
-  await expect(priciest.getByTestId("cost-tier-dot")).toHaveAttribute("data-tier", "very-high");
+  await expect(priciest.getByTestId("effort-price").getByTestId("cost-tier-dot")).toHaveAttribute("data-tier", "very-high");
   const cheapest = page.getByTestId("model-row").filter({ hasText: CHEAPEST_MODEL }).first();
-  await expect(cheapest.getByTestId("cost-tier-dot")).toHaveAttribute("data-tier", "low");
+  await expect(cheapest.getByTestId("effort-price").getByTestId("cost-tier-dot")).toHaveAttribute("data-tier", "low");
+  // One dot per row, and only in the Adj. price cell.
+  const rows = page.getByTestId("model-row");
+  await expect(page.getByTestId("cost-tier-dot")).toHaveCount(await rows.count());
+  await expect(page.locator('[data-testid="effort-price"] [data-testid="cost-tier-dot"]')).toHaveCount(await rows.count());
+
+  // The Benchmark scores view has no Adj. price, so the dot sits beside Output.
+  await page.getByTestId("view-benchmarks").click();
+  await expect(page.getByTestId("effort-price")).toHaveCount(0);
+  await expect(priciest.getByTestId("cost-tier-dot")).toHaveAttribute("data-tier", "very-high");
+  await expect(priciest.getByTestId("cost-tier-dot")).toHaveCount(1);
 });
 
 test("the provider column and filter follow the model id", async ({ page }) => {
