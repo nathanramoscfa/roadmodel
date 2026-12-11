@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.123] — 2026-12-11
+
 - **`roadmodel-upgrade` finds the MCP server's real interpreter, and leaves an editable install alone.** The updater placed a `roadmodel-mcp` console script's interpreter by the folder above it. In a `bin` several Pythons share, such as Homebrew's, that is the default `python3`, not the one that runs the server, so it pip-installed into the wrong Python and, Homebrew's being externally managed, failed the run every day. It now reads the script's `#!` line (and pip's `/bin/sh` trampoline for paths with spaces), falling back to the folder when the line names no interpreter that exists. When that env holds an editable install, the updater reports the checkout it follows instead of letting pip replace it with the published wheel.
 
 ## [0.2.122] — 2026-12-11
