@@ -210,6 +210,7 @@ export function FrontierStatus({
   const scores = counted(leader) > counted(m) ? "scores higher" : "scores the same";
   const costs = leaderPrice < price - 1e-9 ? "costs less" : "costs the same";
   const priceLabel = m.aa_index_effort || leader.aa_index_effort ? "Effort-adjusted price" : "Blended price";
+  const tokenDraw = tokenDrawText(m, leader, leaderPrice, price);
   return (
     <div
       className="rounded-md border border-brand-slate-200 bg-brand-slate-50 px-3 py-2 text-xs leading-[1.125rem] dark:border-brand-slate-600 dark:bg-brand-slate-900/70"
@@ -236,8 +237,45 @@ export function FrontierStatus({
         testId="frontier-status-index"
       />
       <Row label={priceLabel} value={`${usd(leaderPrice)} vs ${usd(price)}`} valueClass={STRONG} />
+      {tokenDraw && (
+        <p className={"mt-1 " + MUTED} data-testid="frontier-status-tokens">
+          {tokenDraw}
+        </p>
+      )}
     </div>
   );
+}
+
+// The output tokens each model draws at its headline effort, which is what
+// the effort-adjusted price scales list output price by. It explains a model
+// that is cheaper on list (and in a cheaper cost tier) yet costs more here.
+function tokenDrawText(m: ModelRow, leader: ModelRow, leaderPrice: number, price: number): string | null {
+  const draw = (r: ModelRow) => {
+    const share = headlineTokenShare(r);
+    return share === null || !r.aa_index_effort ? null : { effort: effortWord(r.aa_index_effort), share };
+  };
+  const own = draw(m);
+  const lead = draw(leader);
+  const typical = "the output tokens of a typical model at High";
+  let text: string;
+  if (own && lead) {
+    text =
+      `At ${own.effort}, ${m.name} writes ${own.share.toFixed(2)}× ${typical}; ` +
+      `at ${lead.effort}, ${leader.name} writes ${lead.share.toFixed(2)}×.`;
+  } else if (own) {
+    text = `At ${own.effort}, ${m.name} writes ${own.share.toFixed(2)}× ${typical}.`;
+  } else if (lead) {
+    text = `At ${lead.effort}, ${leader.name} writes ${lead.share.toFixed(2)}× ${typical}.`;
+  } else {
+    return null;
+  }
+  const listCheaper =
+    blendedPrice(m.input_price_per_1m, m.output_price_per_1m) <
+    blendedPrice(leader.input_price_per_1m, leader.output_price_per_1m) - 1e-9;
+  if (listCheaper && leaderPrice < price - 1e-9) {
+    text += ` That outweighs ${m.name}’s lower list price.`;
+  }
+  return text;
 }
 
 // A dot on the frontier chart: the model, its AA Index and blended price, and
