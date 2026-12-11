@@ -2095,6 +2095,78 @@ def test_mcp_python_through_a_launcher_script(
     assert up.mcp_server_python([str(launcher)]) == python
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX console scripts carry a #! line")
+def test_mcp_python_from_the_scripts_shebang_in_a_shared_bin(
+    up: ModuleType, tmp_path: Path
+) -> None:
+    """Homebrew's bin holds python3 (3.15) and a roadmodel-mcp whose #! names
+    python@3.11: the #! line, not the folder, says which env serves it."""
+    shared = _fake_venv(tmp_path, "homebrew")
+    other = tmp_path / "opt" / "python@3.11" / "bin" / "python3.11"
+    other.parent.mkdir(parents=True)
+    other.write_text("")
+    script = shared / "bin" / "roadmodel-mcp"
+    script.write_text(f"#!{other}\nimport sys\nfrom roadmodel.mcp_server import main\n")
+    assert up.mcp_server_python([str(script)]) == other
+
+    # pip's /bin/sh trampoline, written when the interpreter's path has spaces.
+    spaced = tmp_path / "Application Support" / "bin" / "python3"
+    spaced.parent.mkdir(parents=True)
+    spaced.write_text("")
+    script.write_text(f"#!/bin/sh\n'''exec' \"{spaced}\" \"$0\" \"$@\"\n' '''\nimport sys\n")
+    assert up.mcp_server_python([str(script)]) == spaced
+
+    # A #! naming an interpreter that is gone (a moved venv): the folder decides.
+    script.write_text(f"#!{tmp_path / 'gone' / 'python3'}\n")
+    assert up.mcp_server_python([str(script)]) == shared / "bin" / "python"
+
+
+def test_an_editable_mcp_install_is_left_alone(
+    up: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An editable install serves its checkout; pip would swap it for the wheel."""
+    _, script = _mcp_venv(tmp_path)
+    monkeypatch.setattr(up, "installed_version", lambda _python: "0.2.122")
+
+    def fake_run(argv: list[str], timeout: int, cwd: object = None) -> object:
+        assert "pip" not in argv, "an editable install must not be pip-upgraded"
+        return subprocess.CompletedProcess(argv, 0, "/src/roadmodel", "")
+
+    monkeypatch.setattr(up, "_run", fake_run)
+    for dry_run in (False, True):
+        line, ok = up.update_mcp_env([str(script)], dry_run=dry_run)
+        assert ok and line.startswith("0.2.122, an editable install of /src/roadmodel")
+
+
+def test_the_editable_probe_reads_direct_url(up: ModuleType, tmp_path: Path) -> None:
+    import json
+
+    site = tmp_path / "site"
+    dist = site / "roadmodel-0.2.0.dist-info"
+    dist.mkdir(parents=True)
+    (dist / "METADATA").write_text("Metadata-Version: 2.1\nName: roadmodel\nVersion: 0.2.0\n")
+    checkout = tmp_path / "my checkout"
+    env = {**os.environ, "PYTHONPATH": str(site)}
+
+    def probe() -> str:
+        cp = subprocess.run(
+            [sys.executable, "-c", up._EDITABLE_SOURCE],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=True,
+        )
+        return cp.stdout
+
+    assert probe() == ""  # no direct_url.json: an ordinary install
+    (dist / "direct_url.json").write_text(
+        json.dumps({"dir_info": {"editable": True}, "url": checkout.as_uri()})
+    )
+    assert probe() == str(checkout)
+    (dist / "direct_url.json").write_text(json.dumps({"dir_info": {}, "url": checkout.as_uri()}))
+    assert probe() == ""  # installed from a directory, but not editable
+
+
 def test_mcp_python_when_an_interpreter_runs_the_module(up: ModuleType, tmp_path: Path) -> None:
     python, _ = _mcp_venv(tmp_path)
     assert up.mcp_server_python([str(python), "-m", "roadmodel.mcp_server"]) == python
@@ -2118,6 +2190,7 @@ def test_mcp_env_upgrades_with_the_mcp_extra(
     up: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     python, script = _mcp_venv(tmp_path)
+    monkeypatch.setattr(up, "editable_source", lambda _python: None)
     calls: list[list[str]] = []
     versions = iter(["0.2.36", "0.2.64"])
     monkeypatch.setattr(up, "installed_version", lambda _python: next(versions))
@@ -2138,6 +2211,7 @@ def test_mcp_env_dry_run_and_pip_failure(
     up: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     python, script = _mcp_venv(tmp_path)
+    monkeypatch.setattr(up, "editable_source", lambda _python: None)
     monkeypatch.setattr(up, "_run", lambda *a, **k: pytest.fail("dry run must not run pip"))
     line, ok = up.update_mcp_env([str(script)], dry_run=True)
     assert ok and line == f"plan: upgrade roadmodel[mcp] with {python}"
