@@ -132,8 +132,8 @@ function TierChart({
     [rows, tier, fit],
   );
   const inTier = rows.filter((r) => r.tier_cost === tier).length;
-  // The caption's price ranges, over the plotted models: output (which sets
-  // the tier) and blended (the x axis).
+  // The caption's price ranges, over the plotted models: list output, and
+  // effort-adjusted (the x axis, which sets the tier).
   const outs = pts.map((p) => p.row.output_price_per_1m);
   const blends = pts.map((p) => p.price);
   const range = (lo: number, hi: number) =>

@@ -114,9 +114,9 @@ export function CatalogLegend({ id }: { id?: string }) {
             <p className="mt-1">
               <strong>One price per model</strong>: what 1M tokens cost when three of every four
               are input, the standard mix Artificial Analysis prices with ($5 input and $25 output
-              blend to $10). Cost tiers are set by list output price; the Score, the charts, and
-              the frontier scale output by the model&rsquo;s token multiplier at its headline
-              Effort, (3 &times; input + <em>m</em> &times; output) &divide; 4.
+              blend to $10). Cost tiers, the Score, the charts, and the frontier scale output by
+              the model&rsquo;s token multiplier at its headline Effort, (3 &times; input +{" "}
+              <em>m</em> &times; output) &divide; 4: the Adj. price column.
             </p>
           </div>
         </div>
@@ -169,7 +169,7 @@ export function CatalogLegend({ id }: { id?: string }) {
             It is the <strong>default sort</strong> inside every group, highest first. The table
             opens grouped by <strong>Quality</strong>: {QUALITY_BAND_WIDTH}-point AA Index bands,
             best first: the best buy at each level. <strong>Group by &rarr; Cost tier</strong>{" "}
-            regroups it by list-output price band, priciest first, so you can compare models in each
+            regroups it by Adj. price band, priciest first, so you can compare models in each
             budget tier. The header shows the fit&rsquo;s n, R&sup2;, price slope, and local ±σ
             range. The frontier ring (above) marks every model scoring higher than all
             models at its effort-adjusted price or less.
@@ -195,7 +195,7 @@ export function CatalogLegend({ id }: { id?: string }) {
 
         {/* Cost tiers */}
         <div>
-          <h3 className={SECTION_HEADING}>Cost tiers (by output price)</h3>
+          <h3 className={SECTION_HEADING}>Cost tiers (by Adj. price)</h3>
           <dl className="mt-2 space-y-1.5 text-sm">
             {(["low", "medium", "high", "very-high"] as CostTier[]).map((t) => (
               <div key={t} className="flex items-center gap-2">
@@ -213,9 +213,10 @@ export function CatalogLegend({ id }: { id?: string }) {
             ))}
           </dl>
           <p className="mt-3 text-xs text-brand-slate-500 dark:text-brand-slate-400">
-            The dot beside each Adj. price is the tier its output price sets. A tier&rsquo;s
-            header row also gives its effort-adjusted range, the price the Score, charts, and
-            frontier use. Cache-read and blended prices and the
+            The dot beside each Adj. price is the tier that price sets: the effort-adjusted price
+            the Score, charts, and frontier use, so a model that draws many output tokens can sit a
+            tier above its list prices. A tier&rsquo;s header row gives both its output and
+            effort-adjusted ranges. Cache-read and blended prices and the
             provider&rsquo;s pricing notes are in the expanded row.
           </p>
           <p className="mt-3 text-xs text-brand-slate-500 dark:text-brand-slate-400" data-testid="legend-superseded">
