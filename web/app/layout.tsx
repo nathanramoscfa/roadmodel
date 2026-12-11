@@ -50,7 +50,7 @@ export default async function RootLayout({
     // (and reconcile) the script's class change as a hydration mismatch.
     <html lang="en" className={`${inter.variable} dark`} suppressHydrationWarning>
       <body
-        className={`${inter.className} min-h-screen font-sans pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
+        className={`min-h-screen font-sans pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
       >
         {/* No-flash theme init: dark is the default, so the server already
             renders <html class="dark"> (zero flash for the common case). Only

@@ -1,5 +1,6 @@
 // web/tailwind.config.ts
 import type { Config } from "tailwindcss";
+import defaultTheme from "tailwindcss/defaultTheme";
 
 const config: Config = {
   darkMode: "class",
@@ -13,6 +14,13 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // Inter, self-hosted by next/font (app/layout.tsx sets --font-inter on
+      // <html>), ahead of the system stack: without it `font-sans` resolved to
+      // each visitor's system font (SF, Segoe UI, DejaVu Sans), so text and the
+      // /models table measured differently on every OS.
+      fontFamily: {
+        sans: ["var(--font-inter)", ...defaultTheme.fontFamily.sans],
+      },
       colors: {
         brand: {
           slate: {
