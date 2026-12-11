@@ -78,7 +78,8 @@ type Active = { kind: "point"; id: string } | { kind: "line"; x: number } | null
 
 // A dense tier labels its most notable models (frontier first, then the
 // largest scores either way) and leaves the rest to the hover card: a crowd of
-// labels is harder to read than none.
+// labels is harder to read than none. A label is the model's name alone; its
+// Score is on the hover card, where it is named.
 const MAX_LABELS = 9;
 
 function TierChart({
@@ -183,7 +184,7 @@ function TierChart({
         id: p.row.id,
         cx: sx(p.x),
         cy: sy(p.index),
-        text: `${p.row.name} ${formatScore(p.score)}`,
+        text: p.row.name,
         priority: Math.abs(p.score - 50) + (p.row.value_frontier ? 100 : 0),
       })),
       { x: M.left + 2, y: M.top + 2, w: plotW - 4, h: plotH - 4 },
@@ -425,7 +426,13 @@ function TierChart({
               if (!l) return null;
               const dim = activePoint && activePoint !== p;
               return (
-                <g key={`label-${p.row.id}`} opacity={dim ? 0.3 : 1} pointerEvents="none">
+                <g
+                  key={`label-${p.row.id}`}
+                  data-testid="score-chart-label"
+                  data-model-id={p.row.id}
+                  opacity={dim ? 0.3 : 1}
+                  pointerEvents="none"
+                >
                   <rect
                     x={l.box.x}
                     y={l.box.y}
