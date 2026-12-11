@@ -734,13 +734,45 @@ def _expand_home(token: str) -> Path:
     return Path(token)
 
 
+_PIP_SH_EXEC = re.compile(r"""^'''exec' "?([^"\n]+?)"? "\$0" "\$@"$""", re.M)
+
+
+def _shebang_python(script: Path) -> Optional[Path]:
+    """The interpreter a POSIX console script names on its ``#!`` line.
+
+    A shared ``bin`` (Homebrew's, /usr/local's) holds scripts for several
+    Pythons, so the script's folder does not say which one runs it: the Mac's
+    ``/opt/homebrew/bin/roadmodel-mcp`` runs python@3.11, while
+    ``/opt/homebrew/bin/python3`` is 3.15, and every daily run from
+    2026-12-02 tried to upgrade the wrong one. pip writes a ``/bin/sh``
+    trampoline when the path has spaces or is long, and a Windows ``.exe``
+    launcher has no leading ``#!``: those fall back to the folder.
+    """
+    try:
+        with script.open("rb") as fh:
+            head = fh.read(1024).decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    if not head.startswith("#!"):
+        return None
+    first = head[2:].splitlines()[0].strip()
+    trampoline = _PIP_SH_EXEC.search(head) if first == "/bin/sh" else None
+    named = trampoline.group(1) if trampoline else (first.split() or [""])[0]
+    candidate = Path(named)
+    if candidate.is_absolute() and _PYTHON_NAME.fullmatch(candidate.name) and candidate.is_file():
+        return candidate
+    return None
+
+
 def mcp_server_python(argv: Optional[list[str]]) -> Optional[Path]:
     """The interpreter whose roadmodel serves the MCP registration ``argv``.
 
     Three shapes are recognised: the ``roadmodel-mcp`` console script itself
     (what ``setup-mcp`` registers), an interpreter running the module, and a
     launcher script that execs the console script (to inject provider keys
-    first). None when the interpreter cannot be placed — nothing is guessed.
+    first). A console script's ``#!`` line names its interpreter; without
+    one, the env around the script's folder does. None when the interpreter
+    cannot be placed — nothing is guessed.
     """
     if not argv:
         return None
@@ -761,7 +793,28 @@ def mcp_server_python(argv: Optional[list[str]]) -> Optional[Path]:
         script = next((p for p in targets if p.is_absolute() and p.is_file()), None)
     if script is None:
         return None
-    return _python_path(script.parent.parent)
+    return _shebang_python(script) or _python_path(script.parent.parent)
+
+
+_EDITABLE_SOURCE = (
+    "import json, sys\n"
+    "from importlib.metadata import distribution\n"
+    "from urllib.parse import urlparse\n"
+    "from urllib.request import url2pathname\n"
+    "u = json.loads(distribution('roadmodel').read_text('direct_url.json') or '{}')\n"
+    "if u.get('dir_info', {}).get('editable'):\n"
+    "    sys.stdout.write(url2pathname(urlparse(u.get('url', '')).path))\n"
+)
+
+
+def editable_source(python: Path) -> Optional[str]:
+    """The checkout an editable roadmodel install in ``python``'s env serves
+    from, or None when the install is an ordinary one (or none)."""
+    try:
+        cp = _run([str(python), "-I", "-X", "utf8", "-c", _EDITABLE_SOURCE], timeout=60)
+    except (subprocess.SubprocessError, OSError):
+        return None
+    return (cp.stdout.strip() or None) if cp.returncode == 0 else None
 
 
 def update_mcp_env(argv: Optional[list[str]], *, dry_run: bool) -> tuple[str, bool]:
@@ -778,6 +831,15 @@ def update_mcp_env(argv: Optional[list[str]], *, dry_run: bool) -> tuple[str, bo
             f"could not find the interpreter behind {argv[0]}; upgrade {MCP_SPEC} "
             "in the env that serves it by hand",
             False,
+        )
+    # An editable install serves its checkout's code, which the checkout
+    # sync keeps at main; pip would replace it with the published wheel.
+    source = editable_source(python)
+    if source:
+        return (
+            f"{installed_version(python)}, an editable install of {source} "
+            f"({python}); it follows that checkout, so pip leaves it alone",
+            True,
         )
     if dry_run:
         return f"plan: upgrade {MCP_SPEC} with {python}", True
