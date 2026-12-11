@@ -8,7 +8,8 @@
 //
 // Two views, one numeric layer:
 //   Ratings — Model (sticky), Provider, Jurisdiction, Input, Output (cost tier
-//     as a colored dot), AA Index (with a green ring for the cost/quality
+//     as a colored dot), Adj. price (the effort-adjusted blended price the
+//     Score, charts and frontier use), AA Index (with a green ring for the cost/quality
 //     frontier, which is catalog-wide), Score (cost-adjusted index residual
 //     against one continuous market price line), then seven letter cells. The
 //     frontier ring sits on the AA Index (a ring, not a dot, so it never reads
@@ -140,6 +141,7 @@ type SortKey =
   | "jurisdiction"
   | "input_price_per_1m"
   | "output_price_per_1m"
+  | "effort_price"
   | "aa_index"
   | "effort"
   | "value"
@@ -205,6 +207,8 @@ function valueFor(row: ModelRow, key: SortKey): number | string {
       return row.input_price_per_1m;
     case "output_price_per_1m":
       return row.output_price_per_1m;
+    case "effort_price":
+      return headlinePrice(row);
     case "aa_index":
       return row.aa_index ?? -1;
     case "effort":
@@ -445,7 +449,8 @@ export function ModelCatalog({
 
   // What each group header says about the rows under it: how many, their
   // prices on both scales the page uses (output, which sets the tier, and
-  // blended, which the Score, the charts and the frontier use).
+  // effort-adjusted, the Adj. price column the Score, the charts and the
+  // frontier use).
   const groupStats = useMemo(() => {
     const out = new Map<string, GroupStats>();
     if (!grouping) return out;
@@ -458,7 +463,7 @@ export function ModelCatalog({
     }
     for (const [k, list] of members) {
       const outs = list.map((r) => r.output_price_per_1m);
-      const blends = list.map((r) => blendedPrice(r.input_price_per_1m, r.output_price_per_1m));
+      const blends = list.map((r) => headlinePrice(r));
       out.set(k, {
         count: list.length,
         outLo: Math.min(...outs),
@@ -486,7 +491,7 @@ export function ModelCatalog({
     savePrefs({ view: v });
     // A sort on a column the other view does not show would be invisible;
     // fall back to the shared default.
-    const hiddenInGrid = ["provider", "jurisdiction", "input_price_per_1m", "effort"].includes(sortKey);
+    const hiddenInGrid = ["provider", "jurisdiction", "input_price_per_1m", "effort_price", "effort"].includes(sortKey);
     if ((v === "benchmarks" && (isCategory(sortKey) || hiddenInGrid)) || (v === "ratings" && isBenchKey(sortKey))) {
       setSortKey("aa_index");
       setSortDir("desc");
@@ -502,12 +507,12 @@ export function ModelCatalog({
     });
   }
 
-  // Ratings: chevron + model + provider + juris + input + output + AA index +
-  // seven categories. Grid: provider/juris/input step aside (they are filters,
+  // Ratings: chevron + model + provider + juris + input + output + Adj. price +
+  // AA index + effort + Score + seven categories. Grid: provider/juris/input step aside (they are filters,
   // and pricing is the ratings view's job) so the evaluation columns fit.
   const colSpan =
     view === "ratings"
-      ? 9 + CATEGORY_ORDER.length
+      ? 10 + CATEGORY_ORDER.length
       : 5 + GRID_COLUMNS.length - 1;
 
   return (
@@ -736,6 +741,16 @@ export function ModelCatalog({
                 onSort={toggleSort}
                 align="right"
               />
+              {view === "ratings" && (
+                <SortHeader
+                  field="effort_price"
+                  sortKey={sortKey}
+                  dir={sortDir}
+                  onSort={toggleSort}
+                  align="right"
+                  wrap
+                />
+              )}
               <SortHeader
                 field="aa_index"
                 sortKey={sortKey}
@@ -811,9 +826,8 @@ export function ModelCatalog({
                 const count = group ? `${group.count} ${group.count === 1 ? "model" : "models"}` : "";
                 const prices = group && (
                   <>
-                    output {priceRange(group.outLo, group.outHi, formatPrice)} · blended{" "}
-                    {priceRange(group.blendLo, group.blendHi, formatBlended)} (3 input : 1 output)
-                    per 1M
+                    output {priceRange(group.outLo, group.outHi, formatPrice)} · effort-adjusted{" "}
+                    {priceRange(group.blendLo, group.blendHi, formatBlended)} per 1M
                   </>
                 );
                 return (
@@ -928,6 +942,19 @@ export function ModelCatalog({
                         />
                         {formatPrice(m.output_price_per_1m)}
                       </td>
+                      {view === "ratings" && (
+                        <td
+                          data-testid="effort-price"
+                          title={
+                            m.aa_index_effort && headlineTokenShare(m) !== null
+                              ? `(3 × input + ${headlineTokenShare(m)!.toFixed(2)} × output) ÷ 4: output scaled by the tokens drawn at ${effortWord(m.aa_index_effort)}`
+                              : "(3 × input + 1 × output) ÷ 4: no measured effort, so output is not scaled"
+                          }
+                          className="whitespace-nowrap px-2 py-2 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200"
+                        >
+                          {formatBlended(headlinePrice(m))}
+                        </td>
+                      )}
                       <td
                         data-testid="aa-index"
                         data-frontier={m.value_frontier ? "1" : "0"}
@@ -1447,6 +1474,7 @@ function SortHeader({
   align = "left",
   className = "",
   detail,
+  wrap = false,
 }: {
   field: Exclude<SortKey, Category | BenchKey>;
   sortKey: SortKey;
@@ -1456,13 +1484,16 @@ function SortHeader({
   className?: string;
   // Extra sentence appended to the definition (e.g. live fit statistics).
   detail?: string;
+  // A two-word label may break onto two lines when the table is tight, as
+  // "Multi-modal" does, so the ratings view still fits 1280px.
+  wrap?: boolean;
 }) {
   const def = FIELD_DEFS[field];
   const active = sortKey === field;
   return (
     <th
       className={
-        "whitespace-nowrap py-2 font-semibold " +
+        (wrap ? "py-2 font-semibold leading-tight " : "whitespace-nowrap py-2 font-semibold ") +
         "px-2 " +
         (align === "right" ? "text-right " : "text-left ") +
         className
