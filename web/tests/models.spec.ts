@@ -1682,6 +1682,14 @@ test("hovering a chart dot shows its model, Score, AA Index and prices; the line
   // The charts draw once they have measured their width (after hydration).
   const charted = scored.filter((m) => aaIndexFor(m) !== null).length;
   await expect(page.getByTestId("score-chart-point")).toHaveCount(charted);
+  // A dot's label is its model's name alone: the Score lives on the hover card.
+  const labels = page.getByTestId("score-chart-label");
+  expect(await labels.count()).toBeGreaterThan(0);
+  for (const { id, text } of await labels.evaluateAll((els) =>
+    els.map((el) => ({ id: el.getAttribute("data-model-id")!, text: el.textContent ?? "" })),
+  )) {
+    expect(text).toBe(scored.find((x) => x.id === id)!.name);
+  }
   // A dot no other dot overlaps, so the pointer lands on it and nothing else.
   const centres = await page.getByTestId("score-chart-point").evaluateAll((els) =>
     els.map((el) => {
