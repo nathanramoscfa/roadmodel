@@ -310,12 +310,13 @@ test("Group by Cost tier: Score within each tier (priciest first); Output toggle
     expect(rank[groupOrder[i - 1]!]).toBeGreaterThan(rank[groupOrder[i]!]);
   }
   // Each header prices its rows on both scales: output (which sets the tier,
-  // and matches the Output column) and blended (which the Score is fitted on).
+  // and matches the Output column) and effort-adjusted (the Adj. price column,
+  // which the Score is fitted on).
   const money = (v: number, digits: number) => `$${Number(v.toFixed(digits)).toString()}`;
   for (const tier of tiersPresent) {
     const inTier = scored.filter((m) => m.tier_cost === tier);
     const outs = inTier.map((m) => m.output_price_per_1m);
-    const blends = inTier.map((m) => blendedPrice(m.input_price_per_1m, m.output_price_per_1m));
+    const blends = inTier.map(effectivePrice);
     const range = (vals: number[], digits: number) => {
       const lo = money(Math.min(...vals), digits);
       const hi = money(Math.max(...vals), digits);
@@ -323,8 +324,20 @@ test("Group by Cost tier: Score within each tier (priciest first); Output toggle
     };
     const header = page.locator(`[data-testid="score-group"][data-tier="${tier}"]`);
     await expect(header.getByTestId("score-group-prices")).toContainText(`output ${range(outs, 4)}`);
-    await expect(header.getByTestId("score-group-prices")).toContainText(`blended ${range(blends, 2)}`);
+    await expect(header.getByTestId("score-group-prices")).toContainText(`effort-adjusted ${range(blends, 2)}`);
   }
+  // Each row's Adj. price is the effort-adjusted blended price the Score uses,
+  // and sorting by it puts the priciest first.
+  for (const m of scored) {
+    await expect(page.locator(`[data-testid="model-row"][data-model-id="${m.id}"]`).getByTestId("effort-price")).toHaveText(
+      money(effectivePrice(m), 2),
+    );
+  }
+  await page.getByRole("button", { name: "Adj. price", exact: true }).click();
+  // Ties fall to the name, A→Z, as the table breaks them.
+  const byAdj = [...scored].sort((a, b) => effectivePrice(b) - effectivePrice(a) || a.name.localeCompare(b.name));
+  await expect(page.getByTestId("model-row").first()).toHaveAttribute("data-model-id", byAdj[0]!.id);
+  await expect(page.getByTestId("model-row").last()).toHaveAttribute("data-model-id", byAdj[byAdj.length - 1]!.id);
   // Sorting by AA Index still puts the highest-index model on top, and the lowest/unmeasured last.
   await page.getByRole("button", { name: /^AA Index/ }).click();
   const byIndex = [...scored]
@@ -766,10 +779,10 @@ test("rating cells are letters only; the Score column is the cost-adjusted score
 test("measured letters match the published bands; every other letter is marked estimated with rich hover cards", async ({ page }) => {
   await page.goto("/models");
 
-  // Column order: chevron, model, provider, juris, input, output, AA index, effort,
-  // value, then coding, planning, agentic, multimodal, long-context, knowledge, speed.
-  const CODING_TD = 9;
-  const KNOWLEDGE_TD = 9 + 5;
+  // Column order: chevron, model, provider, juris, input, output, Adj. price, AA index,
+  // effort, value, then coding, planning, agentic, multimodal, long-context, knowledge, speed.
+  const CODING_TD = 10;
+  const KNOWLEDGE_TD = 10 + 5;
   const hleAll = Object.values(benchmarks.models)
     .map((m) => m.evaluations.hle)
     .filter((v): v is number => typeof v === "number");
@@ -885,9 +898,9 @@ test("measured letters match the published bands; every other letter is marked e
 
 test("agentic letters are each model's rank on Terminal-Bench 4.0, with the letter spread held fixed", async ({ page }) => {
   await page.goto("/models");
-  // Column order: chevron, model, provider, juris, input, output, AA index,
-  // effort, value, then coding, planning, agentic, …
-  const AGENTIC_TD = 11;
+  // Column order: chevron, model, provider, juris, input, output, Adj. price,
+  // AA index, effort, value, then coding, planning, agentic, …
+  const AGENTIC_TD = 12;
   const shares = RANK_DERIVATION.agentic!;
   const tb = DERIVED_FIELD.terminalbench_v4_0;
   const rows = page.getByTestId("model-row");
@@ -931,9 +944,9 @@ test("agentic letters are each model's rank on Terminal-Bench 4.0, with the lett
 
 test("coding letters are each model's rank on SciCode + Terminal-Bench 4.0, and only a launch-table estimate reaches S in a measured category", async ({ page }) => {
   await page.goto("/models");
-  // Column order: chevron, model, provider, juris, input, output, AA index,
-  // effort, value, then coding, planning, agentic, multimodal, long-context, knowledge, …
-  const TD: Record<string, number> = { coding: 9, planning: 10, agentic: 11, "long-context": 13, knowledge: 14 };
+  // Column order: chevron, model, provider, juris, input, output, Adj. price,
+  // AA index, effort, value, then coding, planning, agentic, multimodal, long-context, knowledge, …
+  const TD: Record<string, number> = { coding: 10, planning: 11, agentic: 12, "long-context": 14, knowledge: 15 };
   const composite = COMPOSITE_DERIVATION.coding!;
   const scores = compositeScores(
     RAW_MODELS.map((m) => ({ id: m.id, bench: benchRowOf(m.id) })),
@@ -1588,9 +1601,9 @@ test("sorting a category orders by letter, then AA Index", async ({ page }) => {
   await page.goto("/models");
   await page.getByRole("button", { name: /^Sort by Knowledge/ }).click();
 
-  // Column order: chevron, model, provider, juris, input, output, AA index,
-  // effort, value, then the seven categories — knowledge is the sixth category.
-  const KNOWLEDGE_TD = 9 + 5;
+  // Column order: chevron, model, provider, juris, input, output, Adj. price,
+  // AA index, effort, value, then the seven categories — knowledge is the sixth category.
+  const KNOWLEDGE_TD = 10 + 5;
   const rows = page.getByTestId("model-row");
   const count = await rows.count();
   const seen: { rating: string; aa: number | null }[] = [];
