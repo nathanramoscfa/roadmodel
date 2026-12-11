@@ -35,7 +35,13 @@ import {
 } from "../lib/benchmark-grid";
 import { modelProvider } from "../lib/catalog-fields";
 import { estimateFor, estimatedCategories, getModelRows, inheritedSource, pastLeaveDate } from "../lib/catalog-models";
-import { effortWord, headlinePrice, resolveTokenMultipliers, type EffortTokensDoc } from "../lib/pick-effort";
+import {
+  effortWord,
+  headlinePrice,
+  headlineTokenShare,
+  resolveTokenMultipliers,
+  type EffortTokensDoc,
+} from "../lib/pick-effort";
 import { isNewer } from "../lib/series";
 import { liveCatalog } from "./fixtures/live-catalog";
 
@@ -1047,6 +1053,52 @@ test("every model off the frontier names the model that beats it, from any cost 
   );
   // Recorded, not asserted: whether today's leaders cross tiers is data.
   test.info().annotations.push({ type: "cross-tier leaders", description: String(crossTier) });
+});
+
+test("an off-frontier card names each model's token draw, and says when it outweighs a lower list price", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/models");
+  const listOf = (m: ScoredModel) => blendedPrice(m.input_price_per_1m, m.output_price_per_1m);
+  const drawOf = (m: ScoredModel) => {
+    const effort = headlineEffortFor(m);
+    if (!effort) return null;
+    const share = headlineTokenShare({
+      aa_index_effort: effort,
+      token_multiplier_by_effort: resolveTokenMultipliers(m.id, effortTokens),
+    })!;
+    // "At …" opens the sentence and "at …" the leader's clause after it.
+    return `${effortWord(effort)}, ${m.name} writes ${share.toFixed(2)}×`;
+  };
+  const beaten = MEASURED.filter((r) => leaderOf(r) !== r && (drawOf(r.m) || drawOf(leaderOf(r).m)));
+  expect(beaten.length).toBeGreaterThan(0);
+  const outweighs = (r: Measured) =>
+    listOf(r.m) < listOf(leaderOf(r).m) - 1e-9 && leaderOf(r).price < r.price - 1e-9;
+  // A model cheaper on list (and often in a cheaper cost tier) than the model
+  // that beats it is the case that reads as a contradiction without the line.
+  const cases = [beaten.find(outweighs), beaten.find((r) => !outweighs(r))].filter(
+    (r): r is Measured => r !== undefined,
+  );
+  for (const r of cases) {
+    const lead = leaderOf(r);
+    await page
+      .locator(`[data-testid="model-row"][data-model-id="${r.m.id}"]`)
+      .getByTestId("aa-index-trigger")
+      .hover();
+    const line = page.getByTestId("aa-index-card").getByTestId("frontier-status-tokens");
+    for (const draw of [drawOf(r.m), drawOf(lead.m)]) {
+      if (draw) await expect(line).toContainText(draw);
+    }
+    await expect(line).toContainText("the output tokens of a typical model at High");
+    if (outweighs(r)) {
+      await expect(line).toContainText(`That outweighs ${r.m.name}’s lower list price.`);
+    } else {
+      await expect(line).not.toContainText("lower list price");
+    }
+    await page.mouse.move(2, 2);
+    await expect(page.getByTestId("aa-index-card")).toHaveCount(0);
+  }
+  // Recorded, not asserted: whether a list-cheaper model loses today is data.
+  test.info().annotations.push({ type: "list-cheaper losers", description: String(beaten.filter(outweighs).length) });
 });
 
 test("Group by Quality is the default: AA Index bands, highest Score first in each; Cost tier puts the tiers back", async ({ page }) => {
