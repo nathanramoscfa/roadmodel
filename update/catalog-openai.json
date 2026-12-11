@@ -6,14 +6,6 @@
   "overlay_mode": "price-only",
   "models": [
     {
-      "id": "gpt-6.2-astra",
-      "slug": "gpt-6.2-astra",
-      "name": "gpt-6.2-astra",
-      "input_price_per_1m": 8.0,
-      "output_price_per_1m": 40.0,
-      "cache_read_per_1m": 0.4
-    },
-    {
       "id": "gpt-6.2-sol",
       "slug": "gpt-6.2-sol",
       "name": "gpt-6.2-sol",
@@ -36,6 +28,14 @@
       "input_price_per_1m": 0.1,
       "output_price_per_1m": 0.5,
       "cache_read_per_1m": 0.01
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "slug": "gpt-6.2-astra",
+      "name": "gpt-6.2-astra",
+      "input_price_per_1m": 8.0,
+      "output_price_per_1m": 40.0,
+      "cache_read_per_1m": 0.4
     },
     {
       "id": "gpt-5.6-sol",
@@ -79,18 +79,26 @@
     }
   ],
   "slug_to_id": {
-    "gpt-6.2-astra": "gpt-6.2-astra",
     "gpt-6.2-sol": "gpt-6.2-sol",
     "gpt-6.1-terra": "gpt-6.1-terra",
     "gpt-6-luna": "gpt-6-luna",
+    "gpt-6.2-astra": "gpt-6.2-astra",
     "gpt-5.6-sol": "gpt-5.6-sol",
     "gpt-5.6-terra": "gpt-5.6-terra",
     "gpt-5.6-luna": "gpt-5.6-luna",
     "gpt-5.5": "gpt-5.5",
     "gpt-5.4": "gpt-5.4"
   },
-  "unexpected_slugs": [],
-  "discovered": [],
+  "unexpected_slugs": [
+    "gpt-6.3-astra"
+  ],
+  "discovered": [
+    {
+      "slug": "gpt-6.3-astra",
+      "input_price_per_1m": 8.0,
+      "output_price_per_1m": 40.0
+    }
+  ],
   "missing_mapped_models": [
     "gpt-5",
     "gpt-5-mini",
@@ -98,7 +106,7 @@
     "gpt-5.4-mini",
     "gpt-5.4-nano"
   ],
-  "section_sha256": "330b9d252be92b172b9204f4ebc555fb3ee764927f87ebc670496390ad475a5f",
+  "section_sha256": "b5263c1dcb7e848da0069b062d6faf3a6992d3edd053ace1a486be923bf0ca37",
   "deprecations": [],
   "deprecations_source_url": "https://developers.openai.com/api/docs/deprecations.md"
 }
