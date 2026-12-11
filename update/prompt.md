@@ -6,7 +6,7 @@ all existing selector bytes except numeric `input-price-per-1m`,
 Do not add or delete models, methods, sections, comments or attributes. Preserve
 all names, prose, instructions, capability descriptions and access mappings.
 In the cost-scale document, only existing numeric pricing/subscription cells
-and their derived Tier may change; preserve row identities and all other text.
+may change; preserve row identities and all other text.
 New identities, capabilities or prose require a reviewed change outside this
 refresh. Return unchanged content when the required change exceeds this scope.
 Deterministic generators update their own fields after this pass.
@@ -16,8 +16,9 @@ workflow:
 
 1. `docs/model-selector.txt` — selection criteria with per-model pricing,
    tier ratings, and headline benchmark numbers.
-2. `docs/model-tier-cost-scale.md` — the output-price-tier classification
-   reference plus the Subscription Tiers and Access Methods table.
+2. `docs/model-tier-cost-scale.md` — the cost-tier classification reference
+   (tiers by effort-adjusted price) plus the Subscription Tiers and Access
+   Methods table.
 
 You are running unattended on a weekly cron. Your output will be written
 back to disk and committed directly to `main`. There is no human review
@@ -70,18 +71,19 @@ overwrite them with a Cursor-pool rate (Cursor's pool price can differ from the
 provider's list price, and the provider's page wins). If a provider-direct price
 looks stale, emit a warning rather than editing it — the provider-direct extractor
 and its daily tracker own that update. Cursor's page still drives everything else
-for these models: the tier bucket (by Output price), the notes, and pool
-availability. This rule keeps the daily refresh from authoring a price the G4 gate
+for these models: the notes and pool availability. This rule keeps the daily refresh from authoring a price the G4 gate
 would then reject.
 
 - Compare every row in the price tables of `model-tier-cost-scale.md`
   against the scraped Cursor page. Update Input / Cache Write / Cache
   Read / Output values that have changed. (Provider-direct models, per the
   Federation rule above: do NOT change their Input / Output values — preserve
-  them verbatim; their tier bucket still follows the preserved Output price.)
-- Re-classify each model's tier strictly by Output price using the
-  documented boundaries:
-    Low &lt; $10, Medium $10–$14.99, High $15–$24.99, Very High ≥ $25.
+  them verbatim.)
+- Leave every model's cost tier to code. Tiers go by the effort-adjusted price
+  (3 × input + m × output) ÷ 4, where m is the output tokens the model draws
+  at its headline effort, which you are not given; `update/merge_catalog.py`
+  places each model after your pass. The price tables carry no Tier column:
+  do not add one.
 - If new models appear on the Cursor pricing page that are not in
   `model-tier-cost-scale.md`, add them to the appropriate provider table.
 - **Provider snapshots are the SECOND discovery lane — treat them like the
@@ -118,12 +120,12 @@ would then reject.
   `model-tier-cost-scale.md`.
 - For every model that also appears in the `<model-options>` block of
   `model-selector.txt`, update its `input-price-per-1m` and
-  `output-price-per-1m` attributes. Move the `<model …/>` element into
-  the correct `<tier cost="…">` group if its tier classification changed.
+  `output-price-per-1m` attributes. Leave the `<model …/>` element in its
+  `<tier cost="…">` group: `update/merge_catalog.py` moves it after your pass
+  when its effort-adjusted price crosses a boundary.
   EXCEPTION (Federation rule): for provider-direct models (Anthropic, OpenAI,
   Google, xAI, DeepSeek, z.ai, Mistral, Groq) do NOT update `input-price-per-1m` /
-  `output-price-per-1m` — preserve them verbatim; only the tier-group move (driven
-  by the preserved Output price) may still apply.
+  `output-price-per-1m` — preserve them verbatim.
 - **Lifecycle tags are not yours to edit.** Some `<model>` elements carry
   `superseded-by`, `superseded-on` and `retired-on`. `update/supersede.py`
   writes them after your pass, from prices, the Artificial Analysis index and
@@ -153,8 +155,10 @@ would then reject.
 - **`<model-options>` is comprehensive, not hand-curated.** If a model
   appears in `model-tier-cost-scale.md`'s price tables but NOT in
   `<model-options>` of `model-selector.txt`, ADD it to `<model-options>`
-  in the appropriate `<tier cost="…">` bucket (by Output price using
-  the documented thresholds). For each newly-added model, populate the
+  in the `<tier cost="…">` bucket its plain 3:1 blend, (3 × input + output)
+  ÷ 4, falls in on the documented thresholds (Low &lt; $10, Medium
+  $10–$14.99, High $15–$24.99, Very High ≥ $25); `update/merge_catalog.py`
+  re-places it by its effort-adjusted price after your pass. For each newly-added model, populate the
   required attributes:
     - `id`, `name`: derived from the cost-scale row's Model column
       (lowercase id with `-` separators; verbatim name).

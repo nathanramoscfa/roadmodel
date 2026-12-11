@@ -105,6 +105,10 @@ jobs:
         run: |
           set -euo pipefail
           python update/build_index_estimates.py
+          # Re-place every model by its effort-adjusted price now that its inputs
+          # (prices, AA rows, index estimates) are final (update/merge_catalog.py;
+          # the gate admits exactly these moves).
+          python update/merge_catalog.py --retier
           python update/derive_ratings.py --write
           # Best-for prose is written from the letters (update/model_prose.py).
           python update/model_prose.py --write

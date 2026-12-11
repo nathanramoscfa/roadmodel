@@ -311,11 +311,10 @@ export const COST_TIER_DEFS: Record<CostTier, { label: string; definition: strin
   "very-high": { label: "Very High", definition: "Adj. price ≥ $25 per 1M tokens." },
 };
 
-// The site's cost tier for an effort-adjusted price (lib/pick-effort
-// headlinePrice, the Adj. price column), inclusive on each tier's lower
-// bound. The boundaries are the catalog's own (docs/model-tier-cost-scale.md),
-// which applies them to list output price: the package, the recommender's
-// prompts and lib/model-routing keep that rule and the catalog's tier_cost.
+// The cost tier for an effort-adjusted price (lib/pick-effort headlinePrice,
+// the Adj. price column), inclusive on each tier's lower bound: the catalog's
+// rule (docs/model-tier-cost-scale.md, update/build_catalog.py
+// cost_tier_for_price), applied here to the price the row shows.
 export function costTierForPrice(price: number): CostTier {
   if (price < 10) return "low";
   if (price < 15) return "medium";

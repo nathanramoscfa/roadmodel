@@ -308,7 +308,7 @@ def test_every_other_field_and_every_reference_holds() -> None:
 
 
 def _files() -> dict[str, str]:
-    return {path: (ROOT / path).read_text() for path in guard.INPUTS}
+    return {path: (ROOT / path).read_text() for path in guard.READS}
 
 
 def test_the_gate_admits_the_registry_by_the_rules_alone() -> None:

@@ -322,8 +322,10 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       new_until: newUntil(bench?.release_date ?? m.added_on, now),
     };
     // The cost tier goes by the Adj. price, the effort-adjusted price the
-    // Score, the charts and the frontier use, not the catalog's tier_cost
-    // (list output price), so a tier's dot agrees with the price beside it.
+    // Score, the charts and the frontier use: the catalog's tier_cost rule,
+    // computed here from the row's own data so a tier's dot always agrees
+    // with the price beside it, even in the hour before a refresh re-places
+    // a model the newest estimate moved.
     return { ...row, tier_cost: costTierForPrice(headlinePrice(row)) };
   });
   // The frontier across the whole catalog; the page re-marks it over the

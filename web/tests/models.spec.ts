@@ -174,8 +174,7 @@ function effectivePrice(m: ScoredModel): number {
 }
 
 // The cost tier the page shows: the Adj. price's band, on the catalog's
-// boundaries (Low < $10, Medium < $15, High < $25, else Very High), not the
-// catalog's own tier_cost, which goes by list output price.
+// boundaries (Low < $10, Medium < $15, High < $25, else Very High).
 function tierOf(m: ScoredModel): string {
   const p = effectivePrice(m);
   return p < 10 ? "low" : p < 15 ? "medium" : p < 25 ? "high" : "very-high";

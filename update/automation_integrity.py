@@ -62,6 +62,10 @@ EFFORT_RATINGS = "docs/effort-ratings.json"
 # whenever a refresh changes them.
 LAUNCH_TABLES = "update/launch-tables.json"
 INDEX_ESTIMATES = "docs/index-estimates.json"
+# Each model's output tokens per effort: an input of the cost tier's price
+# (build_catalog.PriceData). Code, not data: bound with the code context, so
+# read from the candidate as reviewed and never one of INPUTS.
+EFFORT_TOKENS = "docs/effort-tokens.json"
 # The /recommend engine registry, kept in step by scripts/engine_candidates.py,
 # and the engine eval with its service copy, which the daily run adds new
 # records to: both admitted by update/engine_rules.py.
@@ -85,6 +89,9 @@ INPUTS = (
     ENGINE_EVAL,
     ENGINE_EVAL_MIRROR,
 )
+# Every file validate_documents reads: its data, then the token table the cost
+# tier's price needs (EFFORT_TOKENS, code-bound).
+READS = (*INPUTS, EFFORT_TOKENS)
 BODY = r'(?:[^"/]|/(?!>)|"(?:[^"\\]|\\.)*")*?'
 PAIR = re.compile(r'([a-z][a-z0-9-]*)="((?:[^"\\]|\\.)*)"', re.S)
 ELEMENT = re.compile(rf"^[ \t]*<model\s+({BODY})/>[ \t]*(?:\n|$)", re.M)
@@ -317,18 +324,20 @@ def tier_moves(
     proposed: str,
     new_spans: dict[str, re.Match[str]],
     new: dict[str, dict[str, str]],
+    prices: build_catalog.PriceData | None = None,
 ) -> set[str]:
     """The models the proposal moves to another ``<tier cost>`` block. Each may
-    move only into the block its proposed output price belongs in
-    (``build_catalog.cost_tier_for_output_price``): the move
-    update/merge_catalog.py makes when a price crosses a boundary."""
+    move only into the block its effort-adjusted price belongs in
+    (``build_catalog.cost_tier_for_model``, over ``prices``, else the docs'
+    own): the move update/merge_catalog.py makes when that price crosses a
+    boundary."""
     before, after = tiers(base, old_spans), tiers(proposed, new_spans)
     moved = {mid for mid in old_spans if before[mid] != after[mid]}
+    if moved and prices is None:
+        prices = build_catalog.PriceData.from_docs()
     for mid in moved:
-        price = new[mid].get("output-price-per-1m", "")
-        if not money(price) or after[mid] != build_catalog.cost_tier_for_output_price(
-            float(price[1:])
-        ):
+        attrs = {**new[mid], "id": mid}
+        if after[mid] != build_catalog.cost_tier_for_model(attrs, prices):  # type: ignore[arg-type]
             raise ValueError("selector_tier_requires_review")
     return moved
 
@@ -341,12 +350,18 @@ def _drop(text: str, ids: set[str]) -> str:
     return text
 
 
-def lifecycle_seed(base: str, proposed: str, available: dict[str, Any] | None = None) -> str:
+def lifecycle_seed(
+    base: str,
+    proposed: str,
+    available: dict[str, Any] | None = None,
+    prices: build_catalog.PriceData | None = None,
+) -> str:
     """The proposal with every element rebuilt from what the rules allow, its
     prose as base has it (empty for a new model): typed values, lifecycle tags,
     access lists naming catalogued ids, and new models from the template. No
     model leaves the selector; a retired one keeps its element. A model may
-    change ``<tier cost>`` block only into the one its new price belongs in."""
+    change ``<tier cost>`` block only into the one its effort-adjusted price
+    belongs in."""
     old, old_spans = models(base)
     new, new_spans = models(proposed)
     if old.keys() - new.keys():
@@ -365,7 +380,7 @@ def lifecycle_seed(base: str, proposed: str, available: dict[str, Any] | None = 
     lists = _supports(proposed, known | listed)
     if set(lists) != set(base_lists):
         raise ValueError("selector_method_identity")
-    moved = tier_moves(base, old_spans, proposed, new_spans, new)
+    moved = tier_moves(base, old_spans, proposed, new_spans, new, prices)
     seed = _swap(proposed, new_spans, elements)
     # Without the new models, and without the moved ones on either side (each
     # move was checked against its price above), the seed must be base with
@@ -497,7 +512,12 @@ def _audit_rows(lines: list[str]) -> list[str]:
     return [line.rstrip("\n") for line in lines[first:end]]
 
 
-def costscale(base: str, proposed: str, selector: str | None = None) -> None:
+def costscale(
+    base: str,
+    proposed: str,
+    selector: str | None = None,
+    prices: build_catalog.PriceData | None = None,
+) -> None:
     """Only numeric cells in existing pricing rows, rule decline lines, and the
     classification audit as main has it or as ``selector`` (the proposal's)
     derives it (update/build_catalog.py); all names and prose stay fixed.
@@ -514,7 +534,7 @@ def costscale(base: str, proposed: str, selector: str | None = None) -> None:
     # this file, and the next catalog refresh rewrites the table.
     rows = _audit_rows(new)
     if rows != _audit_rows(old) and (
-        selector is None or rows != build_catalog.classification_audit(selector)
+        selector is None or rows != build_catalog.classification_audit(selector, prices)
     ):
         raise ValueError("costscale_audit_requires_review")
     c0, c1 = build_catalog.audit_span([line.rstrip("\n") for line in old])
@@ -604,8 +624,9 @@ def final_selector(
     bench: dict[str, Any],
     day: dt.date,
     available: dict[str, Any] | None = None,
+    prices: build_catalog.PriceData | None = None,
 ) -> None:
-    seed = lifecycle_seed(base, proposed, available)
+    seed = lifecycle_seed(base, proposed, available, prices)
     expected, _ = model_prose.apply(seed, bench, day)
     expected = derive_ratings.regenerate_coding_enumeration(expected)
     expected = derive_ratings.regenerate_multimodal_enumeration(expected)
@@ -623,7 +644,10 @@ def validate_documents(
 ) -> None:
     base = {path: before(path) for path in INPUTS}
     head = {path: after(path) for path in INPUTS}
-    costscale(base[COST], head[COST], head[SELECTOR])
+    prices = build_catalog.PriceData.from_texts(
+        head[BENCH], head[INDEX_ESTIMATES], after(EFFORT_TOKENS)
+    )
+    costscale(base[COST], head[COST], head[SELECTOR], prices)
     bench = benchmarks(base[BENCH], head[BENCH])
     known = set(models(head[SELECTOR])[0])
     for path in PROVIDER_SNAPSHOTS:
@@ -652,7 +676,7 @@ def validate_documents(
             json.loads(head[ENGINE_EVAL]),
         )
     available = availability(base[AVAILABILITY], head[AVAILABILITY], head[SELECTOR])
-    final_selector(base[SELECTOR], head[SELECTOR], bench, day, available)
+    final_selector(base[SELECTOR], head[SELECTOR], bench, day, available, prices)
     if head[MARKDOWN] != render_md.render(head[SELECTOR]):
         raise ValueError("selector_markdown_mismatch")
     # Generate using only the trusted checkout's code. Candidate files are data

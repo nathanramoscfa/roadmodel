@@ -71,7 +71,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import derive_ratings  # noqa: E402
 import rating_guard  # noqa: E402
-from build_catalog import cost_tier_for_output_price  # noqa: E402
+from build_catalog import cost_tier_for_price  # noqa: E402
 from discovery import (  # noqa: E402
     DECLINED_HEADING,
     DECLINED_LINE_RE,
@@ -344,7 +344,12 @@ def add_model(selector: str, flag: Flag, predecessor_id: str | None) -> tuple[st
     element = model_element(model_id, name, flag, jurisdiction, tiers)
     if flag.output_price is None:
         raise ValueError(f"{flag.provider}/{flag.slug} has no price to add it at")
-    tier = cost_tier_for_output_price(flag.output_price)
+    # Placed by its effort-adjusted price: a model new to the catalog has no
+    # AA row or estimate yet, so no headline effort, and that price is its
+    # plain 3:1 blend. The refresh's --retier moves it once its estimate lands.
+    if flag.input_price is None:  # model_element refused it already
+        raise ValueError(f"{flag.provider}/{flag.slug} has no price to add it at")
+    tier = cost_tier_for_price((3 * flag.input_price + flag.output_price) / 4)
     block = _OPTIONS_RE.search(selector)
     if block is None:
         raise ValueError("<model-options> block not found")

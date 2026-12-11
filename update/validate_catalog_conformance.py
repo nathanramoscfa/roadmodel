@@ -56,7 +56,7 @@ _UPDATE_DIR = Path(__file__).resolve().parent
 if str(_UPDATE_DIR) not in sys.path:
     sys.path.insert(0, str(_UPDATE_DIR))
 # E402/I001 are expected after the path guard above.
-from build_catalog import _parse_access_methods, cost_tier_for_output_price  # noqa: E402, I001
+from build_catalog import _parse_access_methods, cost_tier_for_price  # noqa: E402, I001
 from merge_catalog import (  # noqa: E402, I001
     VALID_JURISDICTIONS,
     base_models,
@@ -120,7 +120,7 @@ def check_snapshot_schema(path: Path, snap: dict[str, Any]) -> list[str]:
             failures.append(f"G1 ({name}): {mid} output_price_per_1m must be a positive number")
         else:
             # G2 — output price must map to a documented cost tier.
-            if cost_tier_for_output_price(float(out)) not in _VALID_TIERS:
+            if cost_tier_for_price(float(out)) not in _VALID_TIERS:
                 failures.append(f"G2 ({name}): {mid} output price {out} maps to no documented tier")
         cache = model.get("cache_read_per_1m")
         if cache is not None and not _is_positive_number(cache):

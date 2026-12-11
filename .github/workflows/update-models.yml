@@ -340,6 +340,10 @@ jobs:
           python update/build_catalog.py
           python update/collect_launch_tables.py || true
           python update/build_index_estimates.py
+          # Re-place every model by its effort-adjusted price now that its inputs
+          # (prices, AA rows, index estimates) are final (update/merge_catalog.py;
+          # the gate admits exactly these moves).
+          python update/merge_catalog.py --retier
           # Derived ratings overlay: tier-coding/agentic/long-context/knowledge
           # are a function of docs/benchmarks.json (update/derive_ratings.py),
           # so any Opus edit to them is reverted here and the coding S-tier
@@ -476,6 +480,8 @@ jobs:
           git archive HEAD docs update infra service/app/engines.json service/app/engine-eval.json | tar -x -C "$base"
           # shellcheck disable=SC2086  # one path per word
           python update/split_identity.py --base-dir "$base" --hold "$RUNNER_TEMP/refresh-hold" --paths $REFRESH_PATHS
+          # The split can keep main's element for a held model: place it again.
+          python update/merge_catalog.py --retier
           python update/render_md.py
           # The cost scale's classification audit, rebuilt from the final
           # selector (after the split, which keeps main's copy), then the

@@ -383,7 +383,7 @@ def test_committed_groq_snapshot_invariants() -> None:
 
 def test_cost_tier_boundaries() -> None:
     mod = _load("merge_catalog")
-    f = mod.cost_tier_for_output_price
+    f = mod.cost_tier_for_price
     assert f(0.28) == "low"
     assert f(9.99) == "low"
     assert f(10.0) == "medium"
@@ -396,17 +396,28 @@ def test_cost_tier_boundaries() -> None:
 
 def test_compose_provider_direct_precedence() -> None:
     mod = _load("merge_catalog")
+    # A model no effort data names, so its tier is the plain 3:1 blend's.
     base = {
-        "opus-4.8": {"id": "opus-4.8", "output_price_per_1m": 25.0, "tier_cost": "very-high"},
+        "opus-test-9": {
+            "id": "opus-test-9",
+            "input_price_per_1m": 5.0,
+            "output_price_per_1m": 25.0,
+            "tier_cost": "medium",
+        },
         "gpt-5": {"id": "gpt-5", "output_price_per_1m": 10.0, "tier_cost": "medium"},
     }
     snapshots = [
-        {"provider": "anthropic", "models": [{"id": "opus-4.8", "output_price_per_1m": 24.0}]}
+        {
+            "provider": "anthropic",
+            "models": [
+                {"id": "opus-test-9", "input_price_per_1m": 5.0, "output_price_per_1m": 60.0}
+            ],
+        }
     ]
     composed, flags = mod.compose(base, snapshots)
     assert flags == []
-    assert composed["opus-4.8"].source == "anthropic"  # provider-direct wins
-    assert composed["opus-4.8"].cost_tier == "high"  # 24.0 -> high
+    assert composed["opus-test-9"].source == "anthropic"  # provider-direct wins
+    assert composed["opus-test-9"].cost_tier == "high"  # (3 x 5 + 60) / 4 = 18.75 -> high
     assert composed["gpt-5"].source == "cursor"  # untouched fallback
 
 

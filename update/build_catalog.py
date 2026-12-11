@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sys
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -46,6 +47,12 @@ DOCS_DIR = REPO_ROOT / "docs"
 SELECTOR_PATH = DOCS_DIR / "model-selector.txt"
 COST_SCALE_PATH = DOCS_DIR / "model-tier-cost-scale.md"
 CATALOG_PATH = DOCS_DIR / "catalog.json"
+# The cost tier's inputs beyond the selector's prices (PriceData): AA's
+# measured rows, roadmodel's index estimates, and each model's measured output
+# tokens per effort.
+BENCHMARKS_PATH = DOCS_DIR / "benchmarks.json"
+INDEX_ESTIMATES_PATH = DOCS_DIR / "index-estimates.json"
+EFFORT_TOKENS_PATH = DOCS_DIR / "effort-tokens.json"
 
 # Bumped 2->3 when the catalog SHAPE changed: <method> elements gained an
 # `exposes_orchestration` key and the document gained the top-level
@@ -147,10 +154,11 @@ SELECTOR_TO_COST_SCALE_NAME = {
 CURSOR_2X_PHRASE = "Long context (Max Mode) supports up to 1M tokens with 2x input pricing"
 
 
-def cost_tier_for_output_price(price: float) -> str:
-    """The ``<tier cost>`` block an output price per 1M tokens belongs in, per
-    docs/model-tier-cost-scale.md: Low < $10; Medium $10-14.99; High
-    $15-24.99; Very High >= $25, inclusive on each tier's lower bound.
+def cost_tier_for_price(price: float) -> str:
+    """The ``<tier cost>`` block an effort-adjusted price per 1M tokens
+    (:func:`adjusted_price`) belongs in, per docs/model-tier-cost-scale.md:
+    Low < $10; Medium $10-14.99; High $15-24.99; Very High >= $25, inclusive
+    on each tier's lower bound.
 
     The refresh moves a model whose price crosses a boundary
     (update/merge_catalog.py), and the refresh gate admits exactly that move
@@ -165,11 +173,181 @@ def cost_tier_for_output_price(price: float) -> str:
     return "very-high"
 
 
+# The output tokens a typical model draws at each effort, relative to High:
+# the multiplier of a model with none measured or derived. The same table as
+# roadmodel.scoring EFFORT_TOKEN_MULTIPLIER and web/lib/pick-effort.ts.
+EFFORT_TOKEN_MULTIPLIER = {"low": 0.6, "medium": 0.8, "high": 1.0, "xhigh": 1.6, "max": 2.5}
+_AA_INDEX = "artificial_analysis_intelligence_index"
+# A headline-benchmarks citation of AA's index (web/lib/benchmark-scores.ts
+# extractAaIndex): the phrase, then a figure before the clause ends.
+_CITED_AA_INDEX_RE = re.compile(r"(?:Artificial Analysis|AA) Intelligence Index[^;]*?\d")
+
+
+@dataclass(frozen=True)
+class PriceData:
+    """What a model's effort-adjusted price reads besides its list prices:
+    docs/benchmarks.json's ``models`` (AA's measured index and the effort it
+    ran at), docs/index-estimates.json's ``models`` (roadmodel's estimate and
+    its effort, for a model AA has not measured) and docs/effort-tokens.json
+    (each model's measured and derived output-token multiplier per effort)."""
+
+    benchmarks: dict[str, Any]
+    estimates: dict[str, Any]
+    effort_tokens: dict[str, Any]
+
+    @classmethod
+    def from_texts(cls, benchmarks: str, estimates: str, effort_tokens: str) -> PriceData:
+        def models(text: str) -> dict[str, Any]:
+            doc = json.loads(text)
+            rows = doc.get("models") if isinstance(doc, dict) else None
+            return rows if isinstance(rows, dict) else {}
+
+        tokens = json.loads(effort_tokens)
+        return cls(
+            models(benchmarks), models(estimates), tokens if isinstance(tokens, dict) else {}
+        )
+
+    @classmethod
+    def from_docs(cls) -> PriceData:
+        return cls.from_texts(
+            BENCHMARKS_PATH.read_text(encoding="utf-8"),
+            INDEX_ESTIMATES_PATH.read_text(encoding="utf-8"),
+            EFFORT_TOKENS_PATH.read_text(encoding="utf-8"),
+        )
+
+
+def _number(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def headline_effort(model_id: str, prose: str, data: PriceData) -> str | None:
+    """The effort a model's AA Index figure stands for, as /models reads it
+    (web/lib/catalog-models.ts ``aa_index_effort``): AA's own run when AA
+    measured the model; none when only its headline-benchmarks prose cites the
+    index; else roadmodel's estimate's effort; else none."""
+    row = data.benchmarks.get(model_id)
+    evaluations = row.get("evaluations") if isinstance(row, dict) else None
+    if isinstance(evaluations, dict) and _number(evaluations.get(_AA_INDEX)):
+        effort = row.get("aa_effort")  # type: ignore[union-attr]
+        return str(effort) if effort else None
+    if _CITED_AA_INDEX_RE.search(prose):
+        return None
+    estimate = data.estimates.get(model_id)
+    effort = estimate.get("effort") if isinstance(estimate, dict) else None
+    return str(effort) if effort else None
+
+
+# A model's series and version, read off its id: src/roadmodel/series.py's
+# rule, copied because the gate runs these validators without the package
+# installed (scripts/security_catalog.validate_with_bound_code).
+# tests/test_cost_tier_price.py holds the two copies equal.
+_SIZE_RE = re.compile(r"(?<![a-z0-9.])a?\d+(?:\.\d+)?[bmk](?![a-z0-9])")
+
+
+def _series_words(model_id: str) -> frozenset[str]:
+    text = model_id.lower()
+    rest, sizes = _SIZE_RE.sub(" ", text), sorted(_SIZE_RE.findall(text))
+    words = frozenset(re.findall(r"[a-z]+", rest)) - {"claude"}
+    return words | frozenset(f"size:{s}" for s in sizes) if words else frozenset()
+
+
+def series_version(model_id: str) -> tuple[int, ...]:
+    """The id's version numbers, in order: ``gpt-6.1-sol`` -> (6, 1)."""
+    return tuple(int(n) for n in re.findall(r"\d+", _SIZE_RE.sub(" ", model_id.lower())))
+
+
+def is_newer_version(old: str, new: str) -> bool:
+    """Whether ``new`` is a later version of ``old``'s series."""
+    words = _series_words(old)
+    return bool(words) and words == _series_words(new) and series_version(new) > series_version(old)
+
+
+def token_multipliers(model_id: str, data: PriceData) -> dict[str, float]:
+    """Each effort's output-token multiplier for ``model_id``
+    (web/lib/pick-effort.ts resolveTokenMultipliers): its own measured over
+    its own derived, else, per level, the newest same-series predecessor's
+    measured over its derived."""
+    measured = data.effort_tokens.get("models")
+    derived = data.effort_tokens.get("derived")
+    measured = measured if isinstance(measured, dict) else {}
+    derived = derived if isinstance(derived, dict) else {}
+
+    def put(out: dict[str, float], raw: Any, measured_row: bool) -> None:
+        if measured_row:
+            raw = raw.get("levels") if isinstance(raw, dict) else None
+        for level, value in (raw if isinstance(raw, dict) else {}).items():
+            if measured_row:
+                value = value.get("multiplier") if isinstance(value, dict) else None
+            if _number(value) and value > 0:
+                out[str(level)] = float(value)
+
+    older = sorted(
+        (m for m in {*measured, *derived} if is_newer_version(m, model_id)),
+        key=lambda m: (series_version(m), m),
+    )
+    out: dict[str, float] = {}
+    for m in older:
+        put(out, derived.get(m), False)
+    for m in older:
+        put(out, measured.get(m), True)
+    put(out, derived.get(model_id), False)
+    put(out, measured.get(model_id), True)
+    return out
+
+
+def adjusted_price(
+    model_id: str, input_price: float, output_price: float, prose: str, data: PriceData
+) -> float:
+    """The effort-adjusted blended price per 1M tokens the cost tier goes by,
+    the Adj. price /models shows (web/lib/pick-effort.ts headlinePrice):
+    (3 x input + m x output) / 4, where m is the output tokens the model draws
+    at its headline effort (:func:`headline_effort`) relative to a typical
+    model at High. Without a headline effort m is 1, the plain 3:1 blend."""
+    level = headline_effort(model_id, prose, data)
+    share = 1.0
+    if level:
+        own = token_multipliers(model_id, data).get(level)
+        if own is not None:
+            share = own
+        elif level in EFFORT_TOKEN_MULTIPLIER:
+            share = EFFORT_TOKEN_MULTIPLIER[level]
+        elif level == "minimal":
+            share = EFFORT_TOKEN_MULTIPLIER["low"]
+    return (3 * input_price + share * output_price) / 4
+
+
+def cost_tier_for_model(attrs: dict[str, str], data: PriceData) -> str | None:
+    """The ``<tier cost>`` block a selector ``<model>`` element belongs in, by
+    its effort-adjusted price; ``None`` for a model without plain ``$X`` input
+    and output prices (a routing rate stays where it is)."""
+    prices = [_PLAIN_DOLLARS_RE.fullmatch(attrs.get(k, "")) for k in _PRICE_ATTRS]
+    if not attrs.get("id") or None in prices:
+        return None
+    input_price, output_price = (float(m.group(1)) for m in prices)  # type: ignore[union-attr]
+    return cost_tier_for_price(
+        adjusted_price(
+            attrs["id"], input_price, output_price, attrs.get("headline-benchmarks", ""), data
+        )
+    )
+
+
+_PLAIN_DOLLARS_RE = re.compile(r"\$([0-9]+(?:\.[0-9]+)?)")
+_PRICE_ATTRS = ("input-price-per-1m", "output-price-per-1m")
+
+
 # docs/model-tier-cost-scale.md's classification audit: one row per current
 # model, derived from the selector alone (classification_audit), so the catalog
 # refresh rewrites it (``--audit``) and the refresh gate rebuilds it.
 AUDIT_HEADING = "## Existing model-selector.txt Classification Audit"
-AUDIT_HEADER = ("Model (file id)", "Output", "Correct Tier", "Current Tier", "Status")
+AUDIT_HEADER = (
+    "Model (file id)",
+    "Input",
+    "Output",
+    "Adj. price",
+    "Correct Tier",
+    "Current Tier",
+    "Status",
+)
 TIER_LABELS = {"very-high": "Very High", "high": "High", "medium": "Medium", "low": "Low"}
 
 
@@ -604,42 +782,56 @@ def audit_span(lines: list[str]) -> tuple[int, int]:
     return first, end
 
 
-def classification_audit(selector_text: str) -> list[str]:
+def classification_audit(selector_text: str, data: PriceData | None = None) -> list[str]:
     """The audit table's lines: every current model (retired ones have left the
-    catalog), its output price, the tier that price puts it in and the
+    catalog), its list prices, its effort-adjusted price (:func:`adjusted_price`
+    over ``data``, else the docs' own), the tier that price puts it in and the
     ``<tier cost>`` block it sits in. Most expensive block first, then by
-    price, highest first, then by id."""
+    adjusted price, highest first, then by id."""
+    data = data or PriceData.from_docs()
     order = list(TIER_LABELS)
-    models = [m for m in _parse_models(selector_text) if not m["retired_on"]]
-    models.sort(
-        key=lambda m: (
-            order.index(m["tier_cost"]) if m["tier_cost"] in order else len(order),
-            -(m["output_price_per_1m"] or 0.0),
-            m["id"],
+    rows: list[tuple[int, float, str, tuple[str, ...]]] = []
+    for m in _parse_models(selector_text):
+        if m["retired_on"]:
+            continue
+        inp, out = m["input_price_per_1m"], m["output_price_per_1m"]
+        adjusted = (
+            None
+            if inp is None or out is None
+            else adjusted_price(m["id"], inp, out, m["headline_benchmarks"], data)
         )
-    )
-    rows: list[tuple[str, ...]] = []
-    for m in models:
-        price = m["output_price_per_1m"]
-        correct = "–" if price is None else TIER_LABELS[cost_tier_for_output_price(price)]
+        correct = "–" if adjusted is None else TIER_LABELS[cost_tier_for_price(adjusted)]
         current = TIER_LABELS.get(m["tier_cost"], m["tier_cost"])
-        output = "–" if price is None else f"${price:.2f}"
-        rows.append((m["id"], output, correct, current, "✓" if correct == current else "✗"))
-    widths = [max(len(row[i]) for row in (AUDIT_HEADER, *rows)) for i in range(len(AUDIT_HEADER))]
+        cells = (
+            m["id"],
+            "–" if inp is None else f"${inp:.2f}",
+            "–" if out is None else f"${out:.2f}",
+            "–" if adjusted is None else f"${adjusted:.2f}",
+            correct,
+            current,
+            "✓" if correct == current else "✗",
+        )
+        block = order.index(m["tier_cost"]) if m["tier_cost"] in order else len(order)
+        rows.append((block, -(adjusted or 0.0), m["id"], cells))
+    rows.sort(key=lambda r: r[:3])
+    table = [r[3] for r in rows]
+    widths = [max(len(row[i]) for row in (AUDIT_HEADER, *table)) for i in range(len(AUDIT_HEADER))]
 
     def line(cells: tuple[str, ...]) -> str:
         return "| " + " | ".join(c.ljust(w) for c, w in zip(cells, widths, strict=True)) + " |"
 
-    return [line(AUDIT_HEADER), line(tuple("-" * w for w in widths)), *map(line, rows)]
+    return [line(AUDIT_HEADER), line(tuple("-" * w for w in widths)), *map(line, table)]
 
 
-def with_classification_audit(cost_scale_text: str, selector_text: str) -> str:
+def with_classification_audit(
+    cost_scale_text: str, selector_text: str, data: PriceData | None = None
+) -> str:
     """``cost_scale_text`` with its audit table rebuilt from ``selector_text``."""
     lines = cost_scale_text.split("\n")
     first, end = audit_span(lines)
     if first == len(lines):
         raise ValueError(f"{AUDIT_HEADING!r} not found in the cost scale")
-    return "\n".join([*lines[:first], *classification_audit(selector_text), *lines[end:]])
+    return "\n".join([*lines[:first], *classification_audit(selector_text, data), *lines[end:]])
 
 
 def build_catalog() -> dict[str, Any]:

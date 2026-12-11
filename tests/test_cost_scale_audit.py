@@ -33,11 +33,11 @@ SMALL_4 = re.search(
 
 OPTIONS = """<model-options>
   <tier cost="very-high">
-      <model id="big" name="Big" input-price-per-1m="$5.00" output-price-per-1m="$30.00" />
+      <model id="big" name="Big" input-price-per-1m="$10.00" output-price-per-1m="$80.00" />
   </tier>
   <tier cost="medium">
       <model id="cheap" name="Cheap" input-price-per-1m="$1.00" output-price-per-1m="$2.00" />
-      <model id="mid" name="Mid" input-price-per-1m="$2.00" output-price-per-1m="$12.00" />
+      <model id="mid" name="Mid" input-price-per-1m="$8.00" output-price-per-1m="$20.00" />
       <model id="gone" name="Gone" input-price-per-1m="$2.00" output-price-per-1m="$12.00"
              retired-on="2026-12-01" />
   </tier>
@@ -59,11 +59,13 @@ def test_one_row_per_current_model_by_block_then_price() -> None:
     header, rule, *rows = build_catalog.classification_audit(OPTIONS)
     assert _cells(header) == list(build_catalog.AUDIT_HEADER)
     assert set(_cells(rule)[0]) == {"-"}
+    # No effort data names these ids, so each adjusted price is the plain
+    # 3:1 blend: (3 x input + output) / 4.
     assert [_cells(row) for row in rows] == [
-        ["big", "$30.00", "Very High", "Very High", "✓"],
-        ["mid", "$12.00", "Medium", "Medium", "✓"],
+        ["big", "$10.00", "$80.00", "$27.50", "Very High", "Very High", "✓"],
+        ["mid", "$8.00", "$20.00", "$11.00", "Medium", "Medium", "✓"],
         # Priced for Low but sitting in Medium: the audit says so.
-        ["cheap", "$2.00", "Low", "Medium", "✗"],
+        ["cheap", "$1.00", "$2.00", "$1.25", "Low", "Medium", "✗"],
     ]
     assert len({len(line) for line in (header, rule, *rows)}) == 1
 
