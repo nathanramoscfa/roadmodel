@@ -253,13 +253,13 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
     label: "Output",
     fullName: "Output price (USD per 1M tokens)",
     definition:
-      "Cost of 1M generated tokens — the dominant cost driver for code, plans, and long answers. The dot beside it is the cost tier: Low < $10, Medium $10–14.99, High $15–24.99, Very High ≥ $25. The Score, the charts, and the frontier use the Adj. price column instead.",
+      "Cost of 1M generated tokens — the dominant cost driver for code, plans, and long answers. It sets the cost tier, the colored dot beside Adj. price (beside Output in the Benchmark scores view): Low < $10, Medium $10–14.99, High $15–24.99, Very High ≥ $25. The Score, the charts, and the frontier use the Adj. price column instead.",
   },
   effort_price: {
     label: "Adj. price",
     fullName: "Effort-adjusted blended price (USD per 1M tokens)",
     definition:
-      "What 1M tokens cost in a typical mix at the row's Effort: (3 × input + m × output) ÷ 4, where m is the output tokens the model draws at that Effort relative to a standard answer. A model that thinks at length pays for its extra output here, so two models with the same list prices can differ. The Score, the charts, and the frontier ring all use this price. Expand a row for the multiplier.",
+      "What 1M tokens cost in a typical mix at the row's Effort: (3 × input + m × output) ÷ 4, where m is the output tokens the model draws at that Effort relative to a standard answer. A model that thinks at length pays for its extra output here, so two models with the same list prices can differ. The Score, the charts, and the frontier ring all use this price. The dot beside it is the cost tier, which the output price sets (see Output). Expand a row for the multiplier.",
   },
   cache_read_per_1m: {
     label: "Cache",
@@ -378,7 +378,8 @@ export const COST_TIER_RANK: Record<CostTier, number> = {
   "very-high": 4,
 };
 
-// Solid swatch for the tier dot beside the output price.
+// Solid swatch for the tier dot beside Adj. price (Output in the Benchmark
+// scores view).
 export const COST_TIER_DOT: Record<CostTier, string> = {
   low: "bg-emerald-500",
   medium: "bg-amber-500",

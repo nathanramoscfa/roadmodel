@@ -7,9 +7,10 @@
 // row. Pure presentation — the server page passes the rows; no data import.
 //
 // Two views, one numeric layer:
-//   Ratings — Model (sticky), Provider, Jurisdiction, Input, Output (cost tier
-//     as a colored dot), Adj. price (the effort-adjusted blended price the
-//     Score, charts and frontier use), AA Index (with a green ring for the cost/quality
+//   Ratings — Model (sticky), Provider, Jurisdiction, Input, Output, Adj.
+//     price (the effort-adjusted blended price the Score, charts and frontier
+//     use, with the cost tier as a colored dot; the Benchmark scores view,
+//     which has no Adj. price, keeps the dot on Output), AA Index (with a green ring for the cost/quality
 //     frontier, which is catalog-wide), Score (cost-adjusted index residual
 //     against one continuous market price line), then seven letter cells. The
 //     frontier ring sits on the AA Index (a ring, not a dot, so it never reads
@@ -829,6 +830,19 @@ export function ModelCatalog({
                 const provider = modelProvider(m.id);
                 const isOpen = expanded.has(m.id);
                 const tier = COST_TIER_DEFS[m.tier_cost];
+                // The cost tier's dot: beside Adj. price in the ratings view,
+                // beside Output in the Benchmark scores view (no Adj. price).
+                const tierDot = (
+                  <span
+                    data-testid="cost-tier-dot"
+                    data-tier={m.tier_cost}
+                    title={`${tier.label} cost tier — ${tier.definition}`}
+                    className={
+                      "mr-1.5 inline-block h-2 w-2 rounded-full align-middle " +
+                      COST_TIER_DOT[m.tier_cost]
+                    }
+                  />
+                );
                 // Grouped (by cost tier or by quality), a header row opens each group.
                 const key = grouping ? groupKey(m, grouping) : null;
                 const groupStart =
@@ -943,15 +957,7 @@ export function ModelCatalog({
                         </>
                       )}
                       <td className={"whitespace-nowrap py-2 text-right font-medium tabular-nums text-brand-slate-900 dark:text-brand-slate-50 " + padX}>
-                        <span
-                          data-testid="cost-tier-dot"
-                          data-tier={m.tier_cost}
-                          title={`${tier.label} cost tier — ${tier.definition}`}
-                          className={
-                            "mr-1.5 inline-block h-2 w-2 rounded-full align-middle " +
-                            COST_TIER_DOT[m.tier_cost]
-                          }
-                        />
+                        {view === "benchmarks" && tierDot}
                         {formatPrice(m.output_price_per_1m)}
                       </td>
                       {view === "ratings" && (
@@ -964,6 +970,7 @@ export function ModelCatalog({
                           }
                           className="whitespace-nowrap px-2 py-2 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200"
                         >
+                          {tierDot}
                           {formatBlended(headlinePrice(m))}
                         </td>
                       )}
