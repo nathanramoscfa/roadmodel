@@ -10,7 +10,6 @@ a project with no detectable env is reported, not updated into `base`.
 from __future__ import annotations
 
 import importlib.util
-import json
 import os
 import subprocess
 import sys
@@ -2140,6 +2139,8 @@ def test_an_editable_mcp_install_is_left_alone(
 
 
 def test_the_editable_probe_reads_direct_url(up: ModuleType, tmp_path: Path) -> None:
+    import json
+
     site = tmp_path / "site"
     dist = site / "roadmodel-0.2.0.dist-info"
     dist.mkdir(parents=True)
