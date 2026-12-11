@@ -23,7 +23,6 @@ import { liveCatalog } from "./fixtures/live-catalog";
 interface CatalogModel {
   id: string;
   jurisdiction: string;
-  tier_cost: string;
 }
 const catalog = liveCatalog<{ models: CatalogModel[] }>();
 const MODEL_COUNT = catalog.models.length;
@@ -86,10 +85,13 @@ test("saved filters map onto today's catalog: a new jurisdiction starts checked,
 
 test("every choice survives a reload, and the server renders it before any script runs", async ({ page }) => {
   await page.goto("/models");
-  const tier = "medium";
   await page.getByTestId("jurisdiction-cn").uncheck();
   await page.getByLabel("Filter by provider").selectOption("OpenAI");
   await page.getByTestId("weights-closed").click();
+  // A tier those filters leave rows in (the tier goes by the Adj. price,
+  // which moves with the effort data, so read it off the page).
+  const tier = (await page.getByTestId("model-row").first().getAttribute("data-tier-cost"))!;
+  expect(tier).toBeTruthy();
   await page.getByLabel("Filter by cost tier").selectOption(tier);
   await page.getByTestId("group-by-tier").click();
   await page.getByTestId("view-benchmarks").click();

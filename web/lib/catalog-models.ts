@@ -12,9 +12,9 @@ import indexEstimates from "@/data/index-estimates.json";
 
 import {
   CATEGORY_ORDER,
+  costTierForPrice,
   modelProvider,
   type Category,
-  type CostTier,
   type ModelRow,
   type Rating,
 } from "@/lib/catalog-fields";
@@ -39,7 +39,6 @@ interface RawModel {
   input_price_per_1m: number;
   output_price_per_1m: number;
   cache_read_per_1m: number | null;
-  tier_cost: string;
   tiers: Record<string, string>;
   jurisdiction: string;
   headline_benchmarks?: string;
@@ -270,14 +269,13 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
     const estimate = measured === null && cited === null ? estimateFor(m.id) : null;
     const inheritedIndex = source && !estimate ? BENCH[source].evaluations[INDEX_KEY] : null;
     const inherited = typeof inheritedIndex === "number" && Number.isFinite(inheritedIndex) ? inheritedIndex : null;
-    return {
+    const row: Omit<ModelRow, "tier_cost"> = {
       id: m.id,
       name: m.name,
       provider: modelProvider(m.id)?.label ?? null,
       input_price_per_1m: m.input_price_per_1m,
       output_price_per_1m: m.output_price_per_1m,
       cache_read_per_1m: m.cache_read_per_1m ?? null,
-      tier_cost: m.tier_cost as CostTier,
       tiers: m.tiers as Record<Category, Rating>,
       jurisdiction: m.jurisdiction,
       open_weights: OPEN_WEIGHTS.has(m.id),
@@ -323,6 +321,10 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       // the day it joined the catalog.
       new_until: newUntil(bench?.release_date ?? m.added_on, now),
     };
+    // The cost tier goes by the Adj. price, the effort-adjusted price the
+    // Score, the charts and the frontier use, not the catalog's tier_cost
+    // (list output price), so a tier's dot agrees with the price beside it.
+    return { ...row, tier_cost: costTierForPrice(headlinePrice(row)) };
   });
   // The frontier across the whole catalog; the page re-marks it over the
   // models its Provider and Jurisdiction filters keep (lib/catalog-filter).

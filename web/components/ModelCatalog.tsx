@@ -9,7 +9,7 @@
 // Two views, one numeric layer:
 //   Ratings — Model (sticky), Provider, Jurisdiction, Input, Output, Adj.
 //     price (the effort-adjusted blended price the Score, charts and frontier
-//     use, with the cost tier as a colored dot; the Benchmark scores view,
+//     use, with the cost tier it sets as a colored dot; the Benchmark scores view,
 //     which has no Adj. price, keeps the dot on Output), AA Index (with a green ring for the cost/quality
 //     frontier, which is catalog-wide), Score (cost-adjusted index residual
 //     against one continuous market price line), then seven letter cells. The
@@ -26,7 +26,7 @@
 //   Quality (the default) — ten-point AA Index bands, best band first: the
 //     best buy at each level.
 //   Cost tier — priciest tier first: the best buy at your budget; each model
-//     is read against its own price band (a raw AA Index sort puts cheap
+//     is read against its own Adj. price band (a raw AA Index sort puts cheap
 //     models on top and invites "is this flash model really better than the
 //     frontier one?").
 // Cache-read price, tier name, pricing notes, "best for", and the benchmarks
@@ -449,9 +449,9 @@ export function ModelCatalog({
   const scoreOrder = sortDir === "desc" ? "highest Score first" : "lowest Score first";
 
   // What each group header says about the rows under it: how many, their
-  // prices on both scales the page uses (output, which sets the tier, and
-  // effort-adjusted, the Adj. price column the Score, the charts and the
-  // frontier use).
+  // prices on both scales the page uses (list output, and effort-adjusted,
+  // the Adj. price column that sets the tier and that the Score, the charts
+  // and the frontier use).
   const groupStats = useMemo(() => {
     const out = new Map<string, GroupStats>();
     if (!grouping) return out;
@@ -632,7 +632,7 @@ export function ModelCatalog({
           ) : grouping === "tier" ? (
             <>
               <strong className="font-semibold">Grouped by cost tier: the best buy at your budget.</strong>{" "}
-              Models in the same list-output cost tier, {scoreOrder}.
+              Models in the same cost tier, set by Adj. price, {scoreOrder}.
             </>
           ) : (
             <>Sorted by the column you chose; Group by puts the header rows back.</>
@@ -684,9 +684,9 @@ export function ModelCatalog({
           <strong className="text-brand-slate-900 dark:text-brand-slate-50">
             Blended price = (3 &times; input + 1 &times; output) &divide; 4.
           </strong>{" "}
-          Cost tiers go by list output price; the Score, the charts, and the frontier scale output
-          by the tokens drawn at each row&rsquo;s headline Effort, (3 &times; input +{" "}
-          <em>m</em> &times; output) &divide; 4.
+          Cost tiers, the Score, the charts, and the frontier scale output by the tokens drawn at
+          each row&rsquo;s headline Effort, (3 &times; input + <em>m</em> &times; output) &divide;
+          4: the Adj. price column.
         </p>
       </div>
 

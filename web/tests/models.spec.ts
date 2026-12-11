@@ -61,7 +61,6 @@ interface CatalogModel {
   name: string;
   input_price_per_1m: number;
   output_price_per_1m: number;
-  tier_cost: string;
   added_on?: string | null;
 }
 const catalog = liveCatalog<{
@@ -172,6 +171,14 @@ function effectivePrice(m: ScoredModel): number {
     aa_index_effort: headlineEffortFor(m),
     token_multiplier_by_effort: resolveTokenMultipliers(m.id, effortTokens),
   });
+}
+
+// The cost tier the page shows: the Adj. price's band, on the catalog's
+// boundaries (Low < $10, Medium < $15, High < $25, else Very High), not the
+// catalog's own tier_cost, which goes by list output price.
+function tierOf(m: ScoredModel): string {
+  const p = effectivePrice(m);
+  return p < 10 ? "low" : p < 15 ? "medium" : p < 25 ? "high" : "very-high";
 }
 
 const MEASURED: Measured[] = scored
@@ -300,7 +307,7 @@ test("Group by Cost tier: Score within each tier (priciest first); Output toggle
   // model's high score cannot read as "better than the frontier model" three
   // rows above it.
   await page.getByTestId("group-by-tier").click();
-  const tiersPresent = new Set(scored.map((m) => m.tier_cost));
+  const tiersPresent = new Set(scored.map((m) => tierOf(m)));
   await expect(page.getByTestId("score-group")).toHaveCount(tiersPresent.size);
   const groupOrder = await page
     .getByTestId("score-group")
@@ -309,12 +316,12 @@ test("Group by Cost tier: Score within each tier (priciest first); Output toggle
   for (let i = 1; i < groupOrder.length; i += 1) {
     expect(rank[groupOrder[i - 1]!]).toBeGreaterThan(rank[groupOrder[i]!]);
   }
-  // Each header prices its rows on both scales: output (which sets the tier,
-  // and matches the Output column) and effort-adjusted (the Adj. price column,
-  // which the Score is fitted on).
+  // Each header prices its rows on both scales: output (matching the Output
+  // column) and effort-adjusted (the Adj. price column, which sets the tier
+  // and which the Score is fitted on).
   const money = (v: number, digits: number) => `$${Number(v.toFixed(digits)).toString()}`;
   for (const tier of tiersPresent) {
-    const inTier = scored.filter((m) => m.tier_cost === tier);
+    const inTier = scored.filter((m) => tierOf(m) === tier);
     const outs = inTier.map((m) => m.output_price_per_1m);
     const blends = inTier.map(effectivePrice);
     const range = (vals: number[], digits: number) => {
@@ -463,10 +470,10 @@ test("a Cost tier narrows the charts to its models; the frontier still spans eve
   await page.goto("/models");
   // The charted tier with the fewest measured models: the narrowest band on the page.
   const counts = new Map<string, number>();
-  for (const r of FITTED) counts.set(r.m.tier_cost, (counts.get(r.m.tier_cost) ?? 0) + 1);
+  for (const r of FITTED) counts.set(tierOf(r.m), (counts.get(tierOf(r.m)) ?? 0) + 1);
   const tier = [...counts.entries()].sort((a, b) => a[1] - b[1])[0][0];
   await page.getByLabel("Filter by cost tier").selectOption(tier);
-  const inTier = MEASURED.filter((r) => r.m.tier_cost === tier);
+  const inTier = MEASURED.filter((r) => tierOf(r.m) === tier);
   const catalogFrontier = new Set(MEASURED.filter((r) => leaderOf(r) === r).map((r) => r.m.id));
 
   // One Score chart, the tier's own.
@@ -504,12 +511,12 @@ test("a Cost tier narrows the charts to its models; the frontier still spans eve
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-model-id")!));
   expect(tierLabeledIds.sort()).toEqual(inTier.filter((r) => catalogFrontier.has(r.m.id)).map((r) => r.m.id).sort());
   const offOnlyTier = ["very-high", "high", "medium", "low"].find(
-    (t) => MEASURED.some((r) => r.m.tier_cost === t) && !MEASURED.some((r) => r.m.tier_cost === t && catalogFrontier.has(r.m.id)),
+    (t) => MEASURED.some((r) => tierOf(r.m) === t) && !MEASURED.some((r) => tierOf(r.m) === t && catalogFrontier.has(r.m.id)),
   );
   if (offOnlyTier) {
     await page.getByLabel("Filter by cost tier").selectOption(offOnlyTier);
     await expect(panel.getByTestId("frontier-chart-point")).toHaveCount(
-      MEASURED.filter((r) => r.m.tier_cost === offOnlyTier).length,
+      MEASURED.filter((r) => tierOf(r.m) === offOnlyTier).length,
     );
     await expect(panel.getByTestId("frontier-model-label")).toHaveCount(0);
   }
@@ -750,7 +757,7 @@ test("rating cells are letters only; the Score column is the cost-adjusted score
   // Grouped by cost tier (priciest first): one header row per tier present,
   // ordered by score inside each tier, unmeasured last.
   await page.getByTestId("group-by-tier").click();
-  const tiersPresent = new Set(scored.map((m) => m.tier_cost));
+  const tiersPresent = new Set(scored.map((m) => tierOf(m)));
   await expect(page.getByTestId("score-group")).toHaveCount(tiersPresent.size);
   const groupOrder = await page.getByTestId("score-group").evaluateAll((rows) => rows.map((r) => r.getAttribute("data-tier")));
   const rank: Record<string, number> = { low: 1, medium: 2, high: 3, "very-high": 4 };
@@ -1028,7 +1035,7 @@ test("every model off the frontier names the model that beats it, from any cost 
       offFrontier += 1;
       expect(lead.price).toBeLessThanOrEqual(r.price);
       expect(lead.index).toBeGreaterThanOrEqual(r.index);
-      if (lead.m.tier_cost !== r.m.tier_cost) crossTier += 1;
+      if (tierOf(lead.m) !== tierOf(r.m)) crossTier += 1;
     }
   }
   expect(offFrontier).toBeGreaterThan(0);
@@ -1164,7 +1171,7 @@ test("Group by Quality is the default: AA Index bands, highest Score first in ea
   await expect(page.getByTestId("group-by-tier")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("grouping-note")).toContainText("the best buy at your budget");
   await expect(page.getByTestId("quality-group")).toHaveCount(0);
-  await expect(page.getByTestId("score-group")).toHaveCount(new Set(scored.map((m) => m.tier_cost)).size);
+  await expect(page.getByTestId("score-group")).toHaveCount(new Set(scored.map((m) => tierOf(m))).size);
 });
 
 test("the table's group headers carry no frontier sentence, in either grouping", async ({ page }) => {
@@ -1568,6 +1575,13 @@ test("the cost tier is a dot beside Adj. price (Output in the Benchmark scores v
   await expect(priciest.getByTestId("effort-price").getByTestId("cost-tier-dot")).toHaveAttribute("data-tier", "very-high");
   const cheapest = page.getByTestId("model-row").filter({ hasText: CHEAPEST_MODEL }).first();
   await expect(cheapest.getByTestId("effort-price").getByTestId("cost-tier-dot")).toHaveAttribute("data-tier", "low");
+  // Every row's dot is the band its Adj. price falls in, whatever its list
+  // output price would say.
+  for (const m of scored) {
+    await expect(
+      page.locator(`[data-testid="model-row"][data-model-id="${m.id}"]`).getByTestId("cost-tier-dot"),
+    ).toHaveAttribute("data-tier", tierOf(m));
+  }
   // One dot per row, and only in the Adj. price cell.
   const rows = page.getByTestId("model-row");
   await expect(page.getByTestId("cost-tier-dot")).toHaveCount(await rows.count());
@@ -1653,7 +1667,7 @@ test("one Score chart per cost tier in either grouping, every measured model plo
     })),
   );
   expect(fit).not.toBeNull();
-  const tiers = [...new Set(scored.filter((m) => aaIndexFor(m) !== null).map((m) => m.tier_cost))];
+  const tiers = [...new Set(scored.filter((m) => aaIndexFor(m) !== null).map((m) => tierOf(m)))];
   await expect(panel.getByTestId("score-chart")).toHaveCount(tiers.length);
   const charted = () =>
     panel.getByTestId("score-chart").evaluateAll((els) => els.map((e) => e.getAttribute("data-tier")));
@@ -1668,7 +1682,7 @@ test("one Score chart per cost tier in either grouping, every measured model plo
 
   for (const tier of tiers) {
     const chart = panel.locator(`[data-testid="score-chart"][data-tier="${tier}"]`);
-    const inTier = scored.filter((m) => m.tier_cost === tier && aaIndexFor(m) !== null);
+    const inTier = scored.filter((m) => tierOf(m) === tier && aaIndexFor(m) !== null);
     await expect(chart.getByTestId("score-chart-point")).toHaveCount(inTier.length);
     for (const m of inTier) {
       const expected = formatScore(
@@ -1747,7 +1761,7 @@ test("hovering a chart dot shows its model, Score, AA Index and prices; the line
   await expect(card).toHaveCount(0);
 
   // The line: its equation, with the market's continuous intercept and slope.
-  const tier = m.tier_cost;
+  const tier = tierOf(m);
   const line = page.locator(`[data-testid="score-chart"][data-tier="${tier}"] [data-testid="score-chart-line"]`);
   // A point ON the line, away from every dot (dots sit above the line's
   // hover target, so the pointer must be clear of them).

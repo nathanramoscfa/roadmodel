@@ -43,7 +43,6 @@ interface CatalogModel {
   name: string;
   input_price_per_1m: number;
   output_price_per_1m: number;
-  tier_cost: string;
   headline_benchmarks?: string;
 }
 const catalog = liveCatalog<{ models: CatalogModel[] }>();
@@ -195,7 +194,7 @@ test("today's line is vintage-controlled, clock-invariant, heteroskedastic, and 
 
 test("Score has zero tier-boundary cliffs and preserves Pareto monotonicity across the catalog", () => {
   expect(fit).not.toBeNull();
-  // Crossing any list-output tier boundary ($10, $15, $25) changes expected AA Index smoothly.
+  // Crossing any cost-tier boundary of the Adj. price ($10, $15, $25) changes expected AA Index smoothly.
   for (const boundary of [10, 15, 25]) {
     const below = expectedIndex(fit!, boundary - 0.01)!;
     const above = expectedIndex(fit!, boundary + 0.01)!;

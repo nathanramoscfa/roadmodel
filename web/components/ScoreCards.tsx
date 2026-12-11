@@ -248,7 +248,7 @@ export function FrontierStatus({
 
 // The output tokens each model draws at its headline effort, which is what
 // the effort-adjusted price scales list output price by. It explains a model
-// that is cheaper on list (and in a cheaper cost tier) yet costs more here.
+// that is cheaper on list yet costs more here.
 function tokenDrawText(m: ModelRow, leader: ModelRow, leaderPrice: number, price: number): string | null {
   const draw = (r: ModelRow) => {
     const share = headlineTokenShare(r);
