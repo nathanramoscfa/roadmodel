@@ -510,6 +510,9 @@ export function ModelCatalog({
   // Ratings: chevron + model + provider + juris + input + output + Adj. price +
   // AA index + effort + Score + seven categories. Grid: provider/juris/input step aside (they are filters,
   // and pricing is the ratings view's job) so the evaluation columns fit.
+  // The ratings view stacks each header's info icon under its label (SortHeader).
+  const stacked = view === "ratings";
+
   const colSpan =
     view === "ratings"
       ? 10 + CATEGORY_ORDER.length
@@ -705,6 +708,7 @@ export function ModelCatalog({
             <tr>
               <th className="w-8 px-1 py-2" aria-hidden />
               <SortHeader
+                stacked={stacked}
                 field="name"
                 sortKey={sortKey}
                 dir={sortDir}
@@ -714,18 +718,21 @@ export function ModelCatalog({
               {view === "ratings" && (
                 <>
                   <SortHeader
+                    stacked={stacked}
                     field="provider"
                     sortKey={sortKey}
                     dir={sortDir}
                     onSort={toggleSort}
                   />
                   <SortHeader
+                    stacked={stacked}
                     field="jurisdiction"
                     sortKey={sortKey}
                     dir={sortDir}
                     onSort={toggleSort}
                   />
                   <SortHeader
+                    stacked={stacked}
                     field="input_price_per_1m"
                     sortKey={sortKey}
                     dir={sortDir}
@@ -735,6 +742,7 @@ export function ModelCatalog({
                 </>
               )}
               <SortHeader
+                stacked={stacked}
                 field="output_price_per_1m"
                 sortKey={sortKey}
                 dir={sortDir}
@@ -743,6 +751,7 @@ export function ModelCatalog({
               />
               {view === "ratings" && (
                 <SortHeader
+                  stacked={stacked}
                   field="effort_price"
                   sortKey={sortKey}
                   dir={sortDir}
@@ -752,6 +761,7 @@ export function ModelCatalog({
                 />
               )}
               <SortHeader
+                stacked={stacked}
                 field="aa_index"
                 sortKey={sortKey}
                 dir={sortDir}
@@ -761,6 +771,7 @@ export function ModelCatalog({
               />
               {view === "ratings" && (
                 <SortHeader
+                  stacked={stacked}
                   field="effort"
                   sortKey={sortKey}
                   dir={sortDir}
@@ -769,6 +780,7 @@ export function ModelCatalog({
                 />
               )}
               <SortHeader
+                stacked={stacked}
                 field="value"
                 sortKey={sortKey}
                 dir={sortDir}
@@ -1475,6 +1487,7 @@ function SortHeader({
   className = "",
   detail,
   wrap = false,
+  stacked = false,
 }: {
   field: Exclude<SortKey, Category | BenchKey>;
   sortKey: SortKey;
@@ -1487,6 +1500,11 @@ function SortHeader({
   // A two-word label may break onto two lines when the table is tight, as
   // "Multi-modal" does, so the ratings view still fits 1280px.
   wrap?: boolean;
+  // The ratings view puts the info icon under the label, as the category
+  // headers do, so the icon adds height to the header row instead of width
+  // to every column: the view fits 1280px in a wide font (DejaVu Sans on
+  // Linux) as well as a narrow one.
+  stacked?: boolean;
 }) {
   const def = FIELD_DEFS[field];
   const active = sortKey === field;
@@ -1496,13 +1514,16 @@ function SortHeader({
         (wrap ? "py-2 font-semibold leading-tight " : "whitespace-nowrap py-2 font-semibold ") +
         "px-2 " +
         (align === "right" ? "text-right " : "text-left ") +
+        (stacked ? "align-bottom " : "") +
         className
       }
       aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}
     >
       <span
         className={
-          "inline-flex items-center gap-1 " + (align === "right" ? "flex-row-reverse" : "")
+          stacked
+            ? "inline-flex flex-col gap-0.5 " + (align === "right" ? "items-end" : "items-start")
+            : "inline-flex items-center gap-1 " + (align === "right" ? "flex-row-reverse" : "")
         }
       >
         <button
