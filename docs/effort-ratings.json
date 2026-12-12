@@ -395,6 +395,36 @@
         "knowledge": "A"
       }
     },
+    "gpt-6.3-astra": {
+      "low": {
+        "coding": "A",
+        "planning": "A",
+        "agentic": "A",
+        "long-context": "S",
+        "knowledge": "A"
+      },
+      "medium": {
+        "coding": "A",
+        "planning": "S",
+        "agentic": "S",
+        "long-context": "S",
+        "knowledge": "A"
+      },
+      "high": {
+        "coding": "A",
+        "planning": "S",
+        "agentic": "S",
+        "long-context": "S",
+        "knowledge": "A"
+      },
+      "xhigh": {
+        "coding": "A",
+        "planning": "S",
+        "agentic": "S",
+        "long-context": "S",
+        "knowledge": "A"
+      }
+    },
     "gpt-oss-120b": {
       "low": {
         "coding": "D",
