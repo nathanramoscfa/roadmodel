@@ -1,10 +1,10 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-11T19:18:47Z",
+  "generated_at_utc": "2026-12-12T21:05:29Z",
   "source_doc_sha256": {
-    "model-selector.txt": "114f8a630205413b810bba60be9a0b6a4dde9933a092208bd9502b03ee798f16",
-    "model-tier-cost-scale.md": "accdcc7ccdbc0efedc14e1ae878b8ec7b6d216a644991f710683b2ba49bba604"
+    "model-selector.txt": "3be9eeada61f3bfc774f814c83e063c25a7937ea53afb243b702bd9ec3536b0e",
+    "model-tier-cost-scale.md": "9691a6a80231aee577b34ff32158d7ff9db76baec18d79b98431172d08b7c142"
   },
   "models": [
     {
@@ -494,6 +494,33 @@
       "retires_on": null
     },
     {
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "input_price_per_1m": 8.0,
+      "output_price_per_1m": 40.0,
+      "cache_read_per_1m": null,
+      "tier_cost": "very-high",
+      "tiers": {
+        "coding": "A",
+        "planning": "S",
+        "agentic": "S",
+        "multimodal": "B",
+        "long-context": "S",
+        "knowledge": "A",
+        "speed": "B"
+      },
+      "jurisdiction": "us",
+      "headline_benchmarks": "Artificial Analysis has not measured GPT-6.3 Astra yet, so its letters are estimates",
+      "pricing_notes": "Provider-direct OpenAI API per-token pricing (not via the Cursor pool)",
+      "best_for": "Frontier-class planning, agentic work and long context, plus strong coding and knowledge, at a very high price.",
+      "superseded_by": null,
+      "superseded_on": null,
+      "shutdown_on": null,
+      "added_on": "2026-12-12",
+      "always_thinks": false,
+      "retires_on": null
+    },
+    {
       "id": "gpt-oss-120b",
       "name": "gpt-oss-120b",
       "input_price_per_1m": 0.15,
@@ -794,7 +821,8 @@
         "gpt-6-luna",
         "gpt-6.1-terra",
         "gpt-6.2-astra",
-        "gpt-6.2-sol"
+        "gpt-6.2-sol",
+        "gpt-6.3-astra"
       ],
       "exposes_max_mode": "no",
       "exposes_thinking": "yes",
@@ -891,7 +919,8 @@
         "gpt-6-luna",
         "gpt-6.1-terra",
         "gpt-6.2-astra",
-        "gpt-6.2-sol"
+        "gpt-6.2-sol",
+        "gpt-6.3-astra"
       ],
       "exposes_max_mode": "no",
       "exposes_thinking": "yes",
@@ -909,7 +938,8 @@
         "gpt-6-luna": "medium",
         "gpt-6.1-terra": "low",
         "gpt-6.2-astra": "low",
-        "gpt-6.2-sol": "low"
+        "gpt-6.2-sol": "low",
+        "gpt-6.3-astra": "low"
       }
     },
     {
@@ -923,7 +953,8 @@
         "gpt-6-luna",
         "gpt-6.1-terra",
         "gpt-6.2-astra",
-        "gpt-6.2-sol"
+        "gpt-6.2-sol",
+        "gpt-6.3-astra"
       ],
       "exposes_max_mode": "no",
       "exposes_thinking": "yes",
@@ -941,7 +972,8 @@
         "gpt-6-luna": "medium",
         "gpt-6.1-terra": "low",
         "gpt-6.2-astra": "low",
-        "gpt-6.2-sol": "low"
+        "gpt-6.2-sol": "low",
+        "gpt-6.3-astra": "low"
       }
     },
     {
@@ -1175,7 +1207,8 @@
         "gpt-6-luna",
         "gpt-6.1-terra",
         "gpt-6.2-astra",
-        "gpt-6.2-sol"
+        "gpt-6.2-sol",
+        "gpt-6.3-astra"
       ],
       "exposes_max_mode": "no",
       "exposes_thinking": "yes",
@@ -1210,6 +1243,7 @@
         "gpt-6.1-terra",
         "gpt-6.2-astra",
         "gpt-6.2-sol",
+        "gpt-6.3-astra",
         "gpt-oss-120b",
         "gpt-oss-20b",
         "grok-4.7",

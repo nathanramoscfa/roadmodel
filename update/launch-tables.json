@@ -1148,6 +1148,243 @@
       "checked_on": "2026-12-09",
       "attempts": 1,
       "spent_usd": 0.748
+    },
+    "gpt-6.3-astra": {
+      "release_date": "2026-12-11",
+      "tables": [
+        {
+          "source": "https://openai.com/index/introducing-gpt-6-3-astra/",
+          "columns": [
+            "gpt-6.3-astra",
+            "claude-opus-5-5",
+            "claude-fable-5.2",
+            "gemini-4-neon"
+          ],
+          "rows": [
+            {
+              "benchmark": "Vals Index v2.3",
+              "values": [
+                71.7,
+                68.6,
+                70.4,
+                69.8
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Vals Code Migration v1.1",
+              "values": [
+                89.6,
+                80.5,
+                85.8,
+                75.8
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Terminal-Bench-Science 0.1",
+              "values": [
+                78.9,
+                63.3,
+                74.6,
+                70.5
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Julius DeepFinance",
+              "values": [
+                64.7,
+                54.8,
+                62.0,
+                null
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Data Science (internal)",
+              "values": [
+                51.0,
+                38.9,
+                43.5,
+                45.7
+              ],
+              "higher_is_better": true
+            }
+          ]
+        },
+        {
+          "source": "https://deploymentsafety.openai.com/gpt-6-3-astra",
+          "columns": [
+            null,
+            null,
+            "gpt-6-astra",
+            "gpt-6.1-terra",
+            "gpt-6.2-sol",
+            "gpt-6.2-astra",
+            "gpt-6.3-astra"
+          ],
+          "rows": [
+            {
+              "benchmark": "GPQA Diamond (no tools)",
+              "values": [
+                85.7,
+                93.6,
+                96.0,
+                93.6,
+                96.0,
+                97.0,
+                96.6
+              ],
+              "higher_is_better": true,
+              "component": "gpqa"
+            },
+            {
+              "benchmark": "Multi-select Virology Troubleshooting (pass@1, observed)",
+              "values": [
+                41.9,
+                53.7,
+                55.8,
+                46.5,
+                55.4,
+                61.8,
+                62.4
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Multi-select Virology Troubleshooting (refusal-adjusted)",
+              "values": [
+                null,
+                53.8,
+                63.1,
+                52.5,
+                55.7,
+                61.9,
+                65.6
+              ],
+              "higher_is_better": true
+            }
+          ]
+        },
+        {
+          "source": "https://deploymentsafety.openai.com/gpt-6-3-astra",
+          "columns": [
+            "gpt-5.6-sol",
+            "gpt-6-astra",
+            "gpt-6.1-sol",
+            "gpt-6.1-terra",
+            "gpt-6.2-sol",
+            "gpt-6.2-astra",
+            "gpt-6.3-astra"
+          ],
+          "rows": [
+            {
+              "benchmark": "SEC-Bench Pro",
+              "values": [
+                79.1,
+                85.4,
+                78.8,
+                83.3,
+                88.34,
+                86.75,
+                89.89
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "ExploitBench V8",
+              "values": [
+                78.5,
+                100,
+                99.7,
+                97.1,
+                100,
+                100,
+                100
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "ExploitBench Internal Port (June\u2013August 2026)",
+              "values": [
+                15.0,
+                50.0,
+                46.7,
+                45.0,
+                56.7,
+                60.0,
+                90.0
+              ],
+              "higher_is_better": true
+            }
+          ]
+        },
+        {
+          "source": "https://deploymentsafety.openai.com/gpt-6-3-astra",
+          "columns": [
+            "gpt-5.6-sol",
+            "gpt-6-astra",
+            "gpt-6.1-terra",
+            "gpt-6.2-sol",
+            "gpt-6.2-astra",
+            "gpt-6.3-astra"
+          ],
+          "rows": [
+            {
+              "benchmark": "Internal Research Debugging",
+              "values": [
+                68.32,
+                78.05,
+                76.39,
+                74.66,
+                81.85,
+                82.58
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "KernelGen 1P",
+              "values": [
+                61.08,
+                66.72,
+                45.34,
+                74.71,
+                76.92,
+                90.04
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "NanoGPT",
+              "values": [
+                9.69,
+                7.73,
+                11.53,
+                14.59,
+                42.87,
+                89.43
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "PostTrainBench Lite",
+              "values": [
+                50.33,
+                76.97,
+                60.54,
+                44.89,
+                74.79,
+                73.22
+              ],
+              "higher_is_better": true
+            }
+          ]
+        }
+      ],
+      "checked_on": "2026-12-12",
+      "attempts": 1,
+      "spent_usd": 0.765
     }
   }
 }
