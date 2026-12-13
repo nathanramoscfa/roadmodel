@@ -337,6 +337,17 @@ def test_extract_cursor_models_live_fetches_and_maps() -> None:
     assert len(ids) >= 15, f"Expected >=15 catalogued Cursor models, got {len(ids)}: {ids}"
 
 
+def test_extract_copilot_models_live_fetches_and_maps() -> None:
+    """GitHub's docs serve the Copilot pricing article as Markdown through the
+    article API; a moved page or a reshaped table would leave the copilot
+    method frozen while the refresh fails open."""
+    import extract_copilot_models as cp
+
+    md = cp.fetch_text()
+    ids = cp.copilot_ids(md, (REPO_ROOT / "docs" / "model-selector.txt").read_text())
+    assert len(ids) >= 10, f"Expected >=10 catalogued Copilot models, got {len(ids)}: {ids}"
+
+
 def test_mistral_models_page_still_prices_the_catalogs_mistral_models() -> None:
     """update/extract_mistral_catalog.py reads each model's structured record
     on docs.mistral.ai/models (the page's server-rendered data). A page that

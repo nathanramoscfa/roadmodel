@@ -300,7 +300,7 @@ frontier, in code (`scoring.ladder`):
    xhigh and max both read high. Step 5 compares levels on the native dial,
    so two scorer levels that land on one native level still give distinct
    picks. The efforts a model may run (step 3) are its dial's levels, each
-   read as the scorer level at or below it. A method no tracker documents (Antigravity, the chat apps, Cursor)
+   read as the scorer level at or below it. A method no tracker documents (Antigravity, GitHub Copilot, the chat apps, Cursor)
    carries no levels, and its rows keep the scorer's word for the engine to
    map.
 8. **Category specialist.** In every category whose evidence is something

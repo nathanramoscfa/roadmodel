@@ -68,6 +68,7 @@ _PROVIDER_LABELS: dict[str, str] = {
     "deepseek": "DeepSeek",
     "xai": "xAI",
     "cursor": "Cursor",
+    "github": "GitHub",
     "zai": "z.ai",
     "openrouter": "OpenRouter",
 }

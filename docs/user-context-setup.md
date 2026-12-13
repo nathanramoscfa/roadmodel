@@ -252,9 +252,9 @@ To rule a platform **out** entirely, use the hard filter below.
 Three optional keys — `platforms.allowed`, `platforms.excluded`, and
 `platforms.roadmap` — naming **access-method ids** from the
 `<access-methods>` block of `model-selector.txt` (`claude-code`,
-`cursor`, `codex-cli`, `antigravity`, `chatgpt-app`, `anthropic-api`,
-`openai-api`, `google-api`, …), not display names and not provider
-names:
+`cursor`, `copilot`, `codex-cli`, `antigravity`, `chatgpt-app`,
+`anthropic-api`, `openai-api`, `google-api`, …), not display names and
+not provider names:
 
 ```text
 platforms.allowed:   claude-code, codex-cli, anthropic-api
@@ -267,8 +267,8 @@ platforms.excluded:  cursor
 you actually prompt from while leaving API keys available to
 `/recommend` and `score_candidates` for automated tasks. When omitted,
 roadmap ladders default to your subscription-funded interactive coding
-agents (`claude-code`, `codex-cli`, `cursor`, `antigravity`), falling
-back to the full pool when none are funded.
+agents (`claude-code`, `codex-cli`, `cursor`, `copilot`, `antigravity`),
+falling back to the full pool when none are funded.
 
 `<access-selection>` **Step A00** applies `platforms.allowed` and `platforms.excluded` as **hard filters
 before any scoring**, the same way the jurisdiction list filters

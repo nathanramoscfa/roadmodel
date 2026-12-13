@@ -88,6 +88,25 @@ def test_the_local_signature_reads_snapshots_trackers_and_codex(tmp_path: Path) 
     assert "codex" not in cs.local_signature(tmp_path, codex)
 
 
+def test_the_local_signature_signs_copilots_model_list(tmp_path: Path) -> None:
+    copilot = tmp_path / "copilot.txt"
+    copilot.write_text("gemini-4-neon\nclaude-opus-5-5\n")
+    lines = cs.local_signature(tmp_path, None, copilot_ids=copilot)
+    assert set(lines) == {"copilot"}
+    # The order the page lists them in does not move the line.
+    copilot.write_text("claude-opus-5-5\ngemini-4-neon\n")
+    assert cs.local_signature(tmp_path, None, copilot_ids=copilot) == lines
+    # A model GitHub adds moves it, so the hourly run refreshes.
+    copilot.write_text("claude-opus-5-5\ngemini-4-neon\nkimi-k3\n")
+    moved = cs.local_signature(tmp_path, None, copilot_ids=copilot)
+    assert moved["copilot"] != lines["copilot"]
+    assert cs.decide(lines, moved, False)[1] == ["copilot"]
+    # An empty list is a failed fetch: no line.
+    copilot.write_text("")
+    assert "copilot" not in cs.local_signature(tmp_path, None, copilot_ids=copilot)
+    assert "GitHub Copilot's model list" in cs.summary(["copilot"])
+
+
 def test_default_effort_tables_name_their_models() -> None:
     snap = {"_comment": "x", "openai-api": {"GPT-6.1 Sol": "medium"}, "codex": {"a": "low"}}
     assert cs.tracker_models(snap, "*") == ["GPT-6.1 Sol", "a"]
@@ -108,7 +127,7 @@ def test_the_workflow_wires_the_gate() -> None:
     assert readers < wf.index("- name: Check for upstream source changes")
     step = wf[readers:].split("\n      - name:", 1)[0]
     assert "if:" not in step.split("run: |", 1)[0].split("id: readers", 1)[1]
-    assert "--cursor-due" in wf and "--codex-ids" in wf
+    assert "--cursor-due" in wf and "--codex-ids" in wf and "--copilot-ids" in wf
     opus = wf.split("- name: Refresh roadmodel catalog (Opus)", 1)[1].split("run: |", 1)[0]
     assert "steps.gate.outputs.cursor_changed == 'true'" in opus
 

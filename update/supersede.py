@@ -110,7 +110,8 @@ _OPTIONS_RE = re.compile(r"<model-options>(.*?)</model-options>", re.DOTALL)
 _CITED_AA_RE = re.compile(r"AA Intelligence Index\s+(\d+(?:\.\d+)?)")
 _TAG_ATTR_RE = re.compile(r'\s+(?:superseded-by|superseded-on|shutdown-on|retired-on)="[^"]*"')
 
-AGGREGATOR_METHODS: Final[frozenset[str]] = frozenset({"cursor", "openrouter", "ollama"})
+# Resellers of other makers' models: a successor need not reach them first.
+AGGREGATOR_METHODS: Final[frozenset[str]] = frozenset({"copilot", "cursor", "openrouter", "ollama"})
 
 # Series parser mirrored verbatim from src/roadmodel/series.py (keep in sync).
 _SIZE_RE: Final = re.compile(r"(?<![a-z0-9.])a?\d+(?:\.\d+)?[bmk](?![a-z0-9])")

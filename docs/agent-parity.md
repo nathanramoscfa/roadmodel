@@ -244,7 +244,9 @@ instruction integration; an API endpoint does not discover local files.
 Cursor and VS Code receive their supported commands and project guidance, but
 this updater does not install their global rule adapters. VS Code's commands
 are Copilot skills in `~/.copilot/skills/<name>/SKILL.md` (roadmodel 0.2.105 on),
-which Copilot sessions and the Copilot CLI read. Local sessions also read
+which Copilot sessions and the Copilot CLI read. GitHub Copilot is also a
+catalog surface (`copilot`), so a roadmap's Settings ladder can name it as a
+step's Platform and `/roadmap-step` runs that step in Copilot. Local sessions also read
 `~/.claude/skills/` and `~/.agents/skills/`, so they can list a command once per
 folder that holds it.
 

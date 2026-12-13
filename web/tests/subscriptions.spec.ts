@@ -16,12 +16,24 @@ import {
 
 test("derives every catalog subscription tier", () => {
   const opts = getSubscriptionOptions();
-  // 14 tiers in the current catalog across 4 providers.
-  expect(opts.length).toBeGreaterThanOrEqual(12);
+  // 17 tiers in the current catalog across 5 providers.
+  expect(opts.length).toBeGreaterThanOrEqual(15);
   const providers = new Set(opts.map((o) => o.provider));
   expect(providers).toEqual(
-    new Set(["Anthropic", "OpenAI", "Google", "Cursor"]),
+    new Set(["Anthropic", "OpenAI", "Google", "Cursor", "GitHub"]),
   );
+});
+
+test("GitHub Copilot's paid plans fund the copilot surface", () => {
+  const copilot = getSubscriptionOptions().filter((o) => o.provider === "GitHub");
+  expect(copilot.map((o) => o.label).sort()).toEqual([
+    "Copilot Max",
+    "Copilot Pro",
+    "Copilot Pro+",
+  ]);
+  for (const o of copilot) {
+    expect(fundedSurfacesForSubscription(o.id)).toEqual(["copilot"]);
+  }
 });
 
 test("preserves the legacy ids for the original three tiers", () => {

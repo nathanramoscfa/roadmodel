@@ -141,13 +141,19 @@ jobs:
         # Codex methods. Fail-open: an empty list keeps the last signature.
         run: python update/extract_codex_models.py --recommended > "$RUNNER_TEMP/codex-ids.txt" || true
 
+      - name: Read the Copilot model list
+        # For the source gate: a model GitHub adds to Copilot starts a refresh,
+        # and the overlay step syncs the list into the copilot method.
+        # Fail-open: an empty list keeps the last signature.
+        run: python update/extract_copilot_models.py > "$RUNNER_TEMP/copilot-ids.txt" || true
+
       - name: Check for upstream source changes
         # Each provider's own sources decide; Cursor's page is one of them and
         # the only one that starts the curation pass, on the daily run.
         id: gate
         env:
           CURSOR_DUE: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.rebuild != 'true') || github.event.schedule == '0 16 * * *' }}
-        run: python update/check_sources.py --cursor-due "${CURSOR_DUE}" --codex-ids "$RUNNER_TEMP/codex-ids.txt"
+        run: python update/check_sources.py --cursor-due "${CURSOR_DUE}" --codex-ids "$RUNNER_TEMP/codex-ids.txt" --copilot-ids "$RUNNER_TEMP/copilot-ids.txt"
 
       - name: Flag near-miss supersessions that last three days
         # update/supersede.py prints `NEAR-MISS <old> -> <new>: missing on
@@ -310,6 +316,15 @@ jobs:
           cursor_ids="$(python update/extract_cursor_models.py | paste -sd, - || true)"
           if [ -n "${cursor_ids}" ]; then
             python update/merge_catalog.py --sync-method cursor --ids "${cursor_ids}"
+          fi
+          # GitHub prices every model Copilot runs on its Models and pricing
+          # page; a catalogued one belongs on the copilot method. Read again
+          # here, after this run's admissions, so a model admitted today
+          # matches. Same pattern: deterministic, additive, fail-open
+          # (update/extract_copilot_models.py).
+          copilot_ids="$(python update/extract_copilot_models.py | paste -sd, - || true)"
+          if [ -n "${copilot_ids}" ]; then
+            python update/merge_catalog.py --sync-method copilot --ids "${copilot_ids}"
           fi
           # OpenRouter lists every model it routes on a public endpoint
           # (openrouter.ai/api/v1/models); a catalogued one belongs on the
