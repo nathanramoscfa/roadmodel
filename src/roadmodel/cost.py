@@ -376,8 +376,9 @@ def pricing_tier_rank(tier: str | None) -> int | None:
 
 
 # Pool aggregators — access-method providers that RESELL or RE-HOST other
-# companies' models rather than making them: Cursor's subscription pool,
-# OpenRouter's per-token aggregator, and the local Ollama runtime (which serves
+# companies' models rather than making them: Cursor's and GitHub Copilot's
+# subscription pools, OpenRouter's per-token aggregator, and the local Ollama
+# runtime (which serves
 # open weights whose maker is OpenAI / DeepSeek / z.ai / …). They must NOT be
 # treated as a model's "maker" when resolving provider for the cross-provider
 # backup guard: Opus 4.8 is reachable via Cursor and OpenRouter, but its maker
@@ -387,13 +388,13 @@ def pricing_tier_rank(tier: str | None) -> int | None:
 # through an aggregator (e.g. Cursor's own Composer models) falls back to the
 # aggregator provider, since in that case the aggregator IS the maker — exactly
 # as a model reachable only via OpenRouter would resolve to `openrouter`.
-_AGGREGATOR_PROVIDERS: frozenset[str] = frozenset({"cursor", "openrouter", "ollama"})
+_AGGREGATOR_PROVIDERS: frozenset[str] = frozenset({"cursor", "github", "openrouter", "ollama"})
 # When a model is reachable through SEVERAL aggregators and no first-party
 # method (today: Kimi K3 / K2.7 Code and Muse Spark, which have no catalogued
 # maker method), resolve to the first of these so the answer stays the one the
 # pre-4.10 catalog gave (`cursor`) and the same-family backup guard keeps
 # catching Kimi-vs-Kimi. A per-model `maker` attribute would be the real fix.
-_AGGREGATOR_FALLBACK_ORDER: tuple[str, ...] = ("cursor", "openrouter", "ollama")
+_AGGREGATOR_FALLBACK_ORDER: tuple[str, ...] = ("cursor", "openrouter", "ollama", "github")
 # Access methods that belong to a real maker but also host OTHER makers' models
 # never decide a maker: Antigravity is Google's, and it serves Claude Sonnet 4.6
 # and gpt-oss-120b too. A Gemini model's maker still resolves through Google's

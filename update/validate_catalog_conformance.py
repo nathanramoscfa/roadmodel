@@ -214,7 +214,7 @@ def _model_makers(selector_text: str) -> dict[str, str]:
     published this price" has no answer for them.
     """
     # MUST equal roadmodel.cost._AGGREGATOR_PROVIDERS (tests pin the two).
-    aggregators = {"cursor", "openrouter", "ollama"}
+    aggregators = {"cursor", "github", "openrouter", "ollama"}
     # MUST equal roadmodel.cost._HOST_METHODS: a maker's surface that also hosts
     # other makers' models decides no maker.
     host_methods = {"antigravity"}

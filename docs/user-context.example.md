@@ -382,7 +382,7 @@ access methods (platforms) the selector may recommend at all:
   interactive roadmap Settings ladders (`settings_ladder` /
   `roadmodel ladder`). When omitted, roadmap ladders default to your
   subscription-funded interactive coding-agent surfaces (`claude-code`,
-  `codex-cli`, `cursor`, `antigravity`), falling back to the full pool
+  `codex-cli`, `cursor`, `copilot`, `antigravity`), falling back to the full pool
   when none are funded, while API keys remain available for
   automated / programmatic tasks outside roadmaps.
 

@@ -14,6 +14,8 @@ Cursor to edit theirs: Gemini 4 Carbon sat undiscovered while every run said
 - ``tracker:<name>``: the model names a docs tracker has seen (the Gemini and
   Claude Code ``unexpected_models``, the vendor default-effort tables);
 - ``codex``: the models Codex lists (``--codex-ids``);
+- ``copilot``: the catalogued models GitHub Copilot prices
+  (``--copilot-ids``, update/extract_copilot_models.py);
 - ``lifecycle``: the catalog models whose ``retires_on`` day has come, so the
   day a superseded or deprecated model is due to leave starts the refresh
   that retires it, even when no page changed that day (a maker's shutdown
@@ -114,7 +116,10 @@ def due_retirements(catalog_path: Path, today: dt.date) -> list[str] | None:
 
 
 def local_signature(
-    update_dir: Path, codex_ids: Path | None, today: dt.date | None = None
+    update_dir: Path,
+    codex_ids: Path | None,
+    today: dt.date | None = None,
+    copilot_ids: Path | None = None,
 ) -> dict[str, str]:
     """Every source this run read itself, keyed as in the signature file."""
     lines: dict[str, str] = {}
@@ -133,10 +138,11 @@ def local_signature(
         if found:
             models = sorted({m for snap in found for m in tracker_models(snap, field)})
             lines[f"tracker:{name}"] = _sha(json.dumps(models).encode())
-    if codex_ids is not None and codex_ids.exists():
-        ids = sorted(x.strip() for x in codex_ids.read_text().splitlines() if x.strip())
-        if ids:  # an empty list is a failed fetch: keep the last one
-            lines["codex"] = _sha("\n".join(ids).encode())
+    for key, ids_path in (("codex", codex_ids), ("copilot", copilot_ids)):
+        if ids_path is not None and ids_path.exists():
+            ids = sorted(x.strip() for x in ids_path.read_text().splitlines() if x.strip())
+            if ids:  # an empty list is a failed fetch: keep the last one
+                lines[key] = _sha("\n".join(ids).encode())
     return lines
 
 
@@ -193,6 +199,7 @@ def summary(changed: list[str]) -> str:
     names = {
         "cursor": "Cursor's pricing page",
         "codex": "the Codex model list",
+        "copilot": "GitHub Copilot's model list",
         "lifecycle": "a model's leave day",
     }
     labels = [
@@ -216,9 +223,12 @@ def main() -> int:
         help="whether this run processes a change to Cursor's page (the curation pass)",
     )
     parser.add_argument("--codex-ids", type=Path, default=None, help="the Codex model list")
+    parser.add_argument(
+        "--copilot-ids", type=Path, default=None, help="the catalogued models Copilot prices"
+    )
     args = parser.parse_args()
 
-    new = local_signature(UPDATE_DIR, args.codex_ids)
+    new = local_signature(UPDATE_DIR, args.codex_ids, copilot_ids=args.copilot_ids)
     try:
         new["cursor"] = _sha(fetch_bytes(pricing_url()))
     except Exception as exc:

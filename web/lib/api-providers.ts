@@ -57,6 +57,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   groq: "Groq",
   openrouter: "OpenRouter",
   cursor: "Cursor",
+  github: "GitHub",
 };
 
 function providerLabel(id: string): string {

@@ -5,8 +5,8 @@ running anything. Part 1 is one machine. Part 2 adds a second one, a Mac and
 a PC say, and explains when to make one of them the coordinator.
 
 Commands in this page are typed in a Claude Code chat (`/roadmap-project`)
-or in a terminal (`pip install …`). Codex, Gemini/Antigravity, Cursor and
-OpenCode get the same commands; see [agent-parity.md](agent-parity.md) for
+or in a terminal (`pip install …`). Codex, Gemini/Antigravity, Cursor,
+GitHub Copilot and OpenCode get the same commands; see [agent-parity.md](agent-parity.md) for
 how each one spells them.
 
 ## Part 1 — one machine

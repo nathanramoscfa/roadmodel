@@ -260,6 +260,8 @@ verbatim:
   `gemini-cli` is never a subscription surface: since 2026-06-18 it serves
   Gemini API keys and Code Assist Standard / Enterprise licences only.
 - `cursor` → `cursor`
+- `github` → `copilot` (GitHub Copilot's paid plans: Copilot Pro, Pro+ and
+  Max; Copilot Free runs Auto model selection only and funds nothing)
 - `xai` → (no consumer-facing subscription access methods enumerated
   in `<access-methods>`; xai tiers MUST be skipped this run — see
   unmappable-tier rule below)
@@ -281,7 +283,7 @@ remain preserved verbatim.
 
 ### Rebuild procedure (per provider)
 
-For each provider P in {anthropic, openai, google, cursor} (xai
+For each provider P in {anthropic, openai, google, cursor, github} (xai
 skipped per the mapping above):
 
 1. Issue `web_search` queries to locate P's canonical consumer
@@ -289,9 +291,11 @@ skipped per the mapping above):
    `Anthropic claude.ai subscription pricing`,
    `OpenAI ChatGPT subscription plans pricing`,
    `Google Gemini Advanced subscription pricing`,
-   `Cursor pricing plans subscription`.
+   `Cursor pricing plans subscription`,
+   `GitHub Copilot plans pricing`.
    Prefer official provider domains: `anthropic.com`, `openai.com`,
-   `gemini.google.com` / `one.google.com`, `cursor.com`.
+   `gemini.google.com` / `one.google.com`, `cursor.com`,
+   `github.com` / `docs.github.com`.
 
 2. From the search results, identify the canonical pricing page (a
    single URL on P's official domain that lists the consumer-facing
@@ -840,7 +844,7 @@ changes.
 
 ### Methods this pass skips
 
-Two `<method>` elements MUST be retained verbatim — `supports-models`
+Three `<method>` elements MUST be retained verbatim — `supports-models`
 included — on every run, exactly like the attributes this section never
 touches:
 
@@ -852,6 +856,9 @@ touches:
 - `openrouter` is synced by code after this pass, from OpenRouter's public
   model list (`update/extract_openrouter_models.py`), so this pass leaves it
   alone.
+- `copilot` is synced by code after this pass, from GitHub's Models and
+  pricing page for Copilot (`update/extract_copilot_models.py`), so this
+  pass leaves it alone.
 
 Emit no warning for skipping them. Then, for each OTHER `<method>`
 element M in `<access-methods>`:

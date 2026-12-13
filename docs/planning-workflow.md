@@ -444,7 +444,9 @@ placeholders), and each one is manual only (`disable-model-invocation: true`):
 it runs when you type it. The Copilot CLI reads the same folder. The commands behave the same:
 `/roadmap-step` checks the step's Platform against the surface it is
 running on and stops if they differ, so a step the roadmap assigns to
-Codex is executed with `$roadmap-step` in Codex, not in Claude Code.
+Codex is executed with `$roadmap-step` in Codex, not in Claude Code,
+and a step assigned to GitHub Copilot runs in VS Code's Copilot Chat or
+the Copilot CLI.
 The `<task>` blocks, the paste-prompts, and the Status rule are
 surface-independent — any agent that follows the instructions
 branches, opens the PR, marks the step, and ends with the completion

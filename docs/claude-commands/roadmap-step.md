@@ -167,9 +167,10 @@ the dials and make sure it is set.
   continue: the operator has switched to it. Say so on the printed line
   (`… · running the backup`) and record it as a model change below.
 - If Platform (a ladder option's platform line) is not the surface you
-  are running on (Claude Code, Codex, Antigravity, Cursor, …), and you
-  are no option of the table on its own platform, stop: this step is
-  meant to run on another surface; tell the operator which.
+  are running on (Claude Code, Codex, Antigravity, Cursor, GitHub
+  Copilot, …), and you are no option of the table on its own platform,
+  stop: this step is meant to run on another surface; tell the operator
+  which.
 - **Read your own model.** Name the exact model, never only its family.
   On Codex your instructions say just "based on GPT-6", but the model
   the operator picked and its reasoning effort are recorded in the
@@ -200,7 +201,9 @@ the dials and make sure it is set.
   stop and tell the operator
   how to switch on this surface (Claude Code: `/model <M>` then
   `/effort <E>`; Codex and Antigravity: their model picker and reasoning
-  setting; with a ladder, list every option for the operator to choose
+  setting; GitHub Copilot: the model picker, where the arrow beside a
+  model's name sets its effort in VS Code, or `/model` in the Copilot
+  CLI; with a ladder, list every option for the operator to choose
   from, never one chosen for them), then re-run this command with the
   same arguments. Do not start the step on a model it did not intend.
 - You cannot verify most reasoning dials yourself; the printed line is

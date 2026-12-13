@@ -310,7 +310,7 @@ methods (see `<access-methods>`) bundle the same models behind
 subscriptions and shared token pools where the marginal cost per
 call is effectively $0 until the subscription budget is exhausted.
 docs/model-tier-cost-scale.md carries a "Subscription Tiers" section
-covering Cursor Pro/Ultra, claude.ai Max, ChatGPT Plus/Pro, Gemini
+covering Cursor Pro/Ultra, GitHub Copilot Pro/Pro+/Max, claude.ai Max, ChatGPT Plus/Pro, Gemini
 Advanced, and similar flat-monthly plans. The `<access-selection>`
 step picks the cheapest effective path for the user's specific
 subscription state — burning sunk-cost subscription budget before
@@ -552,6 +552,13 @@ differently:
 - Cursor: usually inherits the underlying model's thinking
   behavior but does not expose the toggle in the IDE surface
   (true in both Composer mode and Chat mode).
+- GitHub Copilot (Copilot Chat in VS Code, the Copilot CLI, the
+  Copilot cloud agent): a per-model effort level, which GitHub's
+  docs call configurable reasoning levels. In VS Code the arrow
+  beside a reasoning model's name in the model picker opens its
+  levels, and the choice holds for the session. GitHub's docs name
+  no levels and no per-model defaults; VS Code starts each model at
+  a recommended level with adaptive reasoning on.
 
 TWO INDEPENDENT CONTROLS, TWO FIELDS. Reasoning effort and extended
 thinking are separate dials wherever a surface exposes both, and the
@@ -1568,6 +1575,15 @@ Billing types:
 - **Toggles:** Max Mode — yes · Thinking — no · Orchestration — no
 - **Best for:** Cursor IDE — single Platform covering both UI modes (Composer for multi-file autonomous editing; Chat for interactive model-picker). The operator picks the mode at task time based on the chosen Model: composer-2 / composer-2.5 imply Composer mode; frontier models (opus-4.7, gpt-5.5, sonnet-4.6, etc.) imply Chat mode. Cursor's own Auto and Premium routing modes are deliberately NOT enumerated as roadmodel-recommendable models because their routing is opaque (see `jurisdiction-context` for the rationale) — operators who want routing behavior pick a specific fixed model and let Cursor's pool handle the call. All routes through the $0-marginal Cursor pool. Defer to claude-code when the chosen model is Claude and claude.ai Max is active (Max budget is cheaper marginal cost than burning Cursor pool tokens on Claude calls that have a dedicated Anthropic subscription path).
 
+### Github
+
+#### GitHub Copilot — `copilot`
+
+- **Billing:** subscription-pool (requires github-copilot-paid-plan)
+- **Supports models:** gpt-6-luna,gpt-6.1-terra,gpt-6.2-astra,gpt-6.2-sol,gpt-6.3-astra,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5,claude-fable-5.2,gemini-3.8-flash,gemini-4-argon,gemini-4-carbon,gemini-4-hydrogen,gemini-4-neon,grok-4.7,kimi-k3
+- **Toggles:** Max Mode — no · Thinking — yes · Orchestration — no
+- **Best for:** GitHub Copilot: one Platform for Copilot Chat in VS Code and the other IDEs, the Copilot CLI and the Copilot cloud agent, which all draw on one monthly allowance. Since 2026-06-01 the paid plans (Copilot Pro, Pro+ and Max; Business and Enterprise per seat) bill model use in AI credits (1 credit = $0.01) at the makers' per-token list prices, and each plan includes a monthly allowance (on Pro, Pro+ and Max it is worth more than the plan costs); past it, use is billed against a budget the operator sets. $0 marginal until the allowance is spent. supports-models is synced daily from GitHub's Models and pricing page (update/extract_copilot_models.py), matched by name; Microsoft's MAI Code models run only on Copilot and are not catalogued. Copilot Pro includes neither Claude Opus nor the Fable models; Pro+ and Max include both. Effort is set per model: in VS Code from the model picker (the arrow beside a reasoning model's name opens its effort levels), in the Copilot CLI with the model; GitHub's docs name no levels and no defaults, and VS Code starts each model at a recommended level. Copilot's Auto model selection (10% cheaper) is a routing mode, NOT a recommendable engine, as with Cursor's Auto. Defer to claude-code or codex-cli when the chosen model is that maker's and its subscription is active: the maker's plan is dedicated budget, while Copilot's allowance can serve every other maker's models.
+
 ### Ollama (local)
 
 #### Ollama (local) — `ollama`
@@ -1986,6 +2002,13 @@ Guardrails:
   subscription is dedicated Claude budget that the Cursor pool
   cannot substitute for, while the Cursor pool can absorb OpenAI /
   Google / xAI calls that have no other paid path.
+- When the chosen model is Claude or GPT AND the user holds both
+  that maker's subscription (claude-code / codex-cli) and a GitHub
+  Copilot plan, prefer the maker's surface over `copilot` for the
+  same reason: the maker's plan is dedicated budget, while the
+  Copilot allowance can serve every other maker's models. Copilot's
+  Auto model selection is a routing mode and never a recommendable
+  engine, as with Cursor's Auto.
 
 ## Conversation Principles
 
