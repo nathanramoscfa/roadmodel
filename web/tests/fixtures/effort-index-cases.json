@@ -1,0 +1,312 @@
+{
+  "_comment": "Shared cases for the AA Index at an effort AA did not run a model at: src/roadmodel/scoring.py estimated_aa_index and web/lib/effort-index.ts estimatedAaIndex must both give `expected` (tests/test_web_effort_index.py, web/tests/effort-ladder.spec.ts). Each model's index by effort; its top level is its headline row, the rest its effort variants.",
+  "models": {
+    "a": {
+      "low": 40.0,
+      "max": 52.0
+    },
+    "b": {
+      "high": 50.0
+    },
+    "c": {
+      "medium": 30.1,
+      "high": 33.4,
+      "max": 37.7
+    },
+    "d": {
+      "low": 20.0,
+      "high": 25.5,
+      "max": 28.7
+    },
+    "e": {
+      "low": 35.2,
+      "medium": 36.9
+    },
+    "f": {
+      "xhigh": 60.0
+    },
+    "g": {
+      "minimal": 10.0
+    },
+    "h": {
+      "medium": 44.4,
+      "xhigh": 47.3
+    }
+  },
+  "cases": [
+    {
+      "model": "a",
+      "level": "minimal",
+      "expected": null
+    },
+    {
+      "model": "a",
+      "level": "low",
+      "expected": 40.0
+    },
+    {
+      "model": "a",
+      "level": "medium",
+      "expected": 43.0
+    },
+    {
+      "model": "a",
+      "level": "high",
+      "expected": 46.0
+    },
+    {
+      "model": "a",
+      "level": "xhigh",
+      "expected": 49.0
+    },
+    {
+      "model": "a",
+      "level": "max",
+      "expected": 52.0
+    },
+    {
+      "model": "b",
+      "level": "minimal",
+      "expected": null
+    },
+    {
+      "model": "b",
+      "level": "low",
+      "expected": 44.5
+    },
+    {
+      "model": "b",
+      "level": "medium",
+      "expected": 46.7
+    },
+    {
+      "model": "b",
+      "level": "high",
+      "expected": 50.0
+    },
+    {
+      "model": "b",
+      "level": "xhigh",
+      "expected": null
+    },
+    {
+      "model": "b",
+      "level": "max",
+      "expected": 53.8
+    },
+    {
+      "model": "c",
+      "level": "minimal",
+      "expected": null
+    },
+    {
+      "model": "c",
+      "level": "low",
+      "expected": 28.4
+    },
+    {
+      "model": "c",
+      "level": "medium",
+      "expected": 30.1
+    },
+    {
+      "model": "c",
+      "level": "high",
+      "expected": 33.4
+    },
+    {
+      "model": "c",
+      "level": "xhigh",
+      "expected": 35.5
+    },
+    {
+      "model": "c",
+      "level": "max",
+      "expected": 37.7
+    },
+    {
+      "model": "d",
+      "level": "minimal",
+      "expected": null
+    },
+    {
+      "model": "d",
+      "level": "low",
+      "expected": 20.0
+    },
+    {
+      "model": "d",
+      "level": "medium",
+      "expected": 22.8
+    },
+    {
+      "model": "d",
+      "level": "high",
+      "expected": 25.5
+    },
+    {
+      "model": "d",
+      "level": "xhigh",
+      "expected": 27.1
+    },
+    {
+      "model": "d",
+      "level": "max",
+      "expected": 28.7
+    },
+    {
+      "model": "e",
+      "level": "minimal",
+      "expected": null
+    },
+    {
+      "model": "e",
+      "level": "low",
+      "expected": 35.2
+    },
+    {
+      "model": "e",
+      "level": "medium",
+      "expected": 36.9
+    },
+    {
+      "model": "e",
+      "level": "high",
+      "expected": 40.2
+    },
+    {
+      "model": "e",
+      "level": "xhigh",
+      "expected": 39.8
+    },
+    {
+      "model": "e",
+      "level": "max",
+      "expected": 44.5
+    },
+    {
+      "model": "f",
+      "level": "minimal",
+      "expected": null
+    },
+    {
+      "model": "f",
+      "level": "low",
+      "expected": null
+    },
+    {
+      "model": "f",
+      "level": "medium",
+      "expected": 57.1
+    },
+    {
+      "model": "f",
+      "level": "high",
+      "expected": null
+    },
+    {
+      "model": "f",
+      "level": "xhigh",
+      "expected": 60.0
+    },
+    {
+      "model": "f",
+      "level": "max",
+      "expected": null
+    },
+    {
+      "model": "g",
+      "level": "minimal",
+      "expected": null
+    },
+    {
+      "model": "g",
+      "level": "low",
+      "expected": null
+    },
+    {
+      "model": "g",
+      "level": "medium",
+      "expected": null
+    },
+    {
+      "model": "g",
+      "level": "high",
+      "expected": null
+    },
+    {
+      "model": "g",
+      "level": "xhigh",
+      "expected": null
+    },
+    {
+      "model": "g",
+      "level": "max",
+      "expected": null
+    },
+    {
+      "model": "h",
+      "level": "minimal",
+      "expected": null
+    },
+    {
+      "model": "h",
+      "level": "low",
+      "expected": 42.7
+    },
+    {
+      "model": "h",
+      "level": "medium",
+      "expected": 44.4
+    },
+    {
+      "model": "h",
+      "level": "high",
+      "expected": 45.8
+    },
+    {
+      "model": "h",
+      "level": "xhigh",
+      "expected": 47.3
+    },
+    {
+      "model": "h",
+      "level": "max",
+      "expected": null
+    }
+  ],
+  "rounding": [
+    [
+      51.25,
+      51.2
+    ],
+    [
+      51.75,
+      51.8
+    ],
+    [
+      0.25,
+      0.2
+    ],
+    [
+      -0.25,
+      -0.2
+    ],
+    [
+      53.749999,
+      53.7
+    ],
+    [
+      12.35,
+      12.3
+    ],
+    [
+      7.05,
+      7.0
+    ],
+    [
+      99.95,
+      100.0
+    ]
+  ]
+}

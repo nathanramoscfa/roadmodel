@@ -1896,7 +1896,7 @@ test("Effort column separates effort from AA Index, shows EffortCard on hover, a
   await row.getByTestId("effort-trigger").hover();
   const card = page.getByTestId("effort-card");
   await expect(card).toContainText("Headline effort");
-  await expect(card).toContainText("AA Index by effort");
+  await expect(card).toContainText("At each effort");
 
   if (catalog.models.some((m) => m.id === "gemini-4-neon")) {
     const neon = page.locator('[data-testid="model-row"][data-model-id="gemini-4-neon"]');

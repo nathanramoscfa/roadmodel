@@ -32,6 +32,9 @@
 // Cache-read price, tier name, pricing notes, "best for", and the benchmarks
 // the cron cited (mixed sources — evidence for the letters, not a scale) live
 // in the expanded row so they add no width. Fits a 1024px viewport.
+// In the ratings view, expanding a row first lists the model at each other
+// effort it offers, one row per effort in the table's own columns
+// (EffortRows): one row per model by default, every effort a click away.
 //
 // The rows scroll inside a box about two thirds of the screen tall, under a
 // header that stays pinned to its top, so the column names stay in view on
@@ -116,6 +119,7 @@ import {
   type RatingEvidence,
 } from "./ScoreCards";
 import { effortWord, headlinePrice, headlineTokenShare } from "@/lib/pick-effort";
+import { effortLadder, formatAdjPrice, formatStepIndex, formatTokens, type EffortStep } from "@/lib/effort-ladder";
 
 
 
@@ -242,11 +246,9 @@ function isCategory(key: SortKey): key is Category {
   return (CATEGORY_ORDER as string[]).includes(key);
 }
 
-// "$0.26" / "$10" — the blended price in a group header, trimmed like the
-// price columns.
-function formatBlended(v: number): string {
-  return `$${Number(v.toFixed(2)).toString()}`;
-}
+// "$0.26" / "$10" — an Adj. price, in its column, an effort row and a group
+// header, trimmed like the price columns.
+const formatBlended = formatAdjPrice;
 
 // "$25–$50", or "$25" when every row in the group costs the same.
 function priceRange(lo: number, hi: number, fmt: (v: number) => string): string {
@@ -1249,6 +1251,7 @@ export function ModelCatalog({
                             );
                           })}
                     </tr>
+                    {isOpen && view === "ratings" && <EffortRows model={m} padX={padX} />}
                     {isOpen && (
                       <tr
                         data-testid="model-detail"
@@ -1399,6 +1402,110 @@ function formatDay(iso: string): string {
 function formatLongDay(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+// The expanded row's effort rows, in the ratings view: the model at each other
+// effort it offers (lib/effort-ladder.ts), under its own row and in its
+// columns, highest effort first. Each shows the Adj. price there with the cost
+// tier it sets, the AA Index there (≈ where roadmodel estimates it), the
+// output tokens drawn there in the Effort column, and the letters the model
+// earns there (docs/effort-ratings.json: filled where Artificial Analysis's
+// run at that effort carries the benchmarks behind the letter, outlined where
+// they are read from its other efforts). Provider, prices and Score stay on
+// the model's own row: they do not change with the effort, or are read at the
+// headline one.
+function EffortRows({ model: m, padX }: { model: ModelRow; padX: string }) {
+  return effortLadder(m)
+    .filter((s) => !s.headline)
+    .map((s) => <EffortRow key={s.level} model={m} step={s} padX={padX} />);
+}
+
+function EffortRow({ model: m, step: s, padX }: { model: ModelRow; step: EffortStep; padX: string }) {
+  const level = effortWord(s.level);
+  const tier = COST_TIER_DEFS[s.tier];
+  const letters = m.tiers_by_effort?.[s.level] ?? {};
+  const measuredLetters = m.tiers_by_effort_measured?.[s.level] ?? [];
+  const indexTitle =
+    s.index === null
+      ? `Nothing yet says how ${m.name} scores at ${level}`
+      : !s.indexEstimated
+        ? `Artificial Analysis ran ${m.name} at ${level}`
+        : m.aa_index_source === "snapshot"
+          ? `Estimated by roadmodel from the efforts Artificial Analysis ran ${m.name} at`
+          : `Estimated by roadmodel from its estimate of ${m.name} at ${effortWord(m.aa_index_effort ?? s.level)}, until Artificial Analysis measures it`;
+  return (
+    <tr
+      data-testid="effort-row"
+      data-model-id={m.id}
+      data-level={s.level}
+      className="group/row align-middle text-xs hover:bg-brand-slate-50 dark:hover:bg-brand-slate-800/40"
+    >
+      <td />
+      <td className={"whitespace-nowrap py-1 text-brand-slate-600 dark:text-brand-slate-300 " + padX + " " + STICKY_CELL}>
+        <span className="pl-3">
+          <span aria-hidden className="mr-1 text-brand-slate-400 dark:text-brand-slate-500">
+            ↳
+          </span>
+          <span className="sr-only">{m.name} at </span>
+          {level}
+        </span>
+      </td>
+      <td />
+      <td />
+      <td />
+      <td />
+      <td
+        data-testid="effort-row-price"
+        title={`(3 × input + ${s.tokens.toFixed(2)} × output) ÷ 4: output scaled by the tokens drawn at ${level}`}
+        className="whitespace-nowrap px-2 py-1 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200"
+      >
+        <span
+          data-testid="effort-row-tier"
+          data-tier={s.tier}
+          title={`${tier.label} cost tier — ${tier.definition}`}
+          className={"mr-1.5 inline-block h-2 w-2 rounded-full align-middle " + COST_TIER_DOT[s.tier]}
+        />
+        {formatAdjPrice(s.price)}
+      </td>
+      <td
+        data-testid="effort-row-index"
+        data-estimated={s.indexEstimated ? "1" : "0"}
+        title={indexTitle}
+        className={"whitespace-nowrap py-1 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200 " + padX}
+      >
+        {formatStepIndex(s, m)}
+      </td>
+      <td
+        data-testid="effort-row-tokens"
+        title={`Draws ${formatTokens(s.tokens)} the output tokens of a typical model at High`}
+        className={"whitespace-nowrap py-1 text-right tabular-nums text-brand-slate-500 dark:text-brand-slate-400 " + padX}
+      >
+        {formatTokens(s.tokens)} tokens
+      </td>
+      <td />
+      {CATEGORY_ORDER.map((cat) => {
+        const r = letters[cat];
+        const measured = measuredLetters.includes(cat);
+        return (
+          <td key={cat} className="w-[3.25rem] px-1 py-1 text-center">
+            {r && (
+              <span
+                data-testid="effort-row-letter"
+                data-category={cat}
+                data-basis={measured ? "measured" : "estimated"}
+                title={`${CATEGORY_DEFS[cat].label} at ${level}: ${r} (${measured ? "measured at that effort" : "read from its other efforts"})`}
+                className={
+                  BADGE_CLASS + " " + (measured ? RATING_COLORS[r] : `${ESTIMATED_BADGE} ${RATING_OUTLINE_COLORS[r]}`)
+                }
+              >
+                {r}
+              </span>
+            )}
+          </td>
+        );
+      })}
+    </tr>
+  );
 }
 
 // The expanded row: what the model is best for, the full price card (input /

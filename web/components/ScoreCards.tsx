@@ -55,6 +55,7 @@ import {
 } from "@/lib/catalog-fields";
 import { RATING_SCALE } from "@/lib/glossary";
 import { EFFORT_TOKEN_MULTIPLIER, effortLabel, effortPrice, effortWord, headlinePrice, headlineTokenShare, type EffortLevel } from "@/lib/pick-effort";
+import { effortLadder, formatAdjPrice, formatStepIndex, formatTokens } from "@/lib/effort-ladder";
 
 const RATING_MEANING: Record<string, string> = Object.fromEntries(
   RATING_SCALE.map((r) => [r.rating, r.meaning]),
@@ -1120,19 +1121,17 @@ export function RatingCard({
   );
 }
 
-const EFFORT_LEVEL_ORDER = ["max", "xhigh", "high", "medium", "low", "minimal"] as const;
-
-// The Effort cell's hover card: the headline reasoning setting, AA Index across
-// measured efforts with relative output-token multipliers, and per-surface vendor defaults.
+// The Effort cell's hover card: the headline reasoning setting; the model at
+// each effort it offers, with its AA Index there (≈ where roadmodel estimates
+// it), the output tokens it draws and the Adj. price and cost tier they set
+// (lib/effort-ladder.ts); and per-surface vendor defaults.
 export function EffortCard({ model: m }: { model: ModelRow }) {
-  const byEffort = m.aa_index_by_effort ?? {};
-  const multByEffort = m.token_multiplier_by_effort ?? {};
-  const levelSet = new Set([...Object.keys(byEffort), ...Object.keys(multByEffort)]);
-  const levels = EFFORT_LEVEL_ORDER.filter((lvl) => levelSet.has(lvl));
-  if (!m.aa_index_effort && levels.length === 0 && !(m.default_efforts?.length)) return null;
+  const steps = effortLadder(m);
+  if (!m.aa_index_effort && steps.length === 0 && !(m.default_efforts?.length)) return null;
   const isEstimate = m.aa_index_source === "estimated" || m.aa_index_source === "inherited";
+  const anyEstimated = steps.some((s) => s.indexEstimated);
   return (
-    <div className="w-[20rem] max-w-full" data-testid="effort-card-body">
+    <div className="w-[21rem] max-w-full" data-testid="effort-card-body">
       <CardHeader name={m.name} tier={m.tier_cost} />
       {m.aa_index_effort && (
         <div className="mt-2">
@@ -1148,38 +1147,58 @@ export function EffortCard({ model: m }: { model: ModelRow }) {
           </p>
         </div>
       )}
-      {levels.length > 0 && (
+      {steps.length > 0 && (
         <div
           className="mt-2.5 rounded-md bg-brand-slate-50 px-3 py-2 text-xs leading-[1.125rem] dark:bg-brand-slate-900/70"
           data-testid="effort-variants"
         >
           <p className={"mb-1 text-[11px] font-semibold uppercase tracking-wide " + MUTED}>
-            AA Index by effort
+            At each effort
           </p>
-          {levels.map((lvl) => {
-            const idx = byEffort[lvl];
-            const mult =
-              multByEffort[lvl] ??
-              (lvl in EFFORT_TOKEN_MULTIPLIER ? EFFORT_TOKEN_MULTIPLIER[lvl as EffortLevel] : undefined);
-            const parts: string[] = [];
-            if (typeof idx === "number") parts.push(num(idx));
-            if (typeof mult === "number") parts.push(`${mult.toFixed(1)}× tokens`);
-            return (
-              <Row
-                key={lvl}
-                label={
-                  <span>
-                    {effortWord(lvl)}
-                    {lvl === m.aa_index_effort && (
-                      <span className={"ml-1.5 text-[10px] " + MUTED}>(headline)</span>
-                    )}
-                  </span>
-                }
-                value={parts.join(" · ") || "—"}
-                valueClass={lvl === m.aa_index_effort ? "font-semibold " + STRONG : STRONG}
-              />
-            );
-          })}
+          <table className="w-full tabular-nums">
+            <thead>
+              <tr className={"text-[10px] uppercase tracking-wide " + MUTED}>
+                <th className="pb-0.5 text-left font-medium">Effort</th>
+                <th className="pb-0.5 text-right font-medium">AA Index</th>
+                <th className="pb-0.5 text-right font-medium">Tokens</th>
+                <th className="pb-0.5 text-right font-medium">Adj. price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {steps.map((s) => (
+                <tr
+                  key={s.level}
+                  data-testid="effort-card-row"
+                  data-level={s.level}
+                  data-estimated={s.indexEstimated ? "1" : "0"}
+                  className={s.headline ? "font-semibold " + STRONG : STRONG}
+                >
+                  <td className="py-px pr-2 text-left">
+                    {effortWord(s.level)}
+                    {s.headline && <span className={"ml-1.5 text-[10px] font-normal " + MUTED}>(headline)</span>}
+                  </td>
+                  <td className="py-px pl-2 text-right" data-testid="effort-card-index">
+                    {formatStepIndex(s, m)}
+                  </td>
+                  <td className="py-px pl-2 text-right">{formatTokens(s.tokens)}</td>
+                  <td className="whitespace-nowrap py-px pl-2 text-right" data-testid="effort-card-price">
+                    <span
+                      data-testid="effort-card-tier"
+                      data-tier={s.tier}
+                      title={`${COST_TIER_DEFS[s.tier].label} cost tier`}
+                      className={"mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle " + COST_TIER_DOT[s.tier]}
+                    />
+                    {formatAdjPrice(s.price)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className={"mt-1.5 border-t pt-1.5 " + RULE + " " + MUTED}>
+            Tokens: output drawn relative to a typical model at High. Adj. price: (3 &times; input +
+            tokens &times; output) &divide; 4, per 1M tokens.
+            {anyEstimated && " ≈ marks roadmodel’s estimate where Artificial Analysis has no run at that effort."}
+          </p>
         </div>
       )}
       {m.default_efforts && m.default_efforts.length > 0 && (
