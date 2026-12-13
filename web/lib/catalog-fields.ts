@@ -98,6 +98,10 @@ export interface ModelRow {
   // that runs at one of them reads its figure (lib/pick-effort.ts). Absent
   // when AA names no effort for the model.
   aa_index_by_effort?: Record<string, number>;
+  // roadmodel's estimate of the AA Index at each other effort the model offers,
+  // read from the efforts it stands at (lib/effort-index.ts, as a roadmap's
+  // Settings read it); shown ≈. Absent when nothing says how it does there.
+  aa_index_by_effort_estimated?: Record<string, number>;
   // The output tokens the model draws at each effort we measured, relative to
   // a typical model at high (docs/effort-tokens.json). An effort missing here
   // reads the uniform table (lib/pick-effort.ts EFFORT_TOKEN_MULTIPLIER).
@@ -285,7 +289,7 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
     label: "Effort",
     fullName: "Reasoning effort level",
     definition:
-      "The reasoning effort setting at which this row's headline AA Index and category figures apply (Max, Extra high, High, Medium, Low, or Minimal). Reasoning models trade output tokens and latency for deeper thinking across these levels; hover a model's effort to compare its AA Index, relative token draw, and platform defaults across levels.",
+      "The reasoning effort setting at which this row's headline AA Index and category figures apply (Max, Extra high, High, Medium, Low, or Minimal). Reasoning models trade output tokens and latency for deeper thinking across these levels; hover a model's effort to compare its AA Index, relative token draw, Adj. price, and platform defaults across levels, or expand its row to see it at each effort in the table's columns.",
     url: "/docs",
   },
   value: {

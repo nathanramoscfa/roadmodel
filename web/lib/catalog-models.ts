@@ -30,6 +30,7 @@ import {
 } from "@/lib/benchmark-grid";
 import { withFrontier } from "@/lib/catalog-filter";
 import { headlinePrice, resolveTokenMultipliers, type EffortTokensDoc } from "@/lib/pick-effort";
+import { estimatedAaIndex, isLadderLevel, round1 } from "@/lib/effort-index";
 import { BENCHMARKS } from "@/lib/glossary";
 import { compareVersions, isNewer, version } from "@/lib/series";
 
@@ -219,6 +220,72 @@ function indexByEffort(id: string): Record<string, number> | undefined {
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+// Every AA-measured model's index at each scorer effort AA ran it at: the
+// rows estimatedAaIndex reads the median shift between two efforts from.
+function ladderIndex(): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const id of Object.keys(BENCH)) {
+    const by = ladderOnly(indexByEffort(id));
+    if (Object.keys(by).length > 0) out[id] = by;
+  }
+  return out;
+}
+
+function ladderOnly(by: Record<string, number> | undefined): Record<string, number> {
+  return Object.fromEntries(Object.entries(by ?? {}).filter(([lv]) => isLadderLevel(lv)));
+}
+
+// roadmodel's estimate of the AA Index at each effort the model offers (one
+// AA ran it at, one its output tokens were measured at, or its headline one)
+// that Artificial Analysis did not run it at, read from the efforts it stands
+// at (estimatedAaIndex), as a roadmap's Settings read it (scoring.ladder_aa):
+// - AA's own figures, where AA ran the model at named efforts;
+// - roadmodel's estimate at its headline effort, for a model AA has not
+//   measured: shaped like its newest measured earlier version where AA ran
+//   that one at the same effort (scoring.with_estimates moves the copied row
+//   to the estimate), else moved by the median shift (scoring._estimated_row);
+// - its newest measured earlier version's figures, for a later version that
+//   stands on them.
+// The headline effort itself is left out: the row's own AA Index is its figure.
+function indexEstimatesByEffort(
+  id: string,
+  row: Pick<
+    ModelRow,
+    "aa_index_source" | "aa_index_effort" | "aa_index_by_effort" | "token_multiplier_by_effort"
+  >,
+  ladder: Record<string, Record<string, number>>,
+): Record<string, number> | undefined {
+  const measured = ladderOnly(row.aa_index_by_effort);
+  const head = row.aa_index_effort ?? null;
+  let have = measured;
+  if (Object.keys(have).length === 0) {
+    const source = inheritedSource(id);
+    const prev = (source && ladder[source]) || {};
+    const estimate = ESTIMATES[id]?.index;
+    if (row.aa_index_source === "estimated" && head && isLadderLevel(head) && typeof estimate === "number") {
+      have =
+        head in prev
+          ? Object.fromEntries(Object.entries(prev).map(([lv, v]) => [lv, round1(v + estimate - prev[head])]))
+          : { [head]: estimate };
+    } else if (row.aa_index_source === "inherited") {
+      have = prev;
+    }
+  }
+  const others = Object.entries(ladder).flatMap(([m, by]) => (m === id ? [] : [by]));
+  const offered = new Set([
+    ...Object.keys(row.aa_index_by_effort ?? {}),
+    ...Object.keys(row.token_multiplier_by_effort ?? {}),
+    ...(head ? [head] : []),
+  ]);
+  const out: Record<string, number> = {};
+  for (const level of offered) {
+    if (level in measured || level === head) continue;
+    const v = estimatedAaIndex(have, level, others);
+    if (v !== null) out[level] = v;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 // The model whose AA row an unmeasured later version stands on until AA
 // measures it: the newest earlier version of its series in the snapshot, the
 // rule /recommend ranks by (src/roadmodel/scoring.py inherit_unmeasured).
@@ -257,6 +324,7 @@ function benchRowFor(id: string): BenchRow | null {
 // `now` decides which models carry the "New" tag (lib/benchmark-grid
 // newUntil); the page renders per request, so the tag clears on its own.
 export function getModelRows(now: Date = new Date()): ModelRow[] {
+  const ladder = ladderIndex();
   const rows: ModelRow[] = liveModels(now).map((m) => {
     const prose = m.headline_benchmarks ?? "";
     const bench = benchRowFor(m.id);
@@ -326,7 +394,11 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
     // computed here from the row's own data so a tier's dot always agrees
     // with the price beside it, even in the hour before a refresh re-places
     // a model the newest estimate moved.
-    return { ...row, tier_cost: costTierForPrice(headlinePrice(row)) };
+    return {
+      ...row,
+      aa_index_by_effort_estimated: indexEstimatesByEffort(m.id, row, ladder),
+      tier_cost: costTierForPrice(headlinePrice(row)),
+    };
   });
   // The frontier across the whole catalog; the page re-marks it over the
   // models its Provider and Jurisdiction filters keep (lib/catalog-filter).
