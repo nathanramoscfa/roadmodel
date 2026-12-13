@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.124] — 2026-12-13
+
 - **/models shows each model at every effort it offers, one click away.** The table keeps one row per model, at its headline effort. Expanding a row in the Ratings view now adds one row per other effort, in the table's own columns: the Adj. price there with the cost tier it sets, the AA Index there, the output tokens the model draws there, and the letters it earns there (filled where Artificial Analysis's run at that effort carries the benchmarks behind them, outlined where they are read from its other efforts). Opus 5.5 reads $40.08 (Very High) at Max but $8.29 at Extra high and $6.77 at High, both Low, so its rows show what the headline row cannot: below Max it costs about half what Fable 5.2 does. The Score stays on the model's row, read at the headline effort.
 - **The Effort card prices every effort.** Hovering a model's Effort lists each effort it offers with its AA Index, its token draw and its Adj. price, beside the cost tier that price sets. Where Artificial Analysis has not run the model at an effort, the AA Index there is roadmodel's estimate (≈), the rule a roadmap's Settings already read an unmeasured effort by: between two measured efforts, read between them; above or below them all, the nearest one moved by the median shift between the two efforts across the models AA ran at both. A model AA has not measured starts from roadmodel's estimate at its headline effort. The site's copy of the rule and the scorer's give the same figures on a shared set of cases.
 
