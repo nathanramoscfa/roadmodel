@@ -292,18 +292,17 @@ def test_recommend_drops_thinking_on_no_thinking_surface(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Output contract v2: Cursor's catalog entry is exposes_thinking="no", so
-    the EFFORT / THINKING fields must be ABSENT — not `N/A` (the v1 behavior
-    this replaces), because "this surface has no such control" is a different
-    claim from "this control exists and is off". Since 2026-12 max_mode goes
-    too: Cursor offers Max Mode only on legacy request-based plans, so its
-    catalog entry is exposes_max_mode="no". The conversation passthrough (#190)
-    stays intact. A v1 engine still emits an effort word in `thinking` here
-    (Gemini 2.5 Flash filled one on 6/7 Cursor probes in the Task-1 sweep), so
-    the dual-accept path has to drop that too."""
+    """Output contract v2: the xAI API's catalog entry is exposes_thinking="no"
+    and exposes_max_mode="no", so the EFFORT / THINKING / MAX MODE fields must
+    be ABSENT — not `N/A` (the v1 behavior this replaces), because "this
+    surface has no such control" is a different claim from "this control
+    exists and is off". The conversation passthrough (#190) stays intact. A v1
+    engine still emits an effort word in `thinking` on such a surface (Gemini
+    2.5 Flash filled one on 6/7 probes of Cursor when it had no dial, in the
+    Task-1 sweep), so the dual-accept path has to drop that too."""
     recommend_module = importlib.import_module("app.recommend")
     cursor_dict = dict(_RECOMMEND_DICT)
-    cursor_dict["platform"] = "Cursor"
+    cursor_dict["platform"] = "xAI API"
     cursor_dict["settings"] = {"max_mode": "OFF", "thinking": "Medium"}
 
     def _fake_recommend_structured(
@@ -328,11 +327,44 @@ def test_recommend_drops_thinking_on_no_thinking_surface(
     monkeypatch.setattr(recommend_module, "recommend_structured", _fake_recommend_structured)
 
     body = client.post("/v1/recommend", json=_request_payload()).json()
-    assert body["platform"] == "Cursor"
-    # Whole-dict equality: the dials Cursor lacks are GONE, never re-spelled
-    # as "N/A"/"Off".
+    assert body["platform"] == "xAI API"
+    # Whole-dict equality: the dials the surface lacks are GONE, never
+    # re-spelled as "N/A"/"Off".
     assert body["settings"] == {}
     assert body["conversation"] == "New"
+
+
+@pytest.mark.parametrize(
+    ("settings", "expected"),
+    [
+        # The package's v2 shape for a model Grok Build gives levels.
+        ({"effort": "High", "thinking": "On"}, {"effort": "High", "thinking": "On"}),
+        # A v1 engine's level in `thinking` splits into the two fields, and
+        # the Max Mode an older engine writes goes (legacy plans only).
+        ({"max_mode": "OFF", "thinking": "Medium"}, {"effort": "Medium", "thinking": "On"}),
+    ],
+)
+def test_recommend_keeps_cursor_effort(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    settings: dict[str, str],
+    expected: dict[str, str],
+) -> None:
+    """Since 2026-12 Cursor's catalog entry is exposes_thinking="yes": Grok
+    Build lists effort levels per model (update/extract_cursor_effort.py), so
+    the service keeps the EFFORT the package sets for a Cursor pick."""
+    recommend_module = importlib.import_module("app.recommend")
+    cursor_dict = dict(_RECOMMEND_DICT)
+    cursor_dict["platform"] = "Cursor"
+    cursor_dict["settings"] = settings
+
+    def _fake(prompt: str, config: Any, **_kwargs: Any) -> dict[str, Any]:
+        return dict(cursor_dict)
+
+    monkeypatch.setattr(recommend_module, "recommend_structured", _fake)
+
+    body = client.post("/v1/recommend", json=_request_payload()).json()
+    assert body["settings"] == expected
 
 
 def test_recommend_keeps_the_package_owned_cursor_thinking_toggle(
@@ -340,10 +372,10 @@ def test_recommend_keeps_the_package_owned_cursor_thinking_toggle(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Regression guard for #387 (silently re-introduced by #389): the PACKAGE
-    deliberately emits Cursor's thinking as a bare "On" — Cursor's models reason,
-    the IDE just exposes no LEVEL dial. The service drops a bogus LEVEL there,
-    but must NOT touch that package-owned On/Off toggle, or it force-reverts the
-    package's display decision all over again. A max_mode an older engine still
+    deliberately emits Cursor's thinking as a bare "On" — Cursor's models
+    reason, and it has no Thinking toggle. The service must NOT touch that
+    package-owned On/Off reading, or it force-reverts the package's display
+    decision all over again. A max_mode an older engine still
     writes is dropped: Cursor's catalog entry has exposes_max_mode="no" since
     2026-12."""
     recommend_module = importlib.import_module("app.recommend")

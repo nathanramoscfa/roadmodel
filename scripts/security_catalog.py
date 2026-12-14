@@ -25,6 +25,10 @@ DATA_PATHS = (
     "update/codex-reasoning.json",
     "update/gemini-thinking.json",
     "update/deepseek-thinking.json",
+    # Cursor's (Grok Build's) per-model effort levels and plan efforts, read by
+    # update/extract_cursor_effort.py (2026-12); level words only, which
+    # update/build_catalog.py publishes on the cursor method and plan tiers.
+    "update/cursor-effort.json",
     "update/default-efforts.json",
     # Provider price snapshots, context windows and effort ratings: validated
     # as plain data by update/automation_integrity.py (2026-11), so a refresh

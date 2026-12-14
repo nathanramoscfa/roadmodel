@@ -62,7 +62,7 @@ POLICIES: dict[str, tuple[str, set[str]]] = {
     "update-deepseek.yml": ("chore/deepseek-refresh-", COMMON | {"update/deepseek-thinking.json"}),
     "update-default-efforts.yml": (
         "chore/default-efforts-refresh-",
-        COMMON | {"update/default-efforts.json"},
+        COMMON | {"update/default-efforts.json", "update/cursor-effort.json"},
     ),
     "update-benchmarks.yml": (
         "chore/benchmarks-refresh-",

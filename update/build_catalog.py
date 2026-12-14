@@ -62,8 +62,9 @@ EFFORT_TOKENS_PATH = DOCS_DIR / "effort-tokens.json"
 # version must be updated in the same change. An optional key a reader may
 # ignore without misreading anything else (a tier's `models_included`, which
 # an older reader skips and so treats the plan as running all of its
-# surfaces' models) adds no version: installed copies refuse live data of a
-# schema they don't know.
+# surfaces' models; a tier's `fixed_effort`, which it skips and so offers the
+# surface's whole dial) adds no version: installed copies refuse live data of
+# a schema they don't know.
 SCHEMA_VERSION = "5"
 
 # The models a plan runs, for each plan that runs fewer than its surfaces
@@ -86,6 +87,7 @@ EFFORT_SOURCES: tuple[tuple[str, tuple[str, ...], str, str | None], ...] = (
     ("codex-reasoning.json", ("codex-api", "codex-cli"), "reasoning_effort", None),
     ("gemini-thinking.json", ("google-api",), "thinking_levels", "per_model_levels"),
     ("deepseek-thinking.json", ("deepseek-api",), "reasoning_effort", None),
+    ("cursor-effort.json", ("cursor",), "effort_levels", "per_model_effort"),
     # No dial of its own: DEFAULT_SOURCES reads it. A row here makes it a
     # refresh input (update/automation_integrity.py SNAPSHOTS).
     ("default-efforts.json", (), "", None),
@@ -94,12 +96,13 @@ EFFORT_SOURCES: tuple[tuple[str, tuple[str, ...], str, str | None], ...] = (
 # the tracker snapshots: (snapshot, key, methods). No value lives in this repo
 # by hand, so a vendor's change lands with the tracker's next refresh. Defaults
 # differ by surface for one model, so each surface reads its own source. A
-# method no source covers (a chat app, Cursor, a pass-through like OpenRouter)
-# has no `default_effort_by_model`.
+# method no source covers (a chat app, a pass-through like OpenRouter) has no
+# `default_effort_by_model`.
 DEFAULT_SOURCES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("claude-code-effort.json", "default_effort", ("claude-code",)),
     ("gemini-thinking.json", "level_defaults", ("google-api",)),
     ("deepseek-thinking.json", "effort_default", ("deepseek-api",)),
+    ("cursor-effort.json", "default_effort", ("cursor",)),
     ("default-efforts.json", "anthropic-api", ("anthropic-api",)),
     ("default-efforts.json", "openai-api", ("openai-api",)),
     ("default-efforts.json", "codex", ("codex-api", "codex-cli")),
@@ -107,6 +110,13 @@ DEFAULT_SOURCES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("default-efforts.json", "groq-api", ("groq-api",)),
     ("default-efforts.json", "zai-api", ("zai-api",)),
     ("default-efforts.json", "mistral-api", ("mistral-api",)),
+)
+# The level a plan fixes every dialled model at, read ONLY from a tracker
+# snapshot: (snapshot, key, the surface whose dial the plan fixes). Grok Build's
+# Plus runs its models "at fixed settings: … effort is medium". Published as the
+# tier's `fixed_effort`, on a tier that funds that surface only.
+PLAN_EFFORT_SOURCES: tuple[tuple[str, str, str], ...] = (
+    ("cursor-effort.json", "plan_effort", "cursor"),
 )
 # The order level names run in, lowest first, across every documented dial: a
 # snapshot lists levels in its docs' order, which is not always lowest first
@@ -777,6 +787,26 @@ def _attach_plan_models(tiers: list[dict[str, Any]], model_ids: set[str], update
             )
 
 
+def _attach_plan_efforts(tiers: list[dict[str, Any]], update_dir: Path) -> None:
+    """Give each tier a PLAN_EFFORT_SOURCES snapshot names its ``fixed_effort``:
+    the level its plan runs every model with a dial at, on a tier that funds
+    the snapshot's surface and no other. Fails open like ``_attach_plan_models``: an
+    unreadable snapshot fixes no plan, and a word outside LEVEL_ORDER is
+    never published."""
+    for filename, key, surface in PLAN_EFFORT_SOURCES:
+        try:
+            snapshot = json.loads((update_dir / filename).read_text())
+        except (OSError, ValueError):
+            continue
+        plans = snapshot.get(key) if isinstance(snapshot, dict) else None
+        if not isinstance(plans, dict):
+            continue
+        for tier in tiers:
+            level = plans.get(tier["tier"])
+            if level in LEVEL_ORDER and tier.get("surface_funded") == [surface]:
+                tier["fixed_effort"] = level
+
+
 def _derive_generated_at() -> str:
     """Pick a timestamp that is stable across consecutive runs.
 
@@ -903,6 +933,7 @@ def build_catalog() -> dict[str, Any]:
     subscription_tiers = _parse_subscription_tiers(cost_scale_text)
     subscription_tiers.sort(key=lambda t: (t["provider"], t["tier"]))
     _attach_plan_models(subscription_tiers, {str(m["id"]) for m in models}, _UPDATE_DIR)
+    _attach_plan_efforts(subscription_tiers, _UPDATE_DIR)
 
     return {
         "schema_version": SCHEMA_VERSION,

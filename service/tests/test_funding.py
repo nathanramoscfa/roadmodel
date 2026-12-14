@@ -1330,10 +1330,11 @@ def test_access_guard_from_request_threads_the_platform_filter(
 def test_platform_dials_are_read_from_the_catalog() -> None:
     """The v2 PLATFORM-CONDITIONAL emission rule is driven by the catalog's own
     exposes_* attributes, not a hard-coded platform list (which drifted twice).
-    Cursor lost its one dial in 2026-12: Max Mode survives only on its legacy
-    request-based plans, so the catalog says exposes_max_mode="no"."""
+    Cursor swapped dials in 2026-12: Max Mode survives only on its legacy
+    request-based plans (exposes_max_mode="no"), and Grok Build lists effort
+    levels per model (exposes_thinking="yes")."""
     dials = funding.platform_dials("Cursor")
-    assert dials == {"thinking": False, "max_mode": False}
+    assert dials == {"thinking": True, "max_mode": False}
     assert funding.platform_dials("Claude Code") == {"thinking": True, "max_mode": False}
     assert funding.platform_dials("xAI API") == {"thinking": False, "max_mode": False}
     # id also resolves.

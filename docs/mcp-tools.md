@@ -54,7 +54,7 @@ def recommend_model(
 | ----------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `model`                 | `str`           | The recommended model ID (e.g. `claude-opus-4-7`).                                                                                                |
 | `platform`              | `str`           | The recommended access platform (e.g. `Claude Code`, `Cursor`, `Anthropic API direct`).                                                           |
-| `settings`              | `dict[str, str]`| Per-platform settings dict, carrying **only the dials the chosen platform exposes** — a dial the surface lacks is absent from the dict, never present with `Off` or `N/A`. Claude Code → `{effort, ultracode?, thinking?}` — `ultracode: "On"` when the pick runs Ultracode (its own switch beside the effort slider since Claude Code 2.1.284), and `thinking` only on a model that can turn thinking off (Opus 5.5, Sonnet 5.5, Haiku 5.5 and the Fable models always think, so they carry none); no Max Mode on that surface; Codex → `{intelligence}` (Codex's UI name for the effort dial); Cursor → `{max_mode}` (Cursor exposes no reasoning dial). The full surface-by-surface mapping is [docs/settings-display.md](settings-display.md). |
+| `settings`              | `dict[str, str]`| Per-platform settings dict, carrying **only the dials the chosen platform exposes** — a dial the surface lacks is absent from the dict, never present with `Off` or `N/A`. Claude Code → `{effort, ultracode?, thinking?}` — `ultracode: "On"` when the pick runs Ultracode (its own switch beside the effort slider since Claude Code 2.1.284), and `thinking` only on a model that can turn thinking off (Opus 5.5, Sonnet 5.5, Haiku 5.5 and the Fable models always think, so they carry none); no Max Mode on that surface; Codex → `{intelligence}` (Codex's UI name for the effort dial); Cursor → `{effort?, thinking}` — `effort` only for a model whose Grok Build page lists effort levels, and `thinking` always `On`. The full surface-by-surface mapping is [docs/settings-display.md](settings-display.md). |
 | `rationale`             | `str`           | Justification from the selection algorithm as three labelled segments — `TASK: … PICK: … EFFORT: …` — citing benchmark tiers and justifying only the setting fields the chosen platform emits. |
 | `conversation`          | `str`           | Suggested conversation handling (`New`, `Continue`, etc.) per the `<output-format>` spec in `model-selector.txt`.                                 |
 | `session_cost_estimate` | `null`          | Always `null` over the MCP transport — cost estimation requires token counts not exposed by the tool surface.                                     |
@@ -89,10 +89,11 @@ Response excerpt:
 
 Note what the `settings` dict does **not** contain: no `max_mode` key.
 Claude Code has no Max Mode control, so the dial is omitted rather than
-reported as off. A Cursor recommendation carries `{"thinking": "On"}`
-alone: Cursor exposes no reasoning dial, and since 2026-12 it offers Max
-Mode only on legacy request-based plans, so there is no `max_mode` key
-either. Consumers should treat every settings key as optional and render
+reported as off. A Cursor recommendation carries `{"effort": …,
+"thinking": "On"}` for a model whose Grok Build page lists effort levels
+(Grok 4.7) and `{"thinking": "On"}` alone for one whose page lists none
+(Composer 2.5); since 2026-12 Cursor offers Max Mode only on legacy
+request-based plans, so there is no `max_mode` key either. Consumers should treat every settings key as optional and render
 whatever is present.
 
 ## `generate_phase_roadmap`
