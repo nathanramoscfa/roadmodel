@@ -616,7 +616,11 @@ def _resolve_funding(
         # pass it through `method["_model_id"]` — see _local_funding).
         return _local_funding(method, user_context_text), None
 
-    funding_tiers = _tiers_funding_surface(catalog.get("subscription_tiers", []), str(method["id"]))
+    funding_tiers = _tiers_funding_surface(
+        catalog.get("subscription_tiers", []),
+        str(method["id"]),
+        str(method.get("_model_id", "")).strip() or None,
+    )
     active_subscriptions = _parse_active_subscriptions(user_context_text)
     active_tier = _match_active_tier(funding_tiers, active_subscriptions)
 
@@ -636,14 +640,44 @@ def _resolve_funding(
     return "per-token", None
 
 
-def _tiers_funding_surface(subscription_tiers: list[Any], surface_id: str) -> list[dict[str, Any]]:
+def _tiers_funding_surface(
+    subscription_tiers: list[Any], surface_id: str, model_id: str | None = None
+) -> list[dict[str, Any]]:
+    """The tiers that fund ``surface_id``; with ``model_id``, only those that
+    also run that model there. A tier's ``models_included`` (update/
+    build_catalog.py) lists the models a plan runs when it runs fewer than its
+    surfaces offer, as Copilot Pro does; a tier without it runs them all."""
     tiers: list[dict[str, Any]] = []
     for tier in subscription_tiers:
         if not isinstance(tier, dict):
             continue
-        if surface_id in tier.get("surface_funded", []):
-            tiers.append(tier)
+        if surface_id not in tier.get("surface_funded", []):
+            continue
+        if model_id is not None and not tier_runs_model(tier, model_id):
+            continue
+        tiers.append(tier)
     return tiers
+
+
+def tier_runs_model(tier: dict[str, Any], model_id: str) -> bool:
+    """Whether a plan runs ``model_id`` on its surfaces: always, unless the
+    tier lists ``models_included`` and the model is not among them."""
+    included = tier.get("models_included")
+    return not isinstance(included, list) or model_id in included
+
+
+def plan_leaves_out(
+    method: dict[str, Any], catalog: dict[str, Any], user_context_text: str, model_id: str
+) -> dict[str, Any] | None:
+    """The held plan that funds ``method`` but does not run ``model_id`` on
+    it, or ``None``. Names the plan in a note when a model is unfunded on a
+    surface the user does pay for."""
+    tiers = catalog.get("subscription_tiers", [])
+    surface = str(method.get("id", ""))
+    active = _parse_active_subscriptions(user_context_text)
+    if _match_active_tier(_tiers_funding_surface(tiers, surface, model_id), active) is not None:
+        return None
+    return _match_active_tier(_tiers_funding_surface(tiers, surface), active)
 
 
 # A user-context price matches a catalog tier's within this many dollars.

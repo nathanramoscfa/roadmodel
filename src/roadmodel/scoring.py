@@ -1346,6 +1346,15 @@ def _funding_for(
                     "reserve tight" if reserve == "tight" else "",
                 )
             return "unfunded", "n/a", SCARCITY["unfunded"], "no API key declared"
+        model_id = str(method.get("_model_id", "")).strip()
+        held = model_id and _cost.plan_leaves_out(method, catalog, text, model_id)
+        if held:
+            return (
+                "unfunded",
+                "n/a",
+                SCARCITY["unfunded"],
+                f"{held.get('tier')} does not include it",
+            )
         return "unfunded", "n/a", SCARCITY["unfunded"], "no subscription or key declared"
     if tier is None:
         # subscription-or-key satisfied by an API key.

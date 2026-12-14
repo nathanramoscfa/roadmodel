@@ -59,8 +59,19 @@ EFFORT_TOKENS_PATH = DOCS_DIR / "effort-tokens.json"
 # `output_contract_version` key (v2 of the emission contract). Bumped 3->4
 # when a method gained `effort_levels` / `effort_levels_by_model`. Bumped 4->5
 # when a method gained `default_effort_by_model`. Consumers that pin the schema
-# version must be updated in the same change.
+# version must be updated in the same change. An optional key a reader may
+# ignore without misreading anything else (a tier's `models_included`, which
+# an older reader skips and so treats the plan as running all of its
+# surfaces' models) adds no version: installed copies refuse live data of a
+# schema they don't know.
 SCHEMA_VERSION = "5"
+
+# The models a plan runs, for each plan that runs fewer than its surfaces
+# offer, keyed by the plan's name in the subscription tiers table. Written by
+# code from each vendor's own per-plan table (Copilot's:
+# update/extract_copilot_models.py --plans), checked by
+# update/automation_integrity.py, published as the tier's `models_included`.
+PLAN_MODELS_FILE = "plan-models.json"
 
 # Each access method's effort dial, read ONLY from the tracker snapshots the
 # daily jobs refresh from each surface's own docs; a level list is never
@@ -746,6 +757,25 @@ def _parse_subscription_tiers(cost_scale_text: str) -> list[dict[str, Any]]:
     return tiers
 
 
+def _attach_plan_models(tiers: list[dict[str, Any]], model_ids: set[str], update_dir: Path) -> None:
+    """Give each tier ``PLAN_MODELS_FILE`` lists its ``models_included``: the
+    catalogued ids it runs, sorted. A tier with no entry runs every model its
+    surfaces offer and gets no key. Fails open like ``_attach_default_efforts``:
+    an unreadable file narrows no plan."""
+    try:
+        plans = json.loads((update_dir / PLAN_MODELS_FILE).read_text())
+    except (OSError, ValueError):
+        return
+    if not isinstance(plans, dict):
+        return
+    for tier in tiers:
+        listed = plans.get(tier["tier"])
+        if isinstance(listed, list):
+            tier["models_included"] = sorted(
+                {m for m in listed if isinstance(m, str) and m in model_ids}
+            )
+
+
 def _derive_generated_at() -> str:
     """Pick a timestamp that is stable across consecutive runs.
 
@@ -871,6 +901,7 @@ def build_catalog() -> dict[str, Any]:
 
     subscription_tiers = _parse_subscription_tiers(cost_scale_text)
     subscription_tiers.sort(key=lambda t: (t["provider"], t["tier"]))
+    _attach_plan_models(subscription_tiers, {str(m["id"]) for m in models}, _UPDATE_DIR)
 
     return {
         "schema_version": SCHEMA_VERSION,

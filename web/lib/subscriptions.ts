@@ -37,6 +37,9 @@ interface SubscriptionTier {
   // parse to null. Coalesced to null when mapping to a SubscriptionOption.
   annual_usd?: number | null;
   surface_funded: string[];
+  // The models the plan runs on those surfaces, present only when it runs
+  // fewer than they offer (Copilot Pro runs no Claude Opus). Absent: all.
+  models_included?: string[];
   notes?: string;
 }
 
@@ -120,4 +123,14 @@ export const SUBSCRIPTION_IDS: ReadonlySet<string> = new Set(
 export function fundedSurfacesForSubscription(id: string): string[] {
   const tier = TIERS.find((t) => tierId(t.provider, t.tier) === id);
   return tier?.surface_funded ?? [];
+}
+
+// Whether the subscription funds `surface` and runs `modelId` there. A tier's
+// `models_included` narrows its plan; mirrors roadmodel.cost.tier_runs_model
+// and service/app/funding.py _held_plan_models. An empty `modelId` (a model
+// the caller could not resolve) checks the surface alone.
+export function subscriptionRunsModel(id: string, surface: string, modelId: string): boolean {
+  const tier = TIERS.find((t) => tierId(t.provider, t.tier) === id);
+  if (!tier || !tier.surface_funded.includes(surface)) return false;
+  return !modelId || !tier.models_included || tier.models_included.includes(modelId);
 }

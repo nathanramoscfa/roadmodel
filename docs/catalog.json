@@ -1,10 +1,10 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-13T18:58:52Z",
+  "generated_at_utc": "2026-12-14T02:10:46Z",
   "source_doc_sha256": {
-    "model-selector.txt": "f7816d2cca372579bb9d2526841c5a70e5f01bb3728e960440489d053caa5135",
-    "model-tier-cost-scale.md": "01a9294bbeef0b442aa44cff4c171db6233165557214b0caf80ef83f218e8307"
+    "model-selector.txt": "8715bec49e59affca107bd7917d1ba70aa4da6825d99f4668f7acb8d231be1e8",
+    "model-tier-cost-scale.md": "ed467f4828e113d4128611741ec7c0155a7ef3befac4885b6d2688fe52e9a0db"
   },
   "models": [
     {
@@ -1004,7 +1004,7 @@
       "exposes_max_mode": "no",
       "exposes_thinking": "yes",
       "exposes_orchestration": "no",
-      "best_for": "GitHub Copilot: one Platform for Copilot Chat in VS Code and the other IDEs, the Copilot CLI and the Copilot cloud agent, which all draw on one monthly allowance. Since 2026-06-01 the paid plans (Copilot Pro, Pro+ and Max; Business and Enterprise per seat) bill model use in AI credits (1 credit = $0.01) at the makers' per-token list prices, and each plan includes a monthly allowance (on Pro, Pro+ and Max it is worth more than the plan costs); past it, use is billed against a budget the operator sets. $0 marginal until the allowance is spent. supports-models is synced daily from GitHub's Models and pricing page (update/extract_copilot_models.py), matched by name; Microsoft's MAI Code models run only on Copilot and are not catalogued. Copilot Pro includes neither Claude Opus nor the Fable models; Pro+ and Max include both. Effort is set per model: in VS Code from the model picker (the arrow beside a reasoning model's name opens its effort levels), in the Copilot CLI with the model; GitHub's docs name no levels and no defaults, and VS Code starts each model at a recommended level. Copilot's Auto model selection (10% cheaper) is a routing mode, NOT a recommendable engine, as with Cursor's Auto. Defer to claude-code or codex-cli when the chosen model is that maker's and its subscription is active: the maker's plan is dedicated budget, while Copilot's allowance can serve every other maker's models."
+      "best_for": "GitHub Copilot: one Platform for Copilot Chat in VS Code and the other IDEs, the Copilot CLI and the Copilot cloud agent, which all draw on one monthly allowance. Since 2026-06-01 the paid plans (Copilot Pro, Pro+ and Max; Business and Enterprise per seat) bill model use in AI credits (1 credit = $0.01) at the makers' per-token list prices, and each plan includes a monthly allowance (on Pro, Pro+ and Max it is worth more than the plan costs); past it, use is billed against a budget the operator sets. $0 marginal until the allowance is spent. supports-models is synced daily from GitHub's Models and pricing page (update/extract_copilot_models.py), matched by name; Microsoft's MAI Code models run only on Copilot and are not catalogued. The plans differ in models, not only in allowance: Copilot Pro runs fewer of them than Pro+ and Max (no Claude Opus or Fable, and none of the larger GPT and Gemini 4 models). The same sync reads GitHub's per-plan table into update/plan-models.json, which the catalog publishes as each narrowed tier's models_included; a model the operator's plan leaves out is not funded on copilot. Effort is set per model: in VS Code from the model picker (the arrow beside a reasoning model's name opens its effort levels), in the Copilot CLI with the model; GitHub's docs name no levels and no defaults, and VS Code starts each model at a recommended level. Copilot's Auto model selection (10% cheaper) is a routing mode, NOT a recommendable engine, as with Cursor's Auto. Defer to claude-code or codex-cli when the chosen model is that maker's and its subscription is active: the maker's plan is dedicated budget, while Copilot's allowance can serve every other maker's models."
     },
     {
       "id": "cursor",
@@ -1412,7 +1412,17 @@
       "surface_funded": [
         "copilot"
       ],
-      "notes": "1,500 monthly AI credits ($15 of model use at per-token list prices) across Copilot Chat, the Copilot CLI and the cloud agent; no Claude Opus or Fable models; code completions unlimited."
+      "notes": "1,500 monthly AI credits ($15 of model use at per-token list prices) across Copilot Chat, the Copilot CLI and the cloud agent; runs fewer models than Pro+ and Max (no Claude Opus or Fable, and none of the larger GPT and Gemini 4 models); code completions unlimited.",
+      "models_included": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5",
+        "gemini-3.8-flash",
+        "gemini-4-hydrogen",
+        "gpt-6-luna",
+        "gpt-6.1-terra",
+        "grok-4.7",
+        "kimi-k3"
+      ]
     },
     {
       "provider": "GitHub",

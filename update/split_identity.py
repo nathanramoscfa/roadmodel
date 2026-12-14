@@ -27,6 +27,8 @@ with its provider snapshot. Otherwise:
    - the cost scale keeps only the admissible price and tier cells of rows
      base already has, provider-direct prices forced back the same way;
    - benchmarks and availability keep only rows for models base already has;
+   - a plan's model list (update/plan-models.json) ships when it holds against
+     that typed part, and otherwise goes back to its base copy;
    - prose and catalog.json are regenerated from those; the workflow then
      runs update/render_md.py, the one writer of the selector markdown;
 3. it writes ``update/.last-held.md``, naming what waits for review and the
@@ -309,6 +311,12 @@ def split(base_dir: Path, hold: Path, paths: list[str], day: dt.date) -> str | N
     )
     _write(ai.SELECTOR, selector)
     _write(ai.COST, cost)
+    # A plan's model list ships when it holds against the typed part (a model
+    # it names may be held); otherwise it waits with the rest.
+    try:
+        ai.plan_models(base[ai.PLAN_MODELS], full[ai.PLAN_MODELS], selector, cost)
+    except (ValueError, KeyError, TypeError):
+        _write(ai.PLAN_MODELS, base[ai.PLAN_MODELS])
     catalog = build_catalog.build_catalog()
     kept = json.loads(base[ai.CATALOG])
     # Unchanged content keeps base's build timestamp, so no-op files stay no-op.

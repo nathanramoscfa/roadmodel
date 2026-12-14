@@ -12,6 +12,7 @@ import {
   fundedSurfacesForSubscription,
   getSubscriptionOptions,
   pickerNames,
+  subscriptionRunsModel,
 } from "../lib/subscriptions";
 
 test("derives every catalog subscription tier", () => {
@@ -34,6 +35,19 @@ test("GitHub Copilot's paid plans fund the copilot surface", () => {
   for (const o of copilot) {
     expect(fundedSurfacesForSubscription(o.id)).toEqual(["copilot"]);
   }
+});
+
+test("Copilot Pro runs fewer models on copilot than Pro+", () => {
+  // The catalog's models_included (update/plan-models.json, read from
+  // GitHub's per-plan table): Copilot Pro runs no Claude Opus.
+  expect(subscriptionRunsModel("github-copilot-pro", "copilot", "claude-haiku-5-5")).toBe(true);
+  expect(subscriptionRunsModel("github-copilot-pro", "copilot", "claude-opus-5-5")).toBe(false);
+  expect(subscriptionRunsModel("github-copilot-pro-plus", "copilot", "claude-opus-5-5")).toBe(true);
+  // A surface the plan does not fund, and an unresolved model (surface only).
+  expect(subscriptionRunsModel("github-copilot-pro", "cursor", "claude-haiku-5-5")).toBe(false);
+  expect(subscriptionRunsModel("github-copilot-pro", "copilot", "")).toBe(true);
+  // A plan without the key runs every model its surfaces offer.
+  expect(subscriptionRunsModel("claude-max", "claude-code", "claude-opus-5-5")).toBe(true);
 });
 
 test("preserves the legacy ids for the original three tiers", () => {

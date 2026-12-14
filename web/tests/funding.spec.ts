@@ -8,7 +8,11 @@
 
 import { test, expect } from "@playwright/test";
 
-import { fundingNoteForModel, personalizeComparison } from "../lib/funding";
+import {
+  fundingNoteForModel,
+  personalizeComparison,
+  reachableModelIds,
+} from "../lib/funding";
 
 test("a held subscription that funds the model yields a $0 path", () => {
   const note = fundingNoteForModel("Claude Haiku 5.5", ["claude-max"], []);
@@ -106,4 +110,27 @@ test("personalize: anon / no declared funding leaves rows unchanged", () => {
   const rows = personalizeComparison([CLAUDE_CODE_ROW, ANTHROPIC_API_ROW], [], []);
   expect(rows).toEqual([CLAUDE_CODE_ROW, ANTHROPIC_API_ROW]);
   expect(rows[0].your_cost).toBeUndefined();
+});
+
+// --- A plan that runs fewer models than its surface (Copilot Pro) ---
+
+test("Copilot Pro reaches only the models it runs on copilot", () => {
+  const pro = reachableModelIds(["github-copilot-pro"], [], []);
+  expect(pro?.has("claude-haiku-5-5")).toBe(true);
+  expect(pro?.has("claude-opus-5-5")).toBe(false);
+  const plus = reachableModelIds(["github-copilot-pro-plus"], [], []);
+  expect(plus?.has("claude-opus-5-5")).toBe(true);
+  // A key reaches what the plan leaves out.
+  expect(reachableModelIds(["github-copilot-pro"], ["anthropic"], [])?.has("claude-opus-5-5")).toBe(true);
+});
+
+test("no $0 note or funded row for a model Copilot Pro leaves out", () => {
+  expect(fundingNoteForModel("Opus 5.5", ["github-copilot-pro"], [])).toBeNull();
+  expect(fundingNoteForModel("Opus 5.5", ["github-copilot-pro-plus"], [])).toContain("$0 path");
+  expect(fundingNoteForModel("Haiku 5.5", ["github-copilot-pro"], [])).toContain("Copilot Pro");
+  const row = { platform_id: "copilot", model_id: "claude-opus-5-5", total_usd: 1 };
+  const [opus] = personalizeComparison([row], ["github-copilot-pro"], []);
+  expect(opus.funded).toBe(false);
+  const [plus] = personalizeComparison([row], ["github-copilot-pro-plus"], []);
+  expect(plus.funded).toBe(true);
 });
