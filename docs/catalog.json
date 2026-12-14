@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-14T02:10:46Z",
+  "generated_at_utc": "2026-12-14T05:06:38Z",
   "source_doc_sha256": {
-    "model-selector.txt": "8715bec49e59affca107bd7917d1ba70aa4da6825d99f4668f7acb8d231be1e8",
+    "model-selector.txt": "59aae713bd99891e033bb4bed3a12c3081792d34757d9b6332cc0d61735d8758",
     "model-tier-cost-scale.md": "ed467f4828e113d4128611741ec7c0155a7ef3befac4885b6d2688fe52e9a0db"
   },
   "models": [
@@ -1027,6 +1027,11 @@
         "gemini-4-neon",
         "glm-5.3",
         "glm-5.3-flash",
+        "gpt-6-luna",
+        "gpt-6.1-terra",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol",
+        "gpt-6.3-astra",
         "grok-4.7",
         "kimi-k2.7-code",
         "kimi-k3",
