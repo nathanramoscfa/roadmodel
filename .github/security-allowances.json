@@ -385,7 +385,7 @@
           "line_sha256": "fe92193f628b0e24f2c5abeac63540750959b929998c715c215d5e63ea0e374b",
           "mode": "100644",
           "path": "tests/test_packaging.py",
-          "sha256": "6950582d1e57508f232a3d1362ddc39af89265ddabc1de7364c0333464291df9"
+          "sha256": "8923fbd115c719119ba941bbed34f32e81c4df2cd3ec6e3a7ae72d2a30ec2b0d"
         },
         "tool_sha256": "e6b55d941e2925117614b51d92c935a6a138d2b0186a857f4b0fb61c67ee88ea"
       },
