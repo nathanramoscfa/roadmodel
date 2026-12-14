@@ -1,7 +1,12 @@
 """Print the catalog ids of the models Cursor offers, one per line.
 
 Cursor's Models & Pricing page (``update/sources.json`` ``pricing``, served as
-raw Markdown) lists every model Cursor runs in its pricing tables.
+raw Markdown) lists every model Cursor runs and its prices. Since 2026-12 the
+URL redirects to Grok Build's page (docs.grok.com), which lists one model per
+bullet ("* Claude Opus 5.5 (Anthropic): input $4/M, ..."); before, it was one
+per table row ("| [Claude 4.7 Opus](...) | Anthropic | $5 |"). Both are read.
+The "Older models" section is skipped: the page says those no longer appear in
+the model list, so they are not models Cursor newly offers.
 ``update-models.yml`` feeds these ids to ``merge_catalog.py --sync-method
 cursor``, as it feeds Codex's, Claude Code's and OpenRouter's lists to theirs:
 deterministic and additive, so a new model reaches the cursor method on the
@@ -38,7 +43,13 @@ USER_AGENT = "roadmodel-updater/1.0 (+https://github.com/nathanramoscfa/roadmode
 FETCH_TIMEOUT = 30
 
 # A pricing-table row's model cell: "| [Claude Fable 5.2](https://...) | ...".
-_ROW_NAME_RE = re.compile(r"^\|\s*\[([^\]]+)\]\(", re.MULTILINE)
+_ROW_NAME_RE = re.compile(r"^\|\s*\[([^\]]+)\]\(")
+# A pricing bullet: "* Claude Fable 5.2 (Anthropic): input $8/M, ...". The
+# maker is the last parenthesis before the colon, so a mode bullet's name keeps
+# its own: "Grok 4.7 (Fast) (SpaceXSI)" names "Grok 4.7 (Fast)".
+_BULLET_NAME_RE = re.compile(r"^[*-]\s+(.+?)\s+\([^()]+\):\s+input\b")
+# Headings whose models are not ones Cursor lists for use.
+_SKIPPED_HEADINGS = ("older models",)
 
 
 def name_key(name: str) -> tuple[str, ...]:
@@ -49,9 +60,20 @@ def name_key(name: str) -> tuple[str, ...]:
 
 
 def listed_names(markdown: str) -> list[str]:
-    """Every model name Cursor's pricing tables list, in page order, without
-    the mode rows."""
-    names = (n.strip() for n in _ROW_NAME_RE.findall(markdown))
+    """Every model name Cursor's pricing tables or bullets list, in page order,
+    without the mode rows or the "Older models" section."""
+    names: list[str] = []
+    skipping = False
+    for line in markdown.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            skipping = any(h in stripped.lower() for h in _SKIPPED_HEADINGS)
+            continue
+        if skipping:
+            continue
+        match = _ROW_NAME_RE.match(stripped) or _BULLET_NAME_RE.match(stripped)
+        if match:
+            names.append(match.group(1).strip())
     return list(dict.fromkeys(n for n in names if n and "(" not in n))
 
 
