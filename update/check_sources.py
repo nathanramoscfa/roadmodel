@@ -17,8 +17,9 @@ Cursor to edit theirs: Gemini 4 Carbon sat undiscovered while every run said
 - ``copilot``: the catalogued models GitHub Copilot prices
   (``--copilot-ids``, update/extract_copilot_models.py);
 - ``plans``: the models each narrowed plan runs, as this run's read of the
-  vendors' per-plan tables would write update/plan-models.json
-  (``--plan-models``, update/extract_copilot_models.py --plans);
+  vendors' pages would write update/plan-models.json (``--plan-models``;
+  update/extract_copilot_models.py and update/extract_cursor_models.py, each
+  with --plans);
 - ``lifecycle``: the catalog models whose ``retires_on`` day has come, so the
   day a superseded or deprecated model is due to leave starts the refresh
   that retires it, even when no page changed that day (a maker's shutdown

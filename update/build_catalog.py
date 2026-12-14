@@ -68,8 +68,9 @@ SCHEMA_VERSION = "5"
 
 # The models a plan runs, for each plan that runs fewer than its surfaces
 # offer, keyed by the plan's name in the subscription tiers table. Written by
-# code from each vendor's own per-plan table (Copilot's:
-# update/extract_copilot_models.py --plans), checked by
+# code from each vendor's own pages (Copilot's per-plan table and Grok Build's
+# included models: update/extract_copilot_models.py and
+# update/extract_cursor_models.py, each with --plans), checked by
 # update/automation_integrity.py, published as the tier's `models_included`.
 PLAN_MODELS_FILE = "plan-models.json"
 

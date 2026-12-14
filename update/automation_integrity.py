@@ -75,9 +75,10 @@ ENGINE_EVAL_MIRROR = engine_rules.EVAL_MIRROR
 # The models each narrowed plan runs (update/build_catalog.py PLAN_MODELS_FILE).
 PLAN_MODELS = f"update/{build_catalog.PLAN_MODELS_FILE}"
 # The surfaces whose plans' model lists a refresh writes by code, from the
-# vendor's own per-plan table: GitHub's (update/extract_copilot_models.py).
-# Any other plan's entry changes only in a reviewed PR.
-PLAN_MODEL_SURFACES = frozenset({"copilot"})
+# vendor's own pages: GitHub's per-plan table (update/extract_copilot_models.py)
+# and Grok Build's included models (update/extract_cursor_models.py). Any other
+# plan's entry changes only in a reviewed PR.
+PLAN_MODEL_SURFACES = frozenset({"copilot", "cursor"})
 INPUTS = (
     SELECTOR,
     COST,

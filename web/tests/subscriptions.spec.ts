@@ -50,6 +50,29 @@ test("Copilot Pro runs fewer models on copilot than Pro+", () => {
   expect(subscriptionRunsModel("claude-max", "claude-code", "claude-opus-5-5")).toBe(true);
 });
 
+test("The X Subscription's plans fund cursor for Grok Build's own models only", () => {
+  // Grok Build (formerly Cursor) sells The X Subscription to new customers;
+  // its weekly pool covers Grok Build's own models (update/plan-models.json,
+  // read from the page's "Included models" sentence). The legacy Cursor plans
+  // keep covering every model.
+  const cursor = getSubscriptionOptions().filter((o) => o.provider === "Cursor");
+  expect(cursor.map((o) => o.label)).toEqual([
+    "Cursor Pro",
+    "Cursor Pro+",
+    "Cursor Ultra",
+    "X Subscription Plus",
+    "X Subscription Premium",
+    "X Subscription Super",
+    "X Subscription Ultra",
+  ]);
+  const premium = "cursor-x-subscription-premium";
+  expect(cursor.map((o) => o.id)).toContain(premium);
+  expect(fundedSurfacesForSubscription(premium)).toEqual(["cursor"]);
+  expect(subscriptionRunsModel(premium, "cursor", "grok-4.7")).toBe(true);
+  expect(subscriptionRunsModel(premium, "cursor", "claude-opus-5-5")).toBe(false);
+  expect(subscriptionRunsModel("cursor-ultra", "cursor", "claude-opus-5-5")).toBe(true);
+});
+
 test("preserves the legacy ids for the original three tiers", () => {
   const byId = new Map(getSubscriptionOptions().map((o) => [o.id, o]));
   expect(byId.get("claude-max")?.label).toBe("Claude Max ($200)");
