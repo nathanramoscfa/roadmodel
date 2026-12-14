@@ -338,6 +338,25 @@ def test_extract_cursor_models_live_fetches_and_maps() -> None:
     assert len(ids) >= 15, f"Expected >=15 catalogued Cursor models, got {len(ids)}: {ids}"
 
 
+def test_extract_cursor_plans_live_reads_the_included_models() -> None:
+    """Grok Build's page names the models The X Subscription's weekly pool
+    covers ("The pool covers Grok 4.7, ..."); a reworded sentence would freeze
+    the X Subscription plans' lists in update/plan-models.json."""
+    import extract_cursor_models as cx
+
+    md = cx.fetch_text(cx.pricing_url())
+    assert len(cx.included_names(md)) >= 2, cx.included_names(md)
+    found = cx.plan_models(
+        md,
+        (REPO_ROOT / "docs" / "model-selector.txt").read_text(),
+        (REPO_ROOT / "docs" / "model-tier-cost-scale.md").read_text(),
+    )
+    assert found is not None and set(found) == set(cx.POOL_PLANS), found
+    for models in found.values():
+        assert [m for m in models if m.startswith("grok-")], models
+        assert not [m for m in models if m.startswith("claude-")], models
+
+
 def test_extract_copilot_models_live_fetches_and_maps() -> None:
     """GitHub's docs serve the Copilot pricing article as Markdown through the
     article API; a moved page or a reshaped table would leave the copilot

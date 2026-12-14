@@ -255,7 +255,6 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-
 def _main_plans(args: argparse.Namespace) -> int:
     try:
         markdown = args.input.read_text() if args.input else fetch_text(pricing_url())

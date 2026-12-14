@@ -89,10 +89,11 @@ Response excerpt:
 
 Note what the `settings` dict does **not** contain: no `max_mode` key.
 Claude Code has no Max Mode control, so the dial is omitted rather than
-reported as off. A Cursor recommendation is the mirror image —
-`{"max_mode": "ON"}` with no `effort` or `thinking`, because Cursor
-exposes no reasoning dial. Consumers should treat every settings key as
-optional and render whatever is present.
+reported as off. A Cursor recommendation carries `{"thinking": "On"}`
+alone: Cursor exposes no reasoning dial, and since 2026-12 it offers Max
+Mode only on legacy request-based plans, so there is no `max_mode` key
+either. Consumers should treat every settings key as optional and render
+whatever is present.
 
 ## `generate_phase_roadmap`
 

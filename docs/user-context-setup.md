@@ -20,7 +20,7 @@ vs. raw API) without that subscription state, which is what
 `user-context.md` provides — and the PLATFORM in turn decides which
 setting fields the recommendation even carries, since a block emits
 only the dials the chosen surface exposes (`EFFORT` + `THINKING` on a
-reasoning-dial surface, `MAX MODE` on Cursor, and so on).
+reasoning-dial surface, none on Cursor, and so on).
 
 ## First-run bootstrap
 
@@ -147,9 +147,18 @@ A Markdown table of every AI subscription you currently pay for, with
 columns `Subscription | Monthly | Provider | What it pays for`. Replace
 the `$XXX` placeholders with the real monthly cost (e.g. `$200`) and
 edit the "What it pays for" cell to describe what the plan covers
-(model access, request caps, token pool size, Max Mode pricing
-posture). The `<access-selection>` step reads this table to decide
-which platforms have $0 marginal cost for a given model.
+(model access, request caps, token pool size). The `<access-selection>`
+step reads this table to decide which platforms have $0 marginal cost
+for a given model.
+
+Write the `Subscription` and `Provider` cells as the subscription table
+in `docs/model-tier-cost-scale.md` does: a row funds a plan only when
+both match it. Grok Build's plans, for example, are `Cursor Pro`,
+`Cursor Pro+` and `Cursor Ultra` for the legacy plans and
+`X Subscription Plus`, `X Subscription Premium`, `X Subscription Super`
+and `X Subscription Ultra` for The X Subscription, all with provider
+`Cursor`. The X Subscription's plans fund only Grok Build's own models
+(Grok, Composer); a third-party model there bills at API list price.
 
 Example row:
 
@@ -313,8 +322,9 @@ contract v2 keeps these as SEPARATE fields, so state them separately:
   that always thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable models)
   has no toggle at all — Claude Code shows "Thinking can't be turned
   off" — so its block carries no `THINKING` line whatever you declare.
-- **`MAX MODE`** applies to Cursor alone. On every other platform no Max
-  Mode line is emitted at all.
+- **`MAX MODE`** is emitted on no platform today. Cursor, the only surface
+  that had it, offers Max Mode only on legacy request-based plans since it
+  became Grok Build (2026-12).
 
 Edit only if you have a strong cost or latency preference that diverges
 (e.g. always-on thinking, or always-off for budget reasons). The

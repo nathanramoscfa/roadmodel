@@ -295,11 +295,12 @@ def test_recommend_drops_thinking_on_no_thinking_surface(
     """Output contract v2: Cursor's catalog entry is exposes_thinking="no", so
     the EFFORT / THINKING fields must be ABSENT — not `N/A` (the v1 behavior
     this replaces), because "this surface has no such control" is a different
-    claim from "this control exists and is off". max_mode (Cursor's one real
-    dial, exposes_max_mode="yes") and the conversation passthrough (#190) stay
-    intact. A v1 engine still emits an effort word in `thinking` here (Gemini
-    2.5 Flash filled one on 6/7 Cursor probes in the Task-1 sweep), so the
-    dual-accept path has to drop that too."""
+    claim from "this control exists and is off". Since 2026-12 max_mode goes
+    too: Cursor offers Max Mode only on legacy request-based plans, so its
+    catalog entry is exposes_max_mode="no". The conversation passthrough (#190)
+    stays intact. A v1 engine still emits an effort word in `thinking` here
+    (Gemini 2.5 Flash filled one on 6/7 Cursor probes in the Task-1 sweep), so
+    the dual-accept path has to drop that too."""
     recommend_module = importlib.import_module("app.recommend")
     cursor_dict = dict(_RECOMMEND_DICT)
     cursor_dict["platform"] = "Cursor"
@@ -328,9 +329,9 @@ def test_recommend_drops_thinking_on_no_thinking_surface(
 
     body = client.post("/v1/recommend", json=_request_payload()).json()
     assert body["platform"] == "Cursor"
-    # Whole-dict equality: the dial Cursor lacks is GONE, never re-spelled as
-    # "N/A"/"Off", and the dial it has survives untouched.
-    assert body["settings"] == {"max_mode": "OFF"}
+    # Whole-dict equality: the dials Cursor lacks are GONE, never re-spelled
+    # as "N/A"/"Off".
+    assert body["settings"] == {}
     assert body["conversation"] == "New"
 
 
@@ -342,7 +343,9 @@ def test_recommend_keeps_the_package_owned_cursor_thinking_toggle(
     deliberately emits Cursor's thinking as a bare "On" — Cursor's models reason,
     the IDE just exposes no LEVEL dial. The service drops a bogus LEVEL there,
     but must NOT touch that package-owned On/Off toggle, or it force-reverts the
-    package's display decision all over again."""
+    package's display decision all over again. A max_mode an older engine still
+    writes is dropped: Cursor's catalog entry has exposes_max_mode="no" since
+    2026-12."""
     recommend_module = importlib.import_module("app.recommend")
     cursor_dict = dict(_RECOMMEND_DICT)
     cursor_dict["platform"] = "Cursor"
@@ -354,7 +357,7 @@ def test_recommend_keeps_the_package_owned_cursor_thinking_toggle(
     monkeypatch.setattr(recommend_module, "recommend_structured", _fake)
 
     body = client.post("/v1/recommend", json=_request_payload()).json()
-    assert body["settings"] == {"max_mode": "ON", "thinking": "On"}
+    assert body["settings"] == {"thinking": "On"}
 
 
 def test_recommend_splits_v1_effort_in_thinking_into_v2_fields(

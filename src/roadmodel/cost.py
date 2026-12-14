@@ -102,8 +102,8 @@ def estimate_session_cost(
             notes.append("Max Mode 2x input pricing applied")
         else:
             notes.append(
-                f"Max Mode is a Cursor-surface dial; no-op on {method['name']} "
-                "(access method does not expose Max Mode)."
+                f"Max Mode is a no-op on {method['name']}: the access method does not "
+                "expose it (Cursor offers it only on legacy request-based plans)."
             )
 
     if user_context_text is None:

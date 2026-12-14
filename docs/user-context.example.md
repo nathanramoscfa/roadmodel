@@ -151,7 +151,7 @@ two heavy-use providers and Cursor's pool absorbs the rest.
    covering both Cursor UI modes: Composer mode is implied when
    the chosen model is composer-2 / auto / premium (multi-file
    autonomous editing); Chat mode is implied for frontier-model
-   picks (interactive sidebar with inline file refs and Max Mode).
+   picks (interactive sidebar with inline file refs).
    Prefer Codex (#2) over Cursor for GPT/Codex calls when ChatGPT
    Pro capacity remains, since Cursor's pool spends tokens while
    ChatGPT Pro is flat-fee sunk cost.
@@ -174,7 +174,8 @@ two heavy-use providers and Cursor's pool absorbs the rest.
 
 Output contract v2 emits these as SEPARATE fields, and only on a platform
 that exposes them: `EFFORT` carries the reasoning LEVEL, `THINKING` is a
-two-position `On`/`Off` toggle, and `MAX MODE` appears on Cursor alone. A
+two-position `On`/`Off` toggle, and `MAX MODE` appears on no platform today
+(Cursor offers Max Mode only on legacy request-based plans since 2026-12). A
 dial the chosen platform lacks gets NO line at all — never `Off`, never
 `N/A`. State defaults below in those terms.
 
@@ -203,10 +204,9 @@ dial the chosen platform lacks gets NO line at all — never `Off`, never
   favour of discrete levels; DeepSeek exposes a thinking toggle plus a
   `high`/`max` effort enum. Both map onto `EFFORT` + `THINKING` the same
   way. Declare defaults as levels, never as token budgets.
-- **Max Mode** — Cursor only. If this file declares no Cursor
-  subscription, or excludes `cursor` under "Allowed / excluded
-  platforms", no recommendation will carry a Max Mode line at all and
-  this bullet is moot.
+- **Max Mode** — no platform emits it today. Cursor, the only surface
+  that had it, offers it only on legacy request-based plans since it
+  became Grok Build (2026-12).
 - **Roadmap-writing sessions** — the session that runs
   `/roadmap-project` or `/roadmap-phase`, which writes a roadmap rather
   than a step inside one. By default each phase's **Phase roadmap

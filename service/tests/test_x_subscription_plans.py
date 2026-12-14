@@ -55,7 +55,5 @@ def test_the_funding_guard_corrects_a_zero_cost_claim_for_claude() -> None:
 
 def test_the_user_context_names_the_pool_models() -> None:
     text = funding.build_user_context([PREMIUM], [], catalog=_CATALOG) or ""
-    line = next(
-        row for row in text.splitlines() if row.startswith("- **X Subscription Premium**")
-    )
+    line = next(row for row in text.splitlines() if row.startswith("- **X Subscription Premium**"))
     assert line.endswith("This plan runs only these models there: Composer 2.5, Grok 4.7.")

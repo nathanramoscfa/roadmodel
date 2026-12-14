@@ -316,7 +316,7 @@ _SAAS_HEADER: Final = (
     "ALWAYS emit, in this order: MODEL / BACKUP / PLATFORM ... CONVERSATION / "
     "RATIONALE. Between PLATFORM and CONVERSATION, emit ONLY the setting lines "
     "the chosen PLATFORM actually exposes, in this order: MAX MODE (only where "
-    "the platform exposes Max Mode — today Cursor), EFFORT then THINKING (only "
+    "the platform exposes Max Mode — today none), EFFORT then THINKING (only "
     "where the platform exposes a reasoning dial), ORCHESTRATION (only where the "
     "platform exposes it — today Claude Code).\n\n"
     "Rules models most often break (the algorithm is authoritative; these are "
@@ -433,7 +433,7 @@ _SAAS_LADDER_HEADER: Final = (
     "Every block ALWAYS emits MODEL / BACKUP / PLATFORM ... CONVERSATION / "
     "RATIONALE. Between PLATFORM and CONVERSATION each block emits ONLY the "
     "setting lines ITS OWN chosen PLATFORM exposes, in this order: MAX MODE "
-    "(Max-Mode platforms only — today Cursor), EFFORT then THINKING (reasoning-"
+    "(Max-Mode platforms only — today none), EFFORT then THINKING (reasoning-"
     "dial platforms only), ORCHESTRATION (today Claude Code only).\n\n"
     "The ladder is the whole point — obey these strictly:\n"
     "- OMIT A DIAL THE PLATFORM LACKS — no 'Off', no 'N/A', no blank line. The "
@@ -547,7 +547,7 @@ _SAAS_LADDER_TABLE_HEADER: Final = (
     "'THINKING: Off' (for a speed task, lower EFFORT instead).\n"
     "- Between PLATFORM and CONVERSATION each block emits ONLY the setting lines ITS "
     "OWN PLATFORM exposes, in this order: MAX MODE (Max-Mode platforms only — today "
-    "Cursor), EFFORT then THINKING (reasoning-dial platforms only), ORCHESTRATION "
+    "none), EFFORT then THINKING (reasoning-dial platforms only), ORCHESTRATION "
     "(today Claude Code only). Omit a dial the platform lacks: no 'Off', no 'N/A', "
     "no blank line.\n"
     "- Two tiers may name the same model. The row then separates them by effort, or "
@@ -1073,8 +1073,10 @@ def _structured_settings(base: dict[str, str]) -> dict[str, str]:
         # <thinking-context> Step E). Surfaced raw, that read "Thinking: N/A"
         # next to an em-dash Effort, implying Cursor had no controllable
         # settings at all. Reframe it for display: Thinking is "On" (reasoning
-        # happens, just not user-dialable) and the user's real dial on Cursor is
-        # Max Mode (its own matrix row). Done HERE at the display layer, not in
+        # happens, just not user-dialable). A Max Mode row appears only when the
+        # block carried a MAX MODE line: since 2026-12 Cursor offers Max Mode
+        # only on legacy request-based plans, so the selector emits none (its
+        # `exposes-max-mode` is `no`). Done HERE at the display layer, not in
         # the selector vocabulary, so the daily effort/thinking conformance cron
         # (which pins Cursor's THINKING=N/A) can never revert it.
         #
