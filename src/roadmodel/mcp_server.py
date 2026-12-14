@@ -403,7 +403,7 @@ def create_app() -> Any:
         and ``settings`` — the per-surface controls. ``settings`` carries ONLY
         the dials the chosen platform actually exposes (Claude Code: effort,
         ultracode when on, and thinking on models that can turn it off;
-        Codex / OpenAI API: intelligence; Cursor: max_mode + thinking), never a
+        Codex / OpenAI API: intelligence; Cursor: thinking, shown On), never a
         placeholder for a control that surface lacks.
         """
         if not task_description.strip():

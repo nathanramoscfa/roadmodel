@@ -134,3 +134,14 @@ test("no $0 note or funded row for a model Copilot Pro leaves out", () => {
   const [plus] = personalizeComparison([row], ["github-copilot-pro-plus"], []);
   expect(plus.funded).toBe(true);
 });
+
+test("an X Subscription plan reaches its pool models, not third-party ones", () => {
+  const premium = "cursor-x-subscription-premium";
+  const reached = reachableModelIds([premium], [], []);
+  expect(reached?.has("grok-4.7")).toBe(true);
+  expect(reached?.has("claude-opus-5-5")).toBe(false);
+  expect(reachableModelIds(["cursor-ultra"], [], [])?.has("claude-opus-5-5")).toBe(true);
+  const row = { platform_id: "cursor", model_id: "claude-opus-5-5", total_usd: 1 };
+  const [opus] = personalizeComparison([row], [premium], []);
+  expect(opus.funded).toBe(false);
+});

@@ -304,9 +304,11 @@ and no `MAX MODE` line at all — Claude Code has no Max Mode control,
 and a dial a surface lacks is omitted rather than reported as `Off`.
 A model that always thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable
 models) has no thinking toggle on any surface, so its block carries
-`EFFORT` and no `THINKING`. Cursor is the inverse: it emits `MAX MODE` and no `EFFORT` /
-`THINKING`. `MODEL`, `BACKUP`, `PLATFORM`, `CONVERSATION`, and
-`RATIONALE` are always present.
+`EFFORT` and no `THINKING`. Cursor exposes no reasoning dial, so its block
+carries no `EFFORT` / `THINKING`, and no `MAX MODE` either: since Cursor became
+Grok Build (2026-12), only its legacy request-based plans have Max Mode.
+`MODEL`, `BACKUP`, `PLATFORM`, `CONVERSATION`, and `RATIONALE` are always
+present.
 
 Pass `--json` to emit the same fields as machine-readable JSON, or
 `--file PATH` to read the prompt from disk.

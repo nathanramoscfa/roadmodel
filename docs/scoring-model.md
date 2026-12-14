@@ -76,9 +76,10 @@ Funding is read from `user-context.md` the way `roadmodel.cost` reads it
 
 A subscription funds a model on a surface only when its plan runs that
 model there. A catalog tier with `models_included` (Copilot Pro: no Claude
-Opus, Fable or larger GPT and Gemini 4 models) runs only those; the
-scorer's note names the plan (`Copilot Pro does not include it`) when the
-held plan leaves the model out and nothing else funds it.
+Opus, Fable or larger GPT and Gemini 4 models; The X Subscription's plans on
+Cursor: Grok Build's own models only) runs only those; the scorer's note names
+the plan (`Copilot Pro does not include it`) when the held plan leaves the
+model out and nothing else funds it.
 
 A pool row matches a subscription when the row's name contains the tier's
 name minus its price tag (`claude.ai Max — weekly` ↔ `claude.ai Max ($200)`),

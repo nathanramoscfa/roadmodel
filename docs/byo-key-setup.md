@@ -336,7 +336,7 @@ roadmodel recommend "hello"
 A successful call exits with status `0` and prints a labeled
 `MODEL / BACKUP / PLATFORM / CONVERSATION / RATIONALE` block to
 stdout, plus the setting fields the chosen platform exposes — e.g.
-`EFFORT` + `THINKING` on Claude Code or Codex, `MAX MODE` on Cursor.
+`EFFORT` + `THINKING` on Claude Code or Codex, none on Cursor.
 A dial the platform does not have is simply absent from the block, so
 the exact field list varies with the platform that got picked; the
 five fields above are the ones always present. If you see:

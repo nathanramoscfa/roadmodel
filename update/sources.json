@@ -1,8 +1,8 @@
 {
   "pricing": {
-    "name": "Cursor models and pricing (markdown)",
-    "url": "https://cursor.com/docs/models-and-pricing.md",
-    "purpose": "Authoritative source for per-model input / cache write / cache read / output prices and the canonical model list. Mintlify exposes the raw Markdown source at the .md URL — immune to frontend rebuilds and trivially parseable.",
+    "name": "Cursor (Grok Build) models and pricing (markdown)",
+    "url": "https://docs.grok.com/build/agents-window/models-and-pricing.md",
+    "purpose": "Authoritative source for per-model input / cache write / cache read / output prices, the canonical model list, and the models The X Subscription's weekly pool covers. cursor.com/docs/models-and-pricing.md redirects here since Grok Build took over Cursor's docs (2026-12). Mintlify exposes the raw Markdown source at the .md URL — immune to frontend rebuilds and trivially parseable.",
     "validate": {
       "min_bytes": 5000,
       "must_contain_all": ["Models & Pricing", "Anthropic", "Composer 2", "$25"]

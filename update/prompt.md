@@ -259,7 +259,12 @@ verbatim:
   every other account gets its free tier, which needs no subscription.
   `gemini-cli` is never a subscription surface: since 2026-06-18 it serves
   Gemini API keys and Code Assist Standard / Enterprise licences only.
-- `cursor` → `cursor`
+- `cursor` → `cursor` (Grok Build, formerly Cursor: the legacy plans Cursor
+  Pro, Pro+ and Ultra, which existing subscribers keep, and The X
+  Subscription's Plus, Premium, Super and Ultra, written `X Subscription
+  <plan>`, which new customers buy since 2026-12; the free plan funds nothing).
+  Which models each X Subscription plan runs is not this pass's to write:
+  code reads Grok Build's included models into `update/plan-models.json`.
 - `github` → `copilot` (GitHub Copilot's paid plans: Copilot Pro, Pro+ and
   Max; Copilot Free runs Auto model selection only and funds nothing).
   Which models each Copilot plan runs is not this pass's to write: code
@@ -294,9 +299,10 @@ skipped per the mapping above):
    `OpenAI ChatGPT subscription plans pricing`,
    `Google Gemini Advanced subscription pricing`,
    `Cursor pricing plans subscription`,
+   `The X Subscription Grok Build pricing`,
    `GitHub Copilot plans pricing`.
    Prefer official provider domains: `anthropic.com`, `openai.com`,
-   `gemini.google.com` / `one.google.com`, `cursor.com`,
+   `gemini.google.com` / `one.google.com`, `cursor.com` / `docs.grok.com`,
    `github.com` / `docs.github.com`.
 
 2. From the search results, identify the canonical pricing page (a

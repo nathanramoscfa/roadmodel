@@ -8,5 +8,21 @@
     "gpt-6.1-terra",
     "grok-4.7",
     "kimi-k3"
+  ],
+  "X Subscription Plus": [
+    "composer-2.5",
+    "grok-4.7"
+  ],
+  "X Subscription Premium": [
+    "composer-2.5",
+    "grok-4.7"
+  ],
+  "X Subscription Super": [
+    "composer-2.5",
+    "grok-4.7"
+  ],
+  "X Subscription Ultra": [
+    "composer-2.5",
+    "grok-4.7"
   ]
 }
