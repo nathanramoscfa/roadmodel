@@ -72,6 +72,12 @@ EFFORT_TOKENS = "docs/effort-tokens.json"
 ENGINES = engine_rules.REGISTRY
 ENGINE_EVAL = engine_rules.EVAL
 ENGINE_EVAL_MIRROR = engine_rules.EVAL_MIRROR
+# The models each narrowed plan runs (update/build_catalog.py PLAN_MODELS_FILE).
+PLAN_MODELS = f"update/{build_catalog.PLAN_MODELS_FILE}"
+# The surfaces whose plans' model lists a refresh writes by code, from the
+# vendor's own per-plan table: GitHub's (update/extract_copilot_models.py).
+# Any other plan's entry changes only in a reviewed PR.
+PLAN_MODEL_SURFACES = frozenset({"copilot"})
 INPUTS = (
     SELECTOR,
     COST,
@@ -88,6 +94,7 @@ INPUTS = (
     ENGINES,
     ENGINE_EVAL,
     ENGINE_EVAL_MIRROR,
+    PLAN_MODELS,
 )
 # Every file validate_documents reads: its data, then the token table the cost
 # tier's price needs (EFFORT_TOKENS, code-bound).
@@ -507,6 +514,41 @@ def effort_ratings(base: str, proposed: str, known: set[str]) -> None:
                     raise ValueError("effort_ratings_value")
 
 
+def plan_models(base: str, proposed: str, selector: str, cost: str) -> None:
+    """A changed entry belongs to a plan of a ``PLAN_MODEL_SURFACES`` surface
+    and lists, sorted and once each, some of the models those surfaces offer:
+    a refresh can narrow such a plan or widen it back, never touch another."""
+    old, new = json.loads(base), json.loads(proposed)
+    if not isinstance(new, dict):
+        raise ValueError("plan_models_structure")
+    offered = {
+        str(m["id"]): set(m.get("supports_models", []))
+        for m in build_catalog._parse_access_methods(selector)
+    }
+    surfaces = {
+        str(t["tier"]): set(t.get("surface_funded", []))
+        for t in build_catalog._parse_subscription_tiers(cost)
+    }
+    for tier in old.keys() | new.keys():
+        if old.get(tier, _MISSING) == new.get(tier, _MISSING):
+            continue
+        funded = surfaces.get(tier)
+        if not funded or not funded <= PLAN_MODEL_SURFACES:
+            raise ValueError("plan_models_requires_review")
+        if tier not in new:
+            continue
+        listed = new[tier]
+        if (
+            not isinstance(listed, list)
+            or not listed
+            or not all(isinstance(m, str) for m in listed)
+            or listed != sorted(set(listed))
+        ):
+            raise ValueError("plan_models_value")
+        if not set(listed) <= set().union(*(offered.get(f, set()) for f in funded)):
+            raise ValueError("plan_models_identity")
+
+
 def _audit_rows(lines: list[str]) -> list[str]:
     first, end = build_catalog.audit_span([line.rstrip("\n") for line in lines])
     return [line.rstrip("\n") for line in lines[first:end]]
@@ -675,6 +717,8 @@ def validate_documents(
             json.loads(head[CATALOG]),
             json.loads(head[ENGINE_EVAL]),
         )
+    if head[PLAN_MODELS] != base[PLAN_MODELS]:
+        plan_models(base[PLAN_MODELS], head[PLAN_MODELS], head[SELECTOR], head[COST])
     available = availability(base[AVAILABILITY], head[AVAILABILITY], head[SELECTOR])
     final_selector(base[SELECTOR], head[SELECTOR], bench, day, available, prices)
     if head[MARKDOWN] != render_md.render(head[SELECTOR]):

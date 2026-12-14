@@ -16,6 +16,9 @@ Cursor to edit theirs: Gemini 4 Carbon sat undiscovered while every run said
 - ``codex``: the models Codex lists (``--codex-ids``);
 - ``copilot``: the catalogued models GitHub Copilot prices
   (``--copilot-ids``, update/extract_copilot_models.py);
+- ``plans``: the models each narrowed plan runs, as this run's read of the
+  vendors' per-plan tables would write update/plan-models.json
+  (``--plan-models``, update/extract_copilot_models.py --plans);
 - ``lifecycle``: the catalog models whose ``retires_on`` day has come, so the
   day a superseded or deprecated model is due to leave starts the refresh
   that retires it, even when no page changed that day (a maker's shutdown
@@ -120,6 +123,7 @@ def local_signature(
     codex_ids: Path | None,
     today: dt.date | None = None,
     copilot_ids: Path | None = None,
+    plan_models: Path | None = None,
 ) -> dict[str, str]:
     """Every source this run read itself, keyed as in the signature file."""
     lines: dict[str, str] = {}
@@ -143,6 +147,9 @@ def local_signature(
             ids = sorted(x.strip() for x in ids_path.read_text().splitlines() if x.strip())
             if ids:  # an empty list is a failed fetch: keep the last one
                 lines[key] = _sha("\n".join(ids).encode())
+    if plan_models is not None and plan_models.exists():
+        # A failed read leaves the copy as committed, which keeps the signature.
+        lines["plans"] = _sha(plan_models.read_bytes())
     return lines
 
 
@@ -200,6 +207,7 @@ def summary(changed: list[str]) -> str:
         "cursor": "Cursor's pricing page",
         "codex": "the Codex model list",
         "copilot": "GitHub Copilot's model list",
+        "plans": "a plan's model list",
         "lifecycle": "a model's leave day",
     }
     labels = [
@@ -226,9 +234,17 @@ def main() -> int:
     parser.add_argument(
         "--copilot-ids", type=Path, default=None, help="the catalogued models Copilot prices"
     )
+    parser.add_argument(
+        "--plan-models",
+        type=Path,
+        default=None,
+        help="update/plan-models.json as this run's read of the per-plan tables writes it",
+    )
     args = parser.parse_args()
 
-    new = local_signature(UPDATE_DIR, args.codex_ids, copilot_ids=args.copilot_ids)
+    new = local_signature(
+        UPDATE_DIR, args.codex_ids, copilot_ids=args.copilot_ids, plan_models=args.plan_models
+    )
     try:
         new["cursor"] = _sha(fetch_bytes(pricing_url()))
     except Exception as exc:

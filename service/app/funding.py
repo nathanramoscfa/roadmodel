@@ -617,9 +617,13 @@ def resolve_platform_filters(
 # deterministically after the pick (hard guarantee).
 
 
-def _funded_surface_ids(tiers: Any, sub_set: set[str]) -> set[str]:
-    """Access-method ids funded at $0 by the user's held subscriptions."""
-    funded: set[str] = set()
+def _held_plan_models(tiers: Any, sub_set: set[str]) -> dict[str, set[str] | None]:
+    """Each access-method id the user's held subscriptions fund at $0 -> the
+    models those plans run there, or ``None`` when one of them runs every model
+    the surface offers. A tier's ``models_included`` narrows its plan (Copilot
+    Pro runs no Claude Opus); mirrors ``roadmodel.cost.tier_runs_model`` and
+    web/lib/subscriptions.ts ``subscriptionRunsModel``."""
+    plans: dict[str, set[str] | None] = {}
     for tier in tiers:
         provider = tier.get("provider")
         name = tier.get("tier")
@@ -627,8 +631,29 @@ def _funded_surface_ids(tiers: Any, sub_set: set[str]) -> set[str]:
             continue
         if _tier_id(provider, name) not in sub_set:
             continue
-        funded.update(s for s in (tier.get("surface_funded") or []) if isinstance(s, str))
-    return funded
+        included = tier.get("models_included")
+        runs = {m for m in included if isinstance(m, str)} if isinstance(included, list) else None
+        for surface in tier.get("surface_funded") or []:
+            if not isinstance(surface, str):
+                continue
+            if surface in plans and plans[surface] is None:
+                continue
+            plans[surface] = None if runs is None else (plans.get(surface) or set()) | runs
+    return plans
+
+
+def _plan_runs(plans: dict[str, set[str] | None], surface: object, model_id: str) -> bool:
+    """Whether a held plan funds ``surface`` and runs ``model_id`` on it."""
+    if not isinstance(surface, str) or surface not in plans:
+        return False
+    runs = plans[surface]
+    return runs is None or model_id in runs
+
+
+def _funded_surface_ids(tiers: Any, sub_set: set[str]) -> set[str]:
+    """Access-method ids funded at $0 by the user's held subscriptions, for at
+    least one model (``_held_plan_models`` says which)."""
+    return set(_held_plan_models(tiers, sub_set))
 
 
 def accessible_model_ids(
@@ -665,7 +690,7 @@ def accessible_model_ids(
     tiers: Any = cat.get("subscription_tiers", []) or []
     models: Any = cat.get("models", []) or []
 
-    funded_surface_ids = _funded_surface_ids(tiers, sub_set)
+    plans = _held_plan_models(tiers, sub_set)
     allowed = {j.strip().lower() for j in (allowed_jurisdictions or _BASELINE_JURISDICTIONS)}
 
     def _resolve(allow: set[str], deny: set[str]) -> set[str]:
@@ -676,11 +701,11 @@ def accessible_model_ids(
             if not _method_permitted(mid, allow, deny):
                 continue
             by_api = method.get("billing") in _API_BILLING and provider in api_set
-            by_sub = isinstance(mid, str) and mid in funded_surface_ids
+            by_sub = isinstance(mid, str) and mid in plans
             if not (by_api or by_sub):
                 continue
             for supported in method.get("supports_models") or []:
-                if isinstance(supported, str):
+                if isinstance(supported, str) and (by_api or _plan_runs(plans, mid, supported)):
                     reachable_model_ids.add(supported)
 
         resolved: set[str] = set()
@@ -810,6 +835,11 @@ def build_user_context(
     methods: Any = cat.get("access_methods", []) or []
 
     method_name: dict[str, str] = {}
+    model_name: dict[str, str] = {
+        str(m["id"]): str(m.get("name") or m["id"])
+        for m in cat.get("models", []) or []
+        if isinstance(m, dict) and isinstance(m.get("id"), str)
+    }
     for method in methods:
         mid = method.get("id")
         if isinstance(mid, str):
@@ -832,9 +862,12 @@ def build_user_context(
         surface_str = (
             ", ".join(f"{method_name.get(s, s)} (`{s}`)" for s in surfaces) if surfaces else "—"
         )
-        held_lines.append(
-            f"- **{_display_label(name)}** ({provider}) funds at $0 marginal: {surface_str}."
-        )
+        line = f"- **{_display_label(name)}** ({provider}) funds at $0 marginal: {surface_str}."
+        included = tier.get("models_included")
+        if isinstance(included, list):
+            names = [model_name.get(m, m) for m in included if isinstance(m, str)]
+            line += f" This plan runs only these models there: {', '.join(names) or 'none'}."
+        held_lines.append(line)
 
     # Enabled API providers, in catalog method order (deterministic). Prefer the
     # provider's per-token surface as the representative API method.
@@ -1006,6 +1039,37 @@ _FUNDED_CLAIM_RE = re.compile(
 )
 
 
+def _model_id_index(models: Any) -> dict[str, str]:
+    """Lower-cased catalog id and display name -> model id."""
+    index: dict[str, str] = {}
+    for model in models or []:
+        mid = model.get("id") if isinstance(model, dict) else None
+        if not isinstance(mid, str):
+            continue
+        name = model.get("name") if isinstance(model.get("name"), str) else mid
+        index[mid.strip().lower()] = mid
+        index[str(name).strip().lower()] = mid
+    return index
+
+
+def _lookup_model_id(index: dict[str, str], model_ref: str | None) -> str | None:
+    if not model_ref:
+        return None
+    key = model_ref.strip().lower()
+    mid = index.get(key)
+    if mid is not None:
+        return mid
+    # Resolve miss: the engine sometimes prepends the maker/product line
+    # ("Claude Fable 5" for catalog "Fable 5"). Strip a leading vendor word
+    # and retry so an accessible pick isn't misread as inaccessible.
+    for prefix in _VENDOR_NAME_PREFIXES:
+        if key.startswith(prefix):
+            stripped = index.get(key[len(prefix) :].strip())
+            if stripped is not None:
+                return stripped
+    return None
+
+
 class FundingGuard:
     """Deterministic post-check of a pick's run-note against declared funding.
 
@@ -1029,8 +1093,13 @@ class FundingGuard:
         sub_set = {s for s in subscriptions if isinstance(s, str)}
         self._api_set = {p for p in api_providers if isinstance(p, str)}
 
-        # Access-method surfaces the held subscriptions fund at $0.
-        self._sub_funded_ids: set[str] = set()
+        # Access-method surfaces the held subscriptions fund at $0, and the
+        # models those plans run there (a narrowed plan such as Copilot Pro).
+        self._plan_models = _held_plan_models(tiers, sub_set)
+        self._sub_funded_ids: set[str] = set(self._plan_models)
+        # Each funded surface's held plan names, for an honest note when the
+        # plan leaves the pick's model out.
+        self._plan_names: dict[str, list[str]] = {}
         for tier in tiers:
             provider = tier.get("provider")
             name = tier.get("tier")
@@ -1038,9 +1107,10 @@ class FundingGuard:
                 continue
             if _tier_id(provider, name) not in sub_set:
                 continue
-            self._sub_funded_ids.update(
-                s for s in (tier.get("surface_funded") or []) if isinstance(s, str)
-            )
+            for surface in tier.get("surface_funded") or []:
+                if isinstance(surface, str):
+                    self._plan_names.setdefault(surface, []).append(_display_label(name))
+        self._id_of = _model_id_index(cat.get("models", []) or [])
 
         # Platform-string lookup: the LLM emits catalog access-method NAMES
         # ("Claude Code", "Cursor", "xAI API"); index by lowercased name + id.
@@ -1053,7 +1123,16 @@ class FundingGuard:
             if isinstance(name, str):
                 self._methods[name.strip().lower()] = method
 
-    def _replacement(self, platform: str, method: dict[str, Any] | None) -> str:
+    def _plan_runs_pick(self, method_id: str, model: str | None) -> bool:
+        """Whether the held plans funding ``method_id`` run ``model`` there. An
+        unnamed or unknown model passes: the guard only corrects what it can
+        check."""
+        model_id = _lookup_model_id(self._id_of, model)
+        return model_id is None or _plan_runs(self._plan_models, method_id, model_id)
+
+    def _replacement(
+        self, platform: str, method: dict[str, Any] | None, model: str | None = None
+    ) -> str:
         mid = method.get("id") if method else None
         if isinstance(mid, str) and self._pool_states.get(mid) == "exhausted":
             return f"The {platform} usage pool is exhausted. " + (
@@ -1074,6 +1153,12 @@ class FundingGuard:
                 f"{_provider_label(provider)} API key — no subscription in your "
                 f"Settings funds it at $0."
             )
+        plans = self._plan_names.get(mid) if isinstance(mid, str) else None
+        if plans and model:
+            return (
+                f"Your {' / '.join(plans)} plan does not include {model} on {platform}, "
+                f"so running this pick requires access you have not declared."
+            )
         return (
             f"{platform} is not covered by any subscription or API access "
             f"declared in your Settings — running this pick requires access "
@@ -1085,10 +1170,13 @@ class FundingGuard:
         platform: str,
         rationale: str | None,
         rationale_sections: dict[str, str] | None,
+        model: str | None = None,
     ) -> tuple[str | None, dict[str, str] | None]:
         """Return (rationale, rationale_sections) with false funded claims
-        replaced. Fail-safe: any internal error returns the inputs unchanged —
-        the guard must never turn a good recommendation into a failed one."""
+        replaced. With ``model``, a held plan that funds the platform but not
+        that model (Copilot Pro and Claude Opus) funds nothing. Fail-safe: any
+        internal error returns the inputs unchanged — the guard must never turn
+        a good recommendation into a failed one."""
         try:
             method = self._methods.get(platform.strip().lower())
             method_id = method.get("id") if method else None
@@ -1096,6 +1184,7 @@ class FundingGuard:
                 isinstance(method_id, str)
                 and method_id in self._sub_funded_ids
                 and self._pool_states.get(method_id) != "exhausted"
+                and self._plan_runs_pick(method_id, model)
             ):
                 # A held subscription funds this surface: "your subscription"
                 # claims are true — leave the engine's narration alone.
@@ -1110,7 +1199,7 @@ class FundingGuard:
                 effort = rationale_sections[effort_key]
                 if not _FUNDED_CLAIM_RE.search(effort):
                     return rationale, rationale_sections
-                honest = self._replacement(platform, method)
+                honest = self._replacement(platform, method, model)
                 sections = {**rationale_sections, effort_key: honest}
                 # Rebuild the flat rationale in the same TASK/PICK/EFFORT shape so
                 # the edge's unsplit fallback rendering stays consistent.
@@ -1125,7 +1214,7 @@ class FundingGuard:
             # No structured sections: append a correction rather than attempt
             # surgical prose edits on free-form text.
             if rationale and _FUNDED_CLAIM_RE.search(rationale):
-                honest = self._replacement(platform, method)
+                honest = self._replacement(platform, method, model)
                 return f"{rationale} Correction: {honest}", rationale_sections
             return rationale, rationale_sections
         except Exception:  # noqa: BLE001 - guard is best-effort, never fatal
@@ -1191,6 +1280,7 @@ class AccessGuard:
         platforms_allowed: list[str] | None = None,
         platforms_excluded: list[str] | None = None,
         catalog: dict[str, Any] | None = None,
+        plan_models: dict[str, set[str] | None] | None = None,
     ) -> None:
         cat = catalog if catalog is not None else load_catalog()
         self._accessible_ids = set(accessible_ids)
@@ -1210,6 +1300,9 @@ class AccessGuard:
         self._permitted_platform_of: dict[str, str] = {}
         self._api_set = {p for p in api_providers if isinstance(p, str)}
         self._funded_surface_ids = set(funded_surface_ids)
+        # The models each funded surface's held plans run (_held_plan_models);
+        # without it, every model the surface offers counts as funded.
+        self._plan_models = plan_models
         models: Any = cat.get("models", []) or []
         methods: Any = cat.get("access_methods", []) or []
 
@@ -1274,7 +1367,9 @@ class AccessGuard:
                     # model's maker is a property of the model, not of which
                     # surfaces this operator happens to use.
                     providers_by_model.setdefault(supported, set()).add(provider)
-                if funded_sub:
+                if funded_sub and (
+                    self._plan_models is None or _plan_runs(self._plan_models, mid, supported)
+                ):
                     # A $0 surface the operator excluded is not operable, so it
                     # must not make the model count as "free to you" for the
                     # Cost ranking either.
@@ -1329,21 +1424,7 @@ class AccessGuard:
             # model_provider — the different-maker guard then fails safe.
 
     def _resolve_id(self, model_ref: str | None) -> str | None:
-        if not model_ref:
-            return None
-        key = model_ref.strip().lower()
-        mid = self._id_of.get(key)
-        if mid is not None:
-            return mid
-        # Resolve miss: the engine sometimes prepends the maker/product line
-        # ("Claude Fable 5" for catalog "Fable 5"). Strip a leading vendor word
-        # and retry so an accessible pick isn't misread as inaccessible.
-        for prefix in _VENDOR_NAME_PREFIXES:
-            if key.startswith(prefix):
-                stripped = self._id_of.get(key[len(prefix) :].strip())
-                if stripped is not None:
-                    return stripped
-        return None
+        return _lookup_model_id(self._id_of, model_ref)
 
     def is_accessible(self, model_ref: str | None) -> bool:
         mid = self._resolve_id(model_ref)
@@ -1552,14 +1633,15 @@ def access_guard_from_request(context: dict[str, Any] | None) -> AccessGuard | N
         if accessible is None:
             return None
         tiers: Any = cat.get("subscription_tiers", []) or []
-        funded = _funded_surface_ids(tiers, set(subscriptions))
+        plans = _held_plan_models(tiers, set(subscriptions))
         return AccessGuard(
             accessible,
             api_providers,
-            funded,
+            set(plans),
             platforms_allowed=plat_allowed,
             platforms_excluded=plat_excluded,
             catalog=cat,
+            plan_models=plans,
         )
     except Exception:  # noqa: BLE001 - guard is best-effort, never fatal
         logger.warning("access guard build failed (non-fatal)")

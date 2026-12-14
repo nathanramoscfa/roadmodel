@@ -348,6 +348,21 @@ def test_extract_copilot_models_live_fetches_and_maps() -> None:
     assert len(ids) >= 10, f"Expected >=10 catalogued Copilot models, got {len(ids)}: {ids}"
 
 
+def test_extract_copilot_plans_live_reads_the_per_plan_table() -> None:
+    """GitHub's supported-models article marks each model "Included" or "Not
+    included" per plan; a reshaped table would freeze update/plan-models.json
+    while the refresh keeps the last file."""
+    import extract_copilot_models as cp
+
+    md = cp.fetch_text(cp.PLANS_URL)
+    tiers = cp.copilot_tiers((REPO_ROOT / "docs" / "model-tier-cost-scale.md").read_text())
+    found = cp.plan_models(md, (REPO_ROOT / "docs" / "model-selector.txt").read_text(), tiers)
+    assert found is not None and set(tiers) <= set(found), found
+    pro = found["Copilot Pro"]
+    assert pro, "Copilot Pro should run fewer models than the copilot method offers"
+    assert not [m for m in pro if m.startswith("claude-opus")], pro
+
+
 def test_mistral_models_page_still_prices_the_catalogs_mistral_models() -> None:
     """update/extract_mistral_catalog.py reads each model's structured record
     on docs.mistral.ai/models (the page's server-rendered data). A page that

@@ -142,10 +142,14 @@ jobs:
         run: python update/extract_codex_models.py --recommended > "$RUNNER_TEMP/codex-ids.txt" || true
 
       - name: Read the Copilot model list
-        # For the source gate: a model GitHub adds to Copilot starts a refresh,
-        # and the overlay step syncs the list into the copilot method.
-        # Fail-open: an empty list keeps the last signature.
-        run: python update/extract_copilot_models.py > "$RUNNER_TEMP/copilot-ids.txt" || true
+        # For the source gate: a model GitHub adds to Copilot, or a change to
+        # which plan runs which model, starts a refresh; the overlay step syncs
+        # both. Fail-open: an empty list keeps the last signature, and a failed
+        # read of the per-plan table leaves the copy as committed.
+        run: |
+          python update/extract_copilot_models.py > "$RUNNER_TEMP/copilot-ids.txt" || true
+          cp update/plan-models.json "$RUNNER_TEMP/plan-models.json"
+          python update/extract_copilot_models.py --plans "$RUNNER_TEMP/plan-models.json" || true
 
       - name: Check for upstream source changes
         # Each provider's own sources decide; Cursor's page is one of them and
@@ -153,7 +157,7 @@ jobs:
         id: gate
         env:
           CURSOR_DUE: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.rebuild != 'true') || github.event.schedule == '0 16 * * *' }}
-        run: python update/check_sources.py --cursor-due "${CURSOR_DUE}" --codex-ids "$RUNNER_TEMP/codex-ids.txt" --copilot-ids "$RUNNER_TEMP/copilot-ids.txt"
+        run: python update/check_sources.py --cursor-due "${CURSOR_DUE}" --codex-ids "$RUNNER_TEMP/codex-ids.txt" --copilot-ids "$RUNNER_TEMP/copilot-ids.txt" --plan-models "$RUNNER_TEMP/plan-models.json"
 
       - name: Flag near-miss supersessions that last three days
         # update/supersede.py prints `NEAR-MISS <old> -> <new>: missing on
@@ -326,6 +330,10 @@ jobs:
           if [ -n "${copilot_ids}" ]; then
             python update/merge_catalog.py --sync-method copilot --ids "${copilot_ids}"
           fi
+          # Which Copilot plan runs which of those models, from GitHub's
+          # per-plan table: a plan that leaves some out gets the list it runs
+          # in update/plan-models.json. Fail-safe: a failed read keeps the file.
+          python update/extract_copilot_models.py --plans update/plan-models.json || true
           # OpenRouter lists every model it routes on a public endpoint
           # (openrouter.ai/api/v1/models); a catalogued one belongs on the
           # openrouter method. Same pattern as the Codex sync: deterministic,
@@ -479,7 +487,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           REBUILD: ${{ github.event.inputs.rebuild }}
-          REFRESH_PATHS: docs/model-selector.txt docs/model-selector.md docs/model-tier-cost-scale.md docs/catalog.json docs/context-windows.json docs/effort-ratings.json docs/index-estimates.json update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json
+          REFRESH_PATHS: docs/model-selector.txt docs/model-selector.md docs/model-tier-cost-scale.md docs/catalog.json docs/context-windows.json docs/effort-ratings.json docs/index-estimates.json update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json update/plan-models.json
         run: |
           set -euo pipefail
           nl=$'\n'  # joins sections: $( ) strips the trailing newlines of what it captures
@@ -513,7 +521,7 @@ jobs:
           # two refresh PRs open at once do not conflict on it (#1746).
           python update/keep_build_time.py
           python update/automation_integrity.py
-          if git diff --quiet -- docs/ update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json service/app/engines.json; then
+          if git diff --quiet -- docs/ update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json update/plan-models.json service/app/engines.json; then
             echo "No changes to commit."
             # A rebuild of a conflicting refresh PR that finds nothing to add
             # to main: whatever that PR carried, main has it or the pages no
@@ -559,7 +567,7 @@ jobs:
           if ! git diff --quiet -- service/app/engines.json; then
             warnings="${warnings}${nl}${nl}$(sed 's/^## /### /' "$RUNNER_TEMP/engines.md")"
           fi
-          git add docs/model-selector.txt docs/model-selector.md docs/model-tier-cost-scale.md docs/catalog.json docs/context-windows.json docs/effort-ratings.json docs/index-estimates.json update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json service/app/engines.json
+          git add docs/model-selector.txt docs/model-selector.md docs/model-tier-cost-scale.md docs/catalog.json docs/context-windows.json docs/effort-ratings.json docs/index-estimates.json update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json update/plan-models.json service/app/engines.json
           git commit -m "Automated catalog refresh: ${DATE}" -m "${summary}${warnings}"
           # Literal Markdown/jq syntax; shell expansion is not intended.
           # shellcheck disable=SC2016
@@ -596,7 +604,7 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' || steps.gate.outputs.changed == 'true') && github.event.inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          REFRESH_PATHS: docs/model-selector.txt docs/model-selector.md docs/model-tier-cost-scale.md docs/catalog.json docs/context-windows.json docs/effort-ratings.json docs/index-estimates.json update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json
+          REFRESH_PATHS: docs/model-selector.txt docs/model-selector.md docs/model-tier-cost-scale.md docs/catalog.json docs/context-windows.json docs/effort-ratings.json docs/index-estimates.json update/launch-tables.json update/catalog-anthropic.json update/catalog-openai.json update/catalog-google.json update/catalog-xai.json update/catalog-deepseek.json update/catalog-zai.json update/catalog-mistral.json update/catalog-groq.json update/plan-models.json
         run: |
           set -euo pipefail
           # shellcheck disable=SC2086  # one path per word

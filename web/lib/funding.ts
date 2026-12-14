@@ -15,6 +15,7 @@ import catalog from "@/data/catalog.json";
 import {
   fundedSurfacesForSubscription,
   getSubscriptionOptions,
+  subscriptionRunsModel,
 } from "./subscriptions";
 
 interface CatalogModel {
@@ -124,7 +125,10 @@ export function reachableModelIds(
   for (const m of METHODS) {
     const byApi = API_BILLING.has(m.billing) && enabled.has(m.provider);
     if (!byApi && !funded.has(m.id)) continue;
-    for (const id of m.supports_models) reachable.add(id);
+    for (const id of m.supports_models) {
+      // A held plan may run fewer models than its surface offers.
+      if (byApi || subscriptions.some((s) => subscriptionRunsModel(s, m.id, id))) reachable.add(id);
+    }
   }
   const allowed = new Set(
     (allowedJurisdictions.length > 0 ? allowedJurisdictions : BASELINE_JURISDICTIONS).map((j) =>
@@ -161,7 +165,14 @@ export function fundingNoteForModel(
   // 1. Cheapest possible: a held subscription that funds a reaching surface.
   for (const sub of subscriptions) {
     const funded = fundedSurfacesForSubscription(sub);
-    if (funded.some((surface) => reachingIds.has(surface) && poolState(pools, surface) !== "exhausted")) {
+    if (
+      funded.some(
+        (surface) =>
+          reachingIds.has(surface) &&
+          subscriptionRunsModel(sub, surface, id) &&
+          poolState(pools, surface) !== "exhausted",
+      )
+    ) {
       const label = SUB_LABEL.get(sub) ?? sub;
       return `You have a $0 path to ${modelName} via your ${label} subscription.`;
     }
@@ -204,15 +215,13 @@ export function personalizeComparison(
     return [...rows];
   }
 
-  // Funded access-method surface -> the held subscription that funds it (first
-  // wins), for the "$0 · <subscription>" label.
-  const subForSurface = new Map<string, string>();
-  for (const sub of subscriptions) {
-    const label = SUB_LABEL.get(sub) ?? sub;
-    for (const surface of fundedSurfacesForSubscription(sub)) {
-      if (!subForSurface.has(surface)) subForSurface.set(surface, label);
-    }
-  }
+  // The held subscription that funds a row's surface for its model (first
+  // wins), for the "$0 · <subscription>" label. A plan may run fewer models
+  // than its surface offers (Copilot Pro runs no Claude Opus).
+  const subFor = (surface: string, modelId: string): string | undefined => {
+    const sub = subscriptions.find((s) => subscriptionRunsModel(s, surface, modelId));
+    return sub === undefined ? undefined : (SUB_LABEL.get(sub) ?? sub);
+  };
   const enabledApi = new Set(apiProviders);
 
   const RANK_FUNDED = 0;
@@ -233,7 +242,7 @@ export function personalizeComparison(
     let yourCost = "pay-per-token (not funded)";
     let funded = false;
 
-    const sub = subForSurface.get(platformId);
+    const sub = subFor(platformId, modelId);
     const state = poolState(pools, platformId);
     if (sub && state === "exhausted") {
       yourCost = platformId === "claude-code" ? "pool exhausted · usage credits at list price" : "pool exhausted";

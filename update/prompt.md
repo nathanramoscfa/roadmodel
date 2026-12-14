@@ -261,7 +261,9 @@ verbatim:
   Gemini API keys and Code Assist Standard / Enterprise licences only.
 - `cursor` → `cursor`
 - `github` → `copilot` (GitHub Copilot's paid plans: Copilot Pro, Pro+ and
-  Max; Copilot Free runs Auto model selection only and funds nothing)
+  Max; Copilot Free runs Auto model selection only and funds nothing).
+  Which models each Copilot plan runs is not this pass's to write: code
+  reads GitHub's per-plan table into `update/plan-models.json`.
 - `xai` → (no consumer-facing subscription access methods enumerated
   in `<access-methods>`; xai tiers MUST be skipped this run — see
   unmappable-tier rule below)
@@ -324,7 +326,7 @@ skipped per the mapping above):
      for provider P.
    - **Provider** = canonical provider name as displayed in
      prose elsewhere in `model-tier-cost-scale.md`: `Cursor`,
-     `Anthropic`, `OpenAI`, `Google`, `xAI`.
+     `Anthropic`, `OpenAI`, `Google`, `xAI`, `GitHub`.
 
 4. Build P's new row set from those tiers.
 
@@ -368,7 +370,7 @@ this run and P's existing rows to be retained verbatim:
 After all providers have been processed:
 
 1. Concatenate the row sets in this order: anthropic, openai, google,
-   xai (skipped, no rows), cursor.
+   xai (skipped, no rows), cursor, github.
 2. Within a provider group, sort rows by `Monthly` price ascending,
    placing `usage-based` rows at the end of their provider group.
 3. Replace the body of the Subscription Tiers table with the

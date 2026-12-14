@@ -52,6 +52,10 @@ DATA_PATHS = (
     # record for an engine that had none (update/engine_rules.py check_evals).
     "docs/engine-eval.json",
     "service/app/engine-eval.json",
+    # The models each narrowed plan runs, read by code from the vendor's own
+    # per-plan table (2026-12), so a plan's change merges with no admission;
+    # checked by update/automation_integrity.py plan_models.
+    "update/plan-models.json",
 )
 VALIDATOR_FILES = tuple(
     "update/" + name + ".py"

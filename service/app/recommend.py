@@ -528,7 +528,7 @@ def _pick_response(
     # when the per-user funding context was injected; pure text surgery.
     if funding_guard is not None:
         rationale, rationale_sections = funding_guard.sanitize(
-            result["platform"], rationale, rationale_sections
+            result["platform"], rationale, rationale_sections, model=result["model"]
         )
     return RecommendResponse(
         model=result["model"],
