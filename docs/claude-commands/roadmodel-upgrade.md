@@ -118,6 +118,15 @@ ending or switching. The helper makes no model calls or package upgrades.
 Writable state lives in `.roadmodel/`, within ordinary workspace permissions,
 while static client adapters remain in their protected configuration paths.
 
+When `~/.claude/rules/projects.md` holds the `roadmodel:project-map` start and
+end markers, the run fills the table between them with this machine's whole
+inventory (name, path, default branch, roadmap folders), even when the run
+names only some projects. Text outside the markers is never written. Report
+`project map:` lines as they are: damaged markers and a stale table under
+`--check` are failures to fix; a project with no hand-written entry, or an
+entry naming no project here, is information for the operator, not a failure.
+Never edit the map's hand-written text yourself.
+
 This shares saved rules, memories, and written work state; it does not import
 full conversation transcripts or guarantee identical model behavior. Check
 which sources the agent actually read. Fresh sessions are needed after
