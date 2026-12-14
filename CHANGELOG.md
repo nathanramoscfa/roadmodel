@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.126] — 2026-12-13
+
 - **A Copilot Pro user is no longer offered models Copilot Pro leaves out.** Copilot Pro funds the same `copilot` surface as Pro+ and Max but runs fewer of its models: no Claude Opus or Fable, none of GPT-6.2 Sol, GPT-6.2 Astra or GPT-6.3 Astra, and none of Gemini 4 Argon, Carbon or Neon. A subscription tier in `catalog.json` can now carry `models_included`, the models the plan runs when it runs fewer than its surfaces offer; a tier without it runs them all. Funding honours it everywhere: the ladder and `roadmodel score`, the service's reachable set, its access and funding-claims guards and the plan line it writes for the engine, and the site's $0 notes and cost rows. A user who holds Copilot Pro and Pro+ still gets Opus on Copilot through Pro+, and a model a plan leaves out stays reachable through an API key the user declared. The lists come from GitHub's own per-plan table, which `update/extract_copilot_models.py --plans` reads every hour into `update/plan-models.json`; a change to that table starts a catalog refresh, and the refresh boundary admits an entry only for a Copilot plan, naming models the copilot method offers. A model the table does not name yet counts as included, and a failed read keeps the last file. The catalog schema stays at 5: an older copy ignores the new key and treats Copilot Pro as before.
 
 ## [0.2.125] — 2026-12-13
