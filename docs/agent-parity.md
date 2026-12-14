@@ -223,6 +223,37 @@ clones on different machines. If you use the same repository on multiple
 machines, synchronize its private memory store separately with conflict
 handling. Different projects retain separate project memories.
 
+### Project map
+
+A project map is a global Claude rule at `~/.claude/rules/projects.md` that
+lists your projects, what each one owns and which other projects read it.
+Claude Code loads it directly, and the shared-context adapter tells the other
+agents to read it. roadmodel can keep the list and the paths current for you.
+Put these two lines where the generated list should go:
+
+```markdown
+<!-- roadmodel:project-map:start -->
+<!-- roadmodel:project-map:end -->
+```
+
+Every full run and `--sync-only` then fills the space between them with a
+table of this machine's projects, taken from the same inventory
+`--project-inventory` prints: each project's name, path, default branch
+(`origin/HEAD`), and roadmap folders (`docs/roadmap/`, `private/`). roadmodel
+writes nothing outside the two lines, never creates the file or adds the
+markers, and reports damaged or duplicate markers without touching the file.
+Each machine fills its own table from its own inventory; fleet sync does not
+copy the map.
+
+The rest stays yours. Under a `## What each project owns and who reads it`
+heading, give each project a `### <name>` entry; the first word of the
+heading is the project's name, and the rest of the line is free text. Put
+projects that live on other machines under `## Other machines`. Each run
+reports any project in the table with no entry, and any entry under the
+"What each project owns" heading that names no project on this machine. These
+reports never edit the file and never fail the run. `--check` reports a table
+that is out of date as drift; `--dry-run` shows what would change.
+
 ## Other agent capabilities
 
 A full upgrade continues to distribute roadmodel's command/skill files
