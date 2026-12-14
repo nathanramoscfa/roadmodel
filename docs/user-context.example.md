@@ -175,7 +175,10 @@ two heavy-use providers and Cursor's pool absorbs the rest.
 Output contract v2 emits these as SEPARATE fields, and only on a platform
 that exposes them: `EFFORT` carries the reasoning LEVEL, `THINKING` is a
 two-position `On`/`Off` toggle, and `MAX MODE` appears on no platform today
-(Cursor offers Max Mode only on legacy request-based plans since 2026-12). A
+(Cursor offers Max Mode only on legacy request-based plans since 2026-12).
+Cursor sets effort per model, so its `EFFORT` line appears only for a model
+whose Grok Build page lists effort levels, and The X Subscription's Plus plan
+fixes it at Medium. A
 dial the chosen platform lacks gets NO line at all — never `Off`, never
 `N/A`. State defaults below in those terms.
 

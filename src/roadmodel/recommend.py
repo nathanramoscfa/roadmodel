@@ -56,8 +56,8 @@ _REQUIRED_KEYS: Final = ("model", "platform", "conversation", "rationale")
 # out of _REQUIRED_KEYS means a provider that omits one still parses (the
 # parser-500s drift class, 2026-05-31), and it is what makes the parser
 # DUAL-SHAPE: a v1 block (MAX MODE + an effort-carrying THINKING, no EFFORT), a
-# v2 Claude Code block (EFFORT + THINKING + ORCHESTRATION, no MAX MODE) and a v2
-# Cursor block (MAX MODE only) all parse through the same path. Cached engine
+# v2 Claude Code block (EFFORT + THINKING + ORCHESTRATION, no MAX MODE) and a
+# block with no setting line at all all parse through the same path. Cached engine
 # responses, older roadmodel releases and previously-exported offline planning
 # kits still emit v1, so both shapes must keep working indefinitely.
 #
@@ -82,8 +82,9 @@ _SENTINEL_ABSENT_KEYS: Final = frozenset({"backup", "orchestration"})
 #   MODEL, BACKUP, PLATFORM, MAX MODE, EFFORT, THINKING, ORCHESTRATION,
 #   CONVERSATION, RATIONALE
 # v1 fills MAX MODE + THINKING and skips EFFORT; a v2 Claude Code block fills
-# EFFORT + THINKING + ORCHESTRATION and skips MAX MODE; a v2 Cursor block fills
-# MAX MODE alone. Only MODEL / PLATFORM / CONVERSATION / RATIONALE are mandatory.
+# EFFORT + THINKING + ORCHESTRATION and skips MAX MODE; a v2 block on a surface
+# with no dial fills none of them. Only MODEL / PLATFORM / CONVERSATION /
+# RATIONALE are mandatory.
 _RESPONSE_BLOCK_RE: Final = re.compile(
     r"(?:^\s*PROMPT:\s*[^\n]*\n\s*)*"
     r"MODEL:\s*(?P<model>[^\n]+)\s*\n"
@@ -334,7 +335,7 @@ _SAAS_HEADER: Final = (
     'models — always-thinks="yes" in <model-options>) has NO thinking '
     "toggle on any surface: emit EFFORT and NO THINKING line for it, and never "
     "'THINKING: Off' (for a speed task, lower EFFORT instead).\n"
-    "- On a surface with no thinking dial (Cursor, xAI API) emit NEITHER EFFORT "
+    "- On a surface with no thinking dial (xAI API) emit NEITHER EFFORT "
     "NOR THINKING, and the RATIONALE must not assert any thinking or effort "
     "level for it.\n"
     + _LOCAL_MODELS_BULLET
@@ -1068,24 +1069,23 @@ def _structured_settings(base: dict[str, str]) -> dict[str, str]:
     max_label = "ON" if max_mode_on() else "OFF"
 
     if plat == "cursor":
-        # Cursor's frontier models always reason, but the IDE exposes NO
-        # thinking-level dial — so the selector emits THINKING `N/A` (see
-        # <thinking-context> Step E). Surfaced raw, that read "Thinking: N/A"
-        # next to an em-dash Effort, implying Cursor had no controllable
-        # settings at all. Reframe it for display: Thinking is "On" (reasoning
-        # happens, just not user-dialable). A Max Mode row appears only when the
-        # block carried a MAX MODE line: since 2026-12 Cursor offers Max Mode
-        # only on legacy request-based plans, so the selector emits none (its
-        # `exposes-max-mode` is `no`). Done HERE at the display layer, not in
-        # the selector vocabulary, so the daily effort/thinking conformance cron
-        # (which pins Cursor's THINKING=N/A) can never revert it.
-        #
-        # A v2 Cursor block carries NO EFFORT and NO THINKING line at all — Cursor
-        # exposes no reasoning dial — so never emit an (empty) effort key here;
-        # the Thinking "On" is the display reframe, not a parsed value.
+        # Cursor (Grok Build since 2026-12) sets effort per model: a model whose
+        # Grok Build page lists effort levels has an Effort picker (the
+        # catalog's `effort_levels_by_model`, read by
+        # update/extract_cursor_effort.py), and a model whose page lists none
+        # (Composer 2.5) has no level to set, so an EFFORT line for it is
+        # dropped rather than shown. Cursor has no Thinking toggle: its models
+        # reason, so Thinking reads "On" — a display reframe, not a parsed
+        # value, which a THINKING line never changes. A Max Mode row appears
+        # only when the block carried a MAX MODE line: since 2026-12 Cursor
+        # offers Max Mode only on legacy request-based plans, so the selector
+        # emits none (its `exposes-max-mode` is `no`).
         cursor: dict[str, str] = {}
         if max_mode_raw:
             cursor["max_mode"] = max_label
+        model_id = cost.model_id_of(base.get("model") or "")
+        if effort_raw and model_id and scoring.native_levels("cursor", model_id):
+            cursor["effort"] = effort_raw
         cursor["thinking"] = "On"
         return cursor
 

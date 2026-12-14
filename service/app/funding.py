@@ -413,8 +413,9 @@ _DIAL_ATTRS: dict[str, str] = {"thinking": "exposes_thinking", "max_mode": "expo
 # Used only when the catalog cannot be read, so a load failure degrades to the
 # previously hard-coded knowledge rather than to no normalization at all.
 # Cursor's Max Mode is off: since 2026-12 only legacy request-based plans have it.
+# Its effort dial is on: Grok Build lists effort levels per model (2026-12).
 _DIAL_FALLBACK: dict[str, dict[str, bool]] = {
-    "cursor": {"thinking": False, "max_mode": False},
+    "cursor": {"thinking": True, "max_mode": False},
     "xai-api": {"thinking": False, "max_mode": False},
     "xai api": {"thinking": False, "max_mode": False},
 }

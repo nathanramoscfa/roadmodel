@@ -74,9 +74,12 @@ decision; only the settings vocabulary differs):
   so recommend the model at the ladder's level (e.g. `EFFORT: High`, or
   `XHigh` for the novel-problem / multi-step-proof conditions). Emit no
   Max Mode line.
-- Frontier model on Cursor — the surface exposes NO thinking dial and,
-  outside legacy request-based plans, no Max Mode, so recommend the model
-  and emit no EFFORT, THINKING or MAX MODE line.
+- Frontier model on Cursor — the surface sets effort per model, on the
+  levels the model's own Grok Build page lists, so recommend the model
+  at the ladder's level on that dial (e.g. `EFFORT: High` for Grok 4.7)
+  with `THINKING: On`; a model whose page lists no levels (Composer 2.5)
+  gets no EFFORT line. Outside legacy request-based plans Cursor has no
+  Max Mode, so emit no MAX MODE line.
 In every case the rule is identical: name the best-fit model, then emit
 exactly the dials that surface has.
 
@@ -549,9 +552,15 @@ differently:
   intermediate `low` / `medium` may also be accepted. The former
   standalone reasoning models (Magistral) are folded into this dial;
   Codestral and the open-weight Large 3 do not expose it.
-- Cursor: usually inherits the underlying model's thinking
-  behavior but does not expose the toggle in the IDE surface
-  (true in both Composer mode and Chat mode).
+- Cursor (Grok Build since 2026-12): a per-model effort level,
+  on the levels each model's own Grok Build page lists — Grok,
+  GPT, Gemini, GLM and Muse models list theirs; Composer 2.5 and
+  most Claude models list none, so they have no level to set
+  there. The Plus plan of The X Subscription (and the legacy
+  Start plan) runs every model at a fixed medium effort; Premium
+  and above, and the legacy Pro, Pro+ and Ultra plans, let the
+  operator choose. There is no thinking toggle: its models
+  reason at the chosen effort, in both Composer and Chat mode.
 - GitHub Copilot (Copilot Chat in VS Code, the Copilot CLI, the
   Copilot cloud agent): a per-model effort level, which GitHub's
   docs call configurable reasoning levels. In VS Code the arrow
@@ -569,9 +578,9 @@ output contract keeps them separate:
   when the chosen access method exposes a discrete effort dial
   (Claude Code's `/effort`, OpenAI's reasoning effort, Gemini's
   thinking level, DeepSeek's effort enum, Mistral's
-  `reasoning_effort`). OMITTED entirely on a surface with no such
-  dial — Cursor exposes none, so a Cursor block carries no EFFORT
-  line at all.
+  `reasoning_effort`, Cursor's per-model effort level). OMITTED
+  entirely on a surface with no such dial (the xAI API), and for a
+  model the surface gives no level (Composer 2.5 on Cursor).
 - THINKING — the extended-thinking TOGGLE, and nothing else:
   `On` / `Off`. Emitted when the surface exposes an on/off control
   for the chosen model (Claude Code's Option+T / Alt+T,
@@ -640,9 +649,15 @@ OMITTED. Every other value is an EFFORT level emitted verbatim, with
   If the OpenAI-compatible `low` / `medium` values are accepted
   they map to `Low` / `Medium`. A Mistral model without the dial
   (Codestral, Large 3) maps to `N/A`.
+- Cursor (Grok Build): the model's own levels map by name — `low`
+  → `Low`; `medium` → `Medium`; `high` → `High`; `xhigh` /
+  `extra high` → `XHigh`; `max` → `Max`. A `none` or `minimal`
+  step sits below the lowest EFFORT rung and is never recommended.
+  On the Plus plan (fixed medium) every level maps to `Medium`. A
+  model whose Grok Build page lists no levels (Composer 2.5) maps
+  to `N/A`. Cursor has no thinking toggle, so THINKING stays `On`.
 - `N/A` when the chosen access method does not expose a thinking
-  toggle (e.g. Cursor — neither its Composer mode nor its Chat
-  mode surfaces the dial), regardless of whether the underlying
+  toggle (e.g. the xAI API), regardless of whether the underlying
   model supports one.
 
 Two Claude Code controls that must NOT be conflated:
@@ -753,8 +768,8 @@ the last two bullets state:
   above. Do not emit `N/A`; a dial the surface lacks has no line.
 
 EFFORT, THINKING, and Max Mode are orthogonal, and each is emitted
-only where its surface has it: a Cursor call carries NO setting line
-(Cursor exposes no dial); a Claude
+only where its surface has it: a Cursor call carries EFFORT on a model
+with levels (with `THINKING: On`) and NO Max Mode line; a Claude
 Code call carries `EFFORT: High` + `THINKING: On` on a model with a
 thinking toggle (only `EFFORT: High` on an `always-thinks="yes"`
 model) and NO Max Mode line (Anthropic's surface exposes effort and
@@ -1572,7 +1587,7 @@ Billing types:
 
 - **Billing:** subscription-pool (requires cursor-or-x-subscription)
 - **Supports models:** gpt-6-luna,gpt-6.1-terra,gpt-6.2-astra,gpt-6.2-sol,gpt-6.3-astra,gemini-4-neon,claude-fable-5.2,gemini-3.5-flash-lite,gemini-4-carbon,gemini-4-hydrogen,claude-sonnet-5-5,glm-5.3,glm-5.3-flash,claude-opus-5-5,claude-opus-5,opus-4.8,claude-fable-5.1,claude-fable-5,opus-4.7,gpt-5.5,gpt-5.6-sol,claude-sonnet-5,sonnet-4.6,gpt-5.4,kimi-k3,gpt-5.3-codex,gpt-5.2,gpt-5.2-codex,gpt-5.6-terra,gemini-3.1-pro,gemini-3-pro,gpt-5,gpt-5.1-codex-max,gpt-5.1-codex,gemini-3.5-flash,gemini-3.6-flash,claude-4.5-haiku,muse-spark-1.3,gpt-5.4-mini,gpt-5.4-nano,grok-4.7,grok-4.6,kimi-k2.7-code,gemini-3.7-flash,gemini-3.8-flash,gemini-3-flash,composer-2.5,gemini-2.5-flash,gpt-5-mini,gpt-5.1-codex-mini,gpt-5.6-luna,glm-5.2,claude-haiku-5-5,gemini-4-argon,muse-wonder
-- **Toggles:** Max Mode — no · Thinking — no · Orchestration — no
+- **Toggles:** Max Mode — no · Thinking — yes · Orchestration — no
 - **Best for:** Cursor IDE (Grok Build since 2026-12) — single Platform covering both UI modes (Composer for multi-file autonomous editing; Chat for interactive model-picker). The operator picks the mode at task time based on the chosen Model: composer-2 / composer-2.5 imply Composer mode; frontier models (opus-4.7, gpt-5.5, sonnet-4.6, etc.) imply Chat mode. Cursor's own Auto and Premium routing modes are deliberately NOT enumerated as roadmodel-recommendable models because their routing is opaque (see `jurisdiction-context` for the rationale) — operators who want routing behavior pick a specific fixed model and let Cursor's pool handle the call. What a plan covers at $0 marginal cost depends on the plan: a legacy Cursor plan (Pro, Pro+, Ultra) covers every model from its two monthly pools; The X Subscription (Plus, Premium, Super, Ultra) covers only Grok Build's own models (Grok, Composer) from a weekly pool, and on Premium and above third-party models bill at API list price from prepaid credit (Plus has none). Defer to claude-code when the chosen model is Claude and claude.ai Max is active (Max budget is cheaper marginal cost than burning Cursor pool tokens on Claude calls that have a dedicated Anthropic subscription path).
 
 ### Github
@@ -1940,7 +1955,8 @@ Step G — Emit PLATFORM plus EXACTLY the setting fields the chosen
   chosen access method. Determine each setting line from that
   method's attributes:
     - `exposes-thinking="yes"` → emit EFFORT and THINKING (EFFORT
-      only when the chosen model is marked `always-thinks="yes"`).
+      only when the chosen model is marked `always-thinks="yes"`;
+      on Cursor, THINKING alone for a model with no levels there).
     - `exposes-max-mode="yes"` → emit MAX MODE.
     - `exposes-orchestration="yes"` → emit ORCHESTRATION.
     - every attribute that is `no` → emit NO line for that field.
@@ -2063,7 +2079,8 @@ any block. Four fields describe runtime dials, and each is emitted ONLY
 when the chosen PLATFORM exposes that dial (per `<access-selection>`
 Step G, driven by the access method's attributes):
 
-  EFFORT         emit iff `exposes-thinking="yes"`
+  EFFORT         emit iff `exposes-thinking="yes"` (on Cursor, only
+                 for a model whose Grok Build page lists levels)
   THINKING       emit iff `exposes-thinking="yes"` AND the chosen
                  model is not marked `always-thinks="yes"`
   MAX MODE       emit iff `exposes-max-mode="yes"`  (today: none)
@@ -2087,10 +2104,12 @@ Concretely, on today's catalog:
                  → MODEL, BACKUP, PLATFORM, EFFORT, THINKING,
                    CONVERSATION, RATIONALE. No MAX MODE, no
                    ORCHESTRATION.
-  - Cursor       → MODEL, BACKUP, PLATFORM, CONVERSATION, RATIONALE.
-                   No MAX MODE (only legacy request-based plans have
-                   it), no EFFORT, no THINKING (Cursor exposes no
-                   reasoning dial), no ORCHESTRATION.
+  - Cursor       → MODEL, BACKUP, PLATFORM, EFFORT, THINKING (always
+                   `On`: Cursor has no thinking toggle), CONVERSATION,
+                   RATIONALE. No EFFORT for a model whose Grok Build
+                   page lists no levels (Composer 2.5). No MAX MODE
+                   (only legacy request-based plans have it), no
+                   ORCHESTRATION.
 
 The field ORDER below is fixed; omitted lines simply do not appear and
 the remaining lines keep their relative order.

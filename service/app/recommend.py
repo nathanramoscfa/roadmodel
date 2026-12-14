@@ -203,9 +203,9 @@ def _normalize_settings_contract(platform: str, settings: dict[str, Any]) -> dic
       `thinking` value that is a reasoning LEVEL. A level is meaningless where no
       dial exists (#188: Gemini filled one on 6 of 7 Cursor probes) and v2 says
       such a line is ABSENT, never `N/A`. An On/Off value is deliberately KEPT —
-      that is the package's display reframe for Cursor ("reasoning happens, it
-      just isn't user-dialable"), and the package OWNS it: a service override
-      that force-reverted it was the #387 bug, silently re-introduced by #389.
+      the package OWNS the Thinking reading it shows (its Cursor reframe, "On":
+      reasoning happens without a toggle), and a service override that
+      force-reverted it was the #387 bug, silently re-introduced by #389.
     - Surface with NO Max Mode dial: drop `max_mode` (v1 pinned it "Off"
       everywhere, so an Anthropic-API pick showed a dial it does not have).
     - Thinking-capable surface carrying the v1 shape (`thinking` holding the

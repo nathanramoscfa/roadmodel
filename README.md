@@ -304,8 +304,10 @@ and no `MAX MODE` line at all — Claude Code has no Max Mode control,
 and a dial a surface lacks is omitted rather than reported as `Off`.
 A model that always thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable
 models) has no thinking toggle on any surface, so its block carries
-`EFFORT` and no `THINKING`. Cursor exposes no reasoning dial, so its block
-carries no `EFFORT` / `THINKING`, and no `MAX MODE` either: since Cursor became
+`EFFORT` and no `THINKING`. Cursor sets effort per model, on the levels the
+model's own Grok Build page lists, so a Cursor block carries `EFFORT` for such a
+model (Grok 4.7) and `THINKING: On`, and only `THINKING: On` for a model whose
+page lists none (Composer 2.5). It carries no `MAX MODE`: since Cursor became
 Grok Build (2026-12), only its legacy request-based plans have Max Mode.
 `MODEL`, `BACKUP`, `PLATFORM`, `CONVERSATION`, and `RATIONALE` are always
 present.
@@ -415,9 +417,9 @@ by the `<access-selection>` step, which depends on the subscriptions
 and API-key state declared in your `user-context.md`. Because the
 platform decides which dials exist, the field set varies per block:
 an effort/thinking surface emits `EFFORT` + `THINKING` (`EFFORT` alone
-for a model that always thinks), Cursor emits
-`MAX MODE`, and a dial the surface does not have is left out entirely
-instead of being reported as `Off` or `N/A`.
+for a model that always thinks), Cursor emits `EFFORT` only for a model
+whose Grok Build page lists effort levels, and a dial the surface does not
+have is left out entirely instead of being reported as `Off` or `N/A`.
 
 ## Benchmarks & ratings
 

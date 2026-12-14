@@ -357,6 +357,29 @@ def test_extract_cursor_plans_live_reads_the_included_models() -> None:
         assert not [m for m in models if m.startswith("claude-")], models
 
 
+def test_extract_cursor_effort_live_reads_every_model_page() -> None:
+    """Grok Build's model pages state each model's effort levels, and the
+    Grok pages say Plus fixes them at the level the plan bullet names; a
+    reworded sentence or a moved site map would freeze update/cursor-effort.json
+    while the refresh keeps the last file."""
+    import extract_cursor_effort as ce
+
+    catalog = json.loads((REPO_ROOT / "docs" / "catalog.json").read_text())
+    names = [m["name"] for m in catalog["models"]]
+    ok: set[str] = set()
+    snapshot, review = ce.refresh({}, ce.fetch_text, names, names, ok)
+    assert review == [], review
+    assert {"models", "plans"} <= ok
+    assert len(snapshot["per_model_effort"]) >= 10, snapshot["per_model_effort"]
+    grok = [name for name in snapshot["per_model_effort"] if name.startswith("Grok ")]
+    assert grok, snapshot["per_model_effort"]
+    assert set(snapshot["plan_effort"]) == {"X Subscription Plus"}, snapshot["plan_effort"]
+    # The Grok pages' "On Plus … fixed at <level> effort" sentences were read
+    # and agree with the plan bullet (a disagreement would have queued a review).
+    page = ce.fetch_text(f"{ce.MODEL_PAGE_PREFIX}grok-4-7.md")
+    assert ce.page_plan_efforts(page).get("Plus") == snapshot["plan_effort"]["X Subscription Plus"]
+
+
 def test_extract_copilot_models_live_fetches_and_maps() -> None:
     """GitHub's docs serve the Copilot pricing article as Markdown through the
     article API; a moved page or a reshaped table would leave the copilot

@@ -301,15 +301,20 @@ frontier, in code (`scoring.ladder`):
    the snapshots the daily trackers take of each surface's docs (Claude
    Code's effort table, Codex's `model_reasoning_effort`, the Gemini API's
    thinking levels for the Google AI Studio API, DeepSeek's
-   `reasoning_effort`). `native_level` maps a scorer level to the native
+   `reasoning_effort`, the effort levels on each model's Grok Build page
+   for Cursor). `native_level` maps a scorer level to the native
    level of the same name, else the highest native level below it, else the
    dial's lowest: on Gemini 3.8 Flash (low / medium / high) the scorer's
    xhigh and max both read high. Step 5 compares levels on the native dial,
    so two scorer levels that land on one native level still give distinct
    picks. The efforts a model may run (step 3) are its dial's levels, each
-   read as the scorer level at or below it. A method no tracker documents (Antigravity, GitHub Copilot, the chat apps, Cursor)
+   read as the scorer level at or below it. A method no tracker documents (Antigravity, GitHub Copilot, the chat apps)
    carries no levels, and its rows keep the scorer's word for the engine to
-   map.
+   map. On Cursor a model whose Grok Build page lists no levels (Composer
+   2.5) shows no effort at all. A plan that fixes effort (The X
+   Subscription's Plus plan fixes Cursor at medium) runs each model with a
+   dial at that one level; where AA has not measured it there, the
+   model's headline row stands in for it.
 8. **Category specialist.** In every category whose evidence is something
    other than the AA Intelligence Index (all but planning), a pool model off
    the frontier takes QUALITY when its letter in the task's category is

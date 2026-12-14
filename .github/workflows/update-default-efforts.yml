@@ -4,7 +4,9 @@ name: Update vendor default efforts
 # Keeps each vendor's default reasoning effort current, for the vendors the
 # Claude Code, Gemini and DeepSeek trackers do not cover: the Anthropic and
 # OpenAI APIs, Codex, xAI, Groq, z.ai and Mistral. See
-# update/extract_default_efforts.py.
+# update/extract_default_efforts.py. Also keeps Cursor's (Grok Build's)
+# per-model effort levels, defaults and plan efforts current, from Grok
+# Build's model pages: update/extract_cursor_effort.py.
 #
 # Deterministic, no LLM, no API cost. The output is level names only, so a
 # vendor's change merges through the validated refresh lane with no human step,
@@ -82,11 +84,15 @@ jobs:
           python update/extract_default_efforts.py \
             --review-queue update/.cache/default-efforts-review.json \
             --open-issues "$RUNNER_TEMP/open-issues.json" --settled "$RUNNER_TEMP/settled.tsv"
-          if git diff --quiet -- update/default-efforts.json; then
+          # Appends to the same review queue and settled list.
+          python update/extract_cursor_effort.py \
+            --review-queue update/.cache/default-efforts-review.json \
+            --open-issues "$RUNNER_TEMP/open-issues.json" --settled "$RUNNER_TEMP/settled.tsv"
+          if git diff --quiet -- update/default-efforts.json update/cursor-effort.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff -- update/default-efforts.json
+            git diff -- update/default-efforts.json update/cursor-effort.json
           fi
 
       - name: Rebuild docs/catalog.json (deterministic)
@@ -107,7 +113,8 @@ jobs:
       - name: Close the review issues this run settled
         # "could not read <vendor>" once it reads cleanly; "no longer states a
         # default for <model>" once it is stated again or the model is no
-        # longer a current catalog model (update/extract_default_efforts.py).
+        # longer a current catalog model (update/extract_default_efforts.py);
+        # the same for Cursor's levels (update/extract_cursor_effort.py).
         if: ${{ !cancelled() && github.event.inputs.dry_run != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -118,7 +125,7 @@ jobs:
             exit 0
           fi
           while IFS=$'\t' read -r number how; do
-            gh issue close "$number" --comment "Resolved automatically: ${how} Closed by update/extract_default_efforts.py." \
+            gh issue close "$number" --comment "Resolved automatically: ${how} Closed by the default-effort refresh." \
               || echo "::warning::could not close #${number}"
           done < "$RUNNER_TEMP/settled.tsv"
 
@@ -161,7 +168,7 @@ jobs:
           # two refresh PRs open at once do not conflict on it (#1746).
           python update/keep_build_time.py
           python update/automation_integrity.py
-          if git diff --quiet -- docs/catalog.json update/default-efforts.json; then
+          if git diff --quiet -- docs/catalog.json update/default-efforts.json update/cursor-effort.json; then
             echo "No default changed — nothing to commit."
             exit 0
           fi
@@ -171,7 +178,7 @@ jobs:
           BRANCH="chore/default-efforts-refresh-${DATE}"
           git branch -D "$BRANCH" 2>/dev/null || true
           git checkout -b "$BRANCH"
-          git add docs/catalog.json update/default-efforts.json
+          git add docs/catalog.json update/default-efforts.json update/cursor-effort.json
           git commit -m "Automated default-effort refresh: ${DATE}"
           git push --force-with-lease -u origin "$BRANCH"
           # Literal Markdown/jq syntax; shell expansion is not intended.
@@ -180,6 +187,6 @@ jobs:
             --base main \
             --head "$BRANCH" \
             --title "Automated default-effort refresh: ${DATE}" \
-            --body "$(printf 'A vendor changed a default reasoning effort. The snapshot diff is the whole change.\n\n---\n\nThis PR was opened automatically by `.github/workflows/update-default-efforts.yml`. The validated refresh merger checks instruction integrity and all CI results before squash-merging. To stop it: mark the PR as draft.')")"
+            --body "$(printf 'A vendor changed a default reasoning effort, or Grok Build changed the effort levels of a model. The snapshot diff is the whole change.\n\n---\n\nThis PR was opened automatically by `.github/workflows/update-default-efforts.yml`. The validated refresh merger checks instruction integrity and all CI results before squash-merging. To stop it: mark the PR as draft.')")"
           echo "Opened: $PR_URL"
           echo "The validated refresh merger will evaluate $PR_URL."

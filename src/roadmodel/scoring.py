@@ -321,6 +321,10 @@ class Candidate:
     # aa_estimate_penalty below the figure it prints.
     aa_estimated: bool = False
     aa_estimate_penalty: float = 0.0
+    # The native level the funding plan fixes this platform's dial at (a
+    # tier's ``fixed_effort``: Grok Build's Plus runs its models at medium);
+    # None where the user sets the level. A pick on it runs there only.
+    fixed_effort: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -1207,6 +1211,23 @@ def native_level(
     return levels[0]
 
 
+def candidate_levels(c: Candidate, catalog: dict[str, Any]) -> list[str] | None:
+    """The levels a pick on ``c`` may be set at: the one its plan fixes the
+    dial at (``fixed_effort``), else its platform's documented dial
+    (:func:`native_levels`)."""
+    if c.fixed_effort is not None:
+        return [c.fixed_effort]
+    return native_levels(c.platform_id, c.model_id, catalog=catalog)
+
+
+def candidate_level(c: Candidate, scorer_level: str, catalog: dict[str, Any]) -> str | None:
+    """:func:`native_level` for a pick on ``c``: the level its plan fixes the
+    dial at wherever the plan fixes one."""
+    if c.fixed_effort is not None:
+        return c.fixed_effort
+    return native_level(c.platform_id, c.model_id, scorer_level, catalog=catalog)
+
+
 def _scorer_level(native: str) -> str:
     """The scorer level a native level stands for: the highest of
     EFFORT_LADDER at or below it, floored at ``low`` (Gemini's ``minimal``)
@@ -1392,6 +1413,31 @@ def _funding_for(
     return "subscription", "headroom", SCARCITY["subscription-headroom"], ""
 
 
+def _fixed_effort(
+    method: dict[str, Any], model_id: str, catalog: dict[str, Any], text: str
+) -> str | None:
+    """The native level the held plan funding ``method`` fixes ``model_id``'s
+    dial at: the funding tier's ``fixed_effort`` (Grok Build's Plus runs its
+    models at medium), on a model the surface documents a dial for. A model
+    with no dial there has no level to fix; None where the user sets it."""
+    _, tier = _cost._resolve_funding(_cost._with_model(method, model_id), catalog, text)
+    level = tier.get("fixed_effort") if isinstance(tier, dict) else None
+    if not isinstance(level, str):
+        return None
+    return native_level(str(method.get("id", "")), model_id, level, catalog=catalog)
+
+
+def _run_level(c: Candidate, task: Task, headroom: str) -> str:
+    """The scorer level a pick on ``c`` runs at for ``task``'s posture: the
+    effort AA measured it at, else the level its plan fixes the dial at,
+    else the posture's (:func:`effort_for`)."""
+    if c.evidence_level is not None:
+        return c.evidence_level
+    if c.fixed_effort is not None:
+        return _scorer_level(c.fixed_effort)
+    return effort_for(task, headroom, c.scarcity)
+
+
 def _platform_key(
     c: Candidate, dial: bool = False, first_party: bool = True
 ) -> tuple[bool, float, int, int, int, int, str]:
@@ -1559,7 +1605,10 @@ def rank(
                 model_name=str(model.get("name", model_id)),
                 family_words=families,
             )
-            effort = effort_for(task, headroom, scarcity)
+            fixed = (
+                _fixed_effort(method, model_id, cat, text) if funding == "subscription" else None
+            )
+            effort = _scorer_level(fixed) if fixed else effort_for(task, headroom, scarcity)
             mult = token_multiplier(model_id, effort)
             share = output_share(model)
             eff_cost = effort_price(price, share, mult) * scarcity
@@ -1599,6 +1648,7 @@ def rank(
                 aa_inherited_from=_inherited_from(bench.get(model_id)),
                 aa_estimated=_estimated(bench.get(model_id)),
                 aa_estimate_penalty=_penalty(bench.get(model_id)),
+                fixed_effort=fixed,
             )
             # One row per model: its best reachable platform. A funded platform
             # always beats an unfunded one regardless of score; equal scores go
@@ -1980,7 +2030,10 @@ def _allowed_levels(c: Candidate, task: Task, headroom: str, catalog: dict[str, 
     """The scorer levels a pick on ``c``'s path may run at, lowest first: its
     platform's dial (every scorer level where the catalog documents none), up
     to the effort the best posture would run (:func:`effort_for`), which keeps
-    a capped pool below max. A free path runs at the top only."""
+    a capped pool below max. A free path runs at the top only. A plan that
+    fixes the dial runs at its level whatever the posture."""
+    if c.fixed_effort is not None:
+        return [_scorer_level(c.fixed_effort)]
     ceiling = EFFORT_LADDER.index(effort_for(replace(task, budget="best"), headroom, c.scarcity))
     dial = native_levels(c.platform_id, c.model_id, catalog=catalog)
     levels = dict.fromkeys(_scorer_level(n) for n in dial) if dial else dict.fromkeys(EFFORT_LADDER)
@@ -2077,10 +2130,12 @@ def effort_settings(
         levels: list[str | None] = [
             lv for lv in _allowed_levels(c, task, headroom, catalog) if lv in measured
         ]
-        if measured and not levels:
+        if measured and not levels and c.fixed_effort is None:
             # Measured only at efforts this task does not run (Muse Spark 1.3
             # at xhigh and max, on a row capped at medium): nothing says how it
-            # does at the ones it would.
+            # does at the ones it would. A plan that fixes the dial at a level
+            # AA has not measured (Grok 4.7 at medium on Plus) runs there
+            # anyway: its headline row stands for it.
             continue
         if headroom == "uncapped" and c.scarcity == 0:
             levels = levels[-1:]  # a free path runs at its top effort
@@ -2221,12 +2276,10 @@ def ladder(
 
     def rung(tier: str, p: FrontierPoint) -> Rung:
         c = p.candidate
-        if c.evidence_level is not None:
-            effort = c.evidence_level
-        else:
-            t = Task(task.category, task.complexity, task.novel, TIER_BUDGET[tier])
-            effort = effort_for(t, headroom, c.scarcity)
-        return Rung(tier, p, effort, native_level(c.platform_id, c.model_id, effort, catalog=cat))
+        effort = _run_level(
+            c, Task(task.category, task.complexity, task.novel, TIER_BUDGET[tier]), headroom
+        )
+        return Rung(tier, p, effort, candidate_level(c, effort, cat))
 
     def same(a: Rung, b: Rung) -> bool:
         return a.candidate.model_id == b.candidate.model_id and a.level == b.level
@@ -2444,12 +2497,9 @@ def _backup_for(
     ]
     chosen = min(peers, key=lambda p: (p.price_usd, -p.candidate.score))
     c = chosen.candidate
-    if c.evidence_level is not None:
-        effort = c.evidence_level
-    else:
-        t = Task(task.category, task.complexity, task.novel, TIER_BUDGET[rung.tier])
-        effort = effort_for(t, headroom, c.scarcity)
-    return Backup(chosen, effort, native_level(c.platform_id, c.model_id, effort, catalog=catalog))
+    t = Task(task.category, task.complexity, task.novel, TIER_BUDGET[rung.tier])
+    effort = _run_level(c, t, headroom)
+    return Backup(chosen, effort, candidate_level(c, effort, catalog))
 
 
 def _model_ref_id(ref: str, catalog: dict[str, Any]) -> str:
@@ -2655,19 +2705,35 @@ def successor_for_pick(
         if c is None:
             continue
         now = p.at(c, p.level if p.measured(model_id) else None)
-        native = native_level(c.platform_id, model_id, p.level, catalog=p.catalog)
+        native = candidate_level(c, p.level, p.catalog)
         return Successor(now, p.level, native, old.model_name)
     return None
 
 
 # A platform's effort dial as a Settings table names it (docs/settings-display.md):
-# Intelligence on OpenAI's reasoning surfaces, Effort elsewhere; Cursor has none.
+# Intelligence on OpenAI's reasoning surfaces, Effort elsewhere.
 _DIAL_NAMES: Final[dict[str, str | None]] = {
     "codex-cli": "Intelligence",
     "codex-api": "Intelligence",
     "openai-api": "Intelligence",
-    "cursor": None,
 }
+# Surfaces whose dial exists only for the models their docs give one: Cursor
+# (Grok Build) lists effort levels on a model's own page, and a model whose
+# page lists none (Composer 2.5) has no level to set there.
+_DOCUMENTED_DIAL_ONLY: Final[frozenset[str]] = frozenset({"cursor"})
+# Surfaces with an effort dial but no Thinking toggle beside it.
+_NO_THINKING_TOGGLE: Final[frozenset[str]] = frozenset({"cursor"})
+
+
+def _dial_name(platform_id: str, native: str | None) -> str | None:
+    """The Settings name of the dial a pick is set on (``Effort``,
+    ``Intelligence``), or None where its surface has no level to set for
+    the model: Cursor, for a model its docs give no dial (``native`` None)."""
+    if platform_id in _DOCUMENTED_DIAL_ONLY and native is None:
+        return None
+    return _DIAL_NAMES.get(platform_id, "Effort")
+
+
 _LEVEL_WORDS: Final[dict[str, str]] = {
     "minimal": "Minimal",
     "low": "Low",
@@ -2684,7 +2750,7 @@ def backup_cell(backup: Backup | Successor) -> str:
     ``GPT-6.1 Sol — Codex · Intelligence XHigh``. A :class:`Successor` reads
     the same way, as the model the step runs."""
     c = backup.candidate
-    dial = _DIAL_NAMES.get(c.platform_id, "Effort")
+    dial = _dial_name(c.platform_id, backup.native)
     level = _LEVEL_WORDS.get(normalize_level(backup.level), backup.level)
     head = f"{c.model_name} — {c.platform_name}"
     return head if dial is None else f"{head} · {dial} {level}"
@@ -2695,11 +2761,11 @@ def backup_cell(backup: Backup | Successor) -> str:
 _NEVER_PINNED: Final[frozenset[str]] = frozenset({"ultra", "ultracode"})
 
 
-def _effort_cell(c: Candidate, level: str) -> str:
+def _effort_cell(c: Candidate, level: str, catalog: dict[str, Any]) -> str:
     """The Effort row's cell for a ladder column: the platform's own dial and
     level (``Intelligence Medium``, ``Effort High``), or ``—`` where the
-    surface has no reasoning dial (Cursor)."""
-    dial = _DIAL_NAMES.get(c.platform_id, "Effort")
+    surface has no level to set for the model (Cursor, for Composer 2.5)."""
+    dial = _dial_name(c.platform_id, candidate_level(c, level, catalog))
     if dial is None:
         return "—"
     return f"{dial} {_LEVEL_WORDS.get(normalize_level(level), level)}"
@@ -2708,10 +2774,10 @@ def _effort_cell(c: Candidate, level: str) -> str:
 def _thinking_cell(c: Candidate, catalog: dict[str, Any]) -> str:
     """On where the surface has a Thinking toggle for the model, ``—`` where
     it has none: Codex and the OpenAI API carry reasoning in Intelligence,
-    Cursor has no reasoning control, and a model that always thinks (the
-    catalog's ``always_thinks``: Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable) has
-    no toggle on any surface — Claude Code shows no Thinking switch for it."""
-    if c.platform_id in _DIAL_NAMES:
+    Cursor sets effort alone, and a model that always thinks (the catalog's
+    ``always_thinks``: Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable) has no toggle
+    on any surface — Claude Code shows no Thinking switch for it."""
+    if c.platform_id in _DIAL_NAMES or c.platform_id in _NO_THINKING_TOGGLE:
         return "—"
     model: dict[str, Any] = next(
         (m for m in catalog.get("models", []) if m.get("id") == c.model_id), {}
@@ -2853,13 +2919,13 @@ def _option(
     dial and level, its Thinking toggle, its AA Index and its price there;
     ``stepped_down`` when it is the Pick one or two levels lower, filling a
     rank no other maker could."""
-    dial = _DIAL_NAMES.get(c.platform_id, "Effort")
+    dial = _dial_name(c.platform_id, candidate_level(c, level, catalog))
     price = ladder_price(c.model_id, level, catalog)
     aa, aa_estimated = ladder_aa(
         bench,
         c.model_id,
         level,
-        dial=bool(native_levels(c.platform_id, c.model_id, catalog=catalog)),
+        dial=bool(candidate_levels(c, catalog)),
     )
     return {
         "model_id": c.model_id,
@@ -2867,7 +2933,7 @@ def _option(
         "platform_id": c.platform_id,
         "platform": c.platform_name,
         "effort": normalize_level(level),
-        "effort_cell": _effort_cell(c, level),
+        "effort_cell": _effort_cell(c, level, catalog),
         "level_cell": (
             _layout.NONE if dial is None else _LEVEL_WORDS.get(normalize_level(level), level)
         ),
@@ -2899,15 +2965,16 @@ def _dial(c: Candidate, catalog: dict[str, Any]) -> list[str]:
     """The levels a ladder may set ``c`` at: its surface's own dial
     (:func:`native_levels`), else the levels the model's own API offers
     (:func:`settable_levels`), else the scorer's whole ladder. Antigravity
-    documents no dial, and Gemini 4 Argon has no level above high."""
-    native = native_levels(c.platform_id, c.model_id, catalog=catalog)
+    documents no dial, and Gemini 4 Argon has no level above high. A plan
+    that fixes the dial offers its one level."""
+    native = candidate_levels(c, catalog)
     return native or settable_levels().get(c.model_id) or list(EFFORT_LADDER)
 
 
 def _step_down(c: Candidate, level: str, steps: int, catalog: dict[str, Any]) -> str | None:
     """``level`` on ``c``'s own dial, ``steps`` rungs lower (High → Medium);
     None below the dial's lowest rung, or on a surface with no dial."""
-    if c.platform_id in _DIAL_NAMES and _DIAL_NAMES[c.platform_id] is None:
+    if _dial_name(c.platform_id, candidate_level(c, level, catalog)) is None:
         return None
     levels = _dial(c, catalog)
     levels = [lv for lv in levels if normalize_level(lv) not in _NEVER_PINNED]
@@ -3185,7 +3252,7 @@ def _below(lower: Rung, upper: Rung, catalog: dict[str, Any]) -> Rung:
     lc, uc = lower.candidate, upper.candidate
     if (lc.model_id, lc.platform_id) != (uc.model_id, uc.platform_id) or lc.scarcity == 0:
         return lower
-    levels = native_levels(lc.platform_id, lc.model_id, catalog=catalog)
+    levels = candidate_levels(lc, catalog)
     if levels and lower.native in levels and upper.native in levels:
         cap = max(0, levels.index(upper.native) - 1)
         if levels.index(lower.native) <= cap:

@@ -20,7 +20,8 @@ vs. raw API) without that subscription state, which is what
 `user-context.md` provides — and the PLATFORM in turn decides which
 setting fields the recommendation even carries, since a block emits
 only the dials the chosen surface exposes (`EFFORT` + `THINKING` on a
-reasoning-dial surface, none on Cursor, and so on).
+reasoning-dial surface, `EFFORT` on Cursor only for a model whose Grok
+Build page lists effort levels, and so on).
 
 ## First-run bootstrap
 

@@ -66,8 +66,9 @@ Concretely, for each roadmap step:
    (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable models), which has no toggle; Codex and the other reasoning-dial surfaces
    (ChatGPT app, provider APIs, Gemini CLI) → the effort dial under that
    surface's own label (Codex calls it Intelligence) + Thinking where it has a
-   separate toggle; Cursor → no dial rows, since Cursor exposes no reasoning
-   dial and, since 2026-12, Max Mode only on legacy request-based plans. A dial
+   separate toggle; Cursor → Effort, only for a model whose Grok Build page
+   lists effort levels (fixed at Medium on The X Subscription's Plus plan),
+   with no Thinking row and, since 2026-12, no Max Mode row. A dial
    the surface lacks is **omitted**, never written as `Off` or `N/A`; a Max
    Mode row in particular must not appear on any table. Add a Model-rationale paragraph that names the
    funding source and justifies each emitted dial in the surface's native
