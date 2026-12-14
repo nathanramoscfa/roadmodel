@@ -90,42 +90,43 @@ def test_source_passes_full_pipeline(kind: str, src: dict) -> None:
     assert content.strip(), f"{src['name']} normalized to empty content"
 
 
-def test_cursor_md_has_pricing_table_with_opus_47(cursor_md: str) -> None:
-    """Anchor assertion on Cursor pricing — catches Mintlify route
-    changes, table format changes, or Opus 4.7 being delisted.
-    """
-    assert "# Models & Pricing" in cursor_md, "H1 missing — Cursor docs page may have moved"
+# One priced model per line: a bullet since Grok Build's page (2026-12), a
+# table row before.
+_CURSOR_PRICE_LINE = re.compile(
+    r"^(?:[*-]\s+.+?\s+\([^()]+\):\s+input\s|\|[^|\n]+\|\s*"
+    r"(?:Anthropic|Cursor|Google|OpenAI|xAI|Moonshot|SpaceXSI)\s*\|)",
+    re.MULTILINE,
+)
+
+
+def test_cursor_md_prices_claude_models(cursor_md: str) -> None:
+    """Anchor assertion on Cursor pricing: catches a moved page, a new
+    format, or Claude models leaving it. Since 2026-12 the URL redirects to
+    Grok Build's page (docs.grok.com), headed "Models & pricing"."""
+    assert re.search(r"^# Models & pricing\s*$", cursor_md, re.MULTILINE | re.IGNORECASE), (
+        "H1 missing — Cursor docs page may have moved"
+    )
     assert re.search(
-        r"\|\s*\[Claude 4\.7 Opus\][^|]*\|\s*Anthropic\s*\|\s*\$5",
-        cursor_md,
-    ), "Claude 4.7 Opus row at $5 input not found — pricing table schema may have changed"
+        r"^[*-]\s+Claude [^(\n]+\(Anthropic\):\s+input \$[\d.]+/M", cursor_md, re.MULTILINE
+    ), "no Claude model priced as a bullet — the pricing format may have changed"
 
 
-def test_cursor_md_has_at_least_30_model_rows(cursor_md: str) -> None:
-    """Sanity check on catalog size — drops below 30 means the pricing
-    table is partially missing, e.g. a section failed to render.
-    """
-    rows = re.findall(
-        r"^\|[^|\n]+\|\s*(?:Anthropic|Cursor|Google|OpenAI|xAI|Moonshot)\s*\|",
-        cursor_md,
-        re.MULTILINE,
-    )
-    assert len(rows) >= 30, f"Expected at least 30 model rows, found {len(rows)}"
+def test_cursor_md_has_at_least_20_priced_models(cursor_md: str) -> None:
+    """Sanity check on catalog size: fewer than 20 priced lines means the
+    pricing list is partly missing, e.g. a section failed to render."""
+    lines = _CURSOR_PRICE_LINE.findall(cursor_md)
+    assert len(lines) >= 20, f"Expected at least 20 priced models, found {len(lines)}"
 
 
-def test_cursor_md_notes_column_populated(cursor_md: str) -> None:
-    """Notes column must be present (7+ pipe-separated cells per row).
-    Catches a future Cursor schema change that drops the notes column.
-    """
-    sample = re.search(
-        r"^\|\s*\[Claude 4\.7 Opus\][^\n]+",
-        cursor_md,
-        re.MULTILINE,
-    )
-    assert sample, "Couldn't isolate the Opus 4.7 row to check notes column"
-    cells = [c.strip() for c in sample.group(0).strip("|").split("|")]
-    assert len(cells) >= 7, f"Opus 4.7 row has {len(cells)} cells; expected 7+ (incl. Notes)"
-    assert cells[6], "Notes cell is empty for Opus 4.7"
+def test_cursor_md_price_lines_carry_every_rate(cursor_md: str) -> None:
+    """Each bullet names all four rates, which the curation pass reads: a
+    format that drops one would leave prices unverified."""
+    bullets = re.findall(r"^[*-]\s+.+?\([^()]+\):\s+(input .+)$", cursor_md, re.MULTILINE)
+    assert bullets, "no priced bullets found"
+    for rates in bullets:
+        assert re.fullmatch(
+            r"input [^,]+, cache write [^,]+, cache read [^,]+, output [^,]+", rates.strip()
+        ), rates
 
 
 def test_aider_yaml_loads_with_recent_entries(aider_yaml_raw: str) -> None:

@@ -98,6 +98,57 @@ def test_a_retired_or_ambiguous_name_is_skipped() -> None:
     assert "opus-4.7" not in ids and "opus-4-7-alias" not in ids
 
 
+# Since 2026-12 the URL redirects to Grok Build's page, which lists one model
+# per bullet instead of per table row.
+BULLET_PAGE = """#### Models
+
+# Models & pricing
+
+## Included usage
+
+### Included models
+
+* Grok 4.7 (SpaceXSI): input $2/M, cache write -, cache read $0.5/M, output $6/M
+
+* Grok 4.7 (Fast) (SpaceXSI): input $4/M, cache write -, cache read $1/M, output $12/M
+
+* Grok 4.7 500k (SpaceXSI): input $4/M, cache write -, cache read $1/M, output $12/M
+
+## Third-party models
+
+### Model pricing
+
+* Claude Fable 5.2 (Anthropic): input $8/M, cache write $10/M, cache read $0.2/M, output $40/M
+
+* GPT-5.1 Codex (OpenAI): input $1.25/M, cache write -, cache read $0.125/M, output $10/M
+
+### Older models
+
+* Claude 4.7 Opus (Anthropic): input $5/M, cache write $6.25/M, cache read $0.5/M, output $25/M
+
+* Claude Opus 4.7 (fast mode) (Anthropic): input $30/M, cache write $37.5/M, cache read $3/M, output $150/M
+
+## Top-ups and spending caps
+
+* **Third-party models** in Grok Build, from the first request, at API list price.
+"""
+
+
+def test_bullet_rows_map_to_catalog_ids_in_page_order() -> None:
+    assert cx.cursor_ids(BULLET_PAGE, SELECTOR) == ["grok-4.7", "claude-fable-5.2", "gpt-5.1-codex"]
+
+
+def test_bullet_mode_rows_older_models_and_other_bullets_are_skipped() -> None:
+    names = cx.listed_names(BULLET_PAGE)
+    # A mode bullet keeps its own parenthesis and is skipped; a context-size
+    # bullet is listed but matches no catalog model.
+    assert "Grok 4.7 (Fast)" not in names and "Grok 4.7 500k" in names
+    # "Older models" no longer appear in Cursor's model list.
+    assert "Claude 4.7 Opus" not in names and "Claude Opus 4.7 (fast mode)" not in names
+    # A bullet that prices no model is not a model.
+    assert not [n for n in names if "Third-party" in n]
+
+
 def test_the_sync_adds_only_what_cursor_newly_lists() -> None:
     text, added = merge_catalog.ensure_supported(SELECTOR, "cursor", cx.cursor_ids(PAGE, SELECTOR))
     assert added == ["grok-4.7", "claude-fable-5.2", "gpt-5.1-codex", "gpt-5.1-codex-max"]
