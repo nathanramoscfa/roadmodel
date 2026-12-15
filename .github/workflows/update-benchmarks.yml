@@ -96,6 +96,14 @@ jobs:
           # The lifecycle rule (update/supersede.py): tag models a newer
           # same-maker model beats on every count, retire them 30 days on.
           python update/supersede.py --write | tee /tmp/supersede.out
+          # roadmodel's index estimates read this layer (each estimate's
+          # anchors) and the catalog (an estimated letter is placed against the
+          # launch-table peers the catalog still lists), and this run can move
+          # both. Rebuild them on the catalog without the models
+          # update/supersede.py just retired (update/build_index_estimates.py);
+          # until 2026-12 this cron left them to the next catalog refresh.
+          python update/build_catalog.py
+          python update/build_index_estimates.py
           # Re-place every model by its effort-adjusted price now that its inputs
           # (prices, AA rows, index estimates) are final (update/merge_catalog.py;
           # the gate admits exactly these moves).
@@ -105,7 +113,9 @@ jobs:
           python update/model_prose.py --write
           python update/render_md.py
           python update/build_catalog.py
-          python update/derive_ratings.py --check
+          # Settle the letters on the rebuilt estimates, then the derive check
+          # (scripts/settle-letters.sh; #1820).
+          scripts/settle-letters.sh
 
       - name: Flag efforts not yet token-measured
         # docs/effort-tokens.json prices each model's efforts by the tokens it
@@ -144,7 +154,7 @@ jobs:
         if: github.event.inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          REFRESH_PATHS: docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json update/aa-model-map.json
+          REFRESH_PATHS: docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/aa-model-map.json
         run: |
           set -euo pipefail
           nl=$'\n'  # joins sections: $( ) strips the trailing newlines of what it captures
@@ -169,7 +179,7 @@ jobs:
           # two refresh PRs open at once do not conflict on it (#1746).
           python update/keep_build_time.py
           python update/automation_integrity.py
-          if git diff --quiet -- docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json update/aa-model-map.json service/app/engines.json; then
+          if git diff --quiet -- docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/aa-model-map.json service/app/engines.json; then
             echo "No benchmark or rating changes — nothing to commit."
             exit 0
           fi
@@ -215,7 +225,7 @@ jobs:
           if ! git diff --quiet -- service/app/engines.json; then
             notes="${notes}${nl}${nl}$(sed 's/^## /### /' "$RUNNER_TEMP/engines.md")"
           fi
-          git add docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json update/aa-model-map.json service/app/engines.json
+          git add docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/aa-model-map.json service/app/engines.json
           git commit -m "Automated benchmark refresh: ${DATE}" -m "${notes}"
           git push -u origin "$BRANCH"
           # Literal Markdown/jq syntax; shell expansion is not intended.
@@ -232,7 +242,7 @@ jobs:
         if: github.event.inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          REFRESH_PATHS: docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json update/aa-model-map.json
+          REFRESH_PATHS: docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/aa-model-map.json
         run: |
           set -euo pipefail
           # shellcheck disable=SC2086  # one path per word

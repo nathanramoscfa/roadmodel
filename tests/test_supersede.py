@@ -334,26 +334,67 @@ def test_both_crons_run_the_rule() -> None:
     assert json.loads((REPO_ROOT / "docs" / "catalog.json").read_text())["models"]
 
 
-def test_the_refresh_settles_the_letters_on_its_final_estimates() -> None:
-    """The catalog refresh builds docs/index-estimates.json last after the
-    day's retirements and the launch-table prune, and an unmeasured model's
-    estimated letter is placed against the peers the catalog still lists. So
-    the letters, and the prose written from them, are derived again after that
-    build, and the step ends on the derive check. Without it Gemini 4 Argon's
-    leave day left Gemini 4 Carbon's multimodal letter behind its estimate and
-    failed the 2026-12-15 refresh (#1820)."""
-    models = (REPO_ROOT / ".github" / "workflows" / "update-models.yml").read_text()
-    start = models.index("- name: Rebuild docs/catalog.json (deterministic)")
-    step = models[start : models.index("- name:", start + 1)]
-    prune = step.index("python update/collect_launch_tables.py --prune-only")
-    first_build = step.index("python update/build_index_estimates.py", prune)
-    settle = step.index("python update/derive_ratings.py --write", first_build)
-    prose = step.index("python update/model_prose.py --write", settle)
-    last_build = step.rindex("python update/build_index_estimates.py")
-    assert prune < first_build < settle < prose < last_build
-    assert step.rindex("python update/derive_ratings.py --check") > last_build
-    # The PR body quotes the first derive's report, not a settle pass's.
-    assert 'cp "$RUNNER_TEMP/ratings-report.md" update/.last-ratings-report.md' in step
+def _workflow_step(workflow: str, name: str) -> str:
+    text = (REPO_ROOT / ".github" / "workflows" / workflow).read_text()
+    start = text.index(f"- name: {name}")
+    end = text.find("- name:", start + 1)
+    return text[start : end if end != -1 else len(text)]
+
+
+def test_both_crons_settle_the_letters_on_their_final_estimates() -> None:
+    """Both crons that retire models rebuild docs/index-estimates.json after
+    the retirement (the catalog refresh after its launch-table prune too), and
+    an unmeasured model's estimated letter is placed against the peers the
+    catalog still lists. So each settles the letters, and the prose written
+    from them, after its last estimates build (scripts/settle-letters.sh).
+    Without it Gemini 4 Argon's leave day left Gemini 4 Carbon's multimodal
+    letter behind its estimate and failed the 2026-12-15 refresh (#1820)."""
+    build, settle = "python update/build_index_estimates.py", "scripts/settle-letters.sh"
+    models = _workflow_step("update-models.yml", "Rebuild docs/catalog.json (deterministic)")
+    prune = models.index("python update/collect_launch_tables.py --prune-only")
+    assert prune < models.rindex(build) < models.index(settle)
+    bench = _workflow_step("update-benchmarks.yml", "Re-derive ratings from the refreshed layer")
+    retire = bench.index("python update/supersede.py --write")
+    assert retire < bench.index(build) < bench.index(settle)
+    # The settle is the step's last command: nothing after it moves a letter.
+    for step in (models, bench):
+        assert step.rstrip().endswith(settle)
+
+
+def test_the_benchmark_refresh_commits_the_estimates_it_rebuilt() -> None:
+    step = _workflow_step("update-benchmarks.yml", "Open auto-merging PR if the layer changed")
+    lines = [line.strip() for line in step.splitlines()]
+    for start in ("REFRESH_PATHS:", "if git diff --quiet --", "git add docs/"):
+        assert "docs/index-estimates.json" in next(ln for ln in lines if ln.startswith(start))
+    held = _workflow_step("update-benchmarks.yml", "Hold new AA rows for review (draft PR)")
+    assert "docs/index-estimates.json" in held
+    scripts = str(REPO_ROOT / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    cron_pr = importlib.import_module("cron_pr")
+    assert "docs/index-estimates.json" in cron_pr.POLICIES["update-benchmarks.yml"][1]
+
+
+def test_the_settle_repeats_until_the_derive_check_holds() -> None:
+    path = REPO_ROOT / "scripts" / "settle-letters.sh"
+    assert path.stat().st_mode & 0o111, "the workflows run it directly"
+    text = path.read_text()
+    loop = text[text.index("for pass in 1 2 3; do") : text.index("\ndone\n")]
+    assert loop.index("python update/derive_ratings.py --check") < loop.index(
+        "python update/derive_ratings.py --write"
+    )
+    for command in (
+        "python update/model_prose.py --write",
+        "python update/render_md.py",
+        "python update/build_catalog.py",
+        "python update/build_index_estimates.py",
+    ):
+        assert command in loop
+    after = text[text.index("\ndone\n") :]
+    # The refresh PRs quote the first derive's report, not a settle pass's.
+    assert 'cp "$saved" "$report"' in after
+    assert "if ! python update/derive_ratings.py --check; then" in after
+    assert "exit 1" in after
 
 
 def test_the_retirement_day_retires_rerates_and_leaves_the_drift_check_green(
