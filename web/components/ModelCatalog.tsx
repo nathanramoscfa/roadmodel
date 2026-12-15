@@ -54,6 +54,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Info } from "lucide-react";
 
+import { benchInfo, categoryInfo, fieldInfo, type ColumnInfo, type InfoSection } from "@/lib/column-info";
 import { segmentRationale } from "@/lib/glossary";
 import {
   AA_HOME,
@@ -64,10 +65,7 @@ import {
   CATEGORY_FIGURE,
   COMPOSITE_DERIVATION,
   compositeScores,
-  DERIVATION_BANDS,
   DERIVED_CATEGORIES,
-  ESTIMATE_CEILING,
-  evidenceLabel,
   formatBench,
   formatQualityBand,
   formatScore,
@@ -109,6 +107,7 @@ import { savePrefs, type Grouping, type View } from "@/lib/models-prefs";
 import { INPUT_CLASS, LABEL_CLASS, SEGMENTED_CLASS } from "./CatalogFilterBar";
 import { HoverCard } from "./FloatingCard";
 import { GlossaryTerm } from "./GlossaryTerm";
+import { InfoCard } from "./InfoCard";
 import {
   BenchCellCard,
   EffortCard,
@@ -770,7 +769,21 @@ export function ModelCatalog({
                 dir={sortDir}
                 onSort={toggleSort}
                 align="right"
-                detail={`This page carries the Artificial Analysis snapshot of ${benchmarksGeneratedAt}: ${measuredCount} of ${models.length} catalog models measured, ${GRID_COLUMNS.length - 1} of its evaluations shown as columns in the benchmark-scores view.`}
+                live={{
+                  heading: "On this page",
+                  items: [
+                    { term: "Snapshot", text: `Artificial Analysis, ${benchmarksGeneratedAt}` },
+                    {
+                      term: "Coverage",
+                      text: `${measuredCount} of ${models.length} catalog models measured`,
+                    },
+                    {
+                      term: "Detail",
+                      text: `${GRID_COLUMNS.length - 1} of its evaluations are columns in the Benchmark scores view`,
+                    },
+                    { term: "Compare", text: "Within one snapshot: each index version has its own scale" },
+                  ],
+                }}
               />
               {view === "ratings" && (
                 <SortHeader
@@ -789,11 +802,22 @@ export function ModelCatalog({
                 dir={sortDir}
                 onSort={toggleSort}
                 align="right"
-                detail={
-                  scoreFit
-                    ? `Fit over ${scoreFit.n} measured models (Huber-robust${scoreFit.vintageAdjusted ? ', vintage-controlled' : ''}): ${scoreFit.slope.toFixed(1)} index points per 10× price, R² ${scoreFit.r2.toFixed(2)}, local σ ±${scoreFit.sigmaMin.toFixed(1)}–${scoreFit.sigmaMax.toFixed(1)} (midpoint ±${scoreFit.sigma.toFixed(1)}) — 50% sits on today's line.`
-                    : "Not enough measured models to fit the market line."
-                }
+                live={{
+                  heading: "Today's fit",
+                  items: scoreFit
+                    ? [
+                        { term: "Models", text: `Fit over ${scoreFit.n} measured models` },
+                        {
+                          term: "Slope",
+                          text: `${scoreFit.slope.toFixed(1)} index points per 10× price, R² ${scoreFit.r2.toFixed(2)}`,
+                        },
+                        {
+                          term: "Spread (σ)",
+                          text: `±${scoreFit.sigmaMin.toFixed(1)} to ±${scoreFit.sigmaMax.toFixed(1)} index points, ±${scoreFit.sigma.toFixed(1)} at the midpoint`,
+                        },
+                      ]
+                    : [{ text: "Waiting for enough measured models to fit the market line." }],
+                }}
               />
               {view === "ratings"
                 ? CATEGORY_ORDER.map((cat) => (
@@ -805,14 +829,13 @@ export function ModelCatalog({
                       onSort={toggleSort}
                     />
                   ))
-                : GRID_BODY_COLUMNS.map((col, i) => (
+                : GRID_BODY_COLUMNS.map((col) => (
                     <BenchHeader
                       key={col.key}
                       col={col}
                       sortKey={sortKey}
                       dir={sortDir}
                       onSort={toggleSort}
-                      align={i >= GRID_BODY_COLUMNS.length - 3 ? "right" : "left"}
                     />
                   ))}
             </tr>
@@ -1599,7 +1622,7 @@ function SortHeader({
   onSort,
   align = "left",
   className = "",
-  detail,
+  live,
   wrap = false,
   stacked = false,
 }: {
@@ -1609,8 +1632,9 @@ function SortHeader({
   onSort: (k: SortKey) => void;
   align?: "left" | "right";
   className?: string;
-  // Extra sentence appended to the definition (e.g. live fit statistics).
-  detail?: string;
+  // Figures computed on this page (today's fit, the snapshot it carries),
+  // shown as the info card's last section.
+  live?: InfoSection;
   // A two-word label may break onto two lines when the table is tight, as
   // "Multi-modal" does, so the ratings view still fits 1280px.
   wrap?: boolean;
@@ -1648,20 +1672,11 @@ function SortHeader({
           {def.label}
           <SortArrow active={active} dir={dir} />
         </button>
-        <FieldInfo
-          fullName={def.fullName}
-          definition={detail ? `${def.definition} ${detail}` : def.definition}
-          url={def.url}
-          align={align}
-        />
+        <FieldInfo info={fieldInfo(field, live)} />
       </span>
     </th>
   );
 }
-
-// The last few category columns sit at the table's right edge, where a
-// left-anchored popover would be clipped by the scroll wrapper.
-const RIGHT_EDGE_CATEGORIES = new Set<Category>(CATEGORY_ORDER.slice(-3));
 
 function CategoryHeader({
   cat,
@@ -1676,20 +1691,6 @@ function CategoryHeader({
 }) {
   const def = CATEGORY_DEFS[cat];
   const active = sortKey === cat;
-  const figureKey = CATEGORY_FIGURE[cat];
-  const figure = figureKey ? GRID_COLUMN_BY_KEY[figureKey] : null;
-  const label = evidenceLabel(cat);
-  const rankRule = RANK_DERIVATION[cat];
-  const averaged = COMPOSITE_DERIVATION[cat] ? ", averaging the model's rank on each" : "";
-  const measuredRule = rankRule
-    ? `the model's rank on ${label} (Artificial Analysis${averaged}), with the letter spread held fixed: ${rankRuleText(rankRule)}`
-    : `derived from ${label} (Artificial Analysis) as the gap to the category leader: ${DERIVATION_BANDS.map((b) => `${b.letter} ≤ ${b.max}`).join(", ")} points, else D`;
-  const definition =
-    label && DERIVED_CATEGORIES.has(cat)
-      ? `${def.definition} A filled letter is MEASURED: ${measuredRule}. A dashed-outline letter is estimated for a model outside ${label}'s measured set: by roadmodel, from ${label} as the model's launch benchmarks place it, by the same rule; where they do not place it, by the daily catalog automation, at most ${ESTIMATE_CEILING}.`
-      : figure
-        ? `${def.definition} Estimated by the daily catalog automation (dashed outline); the ${figure.label} column in the Benchmark scores view is first-party-endpoint throughput, shown for reference.`
-        : `${def.definition} Estimated by the daily catalog automation from each provider's published results (dashed outline).`;
   return (
     <th
       className="w-[3.25rem] px-1 py-2 text-center align-bottom font-semibold"
@@ -1705,12 +1706,7 @@ function CategoryHeader({
           {def.short ?? def.label}
           <SortArrow active={active} dir={dir} />
         </button>
-        <FieldInfo
-          fullName={def.fullName}
-          definition={definition}
-          url={figure ? figure.url : def.url}
-          align={RIGHT_EDGE_CATEGORIES.has(cat) ? "right" : "left"}
-        />
+        <FieldInfo info={categoryInfo(cat)} />
       </span>
     </th>
   );
@@ -1727,13 +1723,11 @@ function BenchHeader({
   sortKey,
   dir,
   onSort,
-  align,
 }: {
   col: BenchColumn;
   sortKey: SortKey;
   dir: SortDir;
   onSort: (k: SortKey) => void;
-  align: "left" | "right";
 }) {
   const active = sortKey === col.key;
   return (
@@ -1751,12 +1745,7 @@ function BenchHeader({
           {col.short}
           <SortArrow active={active} dir={dir} />
         </button>
-        <FieldInfo
-          fullName={col.label}
-          definition={`${col.definition} Source: Artificial Analysis.`}
-          url={col.url}
-          align={align}
-        />
+        <FieldInfo info={benchInfo(col)} />
       </span>
     </th>
   );
@@ -1771,21 +1760,12 @@ function SortArrow({ active, dir }: { active: boolean; dir: SortDir }) {
   );
 }
 
-function FieldInfo({
-  fullName,
-  definition,
-  url,
-  align = "left",
-}: {
-  fullName: string;
-  definition: string;
-  url?: string;
-  align?: "left" | "right";
-}) {
+// The (i) beside a column header: its card is laid out as rows (InfoCard).
+function FieldInfo({ info }: { info: ColumnInfo }) {
   return (
-    <GlossaryTerm definition={`${fullName} — ${definition}`} url={url} align={align}>
+    <GlossaryTerm card={<InfoCard info={info} />} url={info.url}>
       <Info className="h-3 w-3 text-brand-slate-400" aria-hidden />
-      <span className="sr-only">{fullName} definition</span>
+      <span className="sr-only">{info.title} definition</span>
     </GlossaryTerm>
   );
 }

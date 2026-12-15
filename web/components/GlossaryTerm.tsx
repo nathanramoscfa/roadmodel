@@ -13,31 +13,32 @@ import type { ReactNode, RefObject } from "react";
 import { FloatingCard, useHoverPopup } from "./FloatingCard";
 
 interface GlossaryTermProps {
-  definition: string;
+  // The popup's text: a definition of a sentence or two, or `card`, a laid-out
+  // body for anything longer (InfoCard).
+  definition?: string;
+  card?: ReactNode;
   // Canonical source. When set, the term is a link (hover/focus reveals the
   // definition; mouse click opens the source, touch tap opens the popup with
   // the source link inside). When absent, it stays a definable span.
   url?: string;
-  // Retained for caller compatibility; FloatingCard positions against the viewport.
-  align?: "left" | "right";
   children: ReactNode;
 }
 
 const BASE_CLASS =
   "inline-block border-b border-dotted border-brand-slate-400 outline-none focus-visible:ring-2 focus-visible:ring-brand-accent dark:border-brand-slate-500";
 
-export function GlossaryTerm({ definition, url, children }: GlossaryTermProps) {
+export function GlossaryTerm({ definition, card: body, url, children }: GlossaryTermProps) {
   const { open, cardProps, triggerProps } = useHoverPopup<HTMLElement>();
 
   const card = (
-    <div className="w-72 max-w-full text-xs leading-snug">
-      <p>{definition}</p>
+    <div className={(body ? "w-[21rem]" : "w-72") + " max-w-full text-xs leading-snug"}>
+      {body ?? <p>{definition}</p>}
       {url ? (
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1.5 inline-block font-medium text-brand-accent hover:underline"
+          className={(body ? "mt-2.5" : "mt-1.5") + " inline-block font-medium text-brand-accent hover:underline"}
         >
           View source ↗
         </a>
