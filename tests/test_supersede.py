@@ -334,6 +334,28 @@ def test_both_crons_run_the_rule() -> None:
     assert json.loads((REPO_ROOT / "docs" / "catalog.json").read_text())["models"]
 
 
+def test_the_refresh_settles_the_letters_on_its_final_estimates() -> None:
+    """The catalog refresh builds docs/index-estimates.json last after the
+    day's retirements and the launch-table prune, and an unmeasured model's
+    estimated letter is placed against the peers the catalog still lists. So
+    the letters, and the prose written from them, are derived again after that
+    build, and the step ends on the derive check. Without it Gemini 4 Argon's
+    leave day left Gemini 4 Carbon's multimodal letter behind its estimate and
+    failed the 2026-12-15 refresh (#1820)."""
+    models = (REPO_ROOT / ".github" / "workflows" / "update-models.yml").read_text()
+    start = models.index("- name: Rebuild docs/catalog.json (deterministic)")
+    step = models[start : models.index("- name:", start + 1)]
+    prune = step.index("python update/collect_launch_tables.py --prune-only")
+    first_build = step.index("python update/build_index_estimates.py", prune)
+    settle = step.index("python update/derive_ratings.py --write", first_build)
+    prose = step.index("python update/model_prose.py --write", settle)
+    last_build = step.rindex("python update/build_index_estimates.py")
+    assert prune < first_build < settle < prose < last_build
+    assert step.rindex("python update/derive_ratings.py --check") > last_build
+    # The PR body quotes the first derive's report, not a settle pass's.
+    assert 'cp "$RUNNER_TEMP/ratings-report.md" update/.last-ratings-report.md' in step
+
+
 def test_the_retirement_day_retires_rerates_and_leaves_the_drift_check_green(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
