@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The (i) cards on /models are laid out to scan.** Each column header's info card was one long paragraph, over 1,000 characters for AA Index and Score. A card now opens with its title and a sentence or two on what the column is, then short labelled rows: the marks drawn as the table draws them (the cost-tier dots, the filled and dashed letters, the frontier ring, the Score's colours), the Adj. price formula on its own line, one row per letter for how a category is lettered, and the page's live figures (the Artificial Analysis snapshot, today's Score fit) in a section of their own. Each benchmark column says what its figure is and which letters it sets. The copy lives in `web/lib/column-info.ts` and the layout in `web/components/InfoCard.tsx`; a web test keeps every block of text in these cards to 180 characters.
+
 ## [0.2.129] — 2026-12-15
 
 - **Gemini 4 Argon is out of the catalog, and two models' letters moved.** Google shut Gemini 4 Argon down on 2026-12-15 and names Gemini 4 Carbon as its replacement, so the bundled catalog no longer lists Argon. Letters are placed against the models still listed, so two moved from A to S: Gemini 4 Carbon for multimodal input (an estimate, since Artificial Analysis has not measured it yet) and GLM-5.3 for agentic work, where it is now the cheapest model rated S.

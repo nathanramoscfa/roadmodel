@@ -30,6 +30,8 @@ import {
   RANK_DERIVATION,
   rankLetter,
   scoreFor,
+  VALUE_HIGH,
+  VALUE_LOW,
   type BenchKey,
   type BenchRow,
 } from "../lib/benchmark-grid";
@@ -2142,4 +2144,52 @@ test("GlossaryTerm tooltips portal to document.body, stay open on pointer entry,
   expect(await card.evaluate((el) => el.parentElement === document.body)).toBe(true);
   await page.mouse.move(2, 2);
   await expect(card).toHaveCount(0);
+});
+
+test("every column header's (i) card is laid out to scan: a title, a short lead and labelled rows", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/models");
+  const card = page.getByTestId("glossary-card");
+  const triggers = page.locator("thead th").locator("a, [tabindex='0']").filter({ hasText: "definition" });
+
+  for (const view of ["ratings", "benchmarks"] as const) {
+    if (view === "benchmarks") await page.getByTestId("view-benchmarks").click();
+    const n = await triggers.count();
+    expect(n).toBeGreaterThan(10);
+    for (let i = 0; i < n; i++) {
+      const name = ((await triggers.nth(i).textContent()) ?? "").replace(/ definition$/, "");
+      await triggers.nth(i).hover();
+      await expect(card, name).toBeVisible();
+      const body = card.getByTestId("info-card-body");
+      await expect(body.locator("p").first(), name).toHaveText(name);
+      expect(await body.getByTestId("info-section").count(), name).toBeGreaterThan(0);
+      // No block of text runs past a few lines, and the card fits the screen.
+      const blocks = await body.locator("p, dt, dd").allTextContents();
+      for (const b of blocks) expect(b.length, `${name}: ${b}`).toBeLessThanOrEqual(180);
+      const fits = await card.evaluate((el) => ({
+        x: el.scrollWidth <= el.clientWidth,
+        y: el.scrollHeight <= el.clientHeight,
+      }));
+      expect(fits, name).toEqual({ x: true, y: true });
+      await page.mouse.move(2, 2);
+      await expect(card).toHaveCount(0);
+    }
+  }
+});
+
+test("a header (i) card draws the marks the column uses", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/models");
+  const card = page.getByTestId("glossary-card");
+
+  await page.getByRole("link", { name: "Score (cost-adjusted market percentile) definition" }).hover();
+  await expect(card.getByText(`${VALUE_HIGH}%+`, { exact: true })).toBeVisible();
+  await expect(card.getByText(`≤${VALUE_LOW}%`, { exact: true })).toBeVisible();
+  await page.mouse.move(2, 2);
+  await expect(card).toHaveCount(0);
+
+  // Agentic is lettered by rank: one row a letter, S to D.
+  await page.getByRole("link", { name: "Agentic definition" }).hover();
+  const rule = card.getByTestId("info-section").filter({ hasText: "Letter by rank" });
+  await expect(rule.locator("dt")).toHaveText(["S", "A", "B", "C", "D"]);
 });

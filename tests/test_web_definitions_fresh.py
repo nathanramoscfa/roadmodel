@@ -6,7 +6,7 @@ crons move the data. The rule: anything that CHANGES with the data — the
 Artificial Analysis snapshot date, how many models are measured, how many
 evaluations the index spans, the index version, the derivation bands, the
 evidence benchmark per category — is rendered from the data at request time
-(``SortHeader``'s ``detail`` prop, the legend's ``DERIVATION_BANDS`` /
+(``SortHeader``'s ``live`` prop, the legend's ``DERIVATION_BANDS`` /
 ``CATEGORY_FIGURE`` constants, the table footer), never typed into a string.
 
 These tests fail when a stale-prone literal is typed into a definition, and
@@ -25,12 +25,17 @@ WEB = REPO_ROOT / "web"
 
 DEFINITION_SOURCES = (
     WEB / "lib" / "catalog-fields.ts",
+    WEB / "lib" / "column-info.ts",
     WEB / "lib" / "benchmark-grid.ts",
     WEB / "lib" / "glossary.ts",
 )
 
-# `definition: "…"` / `definition:\n  "…"` — the hover text itself.
-_DEFINITION_RE = re.compile(r'definition:\s*\n?\s*"((?:[^"\\]|\\.)*)"', re.S)
+# `definition: "…"` / `definition:\n  "…"` — the hover text itself, with the rows
+# of a header's (i) card (`text`, `heading`, `formula`) and a benchmark column's
+# `figure` and `note`.
+_DEFINITION_RE = re.compile(
+    r'(?:definition|text|heading|formula|figure|note):\s*\n?\s*"((?:[^"\\]|\\.)*)"', re.S
+)
 
 # Literals that go stale when the data refreshes:
 #   - an index / benchmark VERSION ("v4.3") — AA renumbers and scores across
@@ -60,7 +65,7 @@ def test_definitions_carry_no_stale_prone_literals(source: Path) -> None:
             offenders.append(f"{source.relative_to(REPO_ROOT)}:{line}: {hit.group(0)!r}")
     assert not offenders, (
         "A /models definition hardcodes a value that the daily refresh changes. "
-        "Render it from the data instead (SortHeader `detail`, DERIVATION_BANDS, "
+        "Render it from the data instead (SortHeader `live`, DERIVATION_BANDS, "
         "CATEGORY_FIGURE, the table footer):\n  " + "\n  ".join(offenders)
     )
 

@@ -37,7 +37,12 @@ export interface BenchColumn {
   // Column header (short) and the full benchmark name for the tooltip.
   short: string;
   label: string;
+  // What the benchmark tests, in a sentence.
   definition: string;
+  // What the number is ("Percent of tasks completed").
+  figure: string;
+  // Anything else a reader needs to read the figure right.
+  note?: string;
   unit: BenchUnit;
   // Source leaderboard / methodology page for the tooltip link.
   url: string;
@@ -56,7 +61,9 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "AA Index",
     label: "Artificial Analysis Intelligence Index",
     definition:
-      "AA's composite over its evaluation suite — the one published overall number; 0–100. Scores are not comparable across index versions.",
+      "Artificial Analysis's composite over its whole evaluation suite: the one published overall number.",
+    figure: "Index, 0–100",
+    note: "Compare scores within one index version.",
     unit: "index",
     url: "https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index",
     category: "planning",
@@ -66,7 +73,9 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "Coding Idx",
     label: "Artificial Analysis Coding Index",
     definition:
-      "AA's composite of its coding evaluations (Terminal-Bench Hard and SciCode); 0–100, as AA published it before it moved to newer evaluation releases. The coding letter reads SciCode with the current Terminal-Bench release instead.",
+      "Artificial Analysis's composite of two coding evaluations, Terminal-Bench Hard and SciCode.",
+    figure: "Index, 0–100",
+    note: "Published before AA moved to newer evaluation releases. The Coding letter pairs SciCode with the current Terminal-Bench release.",
     unit: "index",
     url: "https://artificialanalysis.ai/evaluations/artificial-analysis-coding-index",
   },
@@ -75,7 +84,8 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "HLE",
     label: "Humanity's Last Exam",
     definition:
-      "Frontier-difficulty exam across academic disciplines; percent correct as measured by AA. The hardest general-knowledge test in wide use.",
+      "A frontier-difficulty exam across academic disciplines: the hardest general-knowledge test in wide use.",
+    figure: "Percent of questions correct",
     unit: "fraction",
     url: "https://agi.safe.ai/",
     category: "knowledge",
@@ -85,7 +95,8 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "GPQA",
     label: "GPQA Diamond",
     definition:
-      "Graduate-level science questions written to be Google-proof; percent correct as measured by AA.",
+      "Graduate-level science questions written to be Google-proof.",
+    figure: "Percent of questions correct",
     unit: "fraction",
     url: "https://github.com/idavidrein/gpqa",
   },
@@ -94,7 +105,8 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "SciCode",
     label: "SciCode",
     definition:
-      "Coding problems drawn from real scientific research workflows; percent of sub-problems solved, as measured by AA.",
+      "Coding problems drawn from real scientific research workflows.",
+    figure: "Percent of sub-problems solved",
     unit: "fraction",
     url: "https://scicode-bench.github.io/",
   },
@@ -103,7 +115,9 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "TB 2.1",
     label: "Terminal-Bench 2.1",
     definition:
-      "The previous Terminal-Bench release: autonomous multi-step tasks in a real terminal; percent of tasks completed, as run by AA on models released before the current release took over.",
+      "Autonomous multi-step tasks in a real terminal, from the previous Terminal-Bench release.",
+    figure: "Percent of tasks completed",
+    note: "Covers models released before the current Terminal-Bench release took over.",
     unit: "fraction",
     url: "https://www.tbench.ai/",
   },
@@ -112,7 +126,9 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "TB 4.0",
     label: "Terminal-Bench 4.0",
     definition:
-      "The agentic benchmark: the current Terminal-Bench release, harder autonomous multi-step tasks in a real terminal; percent of tasks completed, as run by AA. It is the Terminal-Bench release AA runs on newly released models.",
+      "Harder autonomous multi-step tasks in a real terminal, from the current Terminal-Bench release.",
+    figure: "Percent of tasks completed",
+    note: "The release AA runs on newly released models.",
     unit: "fraction",
     url: "https://www.tbench.ai/",
     category: "agentic",
@@ -122,7 +138,9 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "τ² Bank",
     label: "τ²-bench (banking)",
     definition:
-      "Tool-use with a simulated customer in the banking domain; pass^1 rate, as run by AA. A conversation-plus-tools agentic test, complementing Terminal-Bench's solo terminal tasks.",
+      "Using tools while helping a simulated banking customer.",
+    figure: "Pass^1: percent of tasks solved in one try",
+    note: "Tests conversation plus tools; Terminal-Bench tests solo terminal work.",
     unit: "fraction",
     url: "https://github.com/sierra-research/tau2-bench",
   },
@@ -131,7 +149,8 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "IFBench",
     label: "IFBench",
     definition:
-      "Precise instruction-following under unusual, verifiable constraints; percent of constraints satisfied, as measured by AA.",
+      "Following precise instructions under unusual, verifiable constraints.",
+    figure: "Percent of constraints satisfied",
     unit: "fraction",
     url: "https://github.com/allenai/IFBench",
   },
@@ -140,7 +159,8 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "AA-LCR",
     label: "AA Long Context Reasoning",
     definition:
-      "Reasoning over ~100k-token documents (multi-document question answering); percent correct, as measured by AA. The uniform long-context figure.",
+      "Reasoning over documents of about 100k tokens, with questions that span several documents.",
+    figure: "Percent of questions correct",
     unit: "fraction",
     url: "https://artificialanalysis.ai/evaluations/artificial-analysis-long-context-reasoning",
     category: "long-context",
@@ -150,7 +170,9 @@ export const GRID_COLUMNS: BenchColumn[] = [
     short: "Speed",
     label: "Output speed (tokens/s)",
     definition:
-      "Median output tokens per second on the provider's first-party API, as measured by AA. Blank where AA has not benchmarked the endpoint's throughput.",
+      "How fast the model writes on its provider's first-party API.",
+    figure: "Median output tokens per second",
+    note: "Blank until AA measures the endpoint's throughput.",
     unit: "tok/s",
     url: "https://artificialanalysis.ai/",
     category: "speed",

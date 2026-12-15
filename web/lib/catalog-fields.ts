@@ -148,7 +148,8 @@ export interface FieldDef {
   short?: string;
   // Full name spelled out for the tooltip heading.
   fullName: string;
-  // Plain-English definition.
+  // Plain-English definition: a sentence or two. The rest of what a column
+  // header's (i) card says is in lib/column-info.ts, as labelled rows.
   definition: string;
   // Optional canonical source the tooltip links to.
   url?: string;
@@ -232,38 +233,38 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
     label: "Model",
     fullName: "Model",
     definition:
-      "The model name as the provider brands it, without the family prefix (Opus 4.8, not Claude Opus 4.8). Links to the provider's documentation; expand the row for what it is best for, full pricing, and the benchmarks cited.",
+      "The model under its provider's own name, without the family prefix: Opus 4.8 for Claude Opus 4.8.",
   },
   provider: {
     label: "Provider",
     fullName: "Provider",
     definition:
-      "The company that trains and serves the model (Anthropic, OpenAI, Google, …). Open-weight models list the host that serves them here (gpt-oss → Groq).",
+      "The company that trains and serves the model, such as Anthropic, OpenAI or Google.",
   },
   jurisdiction: {
     label: "Juris.",
     fullName: "Jurisdiction",
     definition:
-      "The operator's HQ jurisdiction — whose terms govern the data path when a call is placed. The recommender can filter models outside your allowed regions.",
+      "Where the operator is headquartered, which sets whose terms govern your data when you call the model.",
     url: "/docs",
   },
   input_price_per_1m: {
     label: "Input",
     fullName: "Input price (USD per 1M tokens)",
     definition:
-      "Cost to send 1M tokens of input (your prompt + context) to the model. Sourced from each provider's own pricing page (federated) or Cursor's pool.",
+      "What it costs to send the model 1M tokens: your prompt plus its context.",
   },
   output_price_per_1m: {
     label: "Output",
     fullName: "Output price (USD per 1M tokens)",
     definition:
-      "Cost of 1M generated tokens — the dominant cost driver for code, plans, and long answers. The cost tier, the Score, the charts, and the frontier use the Adj. price column instead, which also counts how many output tokens the model draws.",
+      "What 1M generated tokens cost. Output drives most of the bill for code, plans and long answers.",
   },
   effort_price: {
     label: "Adj. price",
     fullName: "Effort-adjusted blended price (USD per 1M tokens)",
     definition:
-      "What 1M tokens cost in a typical mix at the row's Effort: (3 × input + m × output) ÷ 4, where m is the output tokens the model draws at that Effort relative to a standard answer. A model that thinks at length pays for its extra output here, so two models with the same list prices can differ. The Score, the charts, and the frontier ring all use this price. The dot beside it is the cost tier this price sets: Low < $10, Medium $10–14.99, High $15–24.99, Very High ≥ $25. Expand a row for the multiplier.",
+      "What 1M tokens cost in a typical mix, at the row's Effort.",
   },
   cache_read_per_1m: {
     label: "Cache",
@@ -275,28 +276,28 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
     label: "Cost tier",
     fullName: "Cost tier",
     definition:
-      "Bucket by effort-adjusted price (Adj. price): Low < $10, Medium $10–14.99, High $15–24.99, Very High ≥ $25 per 1M tokens.",
+      "The price band a model's Adj. price falls in, per 1M tokens.",
     url: "/docs",
   },
   aa_index: {
     label: "AA Index",
     fullName: "Artificial Analysis Intelligence Index",
     definition:
-      "The one published composite number: Artificial Analysis's index over its evaluation suite, independently measured on a 0–100 scale. The closest thing to a single numeric rating — use it to separate models that share a letter. '≈' marks a model AA has not measured yet: roadmodel's day-one estimate, placing the model's launch benchmarks beside those of models AA has measured (corrected for how far that maker's earlier launch tables ran ahead of AA's measurement), or, where its launch table is not available, chained through comparable launch tables, its measured earlier version, or pricing peers — each with a Score from it. AA's own figure replaces the estimate once published. Index versions are not comparable with each other; the snapshot this page carries is named below. A green ring beside the figure marks the cost/quality frontier: a model that scores higher than every other model at its effort-adjusted price or less. Hover a figure for the top score at its price.",
+      "Artificial Analysis's overall score for a model: one 0–100 number over its whole evaluation suite, measured independently. Use it to separate models that share a letter.",
     url: "https://artificialanalysis.ai/",
   },
   effort: {
     label: "Effort",
     fullName: "Reasoning effort level",
     definition:
-      "The reasoning effort setting at which this row's headline AA Index and category figures apply (Max, Extra high, High, Medium, Low, or Minimal). Reasoning models trade output tokens and latency for deeper thinking across these levels; hover a model's effort to compare its AA Index, relative token draw, Adj. price, and platform defaults across levels, or expand its row to see it at each effort in the table's columns.",
+      "The reasoning setting behind this row's AA Index and category figures. A higher setting thinks longer: it spends more tokens and time on a deeper answer.",
     url: "/docs",
   },
   value: {
     label: "Score",
     fullName: "Score (cost-adjusted market percentile)",
     definition:
-      "How strongly a model punches above or below today's market at its effort-adjusted price, on a 0–100% scale. A Huber-robust regression of AA Intelligence Index on log10(effort-adjusted blended price) and model release age separates the current-generation price slope from legacy models, then scores every model against today's baseline adjusted by the local price-tier spread (narrower at high prices, wider at low prices, with a benchmark noise floor). 50% sits right on today's market line. Table colours reflect quartiles: 75%+ (green) is the top quartile above today's line, 26–74% (neutral) sits near the line, and 25% or below (muted) is the bottom quartile or an older generation — independent of the green frontier ring beside AA Index. Sorting by Score groups the table the way Group by chooses: by quality band or by cost tier.",
+      "How far a model's AA Index sits above or below today's market for its Adj. price, as a 0–100% percentile. 50% is right on today's market line.",
     url: "https://artificialanalysis.ai/",
   },
   benchmarks: {
@@ -308,11 +309,15 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
   },
 };
 
-export const COST_TIER_DEFS: Record<CostTier, { label: string; definition: string }> = {
-  low: { label: "Low", definition: "Adj. price < $10 per 1M tokens." },
-  medium: { label: "Medium", definition: "Adj. price $10–$14.99 per 1M tokens." },
-  high: { label: "High", definition: "Adj. price $15–$24.99 per 1M tokens." },
-  "very-high": { label: "Very High", definition: "Adj. price ≥ $25 per 1M tokens." },
+// `range` is the band alone, for a row already labelled with the tier.
+export const COST_TIER_DEFS: Record<
+  CostTier,
+  { label: string; range: string; definition: string }
+> = {
+  low: { label: "Low", range: "Under $10", definition: "Adj. price < $10 per 1M tokens." },
+  medium: { label: "Medium", range: "$10–$14.99", definition: "Adj. price $10–$14.99 per 1M tokens." },
+  high: { label: "High", range: "$15–$24.99", definition: "Adj. price $15–$24.99 per 1M tokens." },
+  "very-high": { label: "Very High", range: "$25 and up", definition: "Adj. price ≥ $25 per 1M tokens." },
 };
 
 // The cost tier for an effort-adjusted price (lib/pick-effort headlinePrice,
