@@ -64,6 +64,11 @@
       "medium",
       "high"
     ],
+    "Gemini Nano Banana 2.1": [
+      "minimal",
+      "medium",
+      "high"
+    ],
     "Gemini 3.1 Flash-Lite Image": [
       "minimal",
       "high"
@@ -101,6 +106,7 @@
     "Gemini 3.1 Pro": "high",
     "Gemini 3.1 Flash-Lite": "minimal",
     "Gemini Nano Banana 3": "medium",
+    "Gemini Nano Banana 2.1": "medium",
     "Gemini 3.1 Flash-Lite Image": "minimal",
     "Gemini 3 Flash": "high",
     "Gemini 3 Pro": "high",
@@ -117,9 +123,10 @@
     "Gemini 4 Carbon",
     "Gemini 4 Hydrogen",
     "Gemini 4 Neon",
+    "Gemini Nano Banana 2.1",
     "Gemini Nano Banana 3",
     "Gemini Robotics Er 2"
   ],
   "unexpected_levels": [],
-  "section_sha256": "6a5e7cea810d45cad65f569020c794e3ba5c8d35841674820ea6c2bb75e7f266"
+  "section_sha256": "f40a54917b86fd87a7a9beee1d0669132788e76a82ea36b7bc23e511df2dc017"
 }
