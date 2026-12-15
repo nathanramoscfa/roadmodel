@@ -137,18 +137,18 @@
       "priority": "cheap"
     },
     {
-      "model": "Gemini 4 Argon",
+      "model": "Gemini 4 Hydrogen",
       "platform": "Antigravity",
       "settings": {
         "effort": "High",
         "thinking": "On",
         "budget_priority": "balanced",
-        "rationale": "TASK: Coding: a multi-file refactor with type safety and test coverage on a large codebase. PICK: Gemini 4 Argon is the best value on your cost/quality frontier between the cheapest and the strongest picks (AA Index 52.6, $4.00 per 1M tokens at list price). EFFORT: High is the effort the balanced posture sets for a high-complexity coding task."
+        "rationale": "TASK: Coding: a multi-file refactor with type safety and test coverage on a large codebase. PICK: Gemini 4 Hydrogen is the best value on your cost/quality frontier between the cheapest and the strongest picks (AA Index 52.6, $1.50 per 1M tokens at list price). EFFORT: High is the effort the balanced posture sets for a high-complexity coding task."
       },
-      "rationale": "TASK: Coding: a multi-file refactor with type safety and test coverage on a large codebase. PICK: Gemini 4 Argon is the best value on your cost/quality frontier between the cheapest and the strongest picks (AA Index 52.6, $4.00 per 1M tokens at list price). EFFORT: High is the effort the balanced posture sets for a high-complexity coding task.",
+      "rationale": "TASK: Coding: a multi-file refactor with type safety and test coverage on a large codebase. PICK: Gemini 4 Hydrogen is the best value on your cost/quality frontier between the cheapest and the strongest picks (AA Index 52.6, $1.50 per 1M tokens at list price). EFFORT: High is the effort the balanced posture sets for a high-complexity coding task.",
       "rationale_sections": {
         "task": "Coding: a multi-file refactor with type safety and test coverage on a large codebase.",
-        "pick": "Gemini 4 Argon is the best value on your cost/quality frontier between the cheapest and the strongest picks (AA Index 52.6, $4.00 per 1M tokens at list price).",
+        "pick": "Gemini 4 Hydrogen is the best value on your cost/quality frontier between the cheapest and the strongest picks (AA Index 52.6, $1.50 per 1M tokens at list price).",
         "effort": "High is the effort the balanced posture sets for a high-complexity coding task."
       },
       "conversation": "New",
@@ -163,8 +163,8 @@
       "specialist_category": null,
       "ranks": {
         "pick": {
-          "model": "Gemini 4 Argon",
-          "model_id": "gemini-4-argon",
+          "model": "Gemini 4 Hydrogen",
+          "model_id": "gemini-4-hydrogen",
           "platform": "Antigravity",
           "platform_id": "antigravity",
           "effort": "high",
@@ -203,8 +203,8 @@
         }
       },
       "session_cost_estimate": {
-        "model_id": "gemini-4-argon",
-        "model_name": "Gemini 4 Argon",
+        "model_id": "gemini-4-hydrogen",
+        "model_name": "Gemini 4 Hydrogen",
         "platform_id": "antigravity",
         "platform_name": "Antigravity",
         "input_tokens": 1000,
@@ -219,8 +219,8 @@
       },
       "comparison_table": [
         {
-          "model_id": "gemini-4-argon",
-          "model_name": "Gemini 4 Argon",
+          "model_id": "gemini-4-hydrogen",
+          "model_name": "Gemini 4 Hydrogen",
           "platform_id": "antigravity",
           "platform_name": "Antigravity",
           "input_tokens": 1000,
@@ -236,8 +236,8 @@
           "funded": true
         },
         {
-          "model_id": "gemini-4-argon",
-          "model_name": "Gemini 4 Argon",
+          "model_id": "gemini-4-hydrogen",
+          "model_name": "Gemini 4 Hydrogen",
           "platform_id": "gemini-app",
           "platform_name": "Gemini (web / app)",
           "input_tokens": 1000,
@@ -253,8 +253,8 @@
           "funded": true
         },
         {
-          "model_id": "gemini-4-argon",
-          "model_name": "Gemini 4 Argon",
+          "model_id": "gemini-4-hydrogen",
+          "model_name": "Gemini 4 Hydrogen",
           "platform_id": "cursor",
           "platform_name": "Cursor",
           "input_tokens": 1000,
@@ -288,7 +288,7 @@
       },
       "conversation": "New",
       "backup": {
-        "model": "Gemini 4 Argon",
+        "model": "Gemini 4 Hydrogen",
         "platform": "Antigravity",
         "settings": {
           "effort": "High",
@@ -312,8 +312,8 @@
           "stepped_down": false
         },
         "runner_up": {
-          "model": "Gemini 4 Argon",
-          "model_id": "gemini-4-argon",
+          "model": "Gemini 4 Hydrogen",
+          "model_id": "gemini-4-hydrogen",
           "platform": "Antigravity",
           "platform_id": "antigravity",
           "effort": "high",
@@ -510,7 +510,7 @@
       "estimated": false
     },
     {
-      "model_id": "gemini-4-argon",
+      "model_id": "gemini-4-hydrogen",
       "platform_id": "antigravity",
       "effort": "high",
       "aa_index": 52.6,
@@ -536,16 +536,6 @@
       "aa_index": 48.8,
       "margin": 2.2,
       "price_usd_per_1m": 4.0237,
-      "adequate": true,
-      "estimated": true
-    },
-    {
-      "model_id": "gemini-4-hydrogen",
-      "platform_id": "antigravity",
-      "effort": "high",
-      "aa_index": 51.6,
-      "margin": 2.2,
-      "price_usd_per_1m": 4.2112,
       "adequate": true,
       "estimated": true
     },
