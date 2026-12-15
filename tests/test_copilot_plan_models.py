@@ -147,6 +147,26 @@ def test_a_model_the_table_does_not_name_yet_is_not_excluded() -> None:
     assert found == {"Copilot Pro": ["claude-haiku-5-5", "claude-sonnet-5-5"]}
 
 
+@pytest.mark.parametrize("mark", [YES, NO], ids=["included", "not-included"])
+def test_a_retired_model_is_in_no_plans_list(mark: str) -> None:
+    """The copilot method still names a model after it retires. GitHub marked
+    Gemini 4 Argon "Not included" in Copilot Pro on its leave day, and the
+    reader put it in Pro's list, because only live names match a mark (#1824)."""
+    selector = SELECTOR.replace(
+        'supports-models="claude-fable', 'supports-models="sonnet-4.6,claude-fable'
+    )
+    assert "sonnet-4.6" in cp.method_models(selector)
+    assert cp.retired_models(selector) == {"sonnet-4.6"}
+    row = _row("Claude Sonnet 4.6[^claude-sonnet-46-plans]", YES, YES, NO, NO)
+    assert row in PLANS_PAGE
+    page = PLANS_PAGE.replace(
+        row, _row("Claude Sonnet 4.6[^claude-sonnet-46-plans]", mark, mark, mark, mark)
+    )
+    found = cp.plan_models(page, selector, ["Copilot Pro", "Copilot Pro+"])
+    # A plan that leaves out only a retired model runs every live one.
+    assert found == {"Copilot Pro": ["claude-haiku-5-5"], "Copilot Pro+": None}
+
+
 def test_a_tier_without_a_column_is_left_as_it_was() -> None:
     assert cp.plan_models(PLANS_PAGE, SELECTOR, ["Copilot Ultra"]) is None
     found = cp.plan_models(PLANS_PAGE, SELECTOR, ["Copilot Pro", "Copilot Ultra"])
@@ -230,6 +250,12 @@ def test_the_source_gate_signs_the_plan_lists(tmp_path: Path) -> None:
 
 # --- the committed data and the catalog ---------------------------------------
 
+# A model can retire after the plan lists were read: the refresh reads them
+# before it retires models, and the benchmark refresh retires one without
+# reading them. So until the next read the file may name a retired model, which
+# build_catalog leaves out of the catalog. Any other uncatalogued id is an error.
+RETIRED = cp.retired_models((REPO_ROOT / "docs" / "model-selector.txt").read_text())
+
 
 def test_the_committed_plan_lists_name_copilot_tiers_and_copilot_models() -> None:
     plans = json.loads((UPDATE_DIR / "plan-models.json").read_text())
@@ -239,7 +265,8 @@ def test_the_committed_plan_lists_name_copilot_tiers_and_copilot_models() -> Non
         offered = set().union(
             *(set(METHODS[s]["supports_models"]) for s in tiers[name]["surface_funded"])
         )
-        assert models == sorted(set(models)) and set(models) < offered, name
+        assert models == sorted(set(models)), name
+        assert set(models) - RETIRED < offered, name
     # Copilot Pro runs neither Opus nor Fable (GitHub's table, 2026-12-13).
     pro = set(plans["Copilot Pro"])
     assert not {m for m in pro if m.startswith(("claude-opus", "claude-fable"))}
@@ -249,7 +276,8 @@ def test_the_catalog_publishes_each_narrowed_plan() -> None:
     plans = json.loads((UPDATE_DIR / "plan-models.json").read_text())
     for tier in CATALOG["subscription_tiers"]:
         if tier["tier"] in plans:
-            assert tier["models_included"] == plans[tier["tier"]], tier["tier"]
+            listed = [m for m in plans[tier["tier"]] if m not in RETIRED]
+            assert tier["models_included"] == listed, tier["tier"]
         else:
             assert "models_included" not in tier, tier["tier"]
     # No schema bump: an older reader ignores the key (build_catalog.SCHEMA_VERSION).

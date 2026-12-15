@@ -32,8 +32,10 @@ that leaves out one of the copilot method's models gets an entry in FILE
 the plan's name in the subscription tiers table, and ``build_catalog.py``
 publishes each entry as that tier's ``models_included``. A model the table
 does not name yet is treated as included: only an explicit "Not included"
-narrows a plan. Entries for plans that fund no copilot tier are kept as they
-are. Fail-safe: when the page cannot be read, or its table names none of the
+narrows a plan. A retired model is in no entry: the copilot method still names
+it, but ``catalog_keys`` does not, so its "Not included" mark would be missed
+(#1824). Entries for plans that fund no copilot tier are kept as they are.
+Fail-safe: when the page cannot be read, or its table names none of the
 copilot tiers, FILE is left unchanged, so a stale file can only leave a new
 model out of a narrowed plan for a while, never wrongly put one in.
 """
@@ -51,6 +53,7 @@ sys.path.insert(0, str(UPDATE_DIR))
 
 from build_catalog import _parse_access_methods, _parse_subscription_tiers  # noqa: E402
 from extract_cursor_models import catalog_keys, name_key  # noqa: E402
+from selector_re import ATTR_RE, MODEL_RE  # noqa: E402
 
 SELECTOR_PATH = UPDATE_DIR.parent / "docs" / "model-selector.txt"
 COST_SCALE_PATH = UPDATE_DIR.parent / "docs" / "model-tier-cost-scale.md"
@@ -174,6 +177,12 @@ def method_models(selector_text: str, method_id: str = METHOD_ID) -> list[str]:
     return []
 
 
+def retired_models(selector_text: str) -> set[str]:
+    """The ids the selector carries as retired."""
+    elements = (dict(ATTR_RE.findall(m.group(1))) for m in MODEL_RE.finditer(selector_text))
+    return {attrs["id"] for attrs in elements if attrs.get("id") and "retired-on" in attrs}
+
+
 def copilot_tiers(cost_scale_text: str) -> list[str]:
     """The subscription tiers table's names for the plans that fund copilot."""
     return [
@@ -187,12 +196,13 @@ def plan_models(
     markdown: str, selector_text: str, tiers: list[str]
 ) -> dict[str, list[str] | None] | None:
     """For each copilot tier the table has a column for: the copilot method's
-    models that plan runs, or ``None`` when it runs all of them. A tier the
+    live models that plan runs, or ``None`` when it runs all of them. A tier the
     table has no column for is left out, so its entry stays as it was. ``None``
     when the table names none of ``tiers``: nothing to write."""
     marks = plan_marks(markdown)
     keys = catalog_keys(selector_text)
-    surface = method_models(selector_text)
+    retired = retired_models(selector_text)
+    surface = [m for m in method_models(selector_text) if m not in retired]
     found: dict[str, list[str] | None] = {}
     for tier in tiers:
         column = marks.get(tier)

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **A retired model no longer blocks the catalog refresh through the plan lists.** When Gemini 4 Argon retired on 2026-12-15, the refresh rewrote `update/plan-models.json` for the first time, and its PR could not merge (#1824), for two reasons. The file was missing from the list of files that refresh may change (`scripts/cron_pr.py`), though its content was already checked. And `update/extract_copilot_models.py` put Argon in Copilot Pro's list although GitHub marks it "Not included", because only live models' names were matched to their marks. A retired model is now in no plan's list, and the file is on the refresh's list. A test holds every refresh's `git add` list to the files it may change. The published catalog was right throughout, since its build leaves retired models out.
+
 - **The (i) cards on /models are laid out to scan.** Each column header's info card was one long paragraph, over 1,000 characters for AA Index and Score. A card now opens with its title and a sentence or two on what the column is, then short labelled rows: the marks drawn as the table draws them (the cost-tier dots, the filled and dashed letters, the frontier ring, the Score's colours), the Adj. price formula on its own line, one row per letter for how a category is lettered, and the page's live figures (the Artificial Analysis snapshot, today's Score fit) in a section of their own. Each benchmark column says what its figure is and which letters it sets. The copy lives in `web/lib/column-info.ts` and the layout in `web/components/InfoCard.tsx`; a web test keeps every block of text in these cards to 180 characters.
 
 ## [0.2.129] — 2026-12-15

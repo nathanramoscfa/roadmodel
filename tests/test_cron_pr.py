@@ -7,6 +7,7 @@ import copy
 import importlib.util
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -97,6 +98,21 @@ def test_executable_changes_are_rejected(name: str) -> None:
         guard.validate(
             run, pr, [{"filename": "docs/catalog.json", "previous_filename": name}], REPO
         )
+
+
+def test_a_refresh_may_change_every_file_its_workflow_commits() -> None:
+    """A file a cron commits but its policy leaves out blocks every PR that
+    changes it, and nothing shows until that file first changes:
+    update/plan-models.json shipped in #1805 and stopped #1824."""
+    checked = set()
+    for workflow, (_, allowed) in guard.POLICIES.items():
+        text = (ROOT / ".github/workflows" / workflow).read_text()
+        for line in re.findall(r"^\s*git add (.+)$", text, re.MULTILINE):
+            if "$" in line:
+                continue  # engine-candidates.yml adds an array of the files it wrote.
+            assert set(line.split()) <= allowed, (workflow, set(line.split()) - allowed)
+            checked.add(workflow)
+    assert checked == set(guard.POLICIES) - {"engine-candidates.yml"}
 
 
 def test_partial_file_inventory_is_rejected() -> None:
