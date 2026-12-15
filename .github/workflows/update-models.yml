@@ -463,35 +463,11 @@ jobs:
             exit 1
           fi
           python update/build_index_estimates.py
-          # Settle the letters on these final estimates. An unmeasured model's
-          # estimated multimodal letter is placed against the launch-table peers
-          # the catalog still lists (src/roadmodel/estimate.py), so a model this
-          # run retired, or a launch table the prune above dropped, can move a
-          # letter after update/derive_ratings.py and update/model_prose.py ran.
-          # Gemini 4 Argon's leave day moved Gemini 4 Carbon's multimodal letter
-          # from A to S here and failed the 2026-12-15 refresh's derived-ratings
-          # test (#1820). A settled letter can move a peer's estimate in turn, so
-          # repeat while the check fails. The first derive's report, which the PR
-          # body quotes, is kept.
-          cp update/.last-ratings-report.md "$RUNNER_TEMP/ratings-report.md" 2>/dev/null || true
-          for pass in 1 2 3; do
-            if python update/derive_ratings.py --check >/dev/null 2>&1; then
-              break
-            fi
-            echo "Settling the letters on the rebuilt estimates (pass ${pass})"
-            python update/derive_ratings.py --write
-            python update/model_prose.py --write
-            python update/render_md.py
-            python update/build_catalog.py
-            python update/build_index_estimates.py
-          done
-          if [ -f "$RUNNER_TEMP/ratings-report.md" ]; then
-            cp "$RUNNER_TEMP/ratings-report.md" update/.last-ratings-report.md
-          fi
-          if ! python update/derive_ratings.py --check; then
-            echo "::error::the letters did not settle on the rebuilt estimates in three passes"
-            exit 1
-          fi
+          # Settle the letters on these final estimates: a model this run
+          # retired, or a launch table the prune above dropped, can move an
+          # estimated letter after update/derive_ratings.py and
+          # update/model_prose.py ran (scripts/settle-letters.sh; #1820).
+          scripts/settle-letters.sh
 
       - name: Catalog conformance + price-coverage report
         # G1-G4 are fatal here (schema, positive prices, tier mapping, composition,
