@@ -34,6 +34,9 @@ POLICIES: dict[str, tuple[str, set[str]]] = {
             "docs/effort-ratings.json",
             "docs/index-estimates.json",
             "update/launch-tables.json",
+            # Each narrowed plan's model list; update/automation_integrity.py
+            # plan_models checks its content before every merge.
+            "update/plan-models.json",
             ENGINES,
         }
         | {
