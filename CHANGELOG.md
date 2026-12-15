@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.129] — 2026-12-15
+
+- **Gemini 4 Argon is out of the catalog, and two models' letters moved.** Google shut Gemini 4 Argon down on 2026-12-15 and names Gemini 4 Carbon as its replacement, so the bundled catalog no longer lists Argon. Letters are placed against the models still listed, so two moved from A to S: Gemini 4 Carbon for multimodal input (an estimate, since Artificial Analysis has not measured it yet) and GLM-5.3 for agentic work, where it is now the cheapest model rated S.
 - **A model's leave day no longer stalls the catalog refresh.** The refresh builds `docs/index-estimates.json` one last time after it applies the day's retirements and prunes their launch tables, and an unmeasured model's estimated multimodal letter is placed against the launch-table peers the catalog still lists. So when Gemini 4 Argon left on 2026-12-15, Gemini 4 Carbon's estimate moved from A to S after its letters were derived. The selector kept A, and the day's refresh failed its derived-ratings test and could not merge (#1820). The refresh now settles the letters, and the prose written from them, on its final estimates. It repeats while a settled letter moves a peer's estimate, and stops the run if three passes leave them unsettled. The daily benchmark refresh, which can retire a model too and moves the AA rows the estimates are anchored on, never rebuilt the estimates at all. It now rebuilds them after its retirements, settles its letters the same way (`scripts/settle-letters.sh`, which both refreshes run), and commits `docs/index-estimates.json` in its PR.
 
 ## [0.2.128] — 2026-12-14
