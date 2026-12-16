@@ -14,11 +14,6 @@
       "medium",
       "high"
     ],
-    "Gemini 4 Argon": [
-      "low",
-      "medium",
-      "high"
-    ],
     "Gemini 4 Neon": [
       "low",
       "medium",
@@ -97,7 +92,6 @@
   },
   "level_defaults": {
     "Gemini 4 Carbon": "medium",
-    "Gemini 4 Argon": "medium",
     "Gemini 4 Neon": "high",
     "Gemini 4 Hydrogen": "high",
     "Gemini 3.8 Flash": "medium",
@@ -119,7 +113,6 @@
     "Gemini 3.5 Flash-Lite",
     "Gemini 3.6 Flash",
     "Gemini 3.8 Flash",
-    "Gemini 4 Argon",
     "Gemini 4 Carbon",
     "Gemini 4 Hydrogen",
     "Gemini 4 Neon",
@@ -128,5 +121,5 @@
     "Gemini Robotics Er 2"
   ],
   "unexpected_levels": [],
-  "section_sha256": "f40a54917b86fd87a7a9beee1d0669132788e76a82ea36b7bc23e511df2dc017"
+  "section_sha256": "7f0d736cf78cbc36362eab402a4aba3c85967bf4f569154d5a3b8db1ce0b4d50"
 }
