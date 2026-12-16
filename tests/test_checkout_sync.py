@@ -615,3 +615,139 @@ def test_merged_pr_heads_reads_gh(
     assert up._merged_pr_heads(tmp_path, "feature/x") is None
     monkeypatch.setattr(up.shutil, "which", lambda name: None)
     assert up._merged_pr_heads(tmp_path, "feature/x") is None
+
+
+# --- an editable roadmodel install's bundled data ------------------------------
+
+HOOK = (
+    "from typing import Any\n"
+    "BUNDLED_DOCS: dict[str, str] = {\n"
+    '    "catalog.json": "catalog.json",\n'
+    '    "templates/kit.md": "kit.md",\n'
+    "}\n"
+    'raise SystemExit("the sync must never run this file")\n'
+)
+DATA = Path("src/roadmodel/data")
+
+
+@pytest.fixture
+def editable(repos: tuple[Path, Path]) -> tuple[Path, Path]:
+    """A roadmodel checkout whose build wrote its data, and the seed clone."""
+    checkout, seed = repos
+    (seed / "docs" / "templates").mkdir(parents=True)
+    _commit(seed, ".gitignore", "/src/roadmodel/data/\n")
+    _commit(seed, "hatch_build.py", HOOK)
+    _commit(seed, "docs/catalog.json", "v1\n")
+    _commit(seed, "docs/templates/kit.md", "kit\n")
+    _git(seed, "push", "-q", "origin", "HEAD:main")
+    _git(checkout, "pull", "-q")
+    (checkout / DATA).mkdir(parents=True)
+    (checkout / DATA / "catalog.json").write_text("v1\n", encoding="utf-8")
+    (checkout / DATA / "kit.md").write_text("kit\n", encoding="utf-8")
+    (checkout / DATA / "leftover.md").write_text("mine\n", encoding="utf-8")
+    return checkout, seed
+
+
+def _bundled(checkout: Path, name: str = "catalog.json") -> str:
+    return (checkout / DATA / name).read_text(encoding="utf-8")
+
+
+def test_an_editable_installs_data_follows_its_checkout(editable: tuple[Path, Path]) -> None:
+    """The MCP server on this kind of install ran 0.2.129 and still listed a
+    model the catalog had retired: only a build rewrote its data (2026-12-15)."""
+    checkout, seed = editable
+    _advance(seed, "docs/catalog.json", "v2\n")
+    (line,) = up_module.sync_checkouts([checkout])
+    assert "updated" in line and line.endswith("; refreshed 1 bundled data file(s)")
+    assert _bundled(checkout) == "v2\n" and _bundled(checkout, "leftover.md") == "mine\n"
+    assert sorted(p.name for p in (checkout / DATA).iterdir()) == [
+        "catalog.json",
+        "kit.md",
+        "leftover.md",
+    ]
+    (line,) = up_module.sync_checkouts([checkout])
+    assert line.endswith("main is up to date")
+
+
+def test_data_is_refreshed_when_something_else_pulled(editable: tuple[Path, Path]) -> None:
+    checkout, seed = editable
+    _advance(seed, "docs/catalog.json", "v2\n")
+    _git(checkout, "pull", "-q")
+    (checkout / DATA / "kit.md").unlink()
+    (dry,) = up_module.sync_checkouts([checkout], dry_run=True)
+    assert dry.endswith("main is up to date; would refresh 2 bundled data file(s)")
+    assert _bundled(checkout) == "v1\n" and not (checkout / DATA / "kit.md").exists()
+    (line,) = up_module.sync_checkouts([checkout])
+    assert "current" in line and line.endswith("; refreshed 2 bundled data file(s)")
+    assert (_bundled(checkout), _bundled(checkout, "kit.md")) == ("v2\n", "kit\n")
+
+
+def test_data_stays_while_the_checkout_is_left_alone(editable: tuple[Path, Path]) -> None:
+    checkout, _ = editable
+    _git(checkout, "checkout", "-q", "-b", "feat/x")
+    (checkout / "docs" / "catalog.json").write_text("branch\n", encoding="utf-8")
+    (line,) = up_module.sync_checkouts([checkout])
+    assert "skipped" in line and "bundled" not in line
+    assert _bundled(checkout) == "v1\n"
+
+
+def test_only_a_built_untracked_data_folder_is_written(editable: tuple[Path, Path]) -> None:
+    checkout, seed = editable
+    # Never built here: nothing is created.
+    for path in (checkout / DATA).iterdir():
+        path.unlink()
+    (checkout / DATA).rmdir()
+    assert up_module.refresh_bundle(checkout) == ""
+    assert not (checkout / DATA).exists()
+    # A folder git tracks is the project's own source.
+    (seed / DATA).mkdir(parents=True)
+    (seed / DATA / "catalog.json").write_text("tracked\n", encoding="utf-8")
+    _git(seed, "add", "-f", str(DATA / "catalog.json"))
+    _git(seed, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "track")
+    _git(seed, "push", "-q", "origin", "HEAD:main")
+    (line,) = up_module.sync_checkouts([checkout])
+    assert "updated" in line and "bundled" not in line
+    assert _bundled(checkout) == "tracked\n"
+
+
+@pytest.mark.parametrize(
+    "hook",
+    [
+        'BUNDLED_DOCS: dict[str, str] = {"../secret": "catalog.json"}\n',
+        'BUNDLED_DOCS: dict[str, str] = {"catalog.json": "../../../docs.md"}\n',
+        'BUNDLED_DOCS: dict[str, str] = {"missing.json": "catalog.json"}\n',
+        "BUNDLED_DOCS: dict[str, str] = load()\n",
+        "BUNDLED_DOCS: dict[str, str] = [1]\n",
+        "not python (\n",
+    ],
+    ids=["source-outside", "target-outside", "missing", "not-literal", "not-mapping", "syntax"],
+)
+def test_a_hook_the_sync_cannot_use_changes_nothing(editable: tuple[Path, Path], hook: str) -> None:
+    checkout, _ = editable
+    (checkout.parent / "secret").write_text("secret\n", encoding="utf-8")
+    (checkout / "hatch_build.py").write_text(hook, encoding="utf-8")
+    (line,) = up_module.sync_checkouts([checkout])
+    assert "current" in line and "bundled data not refreshed: " in line
+    assert _bundled(checkout) == "v1\n"
+    assert (checkout / "docs.md").read_text(encoding="utf-8") == "v1\n"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="symlinks need a privilege on Windows")
+def test_data_is_never_written_through_a_link(editable: tuple[Path, Path], tmp_path: Path) -> None:
+    checkout, _ = editable
+    outside = tmp_path / "outside.json"
+    outside.write_text("outside\n", encoding="utf-8")
+    (checkout / DATA / "catalog.json").unlink()
+    (checkout / DATA / "catalog.json").symlink_to(outside)
+    assert "not refreshed" in up_module.refresh_bundle(checkout)
+    assert outside.read_text(encoding="utf-8") == "outside\n"
+
+
+def test_the_sync_reads_the_real_build_hooks_list() -> None:
+    docs = up_module._bundled_docs(ROOT / "hatch_build.py")
+    assert docs["catalog.json"] == "catalog.json" and "model-selector.txt" in docs
+    assert all((ROOT / "docs" / source).is_file() for source in docs)
+    ignored = subprocess.run(
+        ["git", "-C", str(ROOT), "check-ignore", "-q", (DATA / "catalog.json").as_posix()]
+    )
+    assert ignored.returncode == 0

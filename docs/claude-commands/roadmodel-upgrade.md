@@ -232,7 +232,15 @@ them. Detached trees and merged step branches were skipped outright until
 2026-11-29, when an operator again read "Not started" for a step whose PR had
 merged.
 
-Untracked files are never touched. `--uninstall-sync-schedule` removes it.
+**Editable installs** (roadmodel 0.2.130 on). An MCP server installed with
+`pip install -e` from a roadmodel checkout runs that checkout's code, but reads
+the catalog and templates from `src/roadmodel/data/`, which only a build writes.
+Once such a checkout is current, the sync rewrites each of those copies that
+differs from its `docs/` file. It does so only where a build has already made
+the folder and git ignores it. A server that is already running may keep the
+old data until it restarts.
+
+No other untracked file is touched. `--uninstall-sync-schedule` removes it.
 The operator asked for this on 2026-10-25: install it on every machine, peers
 included (over SSH: `<python> <launcher> --install-sync-schedule`).
 
