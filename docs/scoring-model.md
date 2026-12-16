@@ -253,8 +253,9 @@ frontier, in code (`scoring.ladder`):
    no point is adequate, the one that falls shortest of the bar stands alone.
 5. **Rungs.** QUALITY is the adequate point that scores highest in the
    category; points within run-to-run noise of the leader there stand level
-   with it, and the highest AA Index of them takes the rung (see *Near
-   ties* below). QUALITY also reads that point's own model at each higher
+   with it, and the highest AA Index of them takes the rung, giving way to a
+   cheaper model level with it in both, whoever makes it (see *Near ties*
+   below). QUALITY also reads that point's own model at each higher
    effort that meets the bar, on or off the frontier: where the category
    rates a model's efforts alike (multimodal), a higher effort is only
    dearer, so another model's cheaper point can push it off the frontier
@@ -443,7 +444,13 @@ run-to-run noise. Each candidate carries its category evidence on the
 scorer's 0–100 scale (`evidence_points`), and two within the band
 (`TIE_BAND`: 6 points for long-context, 4 elsewhere) stand level in the
 category (`_level_with`); between level points the AA Index decides
-(`_tie_break`). The bands are measured: where AA scores a model lower at a
+(`_tie_break`). QUALITY goes one step further: where a cheaper model is within
+both noise bands of the strongest, category and AA Index, the cheaper one takes
+the rung, whoever makes it (`_near_tied`), as for backups. A prepaid pick never
+gives way to a per-token one. This is also what makes an estimated model lose a
+near tie to a measured one that costs less: GPT-6.3 Astra's estimate led Opus
+5.5's measured index by 0.2 points at medium, at $8.89 against $6.39, and Opus
+5.5 takes low-complexity planning and knowledge. The bands are measured: where AA scores a model lower at a
 higher effort, the drop on its long-context test is within 5.6 points in 90%
 of the 32 cases (about 3 points of LCR), and within about 4 on the other
 benchmarks. On Claude Max, ChatGPT Pro and Google AI Pro, medium long-context

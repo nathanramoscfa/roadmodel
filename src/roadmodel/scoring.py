@@ -2171,7 +2171,9 @@ def ladder(
       category and in general capability (:func:`_at_level`); when none does,
       the one that falls shortest of it stands alone.
     - QUALITY is the adequate point that scores highest in the category (then
-      the higher AA Index, then the cheaper). COST is the cheapest adequate
+      the higher AA Index, then the cheaper), giving way to a cheaper model
+      the evidence cannot tell from it, whoever makes it (:func:`_near_tied`);
+      never a prepaid point to a per-token one. COST is the cheapest adequate
       point the operator has already paid for (a subscription with headroom,
       or local weights); a per-token point takes COST only when no prepaid
       point is adequate. BALANCED is the point strictly between them, stronger
@@ -2240,18 +2242,18 @@ def ladder(
     if not adequate:
         adequate = [max(points, key=_nearest)]
     raw_top = _top(adequate, task.category)
-    # Within a maker, a model the evidence cannot tell from the strongest
-    # (within the category and AA noise bands both ways, as in _backup_for)
-    # wins when it is cheaper: GPT-6.1 Sol at $4.00/1M is not passed over for
-    # GPT-6 Astra at $16.36/1M over 1.4 AA points. Each model is read at its
-    # own strongest effort in the band so a model's lower effort does not
-    # displace its higher one on QUALITY.
+    # A model the evidence cannot tell from the strongest (within the category
+    # and AA noise bands both ways, as in _backup_for) wins when it is cheaper,
+    # whoever makes it: GPT-6.1 Sol at $4.00/1M is not passed over for GPT-6
+    # Astra at $16.36/1M over 1.4 AA points, nor Opus 5.5, which AA measured,
+    # for a dearer GPT-6.3 Astra whose estimate leads by 0.2 (#1795). Each
+    # model is read at its own strongest effort in the band so a model's lower
+    # effort does not displace its higher one on QUALITY.
     prepaid = raw_top.candidate.scarcity < 1.0
     peers = [
         p
         for p in points
-        if p.candidate.provider == raw_top.candidate.provider
-        and (p.candidate.scarcity < 1.0 or not prepaid)
+        if (p.candidate.scarcity < 1.0 or not prepaid)
         and _near_tied(
             p.candidate, p.aa_index, raw_top.candidate, raw_top.aa_index, task.category, aa_band
         )

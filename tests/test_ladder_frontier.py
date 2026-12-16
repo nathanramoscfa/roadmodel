@@ -804,6 +804,23 @@ def _with_sol(letter: str = "S") -> tuple[dict[str, Any], dict[str, Any]]:
     return catalog, bench
 
 
+def _quality_with_astra_at(index: float) -> scoring.Candidate:
+    bench = {**BENCH, "astra": {"evaluations": {scoring.FRONTIER_INDEX: index}}}
+    lad = scoring.ladder(
+        scoring.Task("planning", "medium"), BOTH, catalog=CATALOG, benchmarks=bench
+    )
+    assert lad is not None
+    return lad.rungs["quality"].candidate
+
+
+def test_quality_goes_to_the_cheaper_of_two_makers_near_tied_models() -> None:
+    # Astra ($20/1M) one AA point above Opus ($8/1M), inside the band: paying
+    # more buys nothing the evidence can show, whoever makes the cheaper one.
+    assert _quality_with_astra_at(59).model_id == "opus"
+    # Four points clear, the lead is real and Astra takes the rung.
+    assert _quality_with_astra_at(62).model_id == "astra"
+
+
 def test_a_near_tied_cheaper_substitute_backs_up_instead_of_the_strongest() -> None:
     # Nothing on Codex matches Sonnet or Opus, so Astra is the reference, but
     # the evidence cannot tell Sol from it and Sol is cheaper: Sol backs up

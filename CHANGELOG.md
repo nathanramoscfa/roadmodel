@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.131] — 2026-12-16
+
+- **A near-tie for Quality goes to the cheaper model, whoever makes it.** The rule that a dearer model does not win on a lead within benchmark noise applied to Quality only between two models of one maker; backups already followed it across makers. So when GPT-6.3 Astra joined the catalog on 2026-12-12 with an estimated index, it took Quality for low-complexity planning and knowledge work from Opus 5.5 on a 0.2-point lead, at $8.89 per 1M tokens against $6.39. Opus 5.5 takes both again, and no other row of the bundled ladder changes. A roadmap's Runner-up and Backup for Quality follow the same rule, so there too a dearer model no longer outranks a cheaper one it is level with. A prepaid pick still never gives way to a per-token one.
+- **The soak's judge sees the estimates the scorer ranks on.** Its fact sheet gave a model Artificial Analysis has not measured its letter score alone, so GPT-6.3 Astra read 65 for knowledge work beside Opus 5.5's 87, and the judge rejected every ladder that picked it (#1795). The sheet now carries the estimates, marked ≈, and the rubric says what the mark means.
+
 ## [0.2.130] — 2026-12-15
 
 - **The checkout sync keeps an editable install's catalog current.** An MCP server installed with `pip install -e` runs its checkout's code but reads the catalog, selector and templates from `src/roadmodel/data/`, which only a build writes, so one on 0.2.129 still listed a retired model and lacked the X Subscription plans. Once a roadmodel checkout is current, `--sync-checkouts` now rewrites each bundled copy that differs from its `docs/` file, and says how many in the log. It reads the list of files from `hatch_build.py` without running it, and writes only where a build has already made the folder and git ignores it.
