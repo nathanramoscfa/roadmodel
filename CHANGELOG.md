@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.130] — 2026-12-15
+
 - **The checkout sync keeps an editable install's catalog current.** An MCP server installed with `pip install -e` runs its checkout's code but reads the catalog, selector and templates from `src/roadmodel/data/`, which only a build writes, so one on 0.2.129 still listed a retired model and lacked the X Subscription plans. Once a roadmodel checkout is current, `--sync-checkouts` now rewrites each bundled copy that differs from its `docs/` file, and says how many in the log. It reads the list of files from `hatch_build.py` without running it, and writes only where a build has already made the folder and git ignores it.
 
 - **A retired model no longer blocks the catalog refresh through the plan lists.** When Gemini 4 Argon retired on 2026-12-15, the refresh rewrote `update/plan-models.json` for the first time, and its PR could not merge (#1824), for two reasons. The file was missing from the list of files that refresh may change (`scripts/cron_pr.py`), though its content was already checked. And `update/extract_copilot_models.py` put Argon in Copilot Pro's list although GitHub marks it "Not included", because only live models' names were matched to their marks. A retired model is now in no plan's list, and the file is on the refresh's list. A test holds every refresh's `git add` list to the files it may change. The published catalog was right throughout, since its build leaves retired models out.
