@@ -2983,6 +2983,12 @@ def uninstall_sync_schedule(dry_run: bool = False) -> str:
 # checkouts.txt current (FOLLOW_FILE; --follow-checkout adds one): linked
 # worktrees an operator reads roadmaps in that are not projects of their own,
 # so the daily run does not export a kit into them.
+#
+# An editable roadmodel install serves the checkout's code, but its data comes
+# from src/roadmodel/data/, copies of docs/ that only a build writes. So a
+# checkout at main could answer from an old catalog (2026-12-15: an MCP server
+# on 0.2.129 still listed a retired model). Once a checkout is current, the
+# sync rewrites any copy that differs from its docs/ file (refresh_bundle).
 
 SYNC_GIT_TIMEOUT = 120
 SYNC_PIN = "roadmodel-pinned"  # in a checkout's own git dir: the sync never moves it
@@ -3382,13 +3388,75 @@ def sync_targets(project_paths: list[Path]) -> list[Path]:
     return out
 
 
+BUILD_HOOK = "hatch_build.py"  # roadmodel's: lists the docs/ files its package bundles
+BUNDLE_DIR = Path("src", "roadmodel", "data")
+
+
+def _bundled_docs(hook: Path) -> dict[str, str]:
+    """The build hook's BUNDLED_DOCS (path under docs/ -> bundled name), read
+    as a literal: the checkout's code is never run. Empty when it has none."""
+    import ast  # here: an import at the top would move a line the security scan pins
+
+    for node in ast.parse(hook.read_text(encoding="utf-8")).body:
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "BUNDLED_DOCS"
+            and node.value is not None
+        ):
+            docs = ast.literal_eval(node.value)
+            if not isinstance(docs, dict):
+                raise ValueError("BUNDLED_DOCS is not a mapping")
+            return {str(source): str(name) for source, name in docs.items()}
+    return {}
+
+
+def refresh_bundle(repo: Path, *, dry_run: bool = False) -> str:
+    """Bring the data an editable roadmodel install of ``repo`` reads up to
+    the checkout's docs/: rewrite each bundled copy that differs. Returns what
+    to add to the checkout's line, empty when there is nothing to do.
+
+    Only for a roadmodel checkout where a build has already written the copies
+    and git tracks none of them; any other checkout is left alone. A problem
+    is reported, never raised: the checkout itself is already current."""
+    hook, bundle = repo / BUILD_HOOK, repo / BUNDLE_DIR
+    if not hook.is_file() or not bundle.is_dir():
+        return ""
+    tracked = _checkout_git(repo, "ls-files", "--", BUNDLE_DIR.as_posix())
+    if tracked.returncode != 0 or tracked.stdout.strip():
+        return ""
+    try:
+        safe = _support("private_files").safe_destination  # inside repo, through no link
+        stale = []
+        for source, name in _bundled_docs(hook).items():
+            src = safe(repo, Path("docs", source))
+            dest = safe(repo, BUNDLE_DIR / name)
+            if not dest.is_file() or dest.read_bytes() != src.read_bytes():
+                stale.append((src, dest, safe(repo, BUNDLE_DIR / f"{name}.sync")))
+        if stale and not dry_run:
+            for src, dest, partial in stale:
+                shutil.copy2(src, partial)  # as the build does: the source's mtime and mode
+                os.replace(partial, dest)  # a reader sees the old file or the new one
+    except (OSError, ValueError, SyntaxError, RuntimeError) as exc:
+        return f"bundled data not refreshed: {exc}"
+    if not stale:
+        return ""
+    return f"{'would refresh' if dry_run else 'refreshed'} {len(stale)} bundled data file(s)"
+
+
 def sync_checkouts(paths: list[Path], dry_run: bool = False) -> list[str]:
-    """:func:`sync_checkout` for each checkout, one line each; a git that
-    hangs or is missing fails that checkout only."""
+    """:func:`sync_checkout` for each checkout, one line each, then
+    :func:`refresh_bundle` where the checkout is current; a git that hangs or
+    is missing fails that checkout only."""
     lines = []
     for repo in paths:
         try:
-            lines.append(sync_checkout(repo, dry_run=dry_run).line())
+            outcome = sync_checkout(repo, dry_run=dry_run)
+            if outcome.state in ("current", "updated"):
+                note = refresh_bundle(Path(repo), dry_run=dry_run)
+                if note:
+                    outcome = replace(outcome, detail=f"{outcome.detail}; {note}")
+            lines.append(outcome.line())
         except (OSError, subprocess.SubprocessError) as exc:
             lines.append(SyncOutcome(Path(repo), "failed", f"git did not run: {exc}").line())
     return lines
