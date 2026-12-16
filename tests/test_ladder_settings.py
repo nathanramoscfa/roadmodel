@@ -1085,8 +1085,8 @@ def test_a_maker_ranks_its_cheaper_model_when_a_dearer_one_is_within_noise() -> 
     """2026-10-26: when settings_ladder excluded the upper makers to rank the
     third maker (OpenAI), ladder() picked GPT-6 Astra ($16.36/1M, AA 52.4) over
     GPT-6.1 Sol ($4.00/1M, AA 51.0) on Quality, even though the 1.4-point AA
-    gap is within the noise band. Within a maker, a cheaper model the evidence
-    cannot tell from the strongest wins."""
+    gap is within the noise band. A cheaper model the evidence cannot tell from
+    the strongest wins; tests/test_ladder_frontier.py covers two makers."""
     catalog = {
         **GOOGLE,
         "models": [*GOOGLE["models"], _model("sol", "Sol", 1.25, 10.0, "S", "openai")],

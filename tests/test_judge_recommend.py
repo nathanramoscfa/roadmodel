@@ -322,6 +322,63 @@ def test_the_judge_runs_claude_with_no_tools_and_no_api_key(
     assert "ANTHROPIC_API_KEY" not in seen["env"]
 
 
+def _sheet_block(sheet: str, name: str) -> list[str]:
+    lines = sheet.splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.startswith(f"- {name} ("))
+    end = next(i for i in range(start + 1, len(lines)) if not lines[i].startswith("    "))
+    return lines[start:end]
+
+
+def test_the_fact_sheet_shows_the_estimates_the_scorer_ranks_on(
+    world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 2026-12-13 (#1795): AA had not measured GPT-6.3 Astra, the scorer picked
+    # it on roadmodel's estimate, and the sheet gave the judge its letter alone
+    # (65*, beside a measured 87), so the judge rejected every such pick.
+    scoring = jr.scoring
+    picked = next(
+        r.candidate for r in world["table"]["coding/high"].rungs.values() if r.point.aa_index
+    )
+    raw = {k: v for k, v in scoring._load_benchmarks().items() if k != picked.model_id}
+    monkeypatch.setattr(scoring, "_load_benchmarks", lambda: raw)
+    monkeypatch.setattr(
+        scoring, "_load_estimates", lambda: {picked.model_id: {"index": 55.0, "band": 4.0}}
+    )
+    block = _sheet_block(jr.fact_sheet(world["context"], []), picked.model_name)
+    index = next(ln for ln in block if "AA Index" in ln)
+    assert "AA has not measured this model" in index
+    # Ranked at the estimate less half its band, as the scorer reads it.
+    assert "≈53" in index
+    general = next(ln for ln in block if ln.strip().startswith("general"))
+    values = general.split(": ")[1].split("/")
+    assert values and all(v.startswith("≈") and not v.endswith("*") for v in values)
+    # The sheet's score is the scorer's own for that model.
+    bench = jr._bench(world["catalog"])
+    ranked = scoring.rank(scoring.Task("planning", "medium"), world["context"], effort_aware=False)
+    want = next(c.quality for c in ranked.candidates if c.model_id == picked.model_id)
+    model = next(m for m in world["catalog"]["models"] if m["id"] == picked.model_id)
+    scores = jr.model_scores(model, world["catalog"], bench)["general"]
+    assert any(q == pytest.approx(want, abs=0.01) for q, _ in scores.values())
+    assert jr.headline_aa(bench, picked.model_id).startswith("≈")
+    assert "A score marked ≈ is an estimate" in jr.RUBRIC.replace("\n", " ")
+
+
+def test_measured_figures_carry_no_mark(world: dict[str, Any]) -> None:
+    bench = jr._bench(world["catalog"])
+    measured = next(
+        m
+        for m in world["catalog"]["models"]
+        if m["id"] in jr.scoring._load_benchmarks()
+        and jr.scoring.measured_levels(bench, m["id"])
+        and jr.headline_aa(bench, m["id"]) != "not measured"
+    )
+    assert not jr.headline_aa(bench, measured["id"]).startswith("≈")
+    marks = {
+        how for _, how in jr.model_scores(measured, world["catalog"], bench)["general"].values()
+    }
+    assert marks == {""}
+
+
 # --------------------------------------------------------------------- workflow
 
 

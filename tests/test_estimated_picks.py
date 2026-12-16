@@ -86,6 +86,26 @@ def test_the_estimate_takes_the_frontier_point_only_beyond_the_penalty() -> None
     assert "gemini-9-nova" in frontier_ids(55.0)
 
 
+def test_an_estimated_model_loses_a_near_tie_for_quality_to_a_cheaper_maker() -> None:
+    # 2026-12-13 (#1795): GPT-6.3 Astra, ranked on its estimate 0.2 points
+    # above what AA measured for Opus 5.5, took QUALITY at a higher price.
+    dear = copy.deepcopy(WITH_NOVA)
+    nova = next(m for m in dear["models"] if m["id"] == "gemini-9-nova")
+    nova.update(input_price_per_1m=10.0, output_price_per_1m=50.0)
+
+    def quality(est: float) -> tuple[str, float]:
+        bench = scoring.with_estimates(BENCH, dear, {"gemini-9-nova": {"index": est, "band": 3.5}})
+        lad = scoring.ladder(PLANNING, CONTEXT, catalog=dear, benchmarks=bench)
+        assert lad is not None
+        points = {p.candidate.model_id: p.aa_index for p in lad.points}
+        return lad.rungs["quality"].candidate.model_id, round(points["gemini-9-nova"] or 0, 1)
+
+    # Opus measures 57.6. Nova runs this task at medium, below its estimate.
+    won, lost = quality(75.0), quality(65.8)
+    assert lost[0] == "opus" and 57.6 < lost[1] < 58.6  # ahead, within the noise
+    assert won[0] == "gemini-9-nova" and won[1] > 60  # ahead beyond it
+
+
 def test_printed_figures_are_the_estimate_marked_as_one() -> None:
     bench = _rows({"gemini-9-nova": {"index": 60.0, "band": 3.5}})
     assert scoring.ladder_aa(bench, "gemini-9-nova", "max") == (60.0, True)
