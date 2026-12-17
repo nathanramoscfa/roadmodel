@@ -1637,6 +1637,37 @@ def test_the_source_warns_about_a_separate_copy_that_would_never_publish(
     assert any("WARNING" in ln and "NOT published" in ln for ln in lines)
 
 
+@pytest.mark.parametrize("default_path", ["missing", "broken link"])
+def test_the_source_warns_when_its_default_path_reads_nothing(
+    up: ModuleType, ctx: dict[str, Path], monkeypatch: pytest.MonkeyPatch, default_path: str
+) -> None:
+    """A rebuilt config folder lost the link to the source and nothing said so:
+    publishing kept working while the CLI, MCP server and kits read nothing."""
+    source = ctx["mac"] / "project" / "uc.md"
+    source.parent.mkdir(parents=True)
+    source.write_text("the source\n")
+    _as_machine(up, monkeypatch, ctx["mac"])
+    if default_path == "broken link":
+        (ctx["mac"] / "user-context.md").symlink_to(ctx["mac"] / "gone.md")
+    up.configure_context_sync(str(ctx["remote"]), str(source))
+    lines = up.sync_user_context()
+    warned = [ln for ln in lines if "WARNING nothing at" in ln]
+    assert len(warned) == 1 and str(source) in warned[0]
+    assert any("published" in ln for ln in lines)
+
+
+def test_the_source_is_quiet_when_its_default_path_links_to_it(
+    up: ModuleType, ctx: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = ctx["mac"] / "project" / "uc.md"
+    source.parent.mkdir(parents=True)
+    source.write_text("the source\n")
+    _as_machine(up, monkeypatch, ctx["mac"])
+    (ctx["mac"] / "user-context.md").symlink_to(source)
+    up.configure_context_sync(str(ctx["remote"]), str(source))
+    assert not [ln for ln in up.sync_user_context() if "WARNING" in ln]
+
+
 def test_configure_rejects_a_bad_repo_or_a_missing_source(
     up: ModuleType, ctx: dict[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:

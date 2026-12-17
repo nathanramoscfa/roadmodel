@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The source machine says when its default user-context path is empty.** Publishing reads the source file named at setup, so it kept working when nothing was left at `~/.config/roadmodel/user-context.md`, or only a broken link. But the CLI, the MCP server and every planning-kit refresh read that path, so they ran with no user-context, and a kit kept whatever copy it already had. The daily run now prints a warning naming the path and the source file to link it to.
+
 ## [0.2.132] — 2026-12-16
 
 - **Projects that share an environment no longer break each other's upgrade.** The updater upgrades six projects at a time, and projects registered to one venv ran their pips in it side by side. On each new release one could win while the others failed (`WinError 183`, or a `TypeError` inside pip) and kept their old planning kit until the next day. Projects that share an environment now go one after another, and separate environments still run in parallel. `--jobs` counts environments.

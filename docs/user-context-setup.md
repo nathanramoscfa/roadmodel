@@ -113,7 +113,8 @@ replaced as `user-context.md.prev`, but it will be overwritten.
 Point the source machine's default path at the source file
 (`ln -s /path/to/your/user-context.md ~/.config/roadmodel/user-context.md`) so
 the CLI, the MCP server and the kits all read the one file. The updater warns
-when a separate copy at the default path would never be published.
+when a separate copy at the default path would never be published, and when
+nothing is there, or only a broken link, so those read no user-context.
 
 Already sync dotfiles another way (a private dotfiles repo, `chezmoi`,
 1Password's `op inject`, an encrypted vault)? That works too, as long as the

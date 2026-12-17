@@ -3749,6 +3749,13 @@ def _sync_user_context(dry_run: bool) -> list[str]:
                     "user-context sync: WARNING default context differs from the source; "
                     "edits to that separate copy are NOT published."
                 )
+        elif not USER_CONTEXT.exists():
+            # Nothing there, or a broken link: publishing still works, but the
+            # CLI, the MCP server and every kit export here read no user-context.
+            out.append(
+                f"user-context sync: WARNING nothing at {USER_CONTEXT}; this machine's CLI, "
+                f"MCP server and planning kits read no user-context. Link it to {src}."
+            )
         data = src.read_bytes()
         if carried.exists() and carried.read_bytes() == data:
             _replace_bytes(carried, data)
