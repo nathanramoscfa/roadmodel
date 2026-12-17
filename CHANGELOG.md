@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.133] — 2026-12-17
+
 - **The source machine says when its default user-context path is empty.** Publishing reads the source file named at setup, so it kept working when nothing was left at `~/.config/roadmodel/user-context.md`, or only a broken link. But the CLI, the MCP server and every planning-kit refresh read that path, so they ran with no user-context, and a kit kept whatever copy it already had. The daily run now prints a warning naming the path and the source file to link it to.
 
 ## [0.2.132] — 2026-12-16
