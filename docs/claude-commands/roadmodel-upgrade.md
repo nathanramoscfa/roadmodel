@@ -136,7 +136,8 @@ instruction changes; existing conversations may retain earlier instructions.
 
 A full run detects each project's env (`.venv`/`venv`/`env` dir →
 `environment.yml` name → conda env named like the folder → conda env inside
-the project), upgrades `roadmodel` concurrently, then upgrades `roadmodel[mcp]`
+the project), upgrades `roadmodel` in up to `--jobs` envs at once (default 6;
+projects that share an env go one after another), then upgrades `roadmodel[mcp]`
 in the env behind Claude Code's roadmodel MCP registration. The
 `MCP server env:` line reports it; restart sessions to load a new server.
 

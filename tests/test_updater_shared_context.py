@@ -6,6 +6,8 @@ import importlib.util
 import shutil
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -201,6 +203,111 @@ def test_fleet_still_runs_after_local_package_failure(
     )
     assert up.main(["--no-commands", "--no-parity", str(updater.project)]) == 1
     assert [name for name, _ in updater.calls] == ["peers"]
+
+
+def _env(up: ModuleType, prefix: Path) -> Path:
+    python = prefix / ("Scripts/python.exe" if up.WINDOWS else "bin/python")
+    python.parent.mkdir(parents=True)
+    python.touch()
+    return prefix
+
+
+@pytest.mark.parametrize("jobs", ["6", "1"])
+def test_one_env_is_never_upgraded_by_two_projects_at_once(
+    updater: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    jobs: str,
+) -> None:
+    """Three projects registered to one venv were upgraded side by side, so
+    their pips collided on every release. Separate envs still run in parallel."""
+    up = updater.up
+    shared = _env(up, tmp_path / "envs" / "shared")
+    lines = []
+    for name in ("one", "two", "three"):
+        (tmp_path / name).mkdir()
+        lines.append(f"{tmp_path / name} | venv:{shared}")
+    (tmp_path / "missing").mkdir()
+    lines.insert(1, str(tmp_path / "missing"))
+    _env(up, tmp_path / "alone" / ".venv")
+    lines.append(str(tmp_path / "alone"))
+    registry = tmp_path / "projects.txt"
+    registry.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    lock = threading.Lock()
+    running: dict[str, int] = {}
+    overlaps: list[str] = []
+    order: list[str] = []
+    alone_started, shared_started = threading.Event(), threading.Event()
+
+    def update_project(entry: object, **options: object) -> object:
+        assert options == {"kit": True, "init_kit": False, "dry_run": False}
+        env, note = up.resolve_env(entry)
+        if env is None:
+            return up.Result(entry, None, note, error=note)
+        key = str(env.prefix)
+        with lock:
+            running[key] = running.get(key, 0) + 1
+            if running[key] > 1:
+                overlaps.append(entry.name)
+            order.append(entry.name)
+        if jobs != "1":
+            mine, other = (
+                (alone_started, shared_started)
+                if entry.name == "alone"
+                else (shared_started, alone_started)
+            )
+            mine.set()
+            assert other.wait(10), "separate environments must still run in parallel"
+        time.sleep(0.05)
+        with lock:
+            running[key] -= 1
+        return up.Result(entry, env, note, before="1", after="2", ok=True)
+
+    monkeypatch.setattr(up, "should_self_update", lambda: False)
+    monkeypatch.setattr(up, "conda_envs", lambda: {})
+    monkeypatch.setattr(up, "sync_user_context", lambda **_kwargs: [])
+    monkeypatch.setattr(up, "_roadmodel_mcp_command", lambda: None)
+    monkeypatch.setattr(up, "update_mcp_env", lambda *_args, **_kwargs: ("unchanged", True))
+    monkeypatch.setattr(up, "update_path_tool", lambda **_kwargs: ("unchanged", True))
+    monkeypatch.setattr(up, "update_project", update_project)
+    argv = ["--no-commands", "--no-parity", "--projects-file", str(registry), "--jobs", jobs]
+    assert up.main(argv) == 1  # the project with no env fails, and stops nothing else
+
+    assert overlaps == []
+    assert [name for name in order if name != "alone"] == ["one", "two", "three"]
+    out = capsys.readouterr().out
+    for name in ("one", "two", "three", "alone"):
+        assert f"[{name}] 1 -> 2" in out
+    assert "[missing] no env found" in out
+
+
+def test_projects_group_by_the_env_they_reach_not_its_spelling(
+    updater: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    up = updater.up
+    shared = _env(up, tmp_path / "envs" / "shared")
+    for name in ("a", "b", "c", "d"):
+        (tmp_path / name).mkdir()
+    _env(up, tmp_path / "d" / ".venv")
+    entries = [
+        up.Entry(tmp_path / "a", f"venv:{shared}"),
+        up.Entry(tmp_path / "b", "venv:../envs/shared"),
+        up.Entry(tmp_path / "c", "conda:shared"),
+        up.Entry(tmp_path / "d"),
+        up.Entry(tmp_path / "gone"),
+    ]
+    monkeypatch.setattr(up, "conda_envs", lambda: {"shared": shared})
+    groups = [[e.name for e in group] for group in up.projects_by_env(entries)]
+    assert groups == [["a", "b", "c"], ["d"], ["gone"]]
+
+    def refused(_path: object) -> str:
+        raise OSError(448, "untrusted mount point")
+
+    monkeypatch.setattr(up.os.path, "realpath", refused)
+    groups = [[e.name for e in group] for group in up.projects_by_env(entries)]
+    assert groups == [["a", "b", "c"], ["d"], ["gone"]]
 
 
 def test_local_only_never_imports_fleet(
