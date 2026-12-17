@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.132] — 2026-12-16
+
 - **Projects that share an environment no longer break each other's upgrade.** The updater upgrades six projects at a time, and projects registered to one venv ran their pips in it side by side. On each new release one could win while the others failed (`WinError 183`, or a `TypeError` inside pip) and kept their old planning kit until the next day. Projects that share an environment now go one after another, and separate environments still run in parallel. `--jobs` counts environments.
 
 ## [0.2.131] — 2026-12-16
