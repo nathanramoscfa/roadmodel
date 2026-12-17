@@ -897,6 +897,27 @@ def update_project(entry: Entry, *, kit: bool, init_kit: bool, dry_run: bool) ->
     return res
 
 
+def projects_by_env(entries: list[Entry]) -> list[list[Entry]]:
+    """Projects grouped by the environment they share, in registry order.
+
+    Two pips must not write one environment at once: projects registered to one
+    venv were upgraded side by side, and whichever pip came second failed and
+    left its project on the old kit (2026-12-15 and 12-16).
+    """
+    groups: dict[str, list[Entry]] = {}
+    for entry in entries:
+        env, _ = resolve_env(entry)
+        if env is None:
+            key = f"no env: {entry.path}"
+        else:
+            try:
+                key = os.path.normcase(os.path.realpath(env.prefix))
+            except OSError:  # Windows refuses some junctions (WinError 448)
+                key = os.path.normcase(os.path.abspath(env.prefix))
+        groups.setdefault(key, []).append(entry)
+    return list(groups.values())
+
+
 # --------------------------------------------------------------------------
 # The MCP server's own environment
 #
@@ -4004,7 +4025,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     ap.add_argument("--add", nargs="+", metavar="DIR", help="register these project dirs, then run")
     ap.add_argument(
-        "--jobs", type=int, default=6, help="concurrent projects (default: %(default)s)"
+        "--jobs", type=int, default=6, help="environments upgraded at once (default: %(default)s)"
     )
     ap.add_argument("--no-kit", action="store_true", help="do not re-export planning/ kits")
     ap.add_argument(
@@ -4329,15 +4350,16 @@ def _main(argv: Optional[list[str]] = None) -> int:
     verb = "Plan" if args.dry_run else "Updating"
     print(f"{verb}: {len(entries)} project(s), {args.jobs} at a time\n")
     results: list[Result] = []
+
+    def update_env(group: list[Entry]) -> list[Result]:
+        return [
+            update_project(e, kit=not args.no_kit, init_kit=args.init_kit, dry_run=args.dry_run)
+            for e in group
+        ]
+
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        futures = {
-            pool.submit(
-                update_project, e, kit=not args.no_kit, init_kit=args.init_kit, dry_run=args.dry_run
-            ): e
-            for e in entries
-        }
-        for fut in as_completed(futures):
-            r = fut.result()
+        futures = [pool.submit(update_env, group) for group in projects_by_env(entries)]
+        for r in (r for fut in as_completed(futures) for r in fut.result()):
             results.append(r)
             if r.env is None:
                 print(f"[{r.entry.name}] {r.note}")

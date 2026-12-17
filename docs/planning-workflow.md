@@ -352,10 +352,11 @@ the latest PyPI release and never fetched from `main`. The script reads the regi
 each project's env — a `.venv`/`venv`/`env` dir, the `name:` in
 `environment.yml`, a conda env named like the folder, or a conda env
 inside the project; `<dir> | conda:<name>` / `<dir> | venv:<subdir>`
-overrides — then, **concurrently**, upgrades `roadmodel` in every env,
-re-exports `planning/` where a kit exists, and installs the released five
-command files. One table at the end; a project whose env cannot be
-detected is reported, never guessed into `base`.
+overrides — then, **concurrently** (projects that share an env go one
+after another), upgrades `roadmodel` in every env, re-exports `planning/`
+where a kit exists, and installs the released five command files. One table
+at the end; a project whose env cannot be detected is reported, never guessed
+into `base`.
 
 First run: `/roadmodel-upgrade E:\Code\app-one E:\Code\app-two …`
 registers the dirs and runs. Later runs: `/roadmodel-upgrade` alone. The

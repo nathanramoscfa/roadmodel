@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Projects that share an environment no longer break each other's upgrade.** The updater upgrades six projects at a time, and projects registered to one venv ran their pips in it side by side. On each new release one could win while the others failed (`WinError 183`, or a `TypeError` inside pip) and kept their old planning kit until the next day. Projects that share an environment now go one after another, and separate environments still run in parallel. `--jobs` counts environments.
+
 ## [0.2.131] — 2026-12-16
 
 - **A near-tie for Quality goes to the cheaper model, whoever makes it.** The rule that a dearer model does not win on a lead within benchmark noise applied to Quality only between two models of one maker; backups already followed it across makers. So when GPT-6.3 Astra joined the catalog on 2026-12-12 with an estimated index, it took Quality for low-complexity planning and knowledge work from Opus 5.5 on a 0.2-point lead, at $8.89 per 1M tokens against $6.39. Opus 5.5 takes both again, and no other row of the bundled ladder changes. A roadmap's Runner-up and Backup for Quality follow the same rule, so there too a dearer model no longer outranks a cheaper one it is level with. A prepaid pick still never gives way to a per-token one.
