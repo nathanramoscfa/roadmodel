@@ -20,6 +20,13 @@
       "high",
       "xhigh"
     ],
+    "Gemini Helium": [
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+    ],
     "Gemini 4 Hydrogen": [
       "low",
       "medium",
@@ -93,6 +100,7 @@
   "level_defaults": {
     "Gemini 4 Carbon": "medium",
     "Gemini 4 Neon": "high",
+    "Gemini Helium": "high",
     "Gemini 4 Hydrogen": "high",
     "Gemini 3.8 Flash": "medium",
     "Gemini 3.6 Flash": "medium",
@@ -116,10 +124,11 @@
     "Gemini 4 Carbon",
     "Gemini 4 Hydrogen",
     "Gemini 4 Neon",
+    "Gemini Helium",
     "Gemini Nano Banana 2.1",
     "Gemini Nano Banana 3",
     "Gemini Robotics Er 2"
   ],
   "unexpected_levels": [],
-  "section_sha256": "7f0d736cf78cbc36362eab402a4aba3c85967bf4f569154d5a3b8db1ce0b4d50"
+  "section_sha256": "333e703dd598ff626df2de798fc5d7e7c1c6e5a1b6974d8313699ea364de67ef"
 }
