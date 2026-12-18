@@ -112,6 +112,13 @@
       "high",
       "xhigh"
     ],
+    "Gemini Helium": [
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+    ],
     "Grok 4.5": [
       "low",
       "medium",
@@ -169,6 +176,7 @@
     "Gemini 4 Argon": "medium",
     "Gemini 4 Carbon": "medium",
     "Gemini 4 Hydrogen": "high",
+    "Gemini Helium": "high",
     "Grok 4.5": "high",
     "Grok 4.6": "high",
     "Grok 4.7": "high",
