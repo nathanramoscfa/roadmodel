@@ -446,3 +446,4 @@ model per line, in exactly this form:
 - mistral/Ministral 3 3B — named by one source only; re-checked each run (declined 2026-12-09)
 - mistral/Ministral 3 8B — named by one source only; re-checked each run (declined 2026-12-09)
 - google/Gemini Nano Banana 2.1 — an image, audio, video, embedding, robotics or computer-use model; the catalog rates general text models (declined 2026-12-15)
+- google/Gemini Helium — no price on the provider page; re-checked each run (declined 2026-12-18)
