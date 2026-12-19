@@ -50,7 +50,10 @@ export function measuredCategories(models: readonly ModelRow[]): Map<string, Cat
     }
     const key = CATEGORY_FIGURE[cat];
     if (!key) continue;
-    for (const m of models) if (benchSortValue(m.bench, key) !== null) out.get(m.id)?.push(cat);
+    for (const m of models) {
+      if (cat === "speed" && m.speed_from_host) continue;
+      if (benchSortValue(m.bench, key) !== null) out.get(m.id)?.push(cat);
+    }
   }
   return out;
 }

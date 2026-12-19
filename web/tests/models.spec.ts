@@ -28,6 +28,8 @@ import {
   COMPOSITE_DERIVATION,
   compositeScores,
   RANK_DERIVATION,
+  SPEED_BANDS,
+  SPEED_RULE,
   rankLetter,
   scoreFor,
   VALUE_HIGH,
@@ -1018,6 +1020,53 @@ test("coding letters are each model's rank on SciCode + Terminal-Bench 4.0, and 
   if (sampleCappedCell) {
     await rowOf(sampleCappedCell.id).locator("td").nth(sampleCappedCell.td).getByTestId("rating-trigger").hover();
     await expect(page.getByTestId("rating-card")).toContainText("unmeasured estimate stops at A");
+  }
+});
+
+test("speed letters are each model's measured tokens per second, and a host's or an untimed model's is an estimate", async ({ page }) => {
+  await page.goto("/models");
+  const SPEED_TD = 16; // after knowledge, the last category
+  const hosted = new Set(
+    (catalog.access_methods as { id: string; supports_models: string[] }[])
+      .filter((m) => m.id === "groq-api")
+      .flatMap((m) => m.supports_models),
+  );
+  const rows = page.getByTestId("model-row");
+  const n = await rows.count();
+  const sample: Partial<Record<"measured" | "untimed" | "hosted", string>> = {};
+  for (let i = 0; i < n; i += 1) {
+    const r = rows.nth(i);
+    const id = (await r.getAttribute("data-model-id"))!;
+    const v = benchRowOf(id)?.values.median_output_tokens_per_second ?? null;
+    const letter = (await r.locator("td").nth(SPEED_TD).getByTestId("rating-cell").innerText()).trim();
+    if (hosted.has(id)) sample.hosted ??= id;
+    else if (v === null) {
+      sample.untimed ??= id;
+      expect(letter, id).not.toBe("S");
+    } else {
+      sample.measured ??= id;
+      expect(letter, id).toBe(SPEED_BANDS.find((b) => v >= b.least)?.letter ?? "D");
+    }
+  }
+  const says = {
+    measured: [SPEED_RULE, "Measured by Artificial Analysis"],
+    untimed: ["the version it follows"],
+    hosted: ["An outside host serves"],
+  };
+  for (const [kind, texts] of Object.entries(says) as [keyof typeof says, string[]][]) {
+    const id = sample[kind];
+    expect(id, `the catalog has a ${kind} model`).toBeTruthy();
+    const trigger = page
+      .locator(`[data-testid="model-row"][data-model-id="${id}"]`)
+      .locator("td")
+      .nth(SPEED_TD)
+      .getByTestId("rating-trigger");
+    await trigger.hover();
+    const card = page.getByTestId("rating-card");
+    for (const text of texts) await expect(card).toContainText(text);
+    await expect(card).toContainText(kind === "measured" ? "Measured evidence" : "Rating basis");
+    await page.mouse.move(2, 2);
+    await expect(card).toHaveCount(0);
   }
 });
 

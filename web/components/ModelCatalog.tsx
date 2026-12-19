@@ -1139,12 +1139,17 @@ export function ModelCatalog({
                         ? CATEGORY_ORDER.map((cat) => {
                             const r = m.tiers[cat];
                             const ev = DERIVED_CATEGORIES.has(cat) ? categoryEvidence[cat] : undefined;
-                            const v = ev ? ev.valueOf(m) : null;
+                            const v = ev && !(cat === "speed" && m.speed_from_host) ? ev.valueOf(m) : null;
                             const derived = ev !== undefined && v !== null;
                             const rankRule = RANK_DERIVATION[cat];
                             const figureKey = CATEGORY_FIGURE[cat];
                             let ratingEvidence: RatingEvidence = { kind: "automation-estimated" };
-                            if (ev && v !== null && rankRule) {
+                            if (ev && cat === "speed") {
+                              ratingEvidence =
+                                v !== null
+                                  ? { kind: "speed", modelValue: ev.detail(m) }
+                                  : { kind: "speed-estimated", fromHost: m.speed_from_host === true };
+                            } else if (ev && v !== null && rankRule) {
                               const st = standing(v, ev.sorted);
                               const tied = ev.sorted.filter((x) => x === v).length;
                               ratingEvidence = {

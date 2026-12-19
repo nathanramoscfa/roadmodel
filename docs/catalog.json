@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-19T03:00:43Z",
+  "generated_at_utc": "2026-12-19T18:38:36Z",
   "source_doc_sha256": {
-    "model-selector.txt": "f44b006646a22dd1602f164aabb7ffdab7bb1e9bd0154de97b42bc68297aae3e",
+    "model-selector.txt": "03bf579be185ac830acbd0380bd9c4726a0aa3d3d7f7edd3fbd71a160571b11e",
     "model-tier-cost-scale.md": "61bb1216a41a07b14b806e760a79bb4edcd0f84fe3faf1a4f6df9beaa54c28b3"
   },
   "models": [
@@ -21,12 +21,12 @@
         "multimodal": "S",
         "long-context": "S",
         "knowledge": "S",
-        "speed": "D"
+        "speed": "B"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "Artificial Analysis has not measured Fable 5.2 yet, so its letters are estimates",
       "pricing_notes": "Provider-direct Anthropic API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge at a very high price. Weakest at speed (D).",
+      "best_for": "Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge at a very high price.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -75,12 +75,12 @@
         "multimodal": "A",
         "long-context": "S",
         "knowledge": "S",
-        "speed": "D"
+        "speed": "B"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "AA Intelligence Index 57.6 (max); HLE 61.4% (max); SciCode 66.9 (max); AA-LCR 0.847",
       "pricing_notes": "Requires Max Mode on legacy request-based plans; Fast mode (`claude-opus-5-5-fast`) requires Max Mode on legacy request-based plans; 20% cheaper than Claude Opus 5 on input and output; Prompt-cache reads are $0.20/M (0.05x input), down from 0.10x input on Claude Opus 5; Regional and US-only endpoints are priced 10% higher ($4.40/M input, $22/M output); Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)",
-      "best_for": "Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, at a very high price. Its AA Intelligence Index of 57.6 is the highest in the catalog. Weakest at speed (D).",
+      "best_for": "Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, at a very high price. Its AA Intelligence Index of 57.6 is the highest in the catalog.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -129,12 +129,12 @@
         "multimodal": "D",
         "long-context": "B",
         "knowledge": "B",
-        "speed": "S"
+        "speed": "A"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "Composer 2 family successor at the same output price ($2.50/M); Cursor's release notes claim substantial intelligence + behavior improvements over Composer 2 trained on ~25x more synthetic tasks; Artificial Analysis has not measured Composer 2.5 yet, so its letters are estimates",
       "pricing_notes": "-",
-      "best_for": "Strong coding and agentic work, with very fast output, at a low price. Weakest at multimodal input (D).",
+      "best_for": "Strong coding and agentic work, with fast output, at a low price. Weakest at multimodal input (D).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -210,12 +210,12 @@
         "multimodal": "S",
         "long-context": "A",
         "knowledge": "A",
-        "speed": "S"
+        "speed": "A"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "AA Intelligence Index 40.9 (high); HLE 47.8%; SciCode 56.6; Terminal-Bench 4.0 19.7; AA-LCR 0.813; Terminal-Bench 2.1 87.6; Output Speed 122.1 tokens/s",
       "pricing_notes": "-",
-      "best_for": "Frontier-class multimodal input, plus strong coding, planning, agentic work, long context and knowledge, with very fast output, at a low price. Its AA Intelligence Index of 40.9 ranks 10th of 17 measured models. It is the cheapest model in the catalog rated S for multimodal input.",
+      "best_for": "Frontier-class multimodal input, plus strong coding, planning, agentic work, long context and knowledge, with fast output, at a low price. Its AA Intelligence Index of 40.9 ranks 10th of 17 measured models. It is the cheapest model in the catalog rated S for multimodal input.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -372,12 +372,12 @@
         "multimodal": "B",
         "long-context": "A",
         "knowledge": "B",
-        "speed": "S"
+        "speed": "B"
       },
       "jurisdiction": "cn",
       "headline_benchmarks": "AA Intelligence Index 41.8; HLE 39.9%; SciCode 51.6; Terminal-Bench 4.0 32.8; AA-LCR 0.800; LMArena Text Elo 1469.6 (#30); LMArena Text coding Elo 1506.3 (#18); LMArena WebDev Elo 1615.6 (#25)",
       "pricing_notes": "Hidden by default",
-      "best_for": "Strong coding, planning, agentic work and long context, with very fast output, at a low price. Its AA Intelligence Index of 41.8 ranks 9th of 17 measured models.",
+      "best_for": "Strong coding, planning, agentic work and long context at a low price. Its AA Intelligence Index of 41.8 ranks 9th of 17 measured models.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -399,12 +399,12 @@
         "multimodal": "B",
         "long-context": "A",
         "knowledge": "B",
-        "speed": "S"
+        "speed": "A"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "AA Intelligence Index 38.1 (max); HLE 38.5%; SciCode 54.6; Terminal-Bench 4.0 12.6; AA-LCR 0.833; LMArena WebDev #32 (Elo 1578.7)",
       "pricing_notes": "Provider-direct OpenAI API per-token pricing (not via the Cursor pool)",
-      "best_for": "Strong planning and long context, with very fast output, at a low price. Its AA Intelligence Index of 38.1 ranks 12th of 17 measured models.",
+      "best_for": "Strong planning and long context, with fast output, at a low price. Its AA Intelligence Index of 38.1 ranks 12th of 17 measured models.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -480,12 +480,12 @@
         "multimodal": "A",
         "long-context": "A",
         "knowledge": "A",
-        "speed": "D"
+        "speed": "B"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "Artificial Analysis has not measured GPT-6.2 Sol yet, so its letters are estimates",
       "pricing_notes": "Provider-direct OpenAI API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, at a low price. Weakest at speed (D).",
+      "best_for": "Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, at a low price.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -615,12 +615,12 @@
         "multimodal": "D",
         "long-context": "A",
         "knowledge": "B",
-        "speed": "B"
+        "speed": "C"
       },
       "jurisdiction": "cn",
       "headline_benchmarks": "AA Intelligence Index 25.8; \u03c4\u00b2-bench retail pass_1 90.1%; LMArena WebDev Elo 1471",
       "pricing_notes": "Hidden by default",
-      "best_for": "Strong long context at a low price. Its AA Intelligence Index of 25.8 ranks 13th of 17 measured models. Weakest at multimodal input (D).",
+      "best_for": "Strong long context at a low price. Its AA Intelligence Index of 25.8 ranks 13th of 17 measured models. Weakest at multimodal input (D), then speed (C).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -696,12 +696,12 @@
         "multimodal": "B",
         "long-context": "C",
         "knowledge": "D",
-        "speed": "A"
+        "speed": "S"
       },
       "jurisdiction": "eu",
       "headline_benchmarks": "AA Intelligence Index 11.3 (independently measured by Artificial Analysis); compact Mixture-of-Experts unifying the former Small / Magistral / Pixtral / Devstral lines; adjustable reasoning_effort; multimodal (text + image)",
       "pricing_notes": "Provider-direct Mistral API per-token pricing (not via the Cursor pool); eu-jurisdiction",
-      "best_for": "Competent multimodal input, with fast output, at a low price. Its AA Intelligence Index of 11.3 ranks 16th of 17 measured models. Weakest at coding, agentic work and knowledge (D), then planning and long context (C).",
+      "best_for": "Competent multimodal input, with very fast output, at a low price. Its AA Intelligence Index of 11.3 ranks 16th of 17 measured models. Weakest at coding, agentic work and knowledge (D), then planning and long context (C).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -750,12 +750,12 @@
         "multimodal": "B",
         "long-context": "A",
         "knowledge": "A",
-        "speed": "B"
+        "speed": "A"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "AA Intelligence Index 52.4 (max); HLE 50.1%; SciCode 60.3; Terminal-Bench 4.0 52.0; AA-LCR 0.807; 1M-token context in Cursor Max Mode",
       "pricing_notes": "Up to 1M tokens in Max Mode at the same per-token rates (no long-context surcharge); Cached input is billed at $0.20 per million tokens with no separate cache-write charge",
-      "best_for": "Frontier-class coding and agentic work, plus strong planning, long context and knowledge, at a medium price. Its AA Intelligence Index of 52.4 ranks 3rd of 17 measured models.",
+      "best_for": "Frontier-class coding and agentic work, plus strong planning, long context and knowledge, with fast output, at a medium price. Its AA Intelligence Index of 52.4 ranks 3rd of 17 measured models.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,

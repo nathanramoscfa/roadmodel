@@ -9,11 +9,13 @@ compares the committed selector with the pass's proposal and reverts every
 S→D letter edit that breaks a rule, reporting each revert:
 
 On a model already in the catalog
-  - coding / planning / agentic / long-context / knowledge never move here. A measured
-    letter belongs to update/derive_ratings.py (it runs after this guard);
-    an unmeasured one stays an estimate until AA publishes the benchmark.
-  - multimodal / speed move at most ONE step per run, and only
-    with a declaration in the pass's warnings, in the prompt's format:
+  - coding / planning / agentic / long-context / knowledge / speed never move
+    here. A measured letter belongs to update/derive_ratings.py (it runs after
+    this guard); an unmeasured one stays an estimate until AA publishes the
+    benchmark.
+  - multimodal, and the speed of a model an open-weight host serves
+    (derive_ratings.host_served: the host sets its speed), move at most ONE
+    step per run, and only with a declaration in the pass's warnings, in the prompt's format:
         tier rating updated: <id> tier-<category> <old>→<new> — <source> shows <figure>
     citing the evidence mapped to that category (EVIDENCE: MMMU →
     multimodal, tokens/s → speed). A move INTO S also
@@ -190,6 +192,12 @@ def measured(bench: dict[str, dict[str, Any]], model_id: str, category: str) -> 
     return row is not None and derive_ratings.points(row, category) is not None
 
 
+def derived(category: str, model_id: str, hosted: frozenset[str]) -> bool:
+    """Whether update/derive_ratings.py sets this letter: every DERIVED one but
+    the speed of a model an open-weight host serves (``hosted``)."""
+    return category in DERIVED and not (category == "speed" and model_id in hosted)
+
+
 def _evidence_problem(decl: Declaration, category: str) -> str | None:
     """Why this declaration cannot carry its letter, or None when it can."""
     pattern = EVIDENCE.get(category)
@@ -212,13 +220,14 @@ def check_existing(
     new: Model,
     decls: dict[tuple[str, str], Declaration],
     bench: dict[str, dict[str, Any]],
+    hosted: frozenset[str] = frozenset(),
 ) -> list[Revert]:
     reverts: list[Revert] = []
     for cat in CATEGORIES:
         was, now = base.tiers.get(cat), new.tiers.get(cat)
         if was is None or now is None or was == now:
             continue
-        if cat in DERIVED:
+        if derived(cat, new.id, hosted):
             if measured(bench, new.id, cat):
                 continue  # update/derive_ratings.py sets it next
             reverts.append(
@@ -264,6 +273,7 @@ def check_new(
     base_models: dict[str, Model],
     decls: dict[tuple[str, str], Declaration],
     bench: dict[str, dict[str, Any]],
+    hosted: frozenset[str] = frozenset(),
 ) -> list[Revert]:
     start, source = placeholder(new, base_models)
     reverts: list[Revert] = []
@@ -271,7 +281,7 @@ def check_new(
         now, expected = new.tiers.get(cat), start.get(cat)
         if now is None or expected is None or now == expected:
             continue
-        if cat in DERIVED and measured(bench, new.id, cat):
+        if derived(cat, new.id, hosted) and measured(bench, new.id, cat):
             continue  # update/derive_ratings.py sets it next
         decl = decls.get((new.id, cat))
         if decl is None or decl.old is not None:
@@ -292,12 +302,13 @@ def guard(
     base_models = models(base)
     decls = parse_declarations(declarations)
     bench = derive_ratings.with_composites(bench)
+    hosted = frozenset(derive_ratings.host_served(base))
     reverts: list[Revert] = []
     for mid, new in models(proposed).items():
         if mid in base_models:
-            reverts += check_existing(base_models[mid], new, decls, bench)
+            reverts += check_existing(base_models[mid], new, decls, bench, hosted)
         else:
-            reverts += check_new(new, base_models, decls, bench)
+            reverts += check_new(new, base_models, decls, bench, hosted)
     return apply_reverts(proposed, reverts), reverts
 
 

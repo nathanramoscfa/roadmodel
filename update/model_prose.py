@@ -283,10 +283,10 @@ def aa_clauses(bench: dict[str, Any] | None) -> list[str]:
     the composite first, then the benchmark behind each derived letter
     (knowledge, coding, agentic, long context).
 
-    AA's tokens/s stays out: it is measured on the maker's own endpoint at max
-    effort, which is the wrong evidence for the speed letter (see
-    derive_ratings.py) and contradicts a hosted figure such as gpt-oss on Groq.
-    The /models grid shows it in its own column."""
+    AA's tokens/s stays out: it is measured on the maker's own endpoint, so it
+    contradicts a hosted figure such as gpt-oss on Groq. The speed letter
+    carries it (derive_ratings.py) and the /models grid shows it in its own
+    column."""
     if not bench:
         return []
     ev = bench.get("evaluations") or {}
