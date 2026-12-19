@@ -382,6 +382,8 @@ def canonical_model_name(
         mid = model.get("id")
         if isinstance(mid, str):
             index[mid.strip().lower()] = name
+            # The name the id spells, which a renamed model still answers to.
+            index.setdefault(mid.strip().lower().replace("-", " "), name)
     key = model_ref.strip().lower()
     if key in index:
         return index[key]
@@ -1051,6 +1053,8 @@ def _model_id_index(models: Any) -> dict[str, str]:
         name = model.get("name") if isinstance(model.get("name"), str) else mid
         index[mid.strip().lower()] = mid
         index[str(name).strip().lower()] = mid
+        # The name the id spells, which a renamed model still answers to.
+        index.setdefault(mid.strip().lower().replace("-", " "), mid)
     return index
 
 
@@ -1318,6 +1322,7 @@ class AccessGuard:
             name = model.get("name") if isinstance(model.get("name"), str) else mid
             self._id_of[mid.strip().lower()] = mid
             self._id_of[str(name).strip().lower()] = mid
+            self._id_of.setdefault(mid.strip().lower().replace("-", " "), mid)
             try:
                 out_price = float(model.get("output_price_per_1m") or 0.0)
             except (TypeError, ValueError):

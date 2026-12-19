@@ -888,19 +888,19 @@ Tier ratings:
 
 ### High Cost Tier
 
-#### Gemini 4 Neon — `gemini-4-neon`
+#### Gemini Neon — `gemini-4-neon`
 
 - **Pricing:** Input $3.00/M · Output $15.00/M
 - **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **S** · Speed **B**
-- **Headline benchmarks:** Artificial Analysis has not measured Gemini 4 Neon yet, so its letters are estimates
+- **Headline benchmarks:** Artificial Analysis has not measured Gemini Neon yet, so its letters are estimates
 - **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
 - **Best for:** Frontier-class coding, planning, agentic work and knowledge, plus strong multimodal input and long context, at a high price. It is the cheapest model in the catalog rated S for knowledge.
 
-#### Gemini 4 Carbon — `gemini-4-carbon`
+#### Gemini Carbon — `gemini-4-carbon`
 
 - **Pricing:** Input $4.00/M · Output $20.00/M
 - **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **S** · Long-context **S** · Knowledge **S** · Speed **B**
-- **Headline benchmarks:** Artificial Analysis has not measured Gemini 4 Carbon yet, so its letters are estimates
+- **Headline benchmarks:** Artificial Analysis has not measured Gemini Carbon yet, so its letters are estimates
 - **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
 - **Best for:** Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge at a high price.
 
@@ -946,11 +946,11 @@ Tier ratings:
 - **Pricing notes:** -
 - **Best for:** Frontier-class coding, planning, agentic work and knowledge, plus strong long context, at a medium price. Its AA Intelligence Index of 52.6 ranks 3rd of 18 measured models. Superseded by Gemini 4 Carbon.
 
-#### Gemini 4 Hydrogen — `gemini-4-hydrogen`
+#### Gemini Hydrogen — `gemini-4-hydrogen`
 
 - **Pricing:** Input $1.50/M · Output $7.50/M
 - **Tier ratings:** Coding **A** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
-- **Headline benchmarks:** Artificial Analysis has not measured Gemini 4 Hydrogen yet, so its letters are estimates
+- **Headline benchmarks:** Artificial Analysis has not measured Gemini Hydrogen yet, so its letters are estimates
 - **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
 - **Best for:** Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a medium price.
 

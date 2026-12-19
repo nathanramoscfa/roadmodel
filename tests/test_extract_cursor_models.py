@@ -220,3 +220,17 @@ def test_fetch_text_omits_markdown_accept_header_on_dot_md_url(
     assert isinstance(headers, dict)
     assert "Accept" not in headers
     assert headers.get("User-Agent") == cx.USER_AGENT
+
+
+def test_a_renamed_model_still_answers_to_the_name_its_id_spells() -> None:
+    """Google calls gemini-4-carbon "Gemini Carbon" since 2026-12-18 and the
+    page still says "Gemini 4 Carbon". Another model's own name comes first."""
+    selector = SELECTOR.replace(
+        "<model-options>",
+        "<model-options>\n" + _model("gemini-4-carbon", "Gemini Carbon") + _model("opus-4.7x", "X"),
+    )
+    keys = cx.catalog_keys(selector)
+    assert keys[cx.name_key("Gemini 4 Carbon")] == "gemini-4-carbon"
+    assert keys[cx.name_key("Gemini Carbon")] == "gemini-4-carbon"
+    before = cx.catalog_keys(SELECTOR)
+    assert {k: keys[k] for k in before} == before

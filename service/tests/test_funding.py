@@ -860,6 +860,9 @@ def test_canonical_model_name_normalizes_maker_prefix() -> None:
         funding.canonical_model_name("Some New Model", catalog=_ACCESS_CATALOG) == "Some New Model"
     )
     assert funding.canonical_model_name(None, catalog=_ACCESS_CATALOG) is None
+    # A renamed model's older name, as its id spells it.
+    renamed = {"models": [{"id": "gemini-4-carbon", "name": "Gemini Carbon"}]}
+    assert funding.canonical_model_name("Gemini 4 Carbon", catalog=renamed) == "Gemini Carbon"
 
 
 def test_resolve_id_strips_leading_maker_prefix() -> None:

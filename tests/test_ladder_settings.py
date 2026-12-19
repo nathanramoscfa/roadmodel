@@ -270,6 +270,10 @@ def test_price_is_the_list_price_at_the_levels_token_use() -> None:
     assert by_name("Sol", "XHigh") == scoring.ladder_price("s", "xhigh", sol)
     assert by_name("Sol", "—") == scoring.ladder_price("s", "high", sol)
     assert by_name("Gone 1", "High") is None and by_name("Sol", "Turbo") is None
+    # A roadmap's older name for a renamed model, as its id spells it.
+    renamed = {"models": [{**sol["models"][0], "id": "gemini-4-carbon", "name": "Gemini Carbon"}]}
+    by_name = scoring.ladder_price_by_name(renamed)
+    assert by_name("Gemini 4 Carbon", "High") == by_name("Gemini Carbon", "High") is not None
 
 
 def test_the_runner_up_is_never_an_older_version_of_the_pick() -> None:

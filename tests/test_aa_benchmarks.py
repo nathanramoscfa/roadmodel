@@ -112,6 +112,14 @@ def test_a_row_that_names_a_different_model_is_left_out_and_reported() -> None:
     ]
 
 
+def test_a_row_keeping_a_version_the_catalog_name_dropped_still_joins() -> None:
+    aa = [{"id": "1", "slug": "gemini-4-carbon", "name": "Gemini 4 Carbon (high)"}]
+    ids = {"gemini-4-carbon": "gemini-4-carbon"}
+    names = {"gemini-4-carbon": "Gemini Carbon"}
+    doc = fab.build(["gemini-4-carbon"], ids, aa, now=NOW, names=names)
+    assert doc["mismatched"] == [] and "gemini-4-carbon" in doc["models"]
+
+
 def test_names_model_matches_whole_version_tokens_and_model_words() -> None:
     ok = [
         ("Sonnet 5.5", "Claude Sonnet 5.5 (Adaptive Reasoning, Max Effort, Default Fallback)"),
@@ -144,7 +152,8 @@ def test_committed_rows_name_their_catalog_model() -> None:
     }
     for cid, row in doc["models"].items():
         if cid in names:
-            assert fab.names_model(names[cid], row["aa_name"]), (cid, row["aa_name"])
+            spellings = (names[cid], cid.replace("-", " "))  # AA may keep a dropped version
+            assert any(fab.names_model(s, row["aa_name"]) for s in spellings), (cid, row["aa_name"])
 
 
 def test_stable_fields_ignore_the_timestamp_only() -> None:

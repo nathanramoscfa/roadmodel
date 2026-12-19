@@ -101,12 +101,12 @@
       "medium",
       "high"
     ],
-    "Gemini 4 Carbon": [
+    "Gemini Carbon": [
       "low",
       "medium",
       "high"
     ],
-    "Gemini 4 Hydrogen": [
+    "Gemini Hydrogen": [
       "low",
       "medium",
       "high",
@@ -174,8 +174,8 @@
     "GPT-6.3 Astra": "high",
     "Gemini 3.8 Flash": "high",
     "Gemini 4 Argon": "medium",
-    "Gemini 4 Carbon": "medium",
-    "Gemini 4 Hydrogen": "high",
+    "Gemini Carbon": "medium",
+    "Gemini Hydrogen": "high",
     "Gemini Helium": "high",
     "Grok 4.5": "high",
     "Grok 4.6": "high",
