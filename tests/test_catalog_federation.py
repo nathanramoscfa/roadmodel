@@ -38,6 +38,7 @@ XAI_MD = REPO_ROOT / "tests" / "fixtures" / "xai-models-sample.md"
 REAL_GOOGLE_CATALOG = UPDATE_DIR / "catalog-google.json"
 GOOGLE_HTML = REPO_ROOT / "tests" / "fixtures" / "google-pricing-sample.html"
 GOOGLE_MD = REPO_ROOT / "tests" / "fixtures" / "google-pricing-sample-2026-11-11.md"
+GOOGLE_MD_TABLES = REPO_ROOT / "tests" / "fixtures" / "google-pricing-sample-2026-12-18.md"
 REAL_ZAI_CATALOG = UPDATE_DIR / "catalog-zai.json"
 ZAI_MD = REPO_ROOT / "tests" / "fixtures" / "zai-pricing-sample.md"
 REAL_GROQ_CATALOG = UPDATE_DIR / "catalog-groq.json"
@@ -1018,6 +1019,70 @@ def test_google_extractor_reads_the_markdown_copy() -> None:
     assert snap["missing_mapped_models"] == []
 
 
+def test_google_extractor_reads_the_2026_12_markdown_copy() -> None:
+    """In 2026-12 Google's Markdown copy dropped Markdoc for `## Name {#anchor}`
+    headings, a bare line per tier and HTML tables, and the reader failed from
+    2026-12-15 (#1826) with "no mapped Gemini models" until it read that too."""
+    mod = _load("extract_google_catalog")
+    mod._catalog_ids = lambda: set()
+    md = GOOGLE_MD_TABLES.read_text()
+    assert mod.is_markdown(md) and "{%" not in md
+    carried = {m: m for m in ("gemini-4-carbon", "gemini-4-hydrogen")}
+    snap = mod.build_snapshot(md, source_url="file://sample", carried=carried)
+    prices = {m["id"]: (m["input_price_per_1m"], m["output_price_per_1m"]) for m in snap["models"]}
+    # Standard, not the Batch table below it, and Pro's <=200K headline price.
+    # Genie 4 is not read as the Gemini section above it.
+    assert prices == {
+        "gemini-4-carbon": (4.0, 20.0),
+        "gemini-4-hydrogen": (1.5, 7.5),
+        "gemini-3.1-pro": (2.0, 12.0),
+        "gemini-3-flash": (0.5, 3.0),
+    }
+
+
+def test_google_extractor_flags_a_text_model_without_a_version() -> None:
+    """Gemini Helium (2026-12-18) has no number in its name, so the reader took
+    its section for page furniture and the catalog declined it as unpriced.
+    Its Standard table sells plain text output, which the video (Omni),
+    live-audio and zero-output (Decision) sections beside it do not."""
+    mod = _load("extract_google_catalog")
+    mod._catalog_ids = lambda: {"gemini-4-carbon", "gemini-4-hydrogen"}
+    md = GOOGLE_MD_TABLES.read_text()
+    snap = mod.build_snapshot(md, source_url="file://sample")
+    assert snap["unexpected_slugs"] == [
+        "Gemini 3.5 Flash-Lite",
+        "Gemini 3.8 Flash",
+        "Gemini Helium",
+    ]
+    helium = next(d for d in snap["discovered"] if d["slug"] == "Gemini Helium")
+    assert (helium["input_price_per_1m"], helium["output_price_per_1m"]) == (1.5, 7.5)
+    # Once the catalog carries it, its page keeps pricing it.
+    carried = {"gemini-helium": "gemini-helium"}
+    snap = mod.build_snapshot(md, source_url="file://sample", carried=carried)
+    assert "gemini-helium" in {m["id"] for m in snap["models"]}
+
+
+def test_google_heading_without_its_version_is_the_id_s_model() -> None:
+    """On 2026-12-18 Google renamed Gemini 4 Carbon, Neon and Hydrogen to
+    "Gemini Carbon" and so on, with the same model ids. Read by name alone,
+    each would join the catalog a second time."""
+    mod = _load("extract_google_catalog")
+    md = GOOGLE_MD_TABLES.read_text()
+    assert "## Gemini Carbon {#gemini-4-carbon}" in md
+    html = mod.markdown_to_html(md)
+    assert "<h2>Gemini 4 Carbon</h2>" in html and "<h2>Gemini Carbon</h2>" not in html
+
+    def name(heading: str, model_id: str) -> str:
+        return mod._section_name(heading, ["", f"*[`{model_id}`](/docs/models/{model_id})*"])
+
+    assert name("Gemini Hydrogen", "gemini-4-hydrogen") == "Gemini 4 Hydrogen"
+    # The version both give, a name of other words, and no id: as written.
+    assert name("Gemini Helium", "gemini-helium") == "Gemini Helium"
+    assert name("Gemini 3.1 Pro Preview", "gemini-3.1-pro-preview") == "Gemini 3.1 Pro Preview"
+    assert name("Nano Banana 2", "gemini-3.1-flash-image") == "Nano Banana 2"
+    assert mod._section_name("Gemini Carbon", ["", "## Gemini Neon"]) == "Gemini Carbon"
+
+
 def test_google_markdown_cells_lose_their_markup() -> None:
     mod = _load("extract_google_catalog")
     md = (
@@ -1537,8 +1602,10 @@ def test_google_extractor_flags_text_models_the_catalog_lacks() -> None:
     snap = json.loads(REAL_GOOGLE_CATALOG.read_text())
     flagged = snap["unexpected_slugs"]
     known = mod._catalog_ids()
+    priced = {row["slug"] for row in snap["discovered"] if "output_price_per_1m" in row}
     for name in flagged:
-        assert mod._MODEL_HEADING_RE.match(name), f"{name} is not a model heading"
+        # A name without a version ("Gemini Helium") is flagged by its price.
+        assert mod._MODEL_HEADING_RE.match(name) or name in priced, f"{name} is not a model"
         assert not mod._NON_TEXT_RE.search(name), f"{name} is not a text model"
         assert name not in mod.NAME_TO_ID and name not in mod.DECLINED
         assert mod._slug(name) not in known

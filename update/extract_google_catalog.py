@@ -12,6 +12,8 @@ Since 2026-11 the HTML page renders without ``<table>`` elements, so the
 parser reads Google's Markdown copy (``pricing.md.txt``, Markdoc tabs and
 tables) and turns it into the same headings and tables first; plain HTML
 still parses as before (the Gemini thinking tracker made the same move, #1423).
+Since 2026-12 that copy is plain Markdown: ``## Name {#anchor}`` headings, the
+tier as a line of its own, and HTML tables.
 
 Makes **Google's own page authoritative** for Gemini prices (enforced by the G4
 price-provenance check). Pricing facts only (``overlay_mode: price-only``); tier
@@ -20,9 +22,11 @@ ratings + benchmarks stay Cursor-maintained.
 Disambiguation matters: model headings carry suffixes (``Gemini 3.1 Pro
 Preview``) and near-misses exist (``Gemini 3 Pro Image``, ``Gemini 2.5
 Flash-Lite``). We strip a trailing `` Preview`` and then EXACT-match the display
-name, and stop at any non-target ``Gemini …`` h2 so a table never binds to the
-wrong model. Pro pricing is context-tiered (≤200K vs >200K); the FIRST Standard
-table per model is the ≤200K (headline) tier the selector carries.
+name, and stop at any other h2 so a table never binds to the wrong model. A
+heading that drops the version its model id carries (``Gemini Carbon`` for
+``gemini-4-carbon``, since 2026-12-18) is read by the id, so a rename is never
+taken for a new model. Pro pricing is context-tiered (≤200K vs >200K); the FIRST
+Standard table per model is the ≤200K (headline) tier the selector carries.
 
 ``gemini-3-pro`` is deliberately NOT mapped: Google delisted the standalone text
 SKU when ``gemini-3.1-pro`` replaced it (only ``Gemini 3 Pro Image`` — an image
@@ -52,6 +56,7 @@ from bs4.element import Tag
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from discovery import carried_id, carried_ids  # noqa: E402
+from extract_gemini_thinking import _display_name  # noqa: E402
 
 UPDATE_DIR = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = UPDATE_DIR / "catalog-google.json"
@@ -114,15 +119,21 @@ def verify_anchors(html: str) -> None:
         raise ExtractError(f"expected pricing anchors missing (restructure?): {missing}")
 
 
-# Google's Markdown copy (Markdoc): `## Gemini 4 Carbon  {% id="…" %}` model
-# headings, `{% tab title="Standard" %}` tier tabs, and `{% table %}` blocks
-# whose rows are `* cell` items split by `---` (a cell's later lines continue it).
+# Google's Markdown copy. Until 2026-12 it was Markdoc: `## Gemini 4 Carbon
+# {% id="…" %}` model headings, `{% tab title="Standard" %}` tier tabs, and
+# `{% table %}` blocks whose rows are `* cell` items split by `---` (a cell's
+# later lines continue it). Since then: `## Gemini Helium {#gemini-helium}`
+# headings, a bare `Standard` line for each tier, and HTML `<table>`s. Both
+# give the model's id on a line of its own under the heading.
 _MD_HEADING_RE = re.compile(r"^(#{1,4})\s+(.+?)\s*$")
 _MD_TAB_RE = re.compile(r'\{%\s*tab\s+title="([^"]+)"\s*%\}')
 _MD_SUP_RE = re.compile(r"\{%\s*sup\s*%\}.*?\{%\s*/sup\s*%\}")
 _MD_TAG_RE = re.compile(r"\{%.*?%\}")
 _MD_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _MD_EMPHASIS_RE = re.compile(r"\*+([^*]+)\*+")
+_MD_ANCHOR_RE = re.compile(r"\s*\{#[^}]*\}\s*$")
+_MD_TIER_RE = re.compile(r"^(Standard|Batch|Flex|Priority)$")
+_MD_MODEL_ID_RE = re.compile(r"^\s*\*\[`([a-z0-9][a-z0-9.\-]*)`\]\(")
 
 
 def _md_text(text: str) -> str:
@@ -133,32 +144,68 @@ def _md_text(text: str) -> str:
 
 
 def is_markdown(text: str) -> bool:
-    return "{% table" in text
+    return "{% table" in text or re.search(r"^## ", text, re.MULTILINE) is not None
+
+
+def _name_words(text: str) -> list[str]:
+    return [w for w in re.findall(r"[a-z]+", text.lower()) if w != "preview"]
+
+
+def _section_name(heading: str, following: list[str]) -> str:
+    """The model a section's heading names. The same words as the id under it
+    but another version ("Gemini Carbon" over ``gemini-4-carbon``) is the id's
+    model, named as the thinking tracker names it; any other heading stands."""
+    for line in following:
+        if _MD_HEADING_RE.match(line):
+            break
+        m = _MD_MODEL_ID_RE.match(line)
+        if m is None:
+            continue
+        same_version = re.findall(r"\d+", heading) == re.findall(r"\d+", m.group(1))
+        if same_version or _name_words(heading) != _name_words(m.group(1)):
+            break
+        return _display_name(m.group(1))
+    return heading
 
 
 def markdown_to_html(text: str) -> str:
     """The Markdown copy as the headings and tables the HTML page used to
-    carry: a model heading at its own level, each tier tab as an ``h4``, and
-    each Markdoc table as a ``<table>``, so the section walk is unchanged."""
+    carry: a model heading at its own level, each tier as an ``h4``, and each
+    table as a ``<table>``, so the section walk is unchanged."""
     out: list[str] = []
     rows: list[list[str]] | None = None
     cells: list[str] = []
+    table: list[str] | None = None  # the lines of an open HTML table
 
     def end_row() -> None:
         if rows is not None and cells:
             rows.append([_md_text(c) for c in cells])
         cells.clear()
 
-    for raw in text.splitlines():
+    lines = text.splitlines()
+    for at, raw in enumerate(lines):
         line = raw.strip()
+        if table is None and rows is None and line.startswith("<table"):
+            table = []
+        if table is not None:
+            table.append(line)
+            if "</table>" in line:
+                out.append(_MD_LINK_RE.sub(r"\1", " ".join(" ".join(table).split())))
+                table = None
+            continue
         if rows is None:
             heading = _MD_HEADING_RE.match(raw)
             tab = _MD_TAB_RE.search(line)
             if heading:
                 level = len(heading.group(1))
-                out.append(f"<h{level}>{html_lib.escape(_md_text(heading.group(2)))}</h{level}>")
+                name = _md_text(_MD_ANCHOR_RE.sub("", heading.group(2)))
+                if level == 2:
+                    name = _section_name(name, lines[at + 1 :])
+                out.append(f"<h{level}>{html_lib.escape(name)}</h{level}>")
             elif tab:
                 out.append(f"<h4>{html_lib.escape(tab.group(1))}</h4>")
+            elif _MD_TIER_RE.match(line):
+                out.append(f"<h4>{line}</h4>")
             elif line.startswith("{% table"):
                 rows = []
             continue
@@ -213,8 +260,9 @@ def _section_of(table: Tag, names: Collection[str]) -> str | None:
     is in, or None.
 
     Walks preceding headings nearest-first: a `` Preview``-stripped exact match to
-    a wanted display name wins; hitting any other ``Gemini …`` h2 first means
-    the table belongs to another model (stop — do not bind it to a name above).
+    a wanted display name wins; hitting any other h2 first means the table
+    belongs to another model (stop — do not bind it to a name above), a Gemini
+    one or not: ``Genie 4`` sits between two Gemini sections.
     """
     for h in table.find_all_previous(["h1", "h2", "h3", "h4"]):
         if not isinstance(h, Tag):
@@ -222,7 +270,7 @@ def _section_of(table: Tag, names: Collection[str]) -> str | None:
         txt = _PREVIEW_RE.sub("", h.get_text(" ", strip=True)).strip()
         if txt in names:
             return txt
-        if h.name == "h2" and txt.startswith("Gemini "):
+        if h.name == "h2":
             return None
     return None
 
@@ -285,8 +333,10 @@ _NON_TEXT_RE = re.compile(
     re.IGNORECASE,
 )
 # A model heading names a version ("Gemini 3.1 Flash-Lite"); page furniture does
-# not ("Gemini Developer API pricing").
+# not ("Gemini Developer API pricing"). A model without one ("Gemini Helium")
+# is told by its prices instead (``_text_priced``).
 _MODEL_HEADING_RE = re.compile(r"^Gemini \d")
+_MEDIA_PRICE_RE = re.compile(r"\b(image|audio|video|music|song)s?\b", re.IGNORECASE)
 
 
 def _catalog_ids() -> set[str]:
@@ -313,12 +363,28 @@ def name_map(soup: BeautifulSoup, carried: dict[str, str] | None = None) -> dict
         if not isinstance(heading, Tag):
             continue
         name = _PREVIEW_RE.sub("", heading.get_text(" ", strip=True)).strip()
-        if name in names or name in DECLINED or not _MODEL_HEADING_RE.match(name):
+        if name in names or name in DECLINED or not name.startswith("Gemini "):
             continue
         mid = None if _NON_TEXT_RE.search(name) else carried_id(name, carried or {})
         if mid is not None and mid not in names.values():
             names[name] = mid
     return names
+
+
+def _text_priced(soup: BeautifulSoup) -> set[str]:
+    """The ``Gemini …`` sections whose Standard table sells text output alone:
+    a dollar price with no image, audio or video rate beside it. Gemini Omni
+    (video) and Gemini Decision (no output tokens) are not among them."""
+    headings = (h.get_text(" ", strip=True) for h in soup.find_all("h2") if isinstance(h, Tag))
+    names = {_PREVIEW_RE.sub("", h).strip() for h in headings if h.startswith("Gemini ")}
+    priced: dict[str, bool] = {}
+    for table, rows in _standard_tables(soup):
+        name = _section_of(table, names)
+        if name is None or name in priced:
+            continue
+        output = next(c[-1] for c in rows if c and c[0].lower().startswith("output price"))
+        priced[name] = _dollars(output) is not None and not _MEDIA_PRICE_RE.search(output)
+    return {name for name, text in priced.items() if text}
 
 
 def discover_unmapped(soup: BeautifulSoup) -> list[str]:
@@ -327,12 +393,13 @@ def discover_unmapped(soup: BeautifulSoup) -> list[str]:
     provide — a model Google ships that never reaches Cursor's page would
     otherwise be invisible (see gpt-6-astra, update/prompt.md)."""
     known = _catalog_ids()
+    text_priced = _text_priced(soup)
     found: set[str] = set()
     for heading in soup.find_all(["h1", "h2", "h3"]):
         if not isinstance(heading, Tag):
             continue
         name = _PREVIEW_RE.sub("", heading.get_text(" ", strip=True)).strip()
-        if not _MODEL_HEADING_RE.match(name):
+        if not (_MODEL_HEADING_RE.match(name) or name in text_priced):
             continue
         if name in NAME_TO_ID or name in DECLINED or _NON_TEXT_RE.search(name):
             continue
