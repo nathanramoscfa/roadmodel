@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The catalog reads Google's new pricing page, and a Gemini model with no number in its name.** Google changed the layout of its pricing page in mid-December, and from 2026-12-15 the reader found no models on it (#1826), so Gemini prices went unchecked. When Gemini Helium was released on 2026-12-18, the refresh declined it as unpriced. The reader would have skipped it on the old layout too, because it took only names such as "Gemini 4 Carbon" for models. It now reads the new layout, and takes a section with no version number for a text model when its Standard table sells plain text output. Google also dropped the "4" from the names of Gemini 4 Carbon, Neon and Hydrogen that day; the reader goes by the model id under each heading, so they keep their entries instead of joining a second time.
+
 ## [0.2.133] — 2026-12-17
 
 - **The source machine says when its default user-context path is empty.** Publishing reads the source file named at setup, so it kept working when nothing was left at `~/.config/roadmodel/user-context.md`, or only a broken link. But the CLI, the MCP server and every planning-kit refresh read that path, so they ran with no user-context, and a kit kept whatever copy it already had. The daily run now prints a warning naming the path and the source file to link it to.
