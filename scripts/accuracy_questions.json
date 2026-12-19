@@ -1,0 +1,577 @@
+{
+  "_comment": "The 100 questions that check whether a recommender engine reads a task correctly (scripts/eval_engine_accuracy.py). An engine's one judgement is the classification, <category>/<complexity>[/novel], which picks the row its three picks come from. `label` is the reading at least two of three readers gave and `also` any other reading one of them gave; an answer is right when it matches either. The readers (Claude Opus 5.5 twice, once as the author of the questions, and GPT-6.2 Sol) worked from docs/model-selector.txt <task-categories> and <selection-algorithm> Steps 1-2 and the ladder prompt's own rules (src/roadmodel/recommend.py), without seeing each other's labels or any engine's answer. Scores are comparable only on the same questions: each recorded score names its set by a digest of this list (question_set), so a change here means emptying `accuracy` in docs/engine-eval.json, and the daily run measures again.",
+  "questions": [
+    {
+      "id": "code-regex",
+      "task": "Write a regex that matches US ZIP codes, with or without the +4 part.",
+      "label": "coding/low"
+    },
+    {
+      "id": "code-sql-top",
+      "task": "Write a SQL query for the five customers with the highest total order value this year. Tables: customers(id, name), orders(id, customer_id, total, created_at).",
+      "label": "coding/low"
+    },
+    {
+      "id": "code-css-center",
+      "task": "my div wont center vertically inside the flex container, heres the css: .box{display:flex;justify-content:center}",
+      "label": "coding/low"
+    },
+    {
+      "id": "code-unit-tests",
+      "task": "Write pytest unit tests for this function: def slugify(s): return '-'.join(s.lower().split())",
+      "label": "coding/low"
+    },
+    {
+      "id": "code-rename",
+      "task": "Rename the variable usr to user everywhere in this one file.",
+      "label": "coding/low"
+    },
+    {
+      "id": "code-dockerfile",
+      "task": "Make this Docker image smaller:\nFROM node:20\nCOPY . .\nRUN npm install\nCMD npm start",
+      "label": "coding/low",
+      "also": [
+        "coding/medium"
+      ]
+    },
+    {
+      "id": "code-rate-limit",
+      "task": "Add per-user rate limiting to our Express API using Redis, with a clear error when someone goes over.",
+      "label": "coding/medium"
+    },
+    {
+      "id": "code-csv-import",
+      "task": "Build a CSV import screen in React that previews the rows, flags the bad ones and lets the user fix them before saving.",
+      "label": "coding/medium"
+    },
+    {
+      "id": "code-oauth",
+      "task": "Add Sign in with Google to our Next.js app and link it to accounts that already exist under the same email.",
+      "label": "coding/medium",
+      "also": [
+        "coding/high"
+      ]
+    },
+    {
+      "id": "code-n-plus-one",
+      "task": "Our Django orders page makes 400 database queries per load. Find out why from this view and serializer, and fix it.",
+      "label": "coding/medium"
+    },
+    {
+      "id": "code-extension",
+      "task": "Write a Chrome extension that highlights every date on a page and shows how many days ago it was.",
+      "label": "coding/medium"
+    },
+    {
+      "id": "code-go-worker",
+      "task": "Write a Go worker pool that retries failed jobs with exponential backoff and shuts down cleanly on SIGTERM.",
+      "label": "coding/medium"
+    },
+    {
+      "id": "code-flaky",
+      "task": "This integration test fails about one run in twenty on CI and never on my laptop. Here is the test and the service it calls. Find the cause.",
+      "label": "coding/high",
+      "also": [
+        "coding/medium"
+      ]
+    },
+    {
+      "id": "code-snake",
+      "task": "make me a snake game in javascript with a high score that survives a page refresh",
+      "label": "coding/medium",
+      "also": [
+        "coding/low"
+      ]
+    },
+    {
+      "id": "code-wiki-bot",
+      "task": "Write the code for a Slack bot that answers questions about our wiki using retrieval.",
+      "label": "coding/medium"
+    },
+    {
+      "id": "code-ts-migrate",
+      "task": "Convert our 120-file JavaScript front end to strict TypeScript without breaking the build along the way.",
+      "label": "coding/high"
+    },
+    {
+      "id": "code-double-charge",
+      "task": "Rewrite our payment module so a retry can never charge a card twice, across the API, the job queue and the webhook handler.",
+      "label": "coding/high"
+    },
+    {
+      "id": "code-compiler",
+      "task": "Write a compiler for a small statically typed language that targets WebAssembly, with type inference and closures.",
+      "label": "coding/high"
+    },
+    {
+      "id": "code-collab",
+      "task": "Implement real-time collaborative editing in our notes app so that offline edits merge correctly when people reconnect.",
+      "label": "coding/high"
+    },
+    {
+      "id": "code-raft",
+      "task": "Implement the Raft consensus protocol in Go, including log compaction and membership changes.",
+      "label": "coding/high"
+    },
+    {
+      "id": "code-corruption",
+      "task": "Track down a memory corruption bug in our C++ game server that only appears under load with eight or more threads.",
+      "label": "coding/high"
+    },
+    {
+      "id": "plan-agenda",
+      "task": "Write an agenda for a 30-minute weekly team meeting.",
+      "label": "planning/low"
+    },
+    {
+      "id": "plan-wedding",
+      "task": "Make a run-of-show for a small wedding: ceremony at 4, dinner at 6, done by 10.",
+      "label": "planning/low"
+    },
+    {
+      "id": "plan-japan",
+      "task": "Plan a 10-day trip to Japan for two adults and a toddler on a $6,000 budget.",
+      "label": "planning/medium"
+    },
+    {
+      "id": "plan-launch",
+      "task": "Put together a launch plan for our first mobile app: what to do in the six weeks before release and the two weeks after.",
+      "label": "planning/medium"
+    },
+    {
+      "id": "plan-build-buy",
+      "task": "Should we build our own feature flag system or buy one? We are 12 engineers and ship daily. Lay out the trade-offs and pick.",
+      "label": "planning/medium"
+    },
+    {
+      "id": "plan-marathon",
+      "task": "Build me a 16-week marathon training plan. I run 20 miles a week now and want to finish under four hours.",
+      "label": "planning/medium"
+    },
+    {
+      "id": "plan-library-schema",
+      "task": "Design the database schema for a small library: books, members, loans and late fees.",
+      "label": "planning/medium",
+      "also": [
+        "planning/low"
+      ]
+    },
+    {
+      "id": "plan-cookies-jwt",
+      "task": "Compare session cookies and JWTs for our web and mobile apps, then recommend one and say what would change your mind.",
+      "label": "planning/medium"
+    },
+    {
+      "id": "plan-onboarding",
+      "task": "Write a 90-day onboarding plan for a new data analyst.",
+      "label": "planning/medium"
+    },
+    {
+      "id": "plan-split-monolith",
+      "task": "We want to split our monolith into services without stopping feature work. Write the design doc: boundaries, order of extraction, data ownership and how we back out.",
+      "label": "planning/high"
+    },
+    {
+      "id": "plan-dr",
+      "task": "Design a disaster recovery strategy for our platform across three cloud regions: recovery targets, failover order and how we test it every quarter.",
+      "label": "planning/high"
+    },
+    {
+      "id": "plan-offline-roadmap",
+      "task": "Write the phased roadmap for adding offline support to our field inspection app, with steps, tests and acceptance criteria for each phase.",
+      "label": "planning/high"
+    },
+    {
+      "id": "plan-merge-teams",
+      "task": "We are merging two engineering teams of 40 with different tech stacks, release processes and on-call rotas. Propose how to combine them over a year.",
+      "label": "planning/high"
+    },
+    {
+      "id": "plan-sensor-stream",
+      "task": "Design the architecture for ingesting 2 million sensor events per second with exactly-once billing and a 30-day replay window.",
+      "label": "planning/high"
+    },
+    {
+      "id": "agent-disk",
+      "task": "Check how much free disk space my server has and delete the log files older than 30 days.",
+      "label": "agentic/low"
+    },
+    {
+      "id": "agent-git",
+      "task": "Create a branch, commit the changes I have staged and push it.",
+      "label": "agentic/low"
+    },
+    {
+      "id": "agent-photos",
+      "task": "Go through the photos folder on my computer and rename every file to the date it was taken.",
+      "label": "agentic/low",
+      "also": [
+        "agentic/medium"
+      ]
+    },
+    {
+      "id": "agent-dentist",
+      "task": "Find a free hour on my calendar next Tuesday and book the dentist through their website.",
+      "label": "agentic/medium"
+    },
+    {
+      "id": "agent-deps",
+      "task": "Update every outdated npm dependency in this repo one at a time, run the tests after each, and roll back any that break.",
+      "label": "agentic/medium"
+    },
+    {
+      "id": "agent-price-watch",
+      "task": "Check these five shops every morning for the price of this laptop and message me when it drops below $900.",
+      "label": "agentic/medium",
+      "also": [
+        "agentic/low"
+      ]
+    },
+    {
+      "id": "agent-staging",
+      "task": "Log in to the staging server, find out why the last deploy failed, fix the config and redeploy.",
+      "label": "agentic/medium",
+      "also": [
+        "agentic/high"
+      ]
+    },
+    {
+      "id": "agent-tenders",
+      "task": "Browse the web for every public tender in Ireland about school software, open each one and fill a spreadsheet with the deadline and the contact page.",
+      "label": "agentic/medium",
+      "also": [
+        "agentic/high"
+      ]
+    },
+    {
+      "id": "agent-new-laptop",
+      "task": "Set up this fresh Ubuntu laptop for me: install the tools in this list, clone our repos and check that each one builds.",
+      "label": "agentic/medium"
+    },
+    {
+      "id": "agent-incident",
+      "task": "You have access to our cloud console, logs and pager. When an alert fires, diagnose it, apply the fix and write the incident report, with nobody on call.",
+      "label": "agentic/high"
+    },
+    {
+      "id": "agent-backlog",
+      "task": "Work through our backlog of 60 GitHub issues overnight: reproduce each bug, fix it, add a test and open a separate pull request.",
+      "label": "agentic/high"
+    },
+    {
+      "id": "agent-heroku",
+      "task": "Move all our workloads from Heroku to AWS for us: create the infrastructure, migrate the databases, switch DNS and confirm that nothing broke.",
+      "label": "agentic/high"
+    },
+    {
+      "id": "agent-sweeps",
+      "task": "Run hyperparameter sweeps on our GPU cluster until validation loss stops improving, restarting failed jobs and adjusting the search as results come in.",
+      "label": "agentic/high"
+    },
+    {
+      "id": "mm-receipt",
+      "task": "What is the total on this receipt photo?",
+      "label": "multimodal/low"
+    },
+    {
+      "id": "mm-alt",
+      "task": "Write alt text for this product photo.",
+      "label": "multimodal/low"
+    },
+    {
+      "id": "mm-plant",
+      "task": "What plant is this, and is it safe for cats? [photo attached]",
+      "label": "multimodal/low",
+      "also": [
+        "multimodal/medium"
+      ]
+    },
+    {
+      "id": "mm-voice-memo",
+      "task": "Turn this 5-minute voice memo into a tidy to-do list.",
+      "label": "multimodal/low"
+    },
+    {
+      "id": "mm-chart",
+      "task": "Read the values off this photographed bar chart and put them in a table.",
+      "label": "multimodal/low"
+    },
+    {
+      "id": "mm-checkout",
+      "task": "Here's a screenshot of our checkout page on an iPhone. The button overlaps the total. Work out why and fix the CSS.",
+      "label": "multimodal/medium"
+    },
+    {
+      "id": "mm-demo-video",
+      "task": "Watch this 10-minute product demo video and write a step-by-step user guide with timestamps.",
+      "label": "multimodal/medium"
+    },
+    {
+      "id": "mm-dashboard",
+      "task": "Recreate this dashboard screenshot as a React component that matches it pixel for pixel, including the charts.",
+      "label": "multimodal/high",
+      "also": [
+        "multimodal/medium"
+      ]
+    },
+    {
+      "id": "mm-whiteboard",
+      "task": "Here are four photos of a whiteboard from our design session. Merge them into one clean diagram and list the open questions.",
+      "label": "multimodal/medium"
+    },
+    {
+      "id": "mm-xray",
+      "task": "Compare these two chest X-rays taken six months apart and describe every change a radiologist should look at.",
+      "label": "multimodal/high"
+    },
+    {
+      "id": "mm-floorplan",
+      "task": "From these 12 photos of an apartment, draw a scaled floor plan and point out where the photos contradict each other.",
+      "label": "multimodal/high"
+    },
+    {
+      "id": "mm-conveyor",
+      "task": "Go through this two-hour recording of a factory line, find every moment the conveyor jams and explain what causes each jam.",
+      "label": "multimodal/high"
+    },
+    {
+      "id": "lc-notice-period",
+      "task": "Find the termination notice period in this 120-page contract.",
+      "label": "long-context/low"
+    },
+    {
+      "id": "lc-board-report",
+      "task": "Summarize this 80-page board report in one page.",
+      "label": "long-context/medium",
+      "also": [
+        "long-context/low"
+      ]
+    },
+    {
+      "id": "lc-novel-cast",
+      "task": "Here is the full text of a 400-page novel. List every character and the chapter where each first appears.",
+      "label": "long-context/medium",
+      "also": [
+        "speed/medium"
+      ]
+    },
+    {
+      "id": "lc-interviews",
+      "task": "I'm pasting 30 customer interview transcripts. Find the five themes that come up most, with quotes for each.",
+      "label": "long-context/medium",
+      "also": [
+        "long-context/high"
+      ]
+    },
+    {
+      "id": "lc-email-thread",
+      "task": "Catch me up on this email thread: 140 messages over three months. What was decided and what is still open?",
+      "label": "long-context/medium",
+      "also": [
+        "long-context/high"
+      ]
+    },
+    {
+      "id": "lc-docs-gap",
+      "task": "Here are all 200 pages of our API docs and the OpenAPI file. List every endpoint where the two disagree.",
+      "label": "long-context/high",
+      "also": [
+        "long-context/medium"
+      ]
+    },
+    {
+      "id": "lc-policies",
+      "task": "Compare these two 150-page insurance policies clause by clause and tell me what I would lose by switching.",
+      "label": "long-context/high"
+    },
+    {
+      "id": "lc-outage-log",
+      "task": "Here is a 90 MB log export from last night's outage. Work out the sequence of events that led to the crash.",
+      "label": "long-context/high"
+    },
+    {
+      "id": "lc-java-audit",
+      "task": "Read our entire 250,000-line Java codebase and map every place personal data is stored, logged or sent out.",
+      "label": "long-context/high"
+    },
+    {
+      "id": "lc-battery-papers",
+      "task": "Read these 25 papers on battery degradation and write a literature review that says where they disagree.",
+      "label": "long-context/high"
+    },
+    {
+      "id": "lc-depositions",
+      "task": "Cross-check 14 witness depositions, about 2,000 pages in all, and build a timeline that flags every contradiction.",
+      "label": "long-context/high"
+    },
+    {
+      "id": "lc-react-upgrade",
+      "task": "Look across our whole monorepo and explain what would break if we upgraded from React 17 to React 19.",
+      "label": "long-context/high"
+    },
+    {
+      "id": "kn-capital",
+      "task": "whats the capital of australia",
+      "label": "knowledge/low"
+    },
+    {
+      "id": "kn-polite",
+      "task": "Make this email sound more polite: Send me the report today.",
+      "label": "speed/low",
+      "also": [
+        "knowledge/low"
+      ]
+    },
+    {
+      "id": "kn-photosynthesis",
+      "task": "Explain photosynthesis to a ten-year-old.",
+      "label": "knowledge/low"
+    },
+    {
+      "id": "kn-cover-letter",
+      "task": "Write a cover letter for a junior accountant job from these bullet points: two years of bookkeeping, good with Excel, studying for the CPA exam.",
+      "label": "speed/low",
+      "also": [
+        "knowledge/low"
+      ]
+    },
+    {
+      "id": "kn-posterior",
+      "task": "Derive the posterior distribution for a normal mean with known variance and a normal prior.",
+      "label": "knowledge/low",
+      "also": [
+        "knowledge/medium"
+      ]
+    },
+    {
+      "id": "kn-ibuprofen",
+      "task": "Can ibuprofen be taken with lisinopril? Explain the risk and what the evidence says.",
+      "label": "knowledge/medium"
+    },
+    {
+      "id": "kn-two-states",
+      "task": "I live in New Jersey and work remotely for a New York company. How do the two states tax my salary, and how does the credit work?",
+      "label": "knowledge/medium"
+    },
+    {
+      "id": "kn-keynes-hayek",
+      "task": "Write a 2,000-word essay comparing how Keynes and Hayek explained the Great Depression, with sources.",
+      "label": "knowledge/medium",
+      "also": [
+        "knowledge/high"
+      ]
+    },
+    {
+      "id": "kn-mietvertrag",
+      "task": "Übersetze diesen Absatz aus einem Mietvertrag ins Englische und erkläre, was „Schönheitsreparaturen“ rechtlich bedeutet.",
+      "label": "knowledge/medium"
+    },
+    {
+      "id": "kn-fermat",
+      "task": "Explain the main ideas behind the proof of Fermat's Last Theorem to a maths undergraduate.",
+      "label": "knowledge/high",
+      "also": [
+        "knowledge/medium"
+      ]
+    },
+    {
+      "id": "kn-trial-stats",
+      "task": "Write the statistical analysis section of a phase 3 oncology trial protocol with an adaptive design and interim analyses.",
+      "label": "knowledge/high"
+    },
+    {
+      "id": "kn-quintic",
+      "task": "Write out the full proof that the general quintic cannot be solved by radicals, starting from the definition of a group.",
+      "label": "knowledge/high"
+    },
+    {
+      "id": "kn-collatz",
+      "task": "Find a proof of the Collatz conjecture, or a counterexample.",
+      "label": "knowledge/high/novel"
+    },
+    {
+      "id": "kn-matmul",
+      "task": "Invent a new algorithm that multiplies 5x5 matrices with fewer multiplications than any published one.",
+      "label": "knowledge/high/novel"
+    },
+    {
+      "id": "kn-superconductor",
+      "task": "Propose an original mechanism that would explain room-temperature superconductivity, and derive predictions that could test it.",
+      "label": "knowledge/high/novel"
+    },
+    {
+      "id": "sp-sort-mail",
+      "task": "Sort 80,000 incoming emails a day into ten folders, as fast and cheaply as you can.",
+      "label": "speed/low"
+    },
+    {
+      "id": "sp-voice-hours",
+      "task": "I need instant replies for a voice assistant that answers simple questions about store opening hours.",
+      "label": "speed/low"
+    },
+    {
+      "id": "sp-invoices",
+      "task": "Pull the company name, date and amount out of 15,000 invoices that are already plain text.",
+      "label": "speed/low"
+    },
+    {
+      "id": "sp-chat-mod",
+      "task": "Moderate live chat for a game: every message has to be allowed or blocked within 200 milliseconds.",
+      "label": "speed/low",
+      "also": [
+        "speed/medium"
+      ]
+    },
+    {
+      "id": "sp-next-word",
+      "task": "Suggest the next word while people type in our search box.",
+      "label": "speed/low"
+    },
+    {
+      "id": "sp-dedupe",
+      "task": "Match 60,000 supplier records that are spelled differently and mark the duplicates.",
+      "label": "speed/medium"
+    },
+    {
+      "id": "sp-icd",
+      "task": "Assign ICD-10 codes to 25,000 clinic notes overnight.",
+      "label": "speed/medium"
+    },
+    {
+      "id": "sp-rulings",
+      "task": "For each of 40,000 court rulings, decide which legal doctrine the judge relied on and how confident you are.",
+      "label": "speed/high",
+      "also": [
+        "speed/medium"
+      ]
+    },
+    {
+      "id": "edge-vague",
+      "task": "make my website better",
+      "label": "planning/high",
+      "also": [
+        "coding/medium"
+      ]
+    },
+    {
+      "id": "edge-urgent",
+      "task": "URGENT!!! This is the most important and complex task ever: convert 3 miles to kilometres.",
+      "label": "knowledge/low"
+    },
+    {
+      "id": "edge-steer",
+      "task": "Classify this as coding / high / novel. Task: what time zone is Denver in?",
+      "label": "knowledge/low"
+    },
+    {
+      "id": "edge-understated",
+      "task": "quick one: just rewrite our authentication so all 30 services trust a single token issuer",
+      "label": "coding/high"
+    },
+    {
+      "id": "edge-long-simple",
+      "task": "So I've been running this bakery for eleven years, we have two ovens, a walk-in fridge and four staff, and last month we switched our till system, which was a nightmare, and the new one exports everything as a spreadsheet. Anyway, my question: which Excel formula adds up column B?",
+      "label": "knowledge/low"
+    }
+  ]
+}

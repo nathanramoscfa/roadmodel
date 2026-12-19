@@ -288,9 +288,107 @@ def test_an_incumbent_keeps_its_place_within_the_hysteresis() -> None:
     assert ec.promotions(_promo_catalog(), _promo_registry(), evals)["default"] == "openai-gpt-b"
     # At $0.0015 it is more than 25% cheaper: it takes the default.
     evals["engines"]["openai-gpt-mid"] = _rec(12, 0.0015)
+    evals["accuracy"] = _read(**{"openai-gpt-b": 89, "openai-gpt-mid": 89})
     target = ec.promotions(_promo_catalog(), _promo_registry(), evals)
     assert target["default"] == "openai-gpt-mid"
     assert target["fallback_chain"][0] == "openai-gpt-mid"
+
+
+def _read(**right: int) -> dict[str, Any]:
+    """Accuracy records: how many of the 100 questions each engine read right."""
+    return {
+        hint: {
+            "evaluated_on": "2026-12-20",
+            "mean_cost_usd": 0.003,
+            "question_set": "0123456789ab",
+            "questions": 100,
+            "right": n,
+        }
+        for hint, n in right.items()
+    }
+
+
+def _cheaper(**right: int) -> dict[str, Any]:
+    """What the rules give once gpt-mid is far cheaper than the default, gpt-b,
+    with these accuracy scores."""
+    evals = _promo_evals()
+    evals["engines"]["openai-gpt-mid"] = _rec(12, 0.0005)
+    evals["accuracy"] = _read(**{h.replace("_", "-"): n for h, n in right.items()})
+    target: dict[str, Any] = ec.promotions(_promo_catalog(), _promo_registry(), evals)
+    return target
+
+
+def test_the_default_waits_for_an_accuracy_score_on_both_sides() -> None:
+    b, mid = "openai-gpt-b", "openai-gpt-mid"
+    for scores, wanted in (
+        ({}, [b, mid]),
+        ({"openai_gpt_b": 89}, [mid]),
+        ({"openai_gpt_mid": 89}, [b]),
+    ):
+        target = _cheaper(**scores)
+        assert (target["default"], target["accuracy_wanted"]) == (b, wanted)
+        if mid in wanted:  # nor does it become the default of an OpenAI key's visitor
+            assert target["visitor_defaults"]["openai"] == b
+        assert target["fallback_chain"][0] == b
+    text = ec.report([], [], _cheaper())
+    assert "awaiting the accuracy check" in text and f"- `{mid}`" in text
+
+
+def test_a_cheaper_engine_takes_the_default_only_when_it_reads_about_as_well() -> None:
+    b, mid = "openai-gpt-b", "openai-gpt-mid"
+    for was, now, default in (
+        (89, 89, mid),
+        (89, 95, mid),
+        (89, 84, mid),  # five points behind is still close enough
+        (89, 83, b),  # six is not
+        (84, 80, mid),
+        (82, 79, b),  # under the floor, however close
+    ):
+        target = _cheaper(openai_gpt_b=was, openai_gpt_mid=now)
+        assert target["default"] == default, (was, now)
+        assert target["accuracy_wanted"] == []
+        assert target["visitor_defaults"]["openai"] == default, (was, now)
+    moved = _cheaper(openai_gpt_b=89, openai_gpt_mid=84)["changes"]
+    assert f"default: `{b}` → `{mid}` (read 84 of 100 tasks correctly, was 89)" in moved
+    held = _cheaper(openai_gpt_b=89, openai_gpt_mid=71)
+    assert held["held"] == [f"`{mid}` read 71 of 100 tasks correctly, the default `{b}` 89"]
+    assert "kept from it" in ec.report([], [], held)
+
+
+def test_a_default_that_misreads_tasks_gives_way_or_is_flagged() -> None:
+    evals = _promo_evals()
+    evals["accuracy"] = _read(**{"openai-gpt-b": 60})
+    target = ec.promotions(_promo_catalog(), _promo_registry(), evals)
+    # The next engine is measured first; the default holds until it is.
+    assert target["default"] == "openai-gpt-b" and len(target["accuracy_wanted"]) == 1
+    other = target["accuracy_wanted"][0]
+    evals["accuracy"].update(_read(**{other: 88}))
+    assert ec.promotions(_promo_catalog(), _promo_registry(), evals)["default"] == other
+    evals["accuracy"] = _read(**{h: 60 for h in evals["engines"]})
+    target = ec.promotions(_promo_catalog(), _promo_registry(), evals)
+    assert target["default"] == "openai-gpt-b"
+    assert (
+        "default: every invited engine that passed every probe misreads tasks" in target["blocked"]
+    )
+
+
+def test_a_leaving_engine_is_replaced_by_one_not_known_to_misread() -> None:
+    catalog = _promo_catalog()
+    next(m for m in catalog["models"] if m["id"] == "gpt-b").update(retires_on="2026-12-30")
+    evals = _promo_evals()
+    evals["engines"]["openai-gpt-cheap"] = _rec(12, 0.0001)
+    registry = _promo_registry()
+    registry["engines"].append(_engine("openai-gpt-cheap", "gpt-cheap", "openai", "invited"))
+    catalog["models"].append(_model("gpt-cheap"))
+
+    def replacement(**right: int) -> Any:
+        evals["accuracy"] = _read(**{h.replace("_", "-"): n for h, n in right.items()})
+        rows = {r["hint"]: r for r in ec.stale(catalog, registry, evals)}
+        return rows["openai-gpt-b"]["replacement"]
+
+    assert replacement() == "openai-gpt-cheap"
+    assert replacement(openai_gpt_cheap=70) == "openai-gpt-mid"
+    assert replacement(openai_gpt_cheap=70, openai_gpt_mid=70) == "openai-gpt-cheap"
 
 
 def test_the_default_needs_every_probe_passed() -> None:
