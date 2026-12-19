@@ -185,7 +185,7 @@ def _context_text(path: Path) -> str:
         return ""
 
 
-def _detected(job: engines.Job, path: Path) -> Config | None:
+def _detected(path: Path) -> Config | None:
     """The best engine among every provider whose key is in the environment,
     with the rest as its alternates; None when no key is set.
 
@@ -205,7 +205,7 @@ def _detected(job: engines.Job, path: Path) -> Config | None:
             "Remove its platforms.excluded entry, or name the provider with --provider or "
             "ROADMODEL_PROVIDER."
         )
-    found = engines.ranked(allowed, job=job, jurisdictions=scoring.allowed_jurisdictions(text))
+    found = engines.ranked(allowed, jurisdictions=scoring.allowed_jurisdictions(text))
     if not found:
         raise _no_default(allowed[0], f" (detected from {PROVIDER_KEY_ENV[allowed[0]]})")
     return _with_alternates(
@@ -240,14 +240,12 @@ def load_config(
     cli_provider: str | None,
     cli_model: str | None,
     cli_user_context: Path | None,
-    job: engines.Job = "recommend",
 ) -> Config:
     """The provider, model and key for one call.
 
     A provider or model the caller names always wins. With neither, the best
     engine among every provider whose key is set (:mod:`roadmodel.engines`);
-    with only a provider, that provider's best. ``job`` says what the call is
-    for: ``roadmap`` ranks for writing a phase roadmap."""
+    with only a provider, that provider's best."""
     explicit_provider = _normalize_provider(cli_provider) or _normalize_provider(
         os.environ.get("ROADMODEL_PROVIDER")
     )
@@ -256,7 +254,7 @@ def load_config(
     if model is None:
         model = os.environ.get(MODEL_ENV, "").strip() or None
     if explicit_provider is None and model is None:
-        detected = _detected(job, user_context.resolve(cli_path=cli_user_context))
+        detected = _detected(user_context.resolve(cli_path=cli_user_context))
         if detected is not None:
             return detected
     provider = explicit_provider or _first_present_env_provider()
@@ -284,7 +282,7 @@ def load_config(
             )
         raise MissingProviderKeyError(_MISSING_KEY_REMEDIATION)
 
-    found = engines.ranked([provider], job=job) if model is None else []
+    found = engines.ranked([provider]) if model is None else []
     if model is None and not found:
         raise _no_default(provider)
     if provider == "custom" and not os.environ.get(CUSTOM_BASE_URL_ENV, "").strip():

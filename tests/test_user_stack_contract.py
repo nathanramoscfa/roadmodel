@@ -310,18 +310,12 @@ RATIONALE: TASK: Planning. PICK: Opus 4.8 is S-tier. EFFORT: Ultracode fits the 
 # --------------------------------------------------------------------------- #
 
 
-def _roadmap_prompts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
-    """Drive generate_phase_roadmap through a stub provider and capture prompts."""
+def _roadmap_request() -> str:
+    """What generate_phase_roadmap hands the agent that writes the roadmap."""
     from roadmodel import mcp_server
 
-    adapter = _FakeAdapter(ROADMAP_OUTPUT)
-    monkeypatch.setitem(recommend_module.PROVIDER_ADAPTERS, "anthropic", adapter)
-    monkeypatch.setattr(mcp_server, "_load_runtime_config", lambda job: _config(tmp_path))
-
-    app = mcp_server.create_app()
-    tool = _tool_fn(app, "generate_phase_roadmap")
-    out = tool(project_brief="Ship a billing service.", phase_number=1, prior_phases=None)
-    return {"adapter": adapter, "output": out}
+    tool = _tool_fn(mcp_server.create_app(), "generate_phase_roadmap")
+    return str(tool(project_brief="Ship a billing service.", phase_number=1, prior_phases=None))
 
 
 def _tool_fn(app: Any, name: str) -> Any:
@@ -338,8 +332,8 @@ def _tool_fn(app: Any, name: str) -> Any:
 
 
 # A representative roadmap annotation block, in the same v2 shape the
-# single-prompt path emits. The roadmap path returns raw text, so the contract
-# is enforced by the shared <output-format> in the system prompt.
+# single-prompt path emits. The agent writes the roadmap, so the contract reaches
+# it through the template.
 ROADMAP_OUTPUT = """## Step 1.1 — Scaffold the billing service
 
 MODEL: Opus 4.8
@@ -354,35 +348,20 @@ PROMPT: 1.1
 """
 
 
-def test_roadmap_path_ships_the_same_output_contract(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The roadmap annotation path must carry the identical v2 contract.
+def test_roadmap_path_ships_the_same_output_contract() -> None:
+    """The roadmap annotation path must carry the identical v2 contract: a
+    drift here would mean the two surfaces disagree about what a block holds."""
+    request = _roadmap_request()
 
-    Both paths concatenate the same bundled model-selector.txt, so a drift here
-    would mean the two surfaces disagree about what a block contains.
-    """
-    captured = _roadmap_prompts(monkeypatch, tmp_path)
-    system = captured["adapter"].calls[0]["system"]
-
-    assert "OUTPUT CONTRACT VERSION: 2" in system
-    assert "EFFORT: [Low/Medium/High/XHigh/Max/Ultracode]" in system
-    assert "THINKING: [On/Off]" in system
-    # The conditional-emission rule, without which the roadmap would re-emit
-    # MAX MODE on every block the way the operator's roadmaps used to.
-    assert "PLATFORM-CONDITIONAL" in system
-    assert "exposes-max-mode" in system
-    # And the operator's stack reaches the roadmap path too.
-    assert "platforms.allowed" in system
-    assert "FLAT-FUNDING GATE" in system
+    assert "OUTPUT CONTRACT VERSION 2" in request
+    assert "PLATFORM-CONDITIONAL" in request
+    assert "EFFORT: {{Low/Medium/High/XHigh/Max/Ultracode" in request
+    assert "THINKING: {{On or Off" in request
 
 
-def test_roadmap_annotation_blocks_parse_under_the_shared_contract(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_roadmap_annotation_blocks_parse_under_the_shared_contract() -> None:
     """A roadmap block must satisfy the same parser as a single-prompt block."""
-    captured = _roadmap_prompts(monkeypatch, tmp_path)
-    parsed = recommend_module.parse_response(captured["output"])
+    parsed = recommend_module.parse_response(ROADMAP_OUTPUT)
 
     assert parsed["platform"] == "Claude Code"
     assert parsed["effort"] == "Max"
@@ -394,27 +373,17 @@ def test_roadmap_annotation_blocks_parse_under_the_shared_contract(
     assert settings["thinking"].lower() not in EFFORT_WORDS
 
 
-def test_roadmap_path_front_loads_the_contract_rules(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The roadmap path must carry the same front-loaded rules as /recommend.
+def test_roadmap_path_takes_its_settings_from_the_scorer() -> None:
+    """Picks an engine wrote inside a long document drifted from /recommend's:
+    it down-tiered the model and settled at ``High`` on a flat-funded plan. The
+    agent takes each step's table from roadmap_settings, which computes it from
+    the operator's user-context, so that instruction leads the template and the
+    user-context itself stays on this machine."""
+    request = _roadmap_request()
 
-    Measured drift, before this header existed: with the selector alone, roadmap
-    blocks correctly omitted MAX MODE and kept THINKING a toggle, but settled at
-    ``EFFORT: High`` on a flat-funded plan — the <objective> FLAT-FUNDING GATE
-    was buried too deep to survive generating a long document. Losing this
-    header silently reintroduces that drift, so pin it.
-    """
-    captured = _roadmap_prompts(monkeypatch, tmp_path)
-    system = captured["adapter"].calls[0]["system"]
-
-    assert "PLATFORM-CONDITIONAL SETTINGS" in system
-    assert "'THINKING: Max' is invalid" in system
-    assert "FLAT-FUNDING GATE" in system
-    assert "the complexity ladder is a FLOOR" in system
-    assert "HARD filter" in system
-    # The header must lead, so it is not buried behind the whole template.
-    assert system.index("PLATFORM-CONDITIONAL SETTINGS") < 2000
+    assert request.index("call this server's roadmap_settings tool") < request.index("<template>")
+    assert "name no column to run" in request
+    assert "platforms.allowed" not in request
 
 
 # --------------------------------------------------------------------------- #
@@ -485,19 +454,3 @@ def test_usage_pool_status_reranks_an_exhausted_pool() -> None:
         "UNFUNDED for the window",
     ):
         assert needle in window, needle
-
-
-def test_roadmap_header_states_the_capped_default(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The roadmap path's front-loaded gate is conditional on `uncapped` and
-    carries the CAPPED HEADROOM rule for every step, so a phase roadmap written
-    for a capped operator no longer lands every step at Max."""
-    captured = _roadmap_prompts(monkeypatch, tmp_path)
-    system = captured["adapter"].calls[0]["system"]
-    gate = system.find("- FLAT-FUNDING GATE: when the chosen platform is subscription-funded")
-    assert gate != -1
-    assert "'Consumption headroom: uncapped'" in system[gate : gate + 700]
-    assert "- CAPPED HEADROOM (the DEFAULT" in system
-    assert "Never raise a step to Max 'because it is funded'" in system
-    assert system.index("- CAPPED HEADROOM (the DEFAULT") < 3500

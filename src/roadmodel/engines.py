@@ -18,10 +18,7 @@ recommendation:
    chose for someone paying with their own key) before its other engines.
 4. The larger share of the probes passed, then the cheaper per call.
 
-This is the order of the registry's own fallback chain. The test covers
-recommendations only, so for a phase roadmap (``job="roadmap"``), which is
-planning work, steps 3 and 4 are the catalog's planning rating, then the
-measured cost.
+This is the order of the registry's own fallback chain.
 
 A provider the test does not cover offers its current catalog models: the
 strongest at planning, then at knowledge, then the cheapest. A model hosted
@@ -34,14 +31,12 @@ import json
 from collections.abc import Iterable
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any, Final, Literal
+from typing import Any, Final
 
 from roadmodel import cost as _cost
 from roadmodel import data_files as _data
 from roadmodel.errors import BundledDocNotFoundError, ProviderCallError
 from roadmodel.providers.registry import COMPATIBLE_PROVIDERS, MODEL_ENV
-
-Job = Literal["recommend", "roadmap"]
 
 REGISTRY_FILE: Final = "engines.json"
 EVAL_FILE: Final = "engine-eval.json"
@@ -191,12 +186,11 @@ def _price(model: dict[str, Any]) -> float:
 def ranked(
     providers: Iterable[str],
     *,
-    job: Job = "recommend",
     jurisdictions: set[str] | None = None,
 ) -> list[Engine]:
-    """The engines ``providers`` offer for ``job``, best first (module
-    docstring). Empty when none of them has one (an aggregator or a local
-    server whose models the caller must name)."""
+    """The engines ``providers`` offer, best first (module docstring). Empty
+    when none of them has one (an aggregator or a local server whose models the
+    caller must name)."""
     catalog = _cost._load_catalog()
     models = {str(m["id"]): m for m in catalog.get("models", [])}
     methods = {str(m["id"]): m for m in catalog.get("access_methods", [])}
@@ -216,11 +210,7 @@ def ranked(
                 continue
             tested = True
             model = models.get(str(entry.get("catalog_id")))
-            choice: tuple[float, float] = (
-                (_tier(model or {}, "planning"), 0.0)
-                if job == "roadmap"
-                else (entry["hint"] not in defaults, -pass_share(rec))
-            )
+            choice = (entry["hint"] not in defaults, -pass_share(rec))
             found.append(
                 (
                     (outside, 0, not _current(model), *choice, call_cost(rec)),
