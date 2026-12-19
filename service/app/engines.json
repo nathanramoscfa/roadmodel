@@ -144,6 +144,18 @@
       "temperature": null,
       "menu": "invited",
       "notes": "Added 2026-11-29 by scripts/engine_candidates.py (successor of Haiku 4.5). Off the menu until scripts/eval_recommend_engines.py passes it."
+    },
+    {
+      "hint": "google-gemini-helium",
+      "catalog_id": "gemini-helium",
+      "provider": "google",
+      "model": "gemini-helium",
+      "thinking_budget": 0,
+      "max_output_tokens": 2048,
+      "ladder_max_output_tokens": 6144,
+      "temperature": 0.0,
+      "menu": null,
+      "notes": "Added 2026-12-19 by scripts/engine_candidates.py (current low-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
     }
   ]
 }

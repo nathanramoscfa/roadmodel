@@ -952,7 +952,7 @@ Tier ratings:
 - **Tier ratings:** Coding **A** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
 - **Headline benchmarks:** Artificial Analysis has not measured Gemini 4 Hydrogen yet, so its letters are estimates
 - **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a medium price. It is the cheapest model in the catalog rated S for planning.
+- **Best for:** Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a medium price.
 
 #### GPT-5.5 — `gpt-5.5`
 
@@ -1306,7 +1306,7 @@ Tier ratings:
 - **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
 - **Headline benchmarks:** AA Intelligence Index 56.0 (max); HLE 55.0% (max); SciCode 61.0 (max); AA-LCR 0.827
 - **Pricing notes:** Requires Max Mode on legacy request-based plans; Same per-token rates as Claude Sonnet 5; US-only endpoints are priced 10% higher ($2.20/M input, $11/M output); Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)
-- **Best for:** Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a low price. Its AA Intelligence Index of 56.0 ranks 2nd of 17 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for coding.
+- **Best for:** Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a low price. Its AA Intelligence Index of 56.0 ranks 2nd of 17 measured models, the highest of any model at its price or lower.
 
 #### Gemini 3 Pro — `gemini-3-pro`
 
@@ -1420,6 +1420,14 @@ Tier ratings:
 - **Pricing notes:** Hidden by default; Requires Max Mode on legacy request-based plans; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge); No separate cache-write fee
 - **Best for:** Moonshot's Kimi K3 flagship at high-tier pricing ($3/$15) — a strong near-frontier reasoning + coding model with 1M extended-context support at flat per-token rates and AA Intelligence Index 43.6 (max), competitive with GPT-5.6 Sol and Opus 5 on knowledge/coding indices; text-only (no multimodal) and notably slow (~38 tokens/s). Routed via Cursor's pool only; cn-jurisdiction excluded by the default allowed-jurisdictions list unless the user opts into cn.
 
+#### Gemini Helium — `gemini-helium`
+
+- **Pricing:** Input $1.50/M · Output $7.50/M
+- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **A**
+- **Headline benchmarks:** Artificial Analysis has not measured Gemini Helium yet, so its letters are estimates
+- **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
+- **Best for:** Frontier-class coding, planning and agentic work, plus strong long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for coding.
+
 ## Access Methods
 
 Each access method is a way to run one or more models from
@@ -1511,21 +1519,21 @@ Billing types:
 #### Google AI Studio API — `google-api`
 
 - **Billing:** per-token (requires google-api-key)
-- **Supports models:** gemini-3.1-pro,gemini-3-pro,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash,gemini-4-argon,gemini-4-carbon,gemini-4-hydrogen,gemini-4-neon
+- **Supports models:** gemini-3.1-pro,gemini-3-pro,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash,gemini-4-argon,gemini-4-carbon,gemini-4-hydrogen,gemini-4-neon,gemini-helium
 - **Toggles:** Max Mode — no · Thinking — yes · Orchestration — no
 - **Best for:** Programmatic / scripted Gemini use with a Google API key. Pay-per-token at Google's published rates. Exposes the discrete Gemini thinking-level dial (`minimal`, `low`, `medium`, `high`, `xhigh`) shared across the 3.x and 2.5 generations — per-model support varies (Gemini 3 Pro is low/high only; Gemini 3.1 Pro / 3.7 Flash / 3.8 Flash / 2.5 Pro / 2.5 Flash / 2.5 Flash-Lite are low/medium/high without `minimal`; `minimal` appears on Flash-line models such as 3.6 Flash, 3.5 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite Image, and 3 Flash). Powers the roadmodel SaaS free-tier surfaces (/recommend on Gemini 2.5 Flash; /roadmap on Gemini 2.5 Flash with 3.1 Pro escalation).
 
 #### Gemini CLI — `gemini-cli`
 
 - **Billing:** per-token (requires google-api-key)
-- **Supports models:** gemini-4-carbon,gemini-4-argon,gemini-4-neon,gemini-4-hydrogen,gemini-3.1-pro,gemini-3-pro,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash,gemini-2.5-flash
+- **Supports models:** gemini-helium,gemini-4-carbon,gemini-4-argon,gemini-4-neon,gemini-4-hydrogen,gemini-3.1-pro,gemini-3-pro,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash,gemini-2.5-flash
 - **Toggles:** Max Mode — no · Thinking — yes · Orchestration — no
 - **Best for:** Since 2026-06-18 the Gemini CLI serves only paid Gemini API keys and Gemini Code Assist Standard / Enterprise licences: Google AI Pro, Ultra and free personal accounts moved to Antigravity (`antigravity`). Terminal-driven Gemini use; the CLI surface for multimodal and long-context Gemini work outside Cursor's pool. Exposes the discrete Gemini thinking-level dial (`minimal`, `low`, `medium`, `high`, `xhigh`) — per-model support varies (Gemini 3 Pro is low/high only; Gemini 3.1 Pro / 3.7 Flash / 3.8 Flash / 2.5 Pro / 2.5 Flash / 2.5 Flash-Lite are low/medium/high without `minimal`; `minimal` appears on Flash-line models such as 3.6 Flash, 3.5 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite Image, and 3 Flash).
 
 #### Gemini (web / app) — `gemini-app`
 
 - **Billing:** subscription-included (requires gemini-advanced-subscription)
-- **Supports models:** gemini-4-carbon,gemini-4-argon,gemini-4-neon,gemini-4-hydrogen,gemini-3.1-pro,gemini-3-pro,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash,gemini-2.5-flash
+- **Supports models:** gemini-helium,gemini-4-carbon,gemini-4-argon,gemini-4-neon,gemini-4-hydrogen,gemini-3.1-pro,gemini-3-pro,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash,gemini-2.5-flash
 - **Toggles:** Max Mode — no · Thinking — yes · Orchestration — no
 - **Best for:** Chat-driven Gemini use under the Gemini Advanced subscription budget.
 
@@ -1586,7 +1594,7 @@ Billing types:
 #### Cursor — `cursor`
 
 - **Billing:** subscription-pool (requires cursor-or-x-subscription)
-- **Supports models:** gpt-6-luna,gpt-6.1-terra,gpt-6.2-astra,gpt-6.2-sol,gpt-6.3-astra,gemini-4-neon,claude-fable-5.2,gemini-3.5-flash-lite,gemini-4-carbon,gemini-4-hydrogen,claude-sonnet-5-5,glm-5.3,glm-5.3-flash,claude-opus-5-5,claude-opus-5,opus-4.8,claude-fable-5.1,claude-fable-5,opus-4.7,gpt-5.5,gpt-5.6-sol,claude-sonnet-5,sonnet-4.6,gpt-5.4,kimi-k3,gpt-5.3-codex,gpt-5.2,gpt-5.2-codex,gpt-5.6-terra,gemini-3.1-pro,gemini-3-pro,gpt-5,gpt-5.1-codex-max,gpt-5.1-codex,gemini-3.5-flash,gemini-3.6-flash,claude-4.5-haiku,muse-spark-1.3,gpt-5.4-mini,gpt-5.4-nano,grok-4.7,grok-4.6,kimi-k2.7-code,gemini-3.7-flash,gemini-3.8-flash,gemini-3-flash,composer-2.5,gemini-2.5-flash,gpt-5-mini,gpt-5.1-codex-mini,gpt-5.6-luna,glm-5.2,claude-haiku-5-5,gemini-4-argon,muse-wonder
+- **Supports models:** gemini-helium,gpt-6-luna,gpt-6.1-terra,gpt-6.2-astra,gpt-6.2-sol,gpt-6.3-astra,gemini-4-neon,claude-fable-5.2,gemini-3.5-flash-lite,gemini-4-carbon,gemini-4-hydrogen,claude-sonnet-5-5,glm-5.3,glm-5.3-flash,claude-opus-5-5,claude-opus-5,opus-4.8,claude-fable-5.1,claude-fable-5,opus-4.7,gpt-5.5,gpt-5.6-sol,claude-sonnet-5,sonnet-4.6,gpt-5.4,kimi-k3,gpt-5.3-codex,gpt-5.2,gpt-5.2-codex,gpt-5.6-terra,gemini-3.1-pro,gemini-3-pro,gpt-5,gpt-5.1-codex-max,gpt-5.1-codex,gemini-3.5-flash,gemini-3.6-flash,claude-4.5-haiku,muse-spark-1.3,gpt-5.4-mini,gpt-5.4-nano,grok-4.7,grok-4.6,kimi-k2.7-code,gemini-3.7-flash,gemini-3.8-flash,gemini-3-flash,composer-2.5,gemini-2.5-flash,gpt-5-mini,gpt-5.1-codex-mini,gpt-5.6-luna,glm-5.2,claude-haiku-5-5,gemini-4-argon,muse-wonder
 - **Toggles:** Max Mode — no · Thinking — yes · Orchestration — no
 - **Best for:** Cursor IDE (Grok Build since 2026-12) — single Platform covering both UI modes (Composer for multi-file autonomous editing; Chat for interactive model-picker). The operator picks the mode at task time based on the chosen Model: composer-2 / composer-2.5 imply Composer mode; frontier models (opus-4.7, gpt-5.5, sonnet-4.6, etc.) imply Chat mode. Cursor's own Auto and Premium routing modes are deliberately NOT enumerated as roadmodel-recommendable models because their routing is opaque (see `jurisdiction-context` for the rationale) — operators who want routing behavior pick a specific fixed model and let Cursor's pool handle the call. What a plan covers at $0 marginal cost depends on the plan: a legacy Cursor plan (Pro, Pro+, Ultra) covers every model from its two monthly pools; The X Subscription (Plus, Premium, Super, Ultra) covers only Grok Build's own models (Grok, Composer) from a weekly pool, and on Premium and above third-party models bill at API list price from prepaid credit (Plus has none). Defer to claude-code when the chosen model is Claude and claude.ai Max is active (Max budget is cheaper marginal cost than burning Cursor pool tokens on Claude calls that have a dedicated Anthropic subscription path).
 
@@ -1595,7 +1603,7 @@ Billing types:
 #### GitHub Copilot — `copilot`
 
 - **Billing:** subscription-pool (requires github-copilot-paid-plan)
-- **Supports models:** gpt-6-luna,gpt-6.1-terra,gpt-6.2-astra,gpt-6.2-sol,gpt-6.3-astra,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5,claude-fable-5.2,gemini-3.8-flash,gemini-4-argon,gemini-4-carbon,gemini-4-hydrogen,gemini-4-neon,grok-4.7,kimi-k3
+- **Supports models:** gemini-helium,gpt-6-luna,gpt-6.1-terra,gpt-6.2-astra,gpt-6.2-sol,gpt-6.3-astra,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5,claude-fable-5.2,gemini-3.8-flash,gemini-4-argon,gemini-4-carbon,gemini-4-hydrogen,gemini-4-neon,grok-4.7,kimi-k3
 - **Toggles:** Max Mode — no · Thinking — yes · Orchestration — no
 - **Best for:** GitHub Copilot: one Platform for Copilot Chat in VS Code and the other IDEs, the Copilot CLI and the Copilot cloud agent, which all draw on one monthly allowance. Since 2026-06-01 the paid plans (Copilot Pro, Pro+ and Max; Business and Enterprise per seat) bill model use in AI credits (1 credit = $0.01) at the makers' per-token list prices, and each plan includes a monthly allowance (on Pro, Pro+ and Max it is worth more than the plan costs); past it, use is billed against a budget the operator sets. $0 marginal until the allowance is spent. supports-models is synced daily from GitHub's Models and pricing page (update/extract_copilot_models.py), matched by name; Microsoft's MAI Code models run only on Copilot and are not catalogued. The plans differ in models, not only in allowance: Copilot Pro runs fewer of them than Pro+ and Max (no Claude Opus or Fable, and none of the larger GPT and Gemini 4 models). The same sync reads GitHub's per-plan table into update/plan-models.json, which the catalog publishes as each narrowed tier's models_included; a model the operator's plan leaves out is not funded on copilot. Effort is set per model: in VS Code from the model picker (the arrow beside a reasoning model's name opens its effort levels), in the Copilot CLI with the model; GitHub's docs name no levels and no defaults, and VS Code starts each model at a recommended level. Copilot's Auto model selection (10% cheaper) is a routing mode, NOT a recommendable engine, as with Cursor's Auto. Defer to claude-code or codex-cli when the chosen model is that maker's and its subscription is active: the maker's plan is dedicated budget, while Copilot's allowance can serve every other maker's models.
 
@@ -1613,7 +1621,7 @@ Billing types:
 #### OpenRouter — `openrouter`
 
 - **Billing:** per-token (requires openrouter-api-key)
-- **Supports models:** gpt-6.3-astra,mistral-large-4,gemini-4-neon,gpt-6.2-astra,gpt-6.2-sol,gemini-4-hydrogen,gemini-4-carbon,claude-fable-5.2,gpt-6.1-terra,gemini-3.5-flash-lite,gemini-3.1-flash-lite,claude-sonnet-5-5,claude-opus-5-5,claude-opus-5,opus-4.8,claude-fable-5.1,claude-fable-5,opus-4.7,claude-sonnet-5,sonnet-4.6,claude-4.5-haiku,gpt-6-astra,gpt-6.1-sol,gpt-6-sol,gpt-6-luna,gpt-5.6-sol,gpt-5.5,gpt-5.6-terra,gpt-5.4,gpt-5.3-codex,gpt-5.2,gpt-5.2-codex,gpt-5.1-codex-max,gpt-5.1-codex,gpt-5.1-codex-mini,gpt-5,gpt-5.6-luna,gpt-5.4-mini,gpt-5.4-nano,gpt-5-mini,gemini-3.1-pro,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash,gemini-2.5-flash,grok-4.7,grok-4.6,grok-4.3,deepseek-v4-pro,deepseek-flash,mistral-medium-3.5,mistral-small-4,codestral,glm-5.3,glm-5.3-flash,glm-5.2,glm-4.6,glm-4.5-air,gpt-oss-120b,gpt-oss-20b,kimi-k3,kimi-k2.7-code,muse-spark-1.3,claude-haiku-5-5,gemini-4-argon,muse-wonder
+- **Supports models:** gemini-helium,gpt-6.3-astra,mistral-large-4,gemini-4-neon,gpt-6.2-astra,gpt-6.2-sol,gemini-4-hydrogen,gemini-4-carbon,claude-fable-5.2,gpt-6.1-terra,gemini-3.5-flash-lite,gemini-3.1-flash-lite,claude-sonnet-5-5,claude-opus-5-5,claude-opus-5,opus-4.8,claude-fable-5.1,claude-fable-5,opus-4.7,claude-sonnet-5,sonnet-4.6,claude-4.5-haiku,gpt-6-astra,gpt-6.1-sol,gpt-6-sol,gpt-6-luna,gpt-5.6-sol,gpt-5.5,gpt-5.6-terra,gpt-5.4,gpt-5.3-codex,gpt-5.2,gpt-5.2-codex,gpt-5.1-codex-max,gpt-5.1-codex,gpt-5.1-codex-mini,gpt-5,gpt-5.6-luna,gpt-5.4-mini,gpt-5.4-nano,gpt-5-mini,gemini-3.1-pro,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash,gemini-2.5-flash,grok-4.7,grok-4.6,grok-4.3,deepseek-v4-pro,deepseek-flash,mistral-medium-3.5,mistral-small-4,codestral,glm-5.3,glm-5.3-flash,glm-5.2,glm-4.6,glm-4.5-air,gpt-oss-120b,gpt-oss-20b,kimi-k3,kimi-k2.7-code,muse-spark-1.3,claude-haiku-5-5,gemini-4-argon,muse-wonder
 - **Toggles:** Max Mode — no · Thinking — yes · Orchestration — no
 - **Best for:** Per-token AGGREGATOR that resells other makers' models behind one OpenAI-format endpoint and one key (openrouter.ai) — like Cursor's pool but paid per call, not a subscription. Reaches most of the catalog: supports-models is synced daily from openrouter.ai/models (OpenRouter's public model list): each catalogued model it lists as a text chat route, matched by name (absent today: composer-2.5, which is Cursor-only, and gemini-3-pro, which OpenRouter serves only as an image model). The operator should trust it LESS than a provider-direct method — prefer the maker's own method when the operator holds that key. BILLING: OpenRouter charges the maker's list price plus its platform fee (~5% on credit purchases at authoring), so the catalog price is a FLOOR for this method, never an exact estimate. ROUTING: a request may be served by any of OpenRouter's upstream hosts for that model; the MODEL-level jurisdiction filter (Step 0b) still governs which models are eligible, and this method's `us` code is OpenRouter's own (the operator's counterparty), NOT the upstream host's. Exposes the maker's reasoning dial where the routed model documents one (`reasoning_effort` on OpenAI / gpt-oss / GLM / DeepSeek families). Never the maker of any model it resells: the cross-provider BACKUP guard resolves makers through provider-direct methods, exactly as it does for Cursor.
 
@@ -1754,8 +1762,8 @@ Guardrails:
     context (opus-4.7 1M, opus-4.8 1M, claude-opus-5 1M, claude-opus-5-5 1M, gemini-3.1-pro 1M, gemini-3.5-flash-lite 1M) over forcing
     a smaller-context model into Max Mode truncation.
   - For PRIMARY = `coding` at S-tier requirement, the candidate set is
-    claude-sonnet-5-5, gemini-4-neon, claude-opus-5-5, gemini-4-carbon, muse-wonder, claude-fable-5.2; cost tie-breaker favors
-    claude-sonnet-5-5 when the ratings are equivalent for the prompt.
+    gemini-helium, claude-sonnet-5-5, gemini-4-neon, claude-opus-5-5, gemini-4-carbon, muse-wonder, claude-fable-5.2; cost tie-breaker favors
+    gemini-helium when the ratings are equivalent for the prompt.
   - Default to composer-2.5 for routine multi-file implementation when a
     coding-A rating suffices; escalate only on a concrete capability
     gap.

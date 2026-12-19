@@ -229,6 +229,29 @@
         "knowledge": "S"
       }
     },
+    "gemini-helium": {
+      "low": {
+        "coding": "A",
+        "planning": "A",
+        "agentic": "S",
+        "long-context": "A",
+        "knowledge": "A"
+      },
+      "medium": {
+        "coding": "A",
+        "planning": "A",
+        "agentic": "S",
+        "long-context": "A",
+        "knowledge": "A"
+      },
+      "high": {
+        "coding": "S",
+        "planning": "S",
+        "agentic": "S",
+        "long-context": "A",
+        "knowledge": "A"
+      }
+    },
     "glm-5.3": {
       "low": {
         "coding": "A",

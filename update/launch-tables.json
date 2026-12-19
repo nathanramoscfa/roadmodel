@@ -1385,6 +1385,115 @@
       "checked_on": "2026-12-12",
       "attempts": 1,
       "spent_usd": 0.765
+    },
+    "gemini-helium": {
+      "release_date": "2026-12-18",
+      "tables": [
+        {
+          "source": "https://storage.googleapis.com/deepmind-media/gemini/gemini_helium_model_evaluation.pdf",
+          "columns": [
+            "gemini-helium",
+            "gemini-4-hydrogen",
+            "gpt-6.1-terra",
+            "claude-sonnet-5-5"
+          ],
+          "rows": [
+            {
+              "benchmark": "SWE-sweep (mini-SWE)",
+              "values": [
+                9.1,
+                5.3,
+                6.2,
+                6.1
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "SWE-sweep (Antigravity CLI)",
+              "values": [
+                18.9,
+                13.5,
+                null,
+                null
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Terminal-Bench 4.1 (Cheating adjusted)",
+              "values": [
+                60.0,
+                59.7,
+                53.3,
+                63.9
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Agents' Last Exam v1.1 (ALE Claw)",
+              "values": [
+                74.3,
+                67.3,
+                65.0,
+                68.8
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "AutomationBench v1.5 (Pass^5)",
+              "values": [
+                52.0,
+                44.0,
+                24.0,
+                35.0
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "MKA (Climb WSR)",
+              "values": [
+                null,
+                53.4,
+                null,
+                null
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Video-MME-v2 (Group score)",
+              "values": [
+                64.6,
+                64.1,
+                56.7,
+                49.0
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "GraphWalks 256k to 1M, BFS (F1)",
+              "values": [
+                86.8,
+                58.5,
+                76.0,
+                77.9
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Terminal-Bench Science 0.1 (Native harness)",
+              "values": [
+                61.0,
+                52.9,
+                58.3,
+                59.9
+              ],
+              "higher_is_better": true
+            }
+          ]
+        }
+      ],
+      "checked_on": "2026-12-19",
+      "attempts": 1,
+      "spent_usd": 1.425
     }
   }
 }
