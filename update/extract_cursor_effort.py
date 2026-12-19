@@ -234,12 +234,16 @@ def refresh(
     catalog_names: list[str],
     current: Iterable[str] | None = None,
     read_ok: set[str] | None = None,
+    ids: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, Any], list[tuple[str, str]]]:
     """A fresh snapshot, plus a review item for each thing it could not settle.
+    ``ids`` (catalog id -> name) names a page titled by the id's words, such as
+    "Gemini 4 Carbon" for Gemini Carbon (``gemini-4-carbon``).
     ``current`` (the catalog's current model names) limits "no longer states
     levels" reviews to models still current; ``read_ok`` collects what read
     cleanly: ``models``, ``plans`` and each page's model name."""
-    names = {_key(n): n for n in catalog_names}
+    names = {_key(mid): name for mid, name in (ids or {}).items()}
+    names |= {_key(n): n for n in catalog_names}
     live = None if current is None else {_key(n) for n in current}
     ok = read_ok if read_ok is not None else set()
     prev_levels = dict(previous.get("per_model_effort") or {})
@@ -394,6 +398,10 @@ def _catalog_names(path: Path = CATALOG_PATH) -> list[str]:
     return [str(m["name"]) for m in json.loads(path.read_text())["models"]]
 
 
+def _catalog_ids(path: Path = CATALOG_PATH) -> dict[str, str]:
+    return {str(m["id"]): str(m["name"]) for m in json.loads(path.read_text())["models"]}
+
+
 def _current_names(path: Path = CATALOG_PATH) -> list[str]:
     return [
         str(m["name"])
@@ -428,7 +436,9 @@ def main() -> int:
     previous = json.loads(args.output.read_text()) if args.output.exists() else {}
     read_ok: set[str] = set()
     current = _current_names()
-    snapshot, review = refresh(previous, fetch_text, _catalog_names(), current, read_ok)
+    snapshot, review = refresh(
+        previous, fetch_text, _catalog_names(), current, read_ok, _catalog_ids()
+    )
     args.output.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n")
     print(f"extract_cursor_effort: wrote {args.output} ({len(review)} for review)")
     if args.open_issues is not None and args.settled is not None:

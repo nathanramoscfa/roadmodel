@@ -1085,23 +1085,23 @@
     </tier>
     <tier cost="high">
 
-      <model id="gemini-4-neon" name="Gemini 4 Neon"
+      <model id="gemini-4-neon" name="Gemini Neon"
              input-price-per-1m="$3.00" output-price-per-1m="$15.00"
              jurisdiction="us"
              tier-coding="S" tier-planning="S" tier-agentic="S"
              tier-multimodal="A" tier-long-context="A" tier-knowledge="S"
              tier-speed="B"
-             headline-benchmarks="Artificial Analysis has not measured Gemini 4 Neon yet, so its letters are estimates"
+             headline-benchmarks="Artificial Analysis has not measured Gemini Neon yet, so its letters are estimates"
              pricing-notes="Provider-direct Google API per-token pricing (not via the Cursor pool)"
              prose-generated="best-for headline-benchmarks"
              best-for="Frontier-class coding, planning, agentic work and knowledge, plus strong multimodal input and long context, at a high price. It is the cheapest model in the catalog rated S for knowledge." added-on="2026-11-18"/>
-      <model id="gemini-4-carbon" name="Gemini 4 Carbon"
+      <model id="gemini-4-carbon" name="Gemini Carbon"
              input-price-per-1m="$4.00" output-price-per-1m="$20.00"
              jurisdiction="us"
              tier-coding="S" tier-planning="S" tier-agentic="S"
              tier-multimodal="S" tier-long-context="S" tier-knowledge="S"
              tier-speed="B"
-             headline-benchmarks="Artificial Analysis has not measured Gemini 4 Carbon yet, so its letters are estimates"
+             headline-benchmarks="Artificial Analysis has not measured Gemini Carbon yet, so its letters are estimates"
              pricing-notes="Provider-direct Google API per-token pricing (not via the Cursor pool)"
              prose-generated="best-for headline-benchmarks"
              best-for="Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge at a high price." added-on="2026-11-12"/>
@@ -1158,13 +1158,13 @@
              pricing-notes="-"
              prose-generated="best-for headline-benchmarks"
              best-for="Frontier-class coding, planning, agentic work and knowledge, plus strong long context, at a medium price. Its AA Intelligence Index of 52.6 ranks 3rd of 18 measured models. Superseded by Gemini 4 Carbon." added-on="2026-10-20" superseded-by="gemini-4-carbon" superseded-on="2026-12-08" shutdown-on="2026-12-15" retired-on="2026-12-15"/>
-      <model id="gemini-4-hydrogen" name="Gemini 4 Hydrogen"
+      <model id="gemini-4-hydrogen" name="Gemini Hydrogen"
              input-price-per-1m="$1.50" output-price-per-1m="$7.50"
              jurisdiction="us"
              tier-coding="A" tier-planning="S" tier-agentic="S"
              tier-multimodal="A" tier-long-context="A" tier-knowledge="A"
              tier-speed="A"
-             headline-benchmarks="Artificial Analysis has not measured Gemini 4 Hydrogen yet, so its letters are estimates"
+             headline-benchmarks="Artificial Analysis has not measured Gemini Hydrogen yet, so its letters are estimates"
              pricing-notes="Provider-direct Google API per-token pricing (not via the Cursor pool)"
              prose-generated="best-for headline-benchmarks"
              best-for="Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a medium price." added-on="2026-11-13"/>

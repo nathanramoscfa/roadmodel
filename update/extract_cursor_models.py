@@ -104,9 +104,12 @@ def listed_names(markdown: str) -> list[str]:
 
 def catalog_keys(selector_text: str) -> dict[tuple[str, ...], str]:
     """Each live model's name key -> its id. A key two models share maps to
-    neither, so an ambiguous name never lands on the wrong model."""
+    neither, so an ambiguous name never lands on the wrong model. The id's own
+    words key it too where no name does: the page writes "Gemini 4 Carbon" for
+    ``gemini-4-carbon``, named Gemini Carbon since 2026-12-18."""
     out: dict[tuple[str, ...], str] = {}
     shared: set[tuple[str, ...]] = set()
+    ids: dict[tuple[str, ...], str] = {}
     for match in MODEL_RE.finditer(selector_text):
         attrs = dict(ATTR_RE.findall(match.group(1)))
         mid, name = attrs.get("id"), attrs.get("name")
@@ -115,6 +118,9 @@ def catalog_keys(selector_text: str) -> dict[tuple[str, ...], str]:
         key = name_key(name)
         if key in out and out[key] != mid:
             shared.add(key)
+        out.setdefault(key, mid)
+        ids.setdefault(name_key(mid), mid)
+    for key, mid in ids.items():
         out.setdefault(key, mid)
     for key in shared:
         del out[key]

@@ -291,12 +291,22 @@ def _load_user_context_text() -> str:
 _MAKER_PREFIXES: Final = frozenset({"anthropic", "claude", "openai", "google", "xai"})
 
 
+def spelled_id(model_id: str) -> str:
+    """A model id as a name spells it: ``gemini-4-carbon`` -> "gemini 4 carbon".
+    A model its maker renames ("Gemini 4 Carbon" to "Gemini Carbon") still
+    answers to the name its id spells, which roadmaps and other pages keep."""
+    return model_id.replace("-", " ").lower()
+
+
 def _resolve_model(model_id: str, catalog: dict[str, Any]) -> dict[str, Any]:
     models = catalog.get("models", [])
     ref = model_id.strip()
     while True:
         for entry in models:
             if entry["id"] == ref or entry["name"] == ref:
+                return _as_dict(entry)
+        for entry in models:
+            if spelled_id(str(entry["id"])) == ref.lower():
                 return _as_dict(entry)
         maker, _, rest = ref.partition(" ")
         if maker.lower() not in _MAKER_PREFIXES or not rest.strip():

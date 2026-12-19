@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.134] — 2026-12-18
+
+- **Gemini Helium joins the catalog, and three Gemini models take Google's new names.** Google released Gemini Helium on 2026-12-18 at $1.50 input and $7.50 output per 1M tokens, the same price as Gemini Hydrogen, and the bundled catalog now lists it. Artificial Analysis has not measured it yet, so its scores are estimates. The same day Google dropped the "4" from Gemini 4 Carbon, Gemini 4 Neon and Gemini 4 Hydrogen; they are now Gemini Carbon, Gemini Neon and Gemini Hydrogen, with the same ids (`gemini-4-carbon` and so on), prices and scores. The old names still work: the CLI, the recommender and roadmaps written before this match a model by the name its id spells, and so do the readers of vendor pages that have not changed yet.
+
 - **The catalog reads Google's new pricing page, and a Gemini model with no number in its name.** Google changed the layout of its pricing page in mid-December, and from 2026-12-15 the reader found no models on it (#1826), so Gemini prices went unchecked. When Gemini Helium was released on 2026-12-18, the refresh declined it as unpriced. The reader would have skipped it on the old layout too, because it took only names such as "Gemini 4 Carbon" for models. It now reads the new layout, and takes a section with no version number for a text model when its Standard table sells plain text output. Google also dropped the "4" from the names of Gemini 4 Carbon, Neon and Hydrogen that day; the reader goes by the model id under each heading, so they keep their entries instead of joining a second time.
 
 ## [0.2.133] — 2026-12-17

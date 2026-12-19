@@ -263,6 +263,9 @@ def build(
             missing_slugs.append(f"{cid} -> {slug}")
             continue
         catalog_name = (names or {}).get(cid)
+        by_id = cid.replace("-", " ")
+        if catalog_name and names_model(by_id, src.get("name") or ""):
+            catalog_name = by_id  # AA may keep a version the display name dropped
         if catalog_name and not names_model(catalog_name, src.get("name") or ""):
             # The map joins this id to a different model. Its scores would sit
             # under the wrong name, so the row shows dashes until the map is fixed.

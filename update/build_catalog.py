@@ -526,6 +526,14 @@ def _name_key(name: str) -> str:
     return " ".join(words[1:] if words[:1] == ["claude"] else words)
 
 
+def _model_keys(model: dict[str, Any]) -> list[str]:
+    """The name keys a docs page may give a model: its display name's, then
+    its id's. Cursor's page still writes "Gemini 4 Carbon" for
+    ``gemini-4-carbon``, which Google has called "Gemini Carbon" since
+    2026-12-18."""
+    return [_name_key(str(model["name"])), _name_key(str(model["id"]).replace("-", " "))]
+
+
 def _attach_effort_levels(
     methods: list[dict[str, Any]], models: list[dict[str, Any]], update_dir: Path
 ) -> None:
@@ -535,7 +543,9 @@ def _attach_effort_levels(
     supports. With a per-model map, a supported model the docs leave out has
     no documented dial. Fails open: a missing, malformed or unplaceable
     snapshot leaves its methods without levels."""
-    by_name = {_name_key(str(m["name"])): str(m["id"]) for m in models}
+    by_name = {_model_keys(m)[0]: str(m["id"]) for m in models}
+    for m in models:
+        by_name.setdefault(_model_keys(m)[1], str(m["id"]))
     by_id = {str(m["id"]): m for m in methods}
     for filename, method_ids, levels_key, per_model_key in EFFORT_SOURCES:
         if not method_ids:
@@ -594,7 +604,7 @@ def _attach_default_efforts(
     outside LEVEL_ORDER never reaches the catalog. Fails open like
     ``_attach_effort_levels``: no usable source leaves the method without the
     key, which reads as "the vendor states none"."""
-    names = {str(m["id"]): _name_key(str(m["name"])) for m in models}
+    names = {str(m["id"]): _model_keys(m) for m in models}
     by_id = {str(m["id"]): m for m in methods}
     for filename, key, method_ids in DEFAULT_SOURCES:
         try:
@@ -617,7 +627,8 @@ def _attach_default_efforts(
                 levels = method.get("effort_levels") if by_model is None else by_model.get(mid)
                 if by_model is not None and levels is None:
                     continue  # the docs give this model no dial
-                level = named.get(names.get(mid, ""), named.get("*"))
+                key = next((k for k in names.get(mid, []) if k in named), "*")
+                level = named.get(key)
                 if level in LEVEL_ORDER and (levels is None or level in levels):
                     resolved[mid] = level
             if resolved:
