@@ -24,6 +24,10 @@ _CONTEXT_BYTES = 262_144
 _PROMPT_BYTES = 1_048_576
 # Marks a tool error whose text names a setup fix and may reach the client.
 _CONFIG_ERROR_META = "roadmodel/configuration-error"
+# Claude Code saves a longer tool result to a file instead of showing it, unless
+# the tool's listing declares its own limit (characters, at most 500,000).
+_RESULT_LIMIT_META = "anthropic/maxResultSizeChars"
+_RESULT_LIMITS = {"generate_phase_roadmap": 400_000}
 _STDIO_ACTIVE: ContextVar[bool] = ContextVar("roadmodel_private_stdio", default=False)
 
 
@@ -294,6 +298,14 @@ def create_app() -> Any:
                 return result
 
             self._mcp_server.request_handlers[mcp_types.CallToolRequest] = guarded
+
+        async def list_tools(self) -> Any:
+            # Set here: `tool(meta=...)` is missing from older 1.x SDKs.
+            tools = await super().list_tools()
+            for tool in tools:
+                if tool.name in _RESULT_LIMITS:
+                    tool.meta = {_RESULT_LIMIT_META: _RESULT_LIMITS[tool.name]}
+            return tools
 
         @staticmethod
         def _safe_error() -> Any:

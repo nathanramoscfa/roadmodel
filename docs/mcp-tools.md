@@ -131,7 +131,8 @@ def generate_phase_roadmap(
 `str` — the instructions, then the brief, the earlier phases and the template.
 The instructions tell the agent to take each step's Settings table from
 [`roadmap_settings`](#roadmap_settings) and where to save the file. The text is
-about 100 KB, most of it the template. If your client cuts it off, run
+about 100 KB, most of it the template; the tool asks Claude Code to show it
+whole (`anthropic/maxResultSizeChars`). If your client cuts it off, run
 `roadmodel export-kit .` and the agent can read
 `planning/templates/phase-roadmap-template.md` instead.
 

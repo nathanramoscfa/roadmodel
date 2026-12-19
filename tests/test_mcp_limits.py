@@ -220,8 +220,8 @@ def test_roadmap_schema_takes_the_largest_allowed_inputs() -> None:
     async def run() -> None:
         async with create_connected_server_and_client_session(app) as session:
             tools = await session.list_tools()
-            schema = next(t.inputSchema for t in tools.tools if t.name == "generate_phase_roadmap")
-            assert schema["properties"]["project_brief"]["maxLength"] == 65_536
+            tool = next(t for t in tools.tools if t.name == "generate_phase_roadmap")
+            assert tool.inputSchema["properties"]["project_brief"]["maxLength"] == 65_536
             result = await session.call_tool(
                 "generate_phase_roadmap",
                 {
@@ -231,6 +231,10 @@ def test_roadmap_schema_takes_the_largest_allowed_inputs() -> None:
                 },
             )
             assert not result.isError
+            # Claude Code shows the answer only up to the size the tool declares.
+            assert tool.meta is not None
+            limit = tool.meta["anthropic/maxResultSizeChars"]
+            assert len(result.content[0].text) < limit <= 500_000
 
     anyio.run(run)
 
