@@ -427,3 +427,16 @@ def test_the_daily_default_effort_job_refreshes_and_ships_it() -> None:
         sys.path.insert(0, str(scripts))
     security_catalog = importlib.import_module("security_catalog")
     assert "update/cursor-effort.json" in security_catalog.DATA_PATHS
+
+
+def test_a_page_titled_by_the_id_goes_by_the_catalogs_name() -> None:
+    """Grok Build titles a page "GLM 5.3" by the id after the catalog renames
+    the model: its levels land under the new name, and a blip keeps them."""
+    ids = {"glm-5.3": "GLM Flagship"}
+    names = ["Grok 4.7", "GPT-6.2 Sol", "GLM Flagship"]
+    snapshot, review = ce.refresh({}, _fetcher(), names, names, None, ids)
+    assert snapshot["per_model_effort"]["GLM Flagship"] == ["low", "high", "max"]
+    assert "GLM-5.3" not in snapshot["per_model_effort"] and review == []
+    fetch = _fetcher(fail={_page("glm-5-3"): requests.Timeout("slow")})
+    kept, review = ce.refresh(snapshot, fetch, names, names, None, ids)
+    assert kept["per_model_effort"]["GLM Flagship"] == ["low", "high", "max"] and review == []

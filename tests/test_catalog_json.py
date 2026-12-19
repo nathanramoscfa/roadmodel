@@ -500,7 +500,7 @@ def _methods() -> dict[str, dict]:
 def test_effort_levels_come_from_the_tracker_snapshots() -> None:
     gen = _load_generator()
     methods = _methods()
-    names = {m["id"]: m["name"] for m in _load_catalog()["models"]}
+    keys = {m["id"]: gen._model_keys(m) for m in _load_catalog()["models"]}
     for filename, method_ids, levels_key, per_model_key in gen.EFFORT_SOURCES:
         if not method_ids:
             continue
@@ -513,9 +513,12 @@ def test_effort_levels_come_from_the_tracker_snapshots() -> None:
                 assert "effort_levels_by_model" not in method
                 continue
             by_model = method["effort_levels_by_model"]
+            stated = {gen._name_key(name): lv for name, lv in snap[per_model_key].items()}
             for model_id, model_levels in by_model.items():
                 assert model_id in method["supports_models"]
-                assert model_levels == snap[per_model_key][names[model_id]], model_id
+                # The docs' name for it, or the one its id spells.
+                key = next(k for k in keys[model_id] if k in stated)
+                assert model_levels == stated[key], model_id
 
 
 def test_known_dials_read_as_their_docs_say() -> None:
@@ -617,3 +620,27 @@ def test_a_model_leaves_on_the_sooner_of_its_supersession_clock_and_its_shutdown
         assert m["retires_on"] == supersede.retire_day(m["superseded_on"], m["shutdown_on"]), m[
             "id"
         ]
+
+
+def test_a_renamed_model_keeps_its_effort_levels(tmp_path: Path) -> None:
+    """A docs page that still gives a model the name its id spells ("Gemini 4
+    Carbon" for Gemini Carbon) must not cost it its effort levels or default."""
+    gen = _load_generator()
+    models = [{"id": "gemini-4-carbon", "name": "Gemini Carbon"}, {"id": "x-1", "name": "X 1"}]
+    filename, method_ids, levels_key, per_model_key = next(
+        s for s in gen.EFFORT_SOURCES if s[0] == "gemini-thinking.json"
+    )
+    (tmp_path / filename).write_text(
+        json.dumps(
+            {
+                levels_key: ["low", "high"],
+                per_model_key: {"Gemini 4 Carbon": ["low", "high"]},
+                "level_defaults": {"Gemini 4 Carbon": "high"},
+            }
+        )
+    )
+    methods = [{"id": method_ids[0], "supports_models": ["gemini-4-carbon", "x-1"]}]
+    gen._attach_effort_levels(methods, models, tmp_path)
+    gen._attach_default_efforts(methods, models, tmp_path)
+    assert methods[0]["effort_levels_by_model"] == {"gemini-4-carbon": ["low", "high"]}
+    assert methods[0]["default_effort_by_model"] == {"gemini-4-carbon": "high"}

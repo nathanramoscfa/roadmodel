@@ -513,12 +513,12 @@ test("a pick's letters move with its level, as its AA Index and price do", async
   const rows = getModelRows();
   const derived = ["coding", "planning", "agentic", "long-context", "knowledge"] as const;
   const letters = (c: ReturnType<typeof card>) => c.getByTestId("pick-ratings").locator("[data-basis]");
-  // Cost runs Gemini 4 Carbon at Low, below the level its estimate stands
+  // Cost runs Gemini Carbon at Low, below the level its estimate stands
   // for: each derived letter is the one it earns at Low, read from its other
   // level as its AA Index there is, so dashed (estimated).
   const carbon = rows.find((m) => m.id === "gemini-4-carbon")!;
   const atLow = carbon.tiers_by_effort?.low;
-  expect(atLow, "docs/effort-ratings.json letters Gemini 4 Carbon at Low").toBeTruthy();
+  expect(atLow, "docs/effort-ratings.json letters Gemini Carbon at Low").toBeTruthy();
   const cheap = letters(card(page, "cheap"));
   for (const cat of derived) {
     const cell = cheap.nth(CATEGORY_ORDER.indexOf(cat));

@@ -40,6 +40,18 @@ def test_canonical_model_name_resolves_id_or_name_to_display() -> None:
     assert canonical_model_name("Opus Test") == "Opus Test"
 
 
+def test_a_renamed_model_resolves_by_the_name_its_id_spells() -> None:
+    """Google renamed Gemini 4 Carbon to Gemini Carbon with the same id, and
+    roadmaps written before that name it the old way."""
+    from roadmodel import cost
+
+    catalog = {"models": [{"id": "gemini-4-carbon", "name": "Gemini Carbon"}]}
+    for ref in ("Gemini 4 Carbon", "Gemini Carbon", "gemini-4-carbon", "Google Gemini 4 Carbon"):
+        assert cost._resolve_model(ref, catalog)["id"] == "gemini-4-carbon"
+    with pytest.raises(ValueError):
+        cost._resolve_model("Gemini 3 Carbon", catalog)
+
+
 def test_canonical_platform_name_resolves_id_or_name_to_display() -> None:
     assert canonical_platform_name("codex-test") == "Codex"
     assert canonical_platform_name("Codex") == "Codex"

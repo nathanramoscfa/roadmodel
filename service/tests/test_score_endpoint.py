@@ -360,7 +360,7 @@ def test_the_rationale_says_when_the_index_is_roadmodels_estimate() -> None:
     from app import score
 
     candidate = SimpleNamespace(
-        model_name="Gemini 4 Carbon",
+        model_name="Gemini Carbon",
         quality=70.0,
         quality_source="aa:artificial_analysis_intelligence_index",
         letter="B",

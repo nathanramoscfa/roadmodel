@@ -2898,13 +2898,16 @@ def ladder_price_by_name(
     name and a level word (`XHigh`; `—` where the surface has no dial reads as
     high), for `roadmodel relayout`. None for a name the catalog no longer
     carries or a word that names no level."""
-    ids = {str(m.get("name")): str(m.get("id")) for m in catalog.get("models", [])}
+    models = catalog.get("models", [])
+    ids = {str(m.get("name")): str(m.get("id")) for m in models}
+    spelled = {_cost.spelled_id(str(m.get("id"))): str(m.get("id")) for m in models}
 
     def price(name: str, word: str) -> tuple[float, bool] | None:
         key = "high" if word == _layout.NONE else _layout.level_key(word)
-        if name not in ids or key is None:
+        mid = ids.get(name) or spelled.get(name.lower())
+        if mid is None or key is None:
             return None
-        return ladder_price(ids[name], key, catalog)
+        return ladder_price(mid, key, catalog)
 
     return price
 
