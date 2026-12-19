@@ -26,6 +26,7 @@ import {
   blendedPrice,
   DERIVATION_BANDS,
   ESTIMATE_CEILING,
+  SPEED_RULE,
   formatBench,
   formatScore,
   formatSigned,
@@ -984,6 +985,14 @@ export type RatingEvidence =
       gapPoints: number;
     }
   | {
+      kind: "speed";
+      modelValue: string;
+    }
+  | {
+      kind: "speed-estimated";
+      fromHost: boolean;
+    }
+  | {
       kind: "launch-estimated";
       benchmarkLabel: string;
       launchFigures: { label: string; value: string }[];
@@ -1084,6 +1093,22 @@ export function RatingCard({
               Bands: {DERIVATION_BANDS.map((b) => `${b.letter} ≤ ${b.max}`).join(", ")} pts, else D.
             </p>
           </>
+        )}
+        {evidence.kind === "speed" && (
+          <>
+            <Row label="Output speed" value={`${evidence.modelValue} tokens/s`} valueClass={"font-semibold " + STRONG} />
+            <div className={"my-1.5 border-t " + RULE} />
+            <p className={MUTED}>
+              Rule: {SPEED_RULE}. Measured by Artificial Analysis on the provider&rsquo;s own API.
+            </p>
+          </>
+        )}
+        {evidence.kind === "speed-estimated" && (
+          <p className={MUTED}>
+            {evidence.fromHost
+              ? `An outside host serves ${m.name} and sets its speed, so the letter is for that host, not the endpoint Artificial Analysis measured.`
+              : `Artificial Analysis has not measured ${m.name}'s speed. Until it does, the letter comes from the measured speed of the version it follows (${SPEED_RULE}); with none, the daily catalog automation sets it, up to ${ESTIMATE_CEILING}.`}
+          </p>
         )}
         {evidence.kind === "launch-estimated" && (
           <>

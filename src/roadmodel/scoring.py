@@ -99,12 +99,11 @@ LEVEL_ORDER: Final[tuple[str, ...]] = (
     "ultra",
 )
 
-# The Artificial Analysis evidence figure per category. For the five derived
+# The Artificial Analysis evidence figure per category. For the six derived
 # categories it is the evidence update/derive_ratings.py letters from, and the
 # web catalog's too (tests/test_derived_ratings.py holds the three together).
-# ``speed`` reads the top-level tokens/s field: it enters quality here, but
-# its letter stays an estimate, since AA measures throughput on the maker's
-# own endpoint at the headline (top measured) effort. ``None`` = the letter only (multimodal: AA runs
+# ``speed`` reads the top-level tokens/s field, measured on the maker's own
+# endpoint at the headline (top measured) effort. ``None`` = the letter only (multimodal: AA runs
 # no multimodal evaluation). A ``COMPOSITES`` key is computed by
 # ``with_composites``.
 CATEGORY_EVIDENCE: Final[dict[str, str | None]] = {
@@ -141,10 +140,12 @@ _RANK_SCALED_KEYS: Final[frozenset[str]] = frozenset(
 # Editorial letter → quality points. Midpoints of five equal bands.
 LETTER_QUALITY: Final[dict[str, float]] = {"S": 90.0, "A": 70.0, "B": 50.0, "C": 30.0, "D": 10.0}
 # When AA has measured the model in speed: weight on the scaled evidence vs
-# the letter (speed's letter is an estimate, not derived from tokens/s).
+# the letter. The letter is derived from tokens/s too, except where an
+# open-weight host sets the speed (gpt-oss on Groq): there it carries what AA's
+# figure, another endpoint's, does not.
 EVIDENCE_WEIGHT: Final[float] = 0.7
-# The five derived categories: update/derive_ratings.py letters them from the
-# very benchmark CATEGORY_EVIDENCE names, so a measured model's letter there
+# The derived categories but speed (EVIDENCE_WEIGHT): update/derive_ratings.py
+# letters them from the very benchmark CATEGORY_EVIDENCE names, so a measured model's letter there
 # is a staircase of evidence already counted. Blending it in adds no
 # information, only a cliff at each band edge: GPT-6 Astra's 52.7 on the AA
 # Index reads S and GPT-6.1 Sol's 51.8 reads A, six quality points for 0.9

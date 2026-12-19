@@ -191,19 +191,17 @@ export const CATEGORY_FIGURE: Partial<Record<Category, BenchKey>> = Object.fromE
   GRID_COLUMNS.filter((c) => c.category).map((c) => [c.category, c.key]),
 );
 
-// The five categories whose letter is DERIVED from its evidence column by
+// The six categories whose letter is DERIVED from its evidence column by
 // update/derive_ratings.py for every model AA measures: by gap to the
-// category leader, in points (S ≤ 5, A ≤ 20, B ≤ 35, C ≤ 50, else D), or,
-// for a RANK_DERIVATION category, by rank.
-// Speed has an evidence column for display but stays estimated: AA's tokens/s
-// is measured on the provider's first-party endpoint, at the model's headline
-// effort (its top measured one, update/fetch_aa_benchmarks.py).
+// category leader, in points (S ≤ 5, A ≤ 20, B ≤ 35, C ≤ 50, else D); for a
+// RANK_DERIVATION category, by rank; for speed, by SPEED_BANDS.
 export const DERIVED_CATEGORIES: ReadonlySet<Category> = new Set<Category>([
   "coding",
   "planning",
   "agentic",
   "long-context",
   "knowledge",
+  "speed",
 ]);
 export const DERIVATION_BANDS: readonly { max: number; letter: string }[] = [
   { max: 5, letter: "S" },
@@ -211,6 +209,18 @@ export const DERIVATION_BANDS: readonly { max: number; letter: string }[] = [
   { max: 35, letter: "B" },
   { max: 50, letter: "C" },
 ];
+
+// Output tokens/s → speed letter: the least each letter takes, D below the
+// last. Mirrors update/derive_ratings.py SPEED_BANDS
+// (tests/test_derived_ratings.py holds the two together).
+export const SPEED_BANDS: readonly { least: number; letter: Rating }[] = [
+  { least: 150, letter: "S" },
+  { least: 100, letter: "A" },
+  { least: 50, letter: "B" },
+  { least: 25, letter: "C" },
+];
+export const SPEED_RULE: string =
+  SPEED_BANDS.map((b) => `${b.letter} from ${b.least}`).join(", ") + " tokens/s, else D";
 
 // Categories lettered by RANK on their evidence instead of by gap: of every
 // RANK_OUT_OF measured models, the first `count` of each letter in order, D

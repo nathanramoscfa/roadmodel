@@ -28,6 +28,9 @@
       "band": 6.0,
       "effort": null,
       "index": 35.5,
+      "letters": {
+        "speed": "A"
+      },
       "method": "prior",
       "rows": 0
     },

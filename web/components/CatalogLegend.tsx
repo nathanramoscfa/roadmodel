@@ -19,6 +19,7 @@ import {
   RANK_DERIVATION,
   rankRuleText,
   type BenchKey,
+  SPEED_RULE,
 } from "@/lib/benchmark-grid";
 import { RATING_SCALE } from "@/lib/glossary";
 import {
@@ -51,7 +52,7 @@ const ESTIMATED_NAMES: string = CATEGORY_ORDER.filter((c) => !DERIVED_CATEGORIES
 const BAND_RULE: string = DERIVATION_BANDS.map((b) => `${b.letter} within ${b.max}`).join(", ");
 // The categories lettered by gap, and those lettered by rank (with the rule).
 const GAP_NAMES: string = CATEGORY_ORDER.filter(
-  (c) => DERIVED_CATEGORIES.has(c) && !RANK_DERIVATION[c],
+  (c) => DERIVED_CATEGORIES.has(c) && !RANK_DERIVATION[c] && c !== "speed",
 ).join(", ");
 const RANK_RULES: string = CATEGORY_ORDER.filter((c) => RANK_DERIVATION[c])
   .map((c) => `${c} is the model's rank, holding the letter spread fixed (${rankRuleText(RANK_DERIVATION[c]!)})`)
@@ -141,14 +142,16 @@ export function CatalogLegend({ id }: { id?: string }) {
             <span className={BADGE + " " + RATING_COLORS.A}>A</span> is <em>measured</em>: the{" "}
             <strong>{DERIVED_NAMES}</strong> letters are derived from one Artificial Analysis
             benchmark each ({DERIVED_EVIDENCE}) and refresh with the data: {GAP_NAMES} as the
-            gap to the category leader &mdash; {BAND_RULE} points, else D; {RANK_RULES}. A
+            gap to the category leader &mdash; {BAND_RULE} points, else D; {RANK_RULES}; speed is
+            the measured output speed ({SPEED_RULE}). A
             dashed-outline letter{" "}
             <span className={BADGE + " " + ESTIMATED_BADGE + " " + RATING_OUTLINE_COLORS.A}>A</span>{" "}
             is <em>estimated</em>: the daily catalog automation sets it from each provider&rsquo;s
             published results, and a new model starts from its predecessor&rsquo;s letters. Every
-            {ESTIMATED_NAMES} letter is an estimate, as is a derived category&rsquo;s
+            {" "}{ESTIMATED_NAMES} letter is an estimate, as is a derived category&rsquo;s
             letter for a model outside its benchmark&rsquo;s measured set: roadmodel letters it
-            from that benchmark as the model&rsquo;s launch benchmarks place it, by the same rule,
+            from that benchmark as the model&rsquo;s launch benchmarks place it (speed, as the
+            version it follows ran), by the same rule,
             and where they do not place it the estimate stops at {ESTIMATE_CEILING}. A <strong>New</strong>{" "}
             tag marks a model released in the last {NEW_RELEASE_DAYS} days (or, before Artificial
             Analysis lists it, added to this catalog in that time) and clears on its own.

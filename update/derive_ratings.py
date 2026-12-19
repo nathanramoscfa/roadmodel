@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Derive the measurable S→D ratings from the uniform benchmark layer.
 
-Five of the seven per-model ratings in docs/model-selector.txt have a
-single-source, same-scale benchmark behind them in docs/benchmarks.json
+Six of the seven per-model ratings in docs/model-selector.txt have a
+single-source, same-scale measurement behind them in docs/benchmarks.json
 (Artificial Analysis, see update/fetch_aa_benchmarks.py):
 
     tier-coding        ← scicode + terminalbench_v4_0       (mean rank, by rank)
@@ -10,8 +10,9 @@ single-source, same-scale benchmark behind them in docs/benchmarks.json
     tier-agentic       ← terminalbench_v4_0                  (% of tasks, by rank)
     tier-long-context  ← lcr  (AA Long Context Reasoning)    (% correct)
     tier-knowledge     ← hle  (Humanity's Last Exam)         (% correct)
+    tier-speed         ← median_output_tokens_per_second     (tokens/s)
 
-This script makes those five letters a FUNCTION of the data instead of an
+This script makes those six letters a FUNCTION of the data instead of an
 editorial judgment. Planning, long-context and knowledge letter the model's
 gap to the category leader, in points on that benchmark's scale, banded as
 
@@ -58,12 +59,29 @@ and 22 of the 29 true S models are estimated S. So an estimated S stands: a
 cap at A would mislabel every one of those 22. AA's measurement replaces the
 estimate once published.
 
+Speed letters the output tokens/s AA measures on the maker's own endpoint, in
+fixed bands (SPEED_BANDS):
+
+    S  ≥ 150    A  ≥ 100    B  ≥ 50    C  ≥ 25    D  < 25   tokens/s
+
+Fixed, because neither rule above fits it: the fastest model runs at 374
+tokens/s, so a gap to the leader would put nearly every other model at D, and
+ten of the measured models sit between 60 and 140, where a rank would split
+63.2 from 63.1. Until 2026-12 the letter was an estimate nothing checked: a new
+series started at a B placeholder and a new version copied its predecessor, so
+Opus 5.5 held D at 97 tokens/s while Grok 4.7 held B at 64.
+
+A model whose speed AA has not measured takes the letter of the model it
+follows (speed_source): the newest earlier version of its series AA measured,
+else the model its maker shut down for it (Gemini 4 Argon for Gemini 4
+Carbon). A model displaced only on price and score (DeepSeek-V4-Pro by
+DeepSeek-Flash) says nothing about its successor's speed and is not read.
+A model an open-weight host serves (HOST_METHODS: gpt-oss on Groq) keeps its
+letter: the host sets its speed, and AA's figure is another endpoint's.
+
 A model with no estimate for a category keeps its letter there, capped at A
-(the report says so): that letter has no evidence behind it. Multimodal and speed are never
-touched: AA runs no multimodal evaluation in this layer, and AA's tokens/s is measured on the provider's first-party endpoint at max
-effort (gpt-oss-20b reads 181 tok/s there and ~1,000 on Groq, which is what
-the catalog's speed letter reflects), so it is the wrong evidence for a
-speed class.
+(the report says so): that letter has no evidence behind it. Multimodal is
+never derived: AA runs no multimodal evaluation in this layer.
 
     python update/derive_ratings.py --report   # markdown diff, no edits
     python update/derive_ratings.py --write    # apply to docs/model-selector.txt
@@ -101,6 +119,9 @@ REPORT_PATH = REPO_ROOT / "update" / ".last-ratings-report.md"
 EFFORT_RATINGS_PATH = REPO_ROOT / "docs" / "effort-ratings.json"
 ESTIMATES_PATH = REPO_ROOT / "docs" / "index-estimates.json"
 INDEX_KEY = "artificial_analysis_intelligence_index"
+# Throughput sits beside a row's evaluations, not among them; 0 is AA's "not
+# measured" (src/roadmodel/scoring.py reads it the same way).
+SPEED_KEY = "median_output_tokens_per_second"
 
 # category → (benchmarks.json evaluations key, multiplier to points, label);
 # a COMPOSITES key is computed by with_composites() before deriving.
@@ -110,11 +131,20 @@ CATEGORY_EVIDENCE: dict[str, tuple[str, float, str]] = {
     "agentic": ("terminalbench_v4_0", 100.0, "Terminal-Bench 4.0"),
     "long-context": ("lcr", 100.0, "AA-LCR"),
     "knowledge": ("hle", 100.0, "HLE"),
+    "speed": (SPEED_KEY, 1.0, "Output tokens/s"),
 }
 
 # Gap to the category leader (points) → letter. Checked in order.
 BANDS: list[tuple[float, str]] = [(5.0, "S"), (20.0, "A"), (35.0, "B"), (50.0, "C")]
 FLOOR_LETTER = "D"
+
+# Output tokens/s → speed letter: the least each letter takes, in order,
+# FLOOR_LETTER below the last. Mirrored in web/lib/benchmark-grid.ts.
+SPEED_BANDS: list[tuple[float, str]] = [(150.0, "S"), (100.0, "A"), (50.0, "B"), (25.0, "C")]
+
+# Access methods whose provider hosts other makers' open weights and so sets
+# their speed, as it sets their price (update/catalog-groq.json).
+HOST_METHODS: tuple[str, ...] = ("groq-api",)
 
 # Categories lettered by RANK on their evidence instead of by gap: of every
 # RANK_OUT_OF measured models, the first `count` of each letter in order, D
@@ -141,6 +171,8 @@ ESTIMATE_CEILING = "A"
 
 _ID_RE = re.compile(r'\bid="([^"]+)"')
 _OPTIONS_RE = re.compile(r"<model-options>(.*?)</model-options>", re.DOTALL)
+_METHOD_RE = re.compile(r"<method\b(.*?)/>", re.DOTALL)
+_SUPPORTS_RE = re.compile(r'\bsupports-models="([^"]*)"')
 _CODING_ENUM_RE = re.compile(
     r"(- For PRIMARY = `coding` at S-tier requirement, the candidate set is\n\s*)"
     r"[^\n]*(;\s*cost tie-breaker favors\n\s*)[^\s]+( when the ratings are equivalent for the prompt\.)"
@@ -154,6 +186,13 @@ _MULTIMODAL_ENUM_RE = re.compile(
 def letter_for_gap(gap: float) -> str:
     for limit, letter in BANDS:
         if gap <= limit:
+            return letter
+    return FLOOR_LETTER
+
+
+def letter_for_speed(tokens_per_second: float) -> str:
+    for least, letter in SPEED_BANDS:
+        if tokens_per_second >= least:
             return letter
     return FLOOR_LETTER
 
@@ -207,6 +246,8 @@ def with_composites(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str
 
 def points(row: dict[str, Any], category: str) -> float | None:
     key, scale, _ = CATEGORY_EVIDENCE[category]
+    if key == SPEED_KEY:
+        return _figure(row.get(key)) or None
     v = (row.get("evaluations") or {}).get(key)
     if v is None:
         return None
@@ -231,7 +272,9 @@ def derive(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str, dict[st
         rows: dict[str, dict[str, Any]] = {}
         for cid, v in measured.items():
             entry: dict[str, Any] = {"value": v, "leader": leader, "gap": round(leader - v, 1)}
-            if shares is None:
+            if category == "speed":
+                entry["letter"] = letter_for_speed(v)
+            elif shares is None:
                 entry["letter"] = letter_for_gap(leader - v)
             else:
                 better = sum(1 for x in values if x > v)
@@ -314,16 +357,55 @@ def _figure_at(
     return _round(key, have[a] + statistics.median(shifts))
 
 
-def _predecessor(mid: str, benchmarks: dict[str, dict[str, Any]]) -> str | None:
-    """The measured model whose row an unmeasured later version stands on
-    (scoring.inherit_unmeasured), or None for a new series."""
+def _newest_earlier(mid: str, among: list[str]) -> str | None:
+    """The highest version in ``among`` below ``mid``'s own in its series."""
     try:
         from roadmodel import series
     except ImportError:
         sys.path.insert(0, str(REPO_ROOT / "src"))
         from roadmodel import series
-    older = [m for m in benchmarks if series.is_newer(m, mid)]
+    older = [m for m in among if series.is_newer(m, mid)]
     return max(older, key=lambda m: (series.version(m), m)) if older else None
+
+
+def _predecessor(mid: str, benchmarks: dict[str, dict[str, Any]]) -> str | None:
+    """The measured model whose row an unmeasured later version stands on
+    (scoring.inherit_unmeasured), or None for a new series."""
+    return _newest_earlier(mid, list(benchmarks))
+
+
+def host_served(selector: str) -> set[str]:
+    """The models an open-weight host serves (HOST_METHODS)."""
+    out: set[str] = set()
+    for m in _METHOD_RE.finditer(selector):
+        mid, models = _ID_RE.search(m.group(1)), _SUPPORTS_RE.search(m.group(1))
+        if mid and models and mid.group(1) in HOST_METHODS:
+            out.update(x.strip() for x in models.group(1).split(",") if x.strip())
+    return out
+
+
+def shut_down_for(selector: str) -> dict[str, list[str]]:
+    """{model_id: the models its maker shut down for it}: those the selector
+    marks ``superseded-by`` it that also carry the maker's ``shutdown-on``."""
+    block = _OPTIONS_RE.search(selector)
+    out: dict[str, list[str]] = {}
+    for m in MODEL_RE.finditer(block.group(1) if block else ""):
+        body = m.group(1)
+        mid, new = _ID_RE.search(body), re.search(r'\bsuperseded-by="([^"]+)"', body)
+        if mid and new and "shutdown-on=" in body:
+            out.setdefault(new.group(1), []).append(mid.group(1))
+    return out
+
+
+def speed_source(
+    mid: str, benchmarks: dict[str, dict[str, Any]], shut_down: dict[str, list[str]]
+) -> str | None:
+    """The model whose measured tokens/s stands for ``mid`` until AA measures
+    its own: the newest earlier version of its series with a figure, else the
+    model its maker shut down for it. None when neither has one."""
+    timed = [m for m, row in benchmarks.items() if points(row, "speed") is not None]
+    replaced = sorted(m for m in shut_down.get(mid, []) if m in timed)
+    return _newest_earlier(mid, timed) or (replaced[-1] if replaced else None)
 
 
 def effort_figures(
@@ -441,10 +523,9 @@ def current_tiers(selector: str) -> dict[str, dict[str, str]]:
             continue
         attrs = {cat: re.search(rf'tier-{cat}="([SABCD])"', body) for cat in CATEGORY_EVIDENCE}
         entry = {cat: a.group(1) for cat, a in attrs.items() if a}
-        for cat in ("multimodal", "speed"):
-            extra = re.search(rf'tier-{cat}="([SABCD])"', body)
-            if extra:
-                entry[f"_extra_{cat}"] = extra.group(1)
+        extra = re.search(r'tier-multimodal="([SABCD])"', body)
+        if extra:
+            entry["_extra_multimodal"] = extra.group(1)
         price = re.search(r'output-price-per-1m="\$?\s*([\d.]+)"', body)
         entry["_output_price"] = price.group(1) if price else "0"
         entry["_coding_all"] = (re.search(r'tier-coding="([SABCD])"', body) or [None, ""])[1]
@@ -523,19 +604,35 @@ def plan_changes(
     over the catalog's live models only — the population /models ranks — so a
     retired model's lingering benchmark row never shifts a letter. A category
     AA has not measured takes roadmodel's estimated letter (``estimates``,
-    docs/index-estimates.json by default); ``unmeasured`` lists the ones with
-    neither, whose letters stay, capped at ESTIMATE_CEILING."""
+    docs/index-estimates.json by default), or in speed the letter of the model
+    it follows (:func:`speed_source`); ``unmeasured`` lists the ones with
+    neither, whose letters stay, capped at ESTIMATE_CEILING. The speed letter
+    of a retired or host-served model is left as it is."""
     live = live_ids(selector)
     derived = derive({cid: row for cid, row in benchmarks.items() if cid in live})
     estimates_map = load_estimates() if estimates is None else estimates
     estimated = estimated_letters(benchmarks, estimates_map, live)
+    hosted = host_served(selector)
+    shut_down = shut_down_for(selector)
     current = current_tiers(selector)
     changes: list[dict[str, Any]] = []
     unmeasured: dict[str, list[str]] = {cat: [] for cat in CATEGORY_EVIDENCE}
     ceiling = "SABCD".index(ESTIMATE_CEILING)
     for mid, tiers in current.items():
+        unindexed = mid in live and points(benchmarks.get(mid, {}), "planning") is None
+        extra = (estimates_map.get(mid) or {}).get("letters") if unindexed else None
+        extra = extra if isinstance(extra, dict) else {}
         for cat in CATEGORY_EVIDENCE:
             d = derived[cat].get(mid)
+            if cat == "speed":
+                if mid not in live or mid in hosted:
+                    continue
+                if d is None:
+                    source = speed_source(mid, benchmarks, shut_down)
+                    value = points(benchmarks[source], "speed") if source else None
+                    guess = extra.get("speed") if value is None else letter_for_speed(value)
+                    if isinstance(guess, str) and guess in "SABCD":
+                        estimated.setdefault(mid, {})["speed"] = guess
             if d is None and (letter := estimated.get(mid, {}).get(cat)) is not None:
                 if tiers.get(cat, "") != letter:
                     changes.append(
@@ -565,22 +662,18 @@ def plan_changes(
             cur = tiers.get(cat, "")
             if cur != d["letter"]:
                 changes.append({"id": mid, "category": cat, "from": cur, "to": d["letter"], **d})
-        if mid in live and points(benchmarks.get(mid, {}), "planning") is None:
-            extra = (estimates_map.get(mid) or {}).get("letters")
-            if isinstance(extra, dict):
-                for cat in ("multimodal", "speed"):
-                    letter = extra.get(cat)
-                    cur = tiers.get(f"_extra_{cat}", "")
-                    if isinstance(letter, str) and letter in "SABCD" and cur != letter:
-                        changes.append(
-                            {
-                                "id": mid,
-                                "category": cat,
-                                "from": cur,
-                                "to": letter,
-                                "estimated": True,
-                            }
-                        )
+        letter = extra.get("multimodal")
+        cur = tiers.get("_extra_multimodal", "")
+        if isinstance(letter, str) and letter in "SABCD" and cur != letter:
+            changes.append(
+                {
+                    "id": mid,
+                    "category": "multimodal",
+                    "from": cur,
+                    "to": letter,
+                    "estimated": True,
+                }
+            )
     return changes, unmeasured
 
 
@@ -675,7 +768,9 @@ def render_report(
                 + ", the rest D"
                 for cat, shares in RANK_SHARES.items()
             )
-            + ".",
+            + "; speed = output tokens/s, "
+            + ", ".join(f"{letter} ≥ {least:g}" for least, letter in SPEED_BANDS)
+            + ", else D.",
             "",
             "| Model | Category | Evidence | Value | Leader | Gap | Rank | Was | Now |",
             "|---|---|---|---:|---:|---:|---:|:-:|:-:|",
@@ -691,8 +786,9 @@ def render_report(
     if estimated:
         lines += [
             "",
-            "Estimated from launch benchmarks (roadmodel's estimate of the category's evidence, "
-            "until Artificial Analysis measures the model):",
+            "Estimated from launch benchmarks (roadmodel's estimate of the category's evidence; "
+            "in speed, the tokens/s of the model it follows), until Artificial Analysis measures "
+            "the model:",
             "",
             *(
                 f"- {names.get(c['id'], c['id'])}: {c['category']} {c['from'] or '—'} → {c['to']}"
@@ -717,10 +813,7 @@ def render_report(
     for cat, ids in unmeasured.items():
         if ids:
             lines.append(f"- **{cat}**: " + ", ".join(names.get(i, i) for i in ids))
-    lines.append(
-        "- **multimodal, speed**: always estimated (AA runs no multimodal evaluation; "
-        "AA tokens/s is first-party-endpoint-specific)."
-    )
+    lines.append("- **multimodal**: always estimated (AA runs no multimodal evaluation).")
     return "\n".join(lines) + "\n"
 
 

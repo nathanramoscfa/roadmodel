@@ -155,6 +155,21 @@ def test_derived_letters_move_only_through_the_derivation() -> None:
     assert rg.guard(BASE, proposed, "", BENCH)[1] == []
 
 
+def test_speed_moves_only_through_the_derivation_but_for_a_hosts_models() -> None:
+    """Speed is derived from AA's tokens/s since 2026-12-19: a declaration no
+    longer moves it, except for a model Groq serves, whose speed AA's figure
+    does not show."""
+    assert "speed" in rg.DERIVED and rg.ESTIMATED == ("multimodal",)
+    proposed = _with(BASE, "beta-flash", "speed", "A")
+    decl = "tier rating updated: beta-flash tier-speed S→A — Groq shows 140 tokens/s"
+    guarded, reverts = rg.guard(BASE, proposed, decl, BENCH)
+    assert _tiers(guarded, "beta-flash")["speed"] == "S"
+    assert "stays until AA measures it" in reverts[0].reason
+    groq = '<method id="groq-api" supports-models="beta-flash" />\n'
+    assert rg.guard(BASE + groq, proposed + groq, decl, BENCH)[1] == []
+    assert len(rg.guard(BASE + groq, proposed + groq, "", BENCH)[1]) == 1
+
+
 def test_a_new_model_starts_from_its_predecessor_found_in_code() -> None:
     new = _model("alpha-3", "Alpha 3", coding="A", planning="A", agentic="A", speed="A")
     proposed = BASE.replace("  </tier>", new + "\n  </tier>")
