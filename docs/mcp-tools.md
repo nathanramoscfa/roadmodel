@@ -10,8 +10,8 @@ registration walk-throughs, see [docs/mcp-setup.md](mcp-setup.md).
 
 - [`recommend_model`](#recommend_model) — recommend a model /
   platform / settings block for a single task description.
-- [`generate_phase_roadmap`](#generate_phase_roadmap) — generate
-  a phase-roadmap Markdown block from a project brief.
+- [`generate_phase_roadmap`](#generate_phase_roadmap) — the instructions
+  and template for writing a phase roadmap from a brief; no engine call.
 - [`read_catalog`](#read_catalog) — return the bundled
   selector, tier-cost-scale doc, and catalog JSON verbatim.
 - [`score_candidates`](#score_candidates) — rank (model, platform,
@@ -19,10 +19,11 @@ registration walk-throughs, see [docs/mcp-setup.md](mcp-setup.md).
 - [`roadmap_settings`](#roadmap_settings) — a roadmap Settings table as
   the full Cost / Balanced / Quality ladder with backups; no engine call.
 
-Every tool reads the user-context file through the same resolution
-chain the CLI uses ([docs/user-context-setup.md](user-context-setup.md));
-the two that call an engine (`recommend_model`, `generate_phase_roadmap`)
-also read provider configuration ([docs/byo-key-setup.md](byo-key-setup.md)).
+`recommend_model`, `score_candidates` and `roadmap_settings` read your
+user-context file, found the way the CLI finds it
+([docs/user-context-setup.md](user-context-setup.md)). Only
+`recommend_model` calls an engine, so only it needs a provider key
+([docs/byo-key-setup.md](byo-key-setup.md)).
 The MCP transport adds no extra configuration surface.
 
 ## `recommend_model`
@@ -98,9 +99,14 @@ whatever is present.
 
 ## `generate_phase_roadmap`
 
-Generate a phase-roadmap Markdown document for a given project
-brief and phase number, using the bundled
-`phase-roadmap-template.md` as the system prompt.
+Get what an agent needs to write a phase roadmap: short instructions, your
+brief and the bundled `phase-roadmap-template.md`. The agent that calls the
+tool writes the roadmap, in its own session and on its own plan. The tool
+needs no provider key and calls no engine.
+
+Up to 0.2.135 the tool asked an engine for the whole document and capped the
+answer at 4,096 tokens. A finished phase roadmap runs to 70,000 tokens or more
+with the model's thinking, so it came back cut off or not at all.
 
 ### Signature
 
@@ -116,16 +122,21 @@ def generate_phase_roadmap(
 
 | Name            | Type                | Required | Description                                                                                                                                          |
 | --------------- | ------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `project_brief` | `str`               | yes      | The short project description. Becomes the lead paragraph of the user prompt.                                                                        |
-| `phase_number`  | `int`               | yes      | Which phase to generate (e.g. `2` for "Phase 2"). Appended to the user prompt as `Phase number: N`.                                                  |
-| `prior_phases`  | `list[str] \| None` | no       | Brief one-line summaries of phases already shipped. Empty or whitespace-only entries are dropped. Provides continuity context for the generated phase. |
+| `project_brief` | `str`               | yes      | What the phase must deliver, with the facts and constraints the plan has to respect. Returned to the agent as given.                                  |
+| `phase_number`  | `int`               | yes      | Which phase to write (e.g. `2` for "Phase 2"). It names the file: `docs/roadmap/phase02-roadmap.md`.                                                  |
+| `prior_phases`  | `list[str] \| None` | no       | One-line summaries of the phases already shipped. Empty or whitespace-only entries are dropped.                                                       |
 
 ### Returns
 
-`str` — the raw Markdown phase-roadmap from the provider, following
-the structure of the bundled `phase-roadmap-template.md`. Unlike
-`recommend_model`, this tool does not parse the response; the caller
-gets the full block to render or persist as-is.
+`str` — the instructions, then the brief, the earlier phases and the template.
+The instructions tell the agent to take each step's Settings table from
+[`roadmap_settings`](#roadmap_settings) and where to save the file. The text is
+about 100 KB, most of it the template. If your client cuts it off, run
+`roadmodel export-kit .` and the agent can read
+`planning/templates/phase-roadmap-template.md` instead.
+
+In a project with the planning kit, `/roadmap-phase` does the same from the
+project's own roadmap ([docs/planning-workflow.md](planning-workflow.md)).
 
 ### Example
 
@@ -143,17 +154,16 @@ Call:
 
 Response excerpt (truncated):
 
-```markdown
-# Phase 2 — MCP server
+```text
+Write the Phase 2 roadmap yourself, from the brief and the template below.
+roadmodel has not written it and called no model.
 
-## Goal
-Ship `roadmodel-mcp`, a stdio Model Context Protocol server that
-exposes the recommendation engine to Cursor, Claude Code, and any
-other MCP-compatible client...
+1. Follow the template's structure and the rules in its comments...
 
-## Steps
-1. Wire the `[mcp]` extra and the `roadmodel-mcp` console script.
-2. ...
+<project_brief>
+Open-source CLI that recommends which AI model on which platform.
+</project_brief>
+...
 ```
 
 ## `score_candidates`

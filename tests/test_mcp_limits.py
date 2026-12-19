@@ -214,31 +214,7 @@ def test_bounded_read_and_final_utf8_budget(
         mcp_server._check_prompts("x" * 524_288, "\U0001f600" * 131_073)
 
 
-def test_roadmap_budget_and_schema(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    context = tmp_path / "context"
-    context.write_text("synthetic private context")
-    config = Config(
-        provider="anthropic", model=None, api_key="fixture-credential", user_context_path=context
-    )
-    monkeypatch.setattr(mcp_server, "_load_runtime_config", lambda job="": config)
-    captured: list[Any] = []
-
-    class Adapter:
-        def recommend(
-            self,
-            prompt: str,
-            system: str,
-            *,
-            model: str | None = None,
-            api_key: str,
-            max_output_tokens: int | None = None,
-            thinking_budget: int | None = None,
-            temperature: float | None = None,
-        ) -> str:
-            captured.append(max_output_tokens)
-            return "roadmap"
-
-    monkeypatch.setitem(mcp_server.recommender.PROVIDER_ADAPTERS, "anthropic", Adapter())
+def test_roadmap_schema_takes_the_largest_allowed_inputs() -> None:
     app = mcp_server.create_app()
 
     async def run() -> None:
@@ -257,25 +233,15 @@ def test_roadmap_budget_and_schema(tmp_path: Path, monkeypatch: pytest.MonkeyPat
             assert not result.isError
 
     anyio.run(run)
-    assert captured == [4096]
 
 
-@pytest.mark.parametrize(
-    "name,arguments",
-    [
-        ("recommend_model", {"task_description": "ok"}),
-        ("generate_phase_roadmap", {"project_brief": "ok", "phase_number": 1}),
-    ],
-)
-def test_mcp_provider_failure_is_private_and_has_one_bounded_attempt(
-    name, arguments, tmp_path, monkeypatch, caplog
-):
+def test_mcp_provider_failure_is_private_and_has_one_bounded_attempt(tmp_path, monkeypatch, caplog):
     context = tmp_path / "context"
     context.write_text("private fixture context")
     config = Config(
         provider="anthropic", model=None, api_key="fixture-credential", user_context_path=context
     )
-    monkeypatch.setattr(mcp_server, "_load_runtime_config", lambda job="": config)
+    monkeypatch.setattr(mcp_server, "_load_runtime_config", lambda: config)
     attempts = []
 
     class Adapter:
@@ -300,7 +266,7 @@ def test_mcp_provider_failure_is_private_and_has_one_bounded_attempt(
 
     async def run():
         async with create_connected_server_and_client_session(app) as session:
-            result = await session.call_tool(name, arguments)
+            result = await session.call_tool("recommend_model", {"task_description": "ok"})
             assert result.isError
             assert "PRIVATECANARY" not in result.model_dump_json()
 

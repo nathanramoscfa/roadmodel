@@ -355,10 +355,6 @@ provider whose API is listed under `platforms.excluded` (for example
 when no other key is set. Your prompt goes to the provider that is
 chosen, so adding a key can change where it goes.
 
-**Phase roadmaps.** The MCP tool `generate_phase_roadmap` writes a plan,
-which the recommendation test does not cover. It uses the cheapest tested
-model with the catalog's highest planning rating.
-
 ## Verifying
 
 Once you have a key set, set up your user-context file per

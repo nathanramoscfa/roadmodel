@@ -223,14 +223,6 @@ def test_a_larger_pass_share_beats_a_lower_cost(world: dict[str, Any]) -> None:
     assert _ids(engines.ranked(["openai", "google"])) == ["g-small"]
 
 
-def test_a_roadmap_takes_the_cheapest_engine_rated_best_at_planning(world: dict[str, Any]) -> None:
-    assert _ids(engines.ranked(["openai", "google"], job="roadmap")) == [
-        "o-big",
-        "o-small",
-        "g-small",
-    ]
-
-
 def test_a_model_outside_the_allowed_jurisdictions_comes_last(world: dict[str, Any]) -> None:
     assert _ids(engines.ranked(["openai", "mistral"], jurisdictions={"eu"}))[0] == "m-strong-cheap"
     assert _ids(engines.ranked(["xai", "mistral"], jurisdictions={"us"})) == [
@@ -283,7 +275,6 @@ def test_detection_ranks_every_key_and_keeps_the_rest_as_alternates(
         ("openai", "o-big", "o"),
     ]
     assert "'o'" not in repr(cfg)
-    assert _load(job="roadmap").model == "o-big"
 
 
 def test_a_named_provider_or_model_always_wins(

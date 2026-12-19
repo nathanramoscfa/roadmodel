@@ -83,8 +83,8 @@ def _read_bundled_doc(path: Traversable, filename: str) -> str:
         raise BundledDocNotFoundError(filename) from exc
 
 
-def _load_runtime_config(job: engines.Job = "recommend") -> Config:
-    return load_config(cli_provider=None, cli_model=None, cli_user_context=None, job=job)
+def _load_runtime_config() -> Config:
+    return load_config(cli_provider=None, cli_model=None, cli_user_context=None)
 
 
 def _recommend_system_prompt(user_context_text: str, context: str | None) -> str:
@@ -104,92 +104,45 @@ def _recommend_user_prompt(task_description: str, context: str | None) -> str:
     return prompt
 
 
-# The roadmap path emits the SAME annotation blocks as the single-prompt path,
-# but it never carried the single-prompt path's front-loaded reminders (those
-# live in recommend._SAAS_HEADER). Generating a long document dilutes attention
-# across dozens of blocks, and measured drift was real: with the selector alone,
-# roadmap blocks correctly omitted MAX MODE and kept THINKING a toggle, but
-# down-tiered the model and settled at `High` effort on a flat-funded plan —
-# ignoring the <objective> FLAT-FUNDING GATE that the single-prompt path honors.
-# Front-load the same rules here so the two paths cannot diverge.
-_ROADMAP_CONTRACT_HEADER = (
-    "BEFORE YOU WRITE ANY MODEL SELECTION BLOCK, apply these rules from the "
-    "selector below. They are the ones most often lost when generating a long "
-    "document:\n"
-    "- PLATFORM-CONDITIONAL SETTINGS: emit ONLY the setting lines the chosen "
-    "PLATFORM exposes. MAX MODE only where the platform exposes Max Mode "
-    "(today: Cursor). EFFORT and THINKING only where it exposes a reasoning "
-    "dial. ORCHESTRATION only where it exposes one (today: Claude Code). A dial "
-    "the platform lacks gets NO LINE AT ALL — never 'Off', never 'N/A'.\n"
-    "- EFFORT and THINKING are DIFFERENT FIELDS. EFFORT carries the level "
-    "(Low/Medium/High/XHigh/Max/Ultracode, Ultracode being the top rung). "
-    "THINKING is a two-position toggle taking ONLY 'On' or 'Off'. "
-    "'THINKING: Max' is invalid.\n"
-    "- A model that always thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable "
-    'models — always-thinks="yes" in <model-options>) has no thinking '
-    "toggle on any surface: emit EFFORT and NO THINKING line for it, never "
-    "'THINKING: Off'.\n"
-    "- FLAT-FUNDING GATE: when the chosen platform is subscription-funded, the "
-    "model family is covered by that subscription, AND the user-context "
-    "declares 'Consumption headroom: uncapped' for it (the operator does not "
-    "exhaust that pool), price is FLAT across candidates — down-tiering saves "
-    "the user NOTHING. HOLD the capability tier the task warrants (do NOT drop "
-    "to a Sonnet-/Haiku-class model to 'save' $0, not even on trivial steps) "
-    "and RAISE EFFORT to the top useful rung the model and surface support. "
-    "Under an OPEN gate the complexity ladder is a FLOOR, not the final value: "
-    "do not stop at 'High'. This applies to EVERY step in the roadmap.\n"
-    "- CAPPED HEADROOM (the DEFAULT, and whenever the user-context says "
-    "'Consumption headroom: capped' or reports a usage pool 'tight' / "
-    "'exhausted'): the gate is CLOSED. The weekly usage pool is a real budget "
-    "metered by model AND by effort level, so BOTH axes follow the ordinary "
-    "budget-priority ladder step by step: under Cost or Balanced a bounded, "
-    "well-specified step takes a mid-tier model at the complexity-ladder "
-    "EFFORT (Low/Medium/High), and the frontier model and XHigh/Max are "
-    "reserved for the steps whose complexity warrants them; under Quality the "
-    "frontier model is held and only EFFORT follows the ladder. Never raise a "
-    "step to Max 'because it is funded'.\n"
-    "- The operator's platform allowlist / denylist is a HARD filter applied "
-    "before scoring; never recommend an excluded platform.\n"
-    "- TIER CLAIMS MUST BE READ OFF THE ROW. When a RATIONALE cites a model's "
-    "tier for a category, use the rating <model-options> gives THAT EXACT model "
-    "id for THAT exact category. Do NOT generalise from a model family or "
-    "'lineage' (e.g. 'S-tier for the Sonnet lineage') and do NOT round an A up "
-    "to S — tiers are per-model, and a sibling's rating says nothing about this "
-    "one.\n"
-)
+# What generate_phase_roadmap hands back ahead of the brief and the template. A
+# finished roadmap runs far past what one engine call may return, and the agent
+# calling this server can read the project, so the agent writes it.
+_ROADMAP_INSTRUCTIONS = """\
+Write the Phase {number} roadmap yourself, from the brief and the template \
+below. roadmodel has not written it and called no model.
+
+1. Follow the template's structure and the rules in its comments. The finished \
+document keeps no comment and no {{{{...}}}} placeholder.
+2. Handle every constraint of the brief in the step it belongs to. Where the \
+brief is silent, read the project if you can; otherwise write "TBD" and the \
+question. Never invent a fact.
+3. For each step's Settings table, classify the step (category, complexity, \
+novel) and call this server's roadmap_settings tool. Paste its markdown as \
+returned. The operator picks the option, so name no column to run.
+4. Save it as docs/roadmap/phase{number:02d}-roadmap.md, or where this project \
+keeps its roadmaps, unless the user asked for another place. Without file \
+access, reply with the whole document. It is long: write it in parts rather \
+than shorten it.
+5. Then reply with its path and one paragraph on the steps. Do not start Step 1.
+
+If your client cut the template off, run `roadmodel export-kit .` in the project \
+and read planning/templates/phase-roadmap-template.md instead."""
 
 
-def _phase_roadmap_system_prompt(user_context_text: str) -> str:
-    template_text = _read_bundled_doc(BUNDLED_PHASE_TEMPLATE_PATH, "phase-roadmap-template.md")
-    selector_text = recommender.selector_for_engine(
-        _read_bundled_doc(BUNDLED_SELECTOR_PATH, "model-selector.txt")
-    )
-    tier_cost_text = _read_bundled_doc(BUNDLED_TIER_COST_PATH, "model-tier-cost-scale.md")
-    return "\n\n".join(
-        [
-            _ROADMAP_CONTRACT_HEADER,
-            template_text,
-            selector_text,
-            tier_cost_text,
-            user_context_text,
-        ]
-    )
-
-
-def _phase_roadmap_user_prompt(
+def _phase_roadmap_request(
     project_brief: str, phase_number: int, prior_phases: list[str] | None
 ) -> str:
-    lines = [project_brief.strip(), "", f"Phase number: {phase_number}"]
-    cleaned_prior = [phase.strip() for phase in (prior_phases or []) if phase.strip()]
-    if cleaned_prior:
-        lines.append("")
-        lines.append("Prior phases:")
-        lines.extend(f"- {phase}" for phase in cleaned_prior)
-    return "\n".join(lines).strip()
-
-
-def _provider_recommend(config: Config, user_prompt: str, system_prompt: str) -> str:
-    return recommender.call_engine(config, user_prompt, system_prompt, max_output_tokens=4096)
+    template = _read_bundled_doc(BUNDLED_PHASE_TEMPLATE_PATH, "phase-roadmap-template.md")
+    prior = [phase.strip() for phase in (prior_phases or []) if phase.strip()]
+    parts = [
+        _ROADMAP_INSTRUCTIONS.format(number=phase_number),
+        f"<project_brief>\n{project_brief.strip()}\n</project_brief>",
+    ]
+    if prior:
+        listed = "\n".join(f"- {phase}" for phase in prior)
+        parts.append(f"<prior_phases>\n{listed}\n</prior_phases>")
+    parts.append(f"<template>\n{template.strip()}\n</template>")
+    return "\n\n".join(parts)
 
 
 def _recommend_structured_with_prompts(
@@ -421,18 +374,20 @@ def create_app() -> Any:
         phase_number: int = Field(..., ge=1, le=1_000, strict=True),
         prior_phases: list[str] | None = Field(None, max_length=24),  # noqa: B008 - MCP schema
     ) -> str:
+        """Get what you need to write a phase roadmap: instructions, the brief
+        and the roadmap template. No engine call and no provider key.
+
+        You write the roadmap, following the returned instructions, and take
+        each step's Settings table from ``roadmap_settings``.
+        ``project_brief`` is what the phase must deliver with its facts and
+        constraints; ``prior_phases`` is a line for each phase already shipped.
+        """
         if not project_brief.strip():
             raise ValueError("Brief must contain text.")
         prior = prior_phases or []
         if any(len(item) > 8_192 for item in prior) or sum(map(len, prior)) > 131_072:
             raise ValueError("Prior phase summaries exceed tool limits.")
-        config = _load_runtime_config("roadmap")
-        user_context_text = _bounded_context(config.user_context_path)
-        system_prompt = _phase_roadmap_system_prompt(user_context_text)
-        user_prompt = _phase_roadmap_user_prompt(project_brief, phase_number, prior_phases)
-        _check_prompts(system_prompt, user_prompt)
-        with transport_timeout(120):
-            return _provider_recommend(config, user_prompt, system_prompt)
+        return _phase_roadmap_request(project_brief, phase_number, prior_phases)
 
     @app.tool()
     def score_candidates(

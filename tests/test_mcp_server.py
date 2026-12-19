@@ -172,52 +172,39 @@ def test_recommend_model_with_context(monkeypatch: pytest.MonkeyPatch, tmp_path:
     assert context_text not in str(adapter.calls[0]["system"])
 
 
-def test_generate_phase_roadmap_uses_template(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    _set_runtime_env(monkeypatch, tmp_path)
+def test_generate_phase_roadmap_uses_template(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The tool hands the calling agent the template and the brief to write
+    from. It once asked an engine for the roadmap under a 4,096-token cap, where
+    none finished, so it must work with no provider key and call no engine."""
 
-    class FakeAdapter:
-        def __init__(self) -> None:
-            self.calls: list[dict[str, str | None]] = []
+    def _no_engine(*_: Any, **__: Any) -> Any:
+        raise AssertionError("generate_phase_roadmap must not load a provider or call an engine")
 
-        def recommend(
-            self,
-            prompt: str,
-            system: str,
-            *,
-            model: str | None = None,
-            api_key: str,
-            max_output_tokens: int | None = None,
-            thinking_budget: int | None = None,
-            temperature: float | None = None,
-        ) -> str:
-            self.calls.append(
-                {"prompt": prompt, "system": system, "model": model, "api_key": api_key}
-            )
-            return "# Phase 2 Roadmap\n\n- Step 1\n"
-
-    adapter = FakeAdapter()
-    monkeypatch.setitem(recommend_module.PROVIDER_ADAPTERS, "anthropic", adapter)
+    monkeypatch.setattr(mcp_server, "_load_runtime_config", _no_engine)
+    monkeypatch.setattr(recommend_module, "call_engine", _no_engine)
     app = mcp_server.create_app()
 
-    async def _run() -> str:
+    async def _run(**arguments: Any) -> str:
         async with create_connected_server_and_client_session(app) as session:
-            result = await session.call_tool(
-                "generate_phase_roadmap",
-                {
-                    "project_brief": "Ship MCP support for roadmodel.",
-                    "phase_number": 2,
-                    "prior_phases": ["Phase 1 shipped the CLI."],
-                },
-            )
-            payload = _tool_payload(result)
-            return str(payload)
+            result = await session.call_tool("generate_phase_roadmap", arguments)
+            assert not result.isError
+            return str(_tool_payload(result))
 
-    payload = anyio.run(_run)
-    assert payload.startswith("# Phase 2 Roadmap")
-    assert adapter.calls, "provider adapter was not called"
-    assert "PHASE ROADMAP TEMPLATE" in str(adapter.calls[0]["system"])
+    brief = "Ship MCP support. Keep {this} and {{that}} as typed."
+    payload = anyio.run(
+        lambda: _run(
+            project_brief=brief, phase_number=2, prior_phases=["Phase 1 shipped the CLI.", "  "]
+        )
+    )
+    template = mcp_server.BUNDLED_PHASE_TEMPLATE_PATH.read_text(encoding="utf-8").strip()
+    assert payload.startswith("Write the Phase 2 roadmap yourself")
+    assert "docs/roadmap/phase02-roadmap.md" in payload
+    assert "no {{...}} placeholder" in payload
+    assert f"<project_brief>\n{brief}\n</project_brief>" in payload
+    assert "<prior_phases>\n- Phase 1 shipped the CLI.\n</prior_phases>" in payload
+    assert payload.endswith(f"<template>\n{template}\n</template>")
+    # With no earlier phase there is no empty section to puzzle over.
+    assert "<prior_phases>" not in anyio.run(lambda: _run(project_brief=brief, phase_number=1))
 
 
 def test_read_catalog_returns_three_keys() -> None:
