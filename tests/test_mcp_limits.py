@@ -220,7 +220,7 @@ def test_roadmap_budget_and_schema(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     config = Config(
         provider="anthropic", model=None, api_key="fixture-credential", user_context_path=context
     )
-    monkeypatch.setattr(mcp_server, "_load_runtime_config", lambda: config)
+    monkeypatch.setattr(mcp_server, "_load_runtime_config", lambda job="": config)
     captured: list[Any] = []
 
     class Adapter:
@@ -275,7 +275,7 @@ def test_mcp_provider_failure_is_private_and_has_one_bounded_attempt(
     config = Config(
         provider="anthropic", model=None, api_key="fixture-credential", user_context_path=context
     )
-    monkeypatch.setattr(mcp_server, "_load_runtime_config", lambda: config)
+    monkeypatch.setattr(mcp_server, "_load_runtime_config", lambda job="": config)
     attempts = []
 
     class Adapter:

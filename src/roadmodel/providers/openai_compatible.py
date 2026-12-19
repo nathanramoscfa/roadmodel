@@ -19,13 +19,12 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from roadmodel import usage
+from roadmodel import engines, usage
 from roadmodel.errors import ProviderCallError
 from roadmodel.providers._safety import hosted_timeout, private_transport, safe_error
 from roadmodel.providers.registry import (
     COMPATIBLE_PROVIDERS,
     CUSTOM_BASE_URL_ENV,
-    MODEL_ENV,
     CompatibleProvider,
     resolve_base_url,
 )
@@ -142,11 +141,9 @@ class OpenAICompatibleAdapter:
         if missing_sdk is not None:
             raise missing_sdk
 
-        model_id = model or spec.default_model
-        if not model_id:
-            raise ProviderCallError(
-                f"Provider {spec.name!r} has no default model: pass --model or set {MODEL_ENV}."
-            )
+        model_id, thinking_budget, temperature = engines.resolve(
+            spec.name, model, thinking_budget, temperature
+        )
         base_url = resolve_base_url(spec)
         if not base_url:
             raise ProviderCallError(

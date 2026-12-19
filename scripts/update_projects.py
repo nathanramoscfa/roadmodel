@@ -3409,32 +3409,36 @@ def sync_targets(project_paths: list[Path]) -> list[Path]:
     return out
 
 
-BUILD_HOOK = "hatch_build.py"  # roadmodel's: lists the docs/ files its package bundles
+BUILD_HOOK = "hatch_build.py"  # roadmodel's: lists the files its package bundles
 BUNDLE_DIR = Path("src", "roadmodel", "data")
 
 
 def _bundled_docs(hook: Path) -> dict[str, str]:
-    """The build hook's BUNDLED_DOCS (path under docs/ -> bundled name), read
-    as a literal: the checkout's code is never run. Empty when it has none."""
+    """What the build hook bundles (path in the checkout -> bundled name), from
+    its BUNDLED_DOCS (paths under docs/) and BUNDLED_FILES (any other), read as
+    literals: the checkout's code is never run. Empty when it has neither."""
     import ast  # here: an import at the top would move a line the security scan pins
 
+    roots = {"BUNDLED_DOCS": "docs/", "BUNDLED_FILES": ""}
+    bundled: dict[str, str] = {}
     for node in ast.parse(hook.read_text(encoding="utf-8")).body:
         if (
             isinstance(node, ast.AnnAssign)
             and isinstance(node.target, ast.Name)
-            and node.target.id == "BUNDLED_DOCS"
+            and node.target.id in roots
             and node.value is not None
         ):
             docs = ast.literal_eval(node.value)
             if not isinstance(docs, dict):
-                raise ValueError("BUNDLED_DOCS is not a mapping")
-            return {str(source): str(name) for source, name in docs.items()}
-    return {}
+                raise ValueError(f"{node.target.id} is not a mapping")
+            root = roots[node.target.id]
+            bundled.update({f"{root}{source}": str(name) for source, name in docs.items()})
+    return bundled
 
 
 def refresh_bundle(repo: Path, *, dry_run: bool = False) -> str:
     """Bring the data an editable roadmodel install of ``repo`` reads up to
-    the checkout's docs/: rewrite each bundled copy that differs. Returns what
+    the checkout's own: rewrite each bundled copy that differs. Returns what
     to add to the checkout's line, empty when there is nothing to do.
 
     Only for a roadmodel checkout where a build has already written the copies
@@ -3450,7 +3454,7 @@ def refresh_bundle(repo: Path, *, dry_run: bool = False) -> str:
         safe = _support("private_files").safe_destination  # inside repo, through no link
         stale = []
         for source, name in _bundled_docs(hook).items():
-            src = safe(repo, Path("docs", source))
+            src = safe(repo, Path(source))
             dest = safe(repo, BUNDLE_DIR / name)
             if not dest.is_file() or dest.read_bytes() != src.read_bytes():
                 stale.append((src, dest, safe(repo, BUNDLE_DIR / f"{name}.sync")))

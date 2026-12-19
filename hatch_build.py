@@ -43,12 +43,19 @@ BUNDLED_DOCS: dict[str, str] = {
     "benchmarks.json": "benchmarks.json",
     "context-windows.json": "context-windows.json",
     "effort-tokens.json": "effort-tokens.json",
+    "engine-eval.json": "engine-eval.json",
     "index-estimates.json": "index-estimates.json",
     "templates/phase-roadmap-template.md": "phase-roadmap-template.md",
     "templates/project-roadmap-template.md": "project-roadmap-template.md",
     "templates/planning-kit-how-to-use.md": "planning-kit-how-to-use.md",
     "templates/prompt-project-roadmap.md": "prompt-project-roadmap.md",
     "templates/prompt-phase-roadmap.md": "prompt-phase-roadmap.md",
+}
+
+# Inputs that live outside docs/, by their path in the repository: the engine
+# registry the service runs, which roadmodel.engines picks from too.
+BUNDLED_FILES: dict[str, str] = {
+    "service/app/engines.json": "engines.json",
 }
 
 
@@ -90,13 +97,14 @@ class BundleDocsHook(BuildHookInterface):  # type: ignore[misc]
         dest_dir.mkdir(parents=True, exist_ok=True)
 
         force_include = build_data.setdefault("force_include", {})
-        for source_relpath, dest_name in BUNDLED_DOCS.items():
-            src = _source(root, "docs/" + source_relpath)
+        inputs = {"docs/" + path: name for path, name in BUNDLED_DOCS.items()} | BUNDLED_FILES
+        for source_relpath, dest_name in inputs.items():
+            src = _source(root, source_relpath)
             dest = dest_dir / dest_name
             if not src.is_file():
                 raise FileNotFoundError(
                     f"hatch_build.py: required source doc missing at {src}; "
-                    "the bundled data files must exist in docs/ before building."
+                    "every bundled data file must exist in the tree before building."
                 )
             _no_links(root, dest.relative_to(root))
             shutil.copy2(src, dest)

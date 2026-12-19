@@ -22,6 +22,7 @@ from typing import Any
 
 import pytest
 
+from roadmodel import engines
 from roadmodel.providers import ProviderAdapter
 from roadmodel.providers import anthropic as anthropic_provider
 from roadmodel.providers import google as google_provider
@@ -393,7 +394,7 @@ def test_googles_default_engine_runs_at_its_evaluated_settings(
     _install_google_fake(monkeypatch)
     google_provider.recommend("prompt", "system", api_key="key")
     captured = _FakeGoogleClient.captured
-    assert captured["model"] == google_provider.DEFAULT_MODEL
+    assert captured["model"] == engines.ranked(["google"])[0].model
     assert captured["config"]["thinking_config"] == {"thinking_level": "low"}
     assert captured["config"]["temperature"] == 0.0
     # A caller's own value still wins.
@@ -405,8 +406,9 @@ def test_anthropics_default_engine_runs_at_low_effort(monkeypatch: pytest.Monkey
     _install_anthropic_fake(monkeypatch)
     anthropic_provider.recommend("prompt", "system", api_key="key")
     captured = _FakeAnthropicClient.captured
-    assert captured["model"] == anthropic_provider.DEFAULT_MODEL == "claude-sonnet-5-5"
-    assert captured["output_config"] == {"effort": "low"}
+    assert captured["model"] == engines.ranked(["anthropic"])[0].model
+    if anthropic_provider._takes_effort(captured["model"]):
+        assert captured["output_config"] == {"effort": "low"}
     assert "temperature" not in captured
 
 
@@ -416,5 +418,5 @@ def test_openais_default_engine_runs_at_its_reasoning_floor(
     _install_openai_fake(monkeypatch)
     openai_provider.recommend("prompt", "system", api_key="key")
     captured = _FakeOpenAIClient.captured
-    assert captured["model"] == openai_provider.DEFAULT_MODEL == "gpt-6-luna"
+    assert captured["model"] == engines.ranked(["openai"])[0].model
     assert captured["reasoning"] == {"effort": "low"}

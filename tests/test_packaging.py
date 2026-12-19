@@ -30,7 +30,7 @@ BUNDLED_DOCS = (
     "benchmarks.json",
     "context-windows.json",
     "effort-tokens.json",
-) + ("index-estimates.json",)
+) + ("index-estimates.json", "engine-eval.json")
 
 
 def test_pyproject_parses() -> None:
@@ -138,6 +138,9 @@ def test_dirty_tree_artifacts_and_sdist_rebuild(source_tree: Path, tmp_path: Pat
         )
         extracted = tmp_path / "installed"
         archive.extractall(extracted)  # noqa: S202 - wheel built from the test's allowlisted fixture
+        assert (extracted / "roadmodel/data/engines.json").read_bytes() == (
+            REPO_ROOT / "service/app/engines.json"
+        ).read_bytes()
     subprocess.run(
         [sys.executable, "-I", str(extracted / "roadmodel/update_projects.py"), "--self-check"],
         check=True,

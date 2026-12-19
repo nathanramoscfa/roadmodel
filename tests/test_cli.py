@@ -590,12 +590,12 @@ def test_parse_response_malformed() -> None:
             "google-env",
         ),
         (
-            "first_present_key",
+            "tested_before_untested",
             None,
-            {"ANTHROPIC_API_KEY": "anthropic-env", "OPENAI_API_KEY": "openai-env"},
+            {"DEEPSEEK_API_KEY": "deepseek-env", "OPENAI_API_KEY": "openai-env"},
             "",
-            "anthropic",
-            "anthropic-env",
+            "openai",
+            "openai-env",
         ),
         (
             "config_fallback_key",
@@ -794,7 +794,10 @@ def test_recommend_structured_output(monkeypatch: pytest.MonkeyPatch, tmp_path: 
         "conversation",
         "session_cost_estimate",
         "comparison_table",
+        "engine",
     }
+    assert payload["engine"]["provider"] == "anthropic"
+    assert payload["engine"]["model"] and payload["engine"]["skipped"] == []
     assert payload["session_cost_estimate"] is None
     assert payload["comparison_table"] is None
     assert payload["settings"] == {"intelligence": "High"}

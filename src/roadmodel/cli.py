@@ -22,7 +22,7 @@ from typing import Any, Callable, TypeVar, cast
 
 import click
 
-from roadmodel import __version__, cost, data_files, scoring, user_context
+from roadmodel import __version__, cost, data_files, engines, scoring, user_context
 from roadmodel import recommend as recommender
 from roadmodel.config import PROVIDER_CHOICES, load_config
 from roadmodel.errors import (
@@ -199,6 +199,10 @@ def _format_structured_text(payload: dict[str, Any]) -> str:
     if comparison:
         lines.append("")
         lines.append(_ascii_cost_table([dict(r) for r in comparison]))
+    used = engines.last()
+    if used:
+        lines.append("")
+        lines.append(textwrap.fill(used.sentence(), width=80))
     return "\n".join(lines).strip() + "\n"
 
 
@@ -299,7 +303,8 @@ def cli() -> None:
     "--provider",
     type=click.Choice(list(PROVIDER_CHOICES), case_sensitive=False),
     help=(
-        "Engine provider override. ollama and custom need --model (or "
+        "Engine provider override; without it, roadmodel uses the best tested engine "
+        "among the providers whose key is set. ollama and custom need --model (or "
         "ROADMODEL_MODEL); custom also needs ROADMODEL_BASE_URL + ROADMODEL_API_KEY."
     ),
 )
@@ -410,6 +415,8 @@ def recommend(
         _emit_recommend_cost_error(exc)
 
     if want_json:
+        used = engines.last()
+        structured["engine"] = used.as_dict() if used else None
         click.echo(json.dumps(structured, indent=2))
         return
     click.echo(_format_structured_text(structured), nl=False)

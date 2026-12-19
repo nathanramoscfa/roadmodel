@@ -128,20 +128,21 @@ These providers expose only a Chat Completions endpoint, so roadmodel
 talks to all of them through one adapter
 (`roadmodel.providers.openai_compatible`) that reuses the `openai` SDK
 from the `recommend` extra with `base_url` pointed at the provider —
-no extra dependency. Each is selected by its key being present (auto,
-in the order of the table) or explicitly with `--provider <name>` /
-`ROADMODEL_PROVIDER=<name>`. `--model` (or `ROADMODEL_MODEL`)
-overrides the default model; the two aggregators have no sensible
-default and require it.
+no extra dependency. Each is selected by its key being present (see
+[Which model runs](#which-model-runs)) or explicitly with
+`--provider <name>` / `ROADMODEL_PROVIDER=<name>`. `--model` (or
+`ROADMODEL_MODEL`) overrides the default model. "Current catalog model"
+below means the one the catalog rates strongest at planning, then at
+knowledge, then the cheapest; it moves when the catalog does.
 
 | `--provider` | Key env              | Base URL (from the provider's docs)  | Default model         | Reasoning dial forwarded from `--thinking-budget` |
 | ------------ | -------------------- | ------------------------------------ | --------------------- | ------------------------------------------------- |
-| `deepseek`   | `DEEPSEEK_API_KEY`   | `https://api.deepseek.com` ([docs][ds]) | `deepseek-v4-pro`  | `thinking: {type: enabled/disabled}` + `reasoning_effort: low` ([thinking-mode guide][ds-think]) |
-| `xai`        | `XAI_API_KEY`        | `https://api.x.ai/v1` ([docs][xai])  | `grok-4.6`            | none (grok-4.x chat documents no effort field)    |
-| `groq`       | `GROQ_API_KEY`       | `https://api.groq.com/openai/v1` ([docs][groq]) | `openai/gpt-oss-120b` | `reasoning_effort: low` ([reasoning docs][groq-r]) |
-| `mistral`    | `MISTRAL_API_KEY`    | `https://api.mistral.ai/v1` ([docs][mistral]) | `mistral-medium-latest` | `reasoning_effort: none` (budget 0) / `low` |
-| `zai`        | `ZAI_API_KEY`        | `https://api.z.ai/api/paas/v4` ([docs][zai]) | `glm-5.2`       | `thinking: {type: enabled/disabled}` + `reasoning_effort: low` ([chat reference][zai-chat]) |
-| `openrouter` | `OPENROUTER_API_KEY` | `https://openrouter.ai/api/v1` ([docs][or]) | — (`--model` required) | none (models are heterogeneous)           |
+| `deepseek`   | `DEEPSEEK_API_KEY`   | `https://api.deepseek.com` ([docs][ds]) | current catalog model | `thinking: {type: enabled/disabled}` + `reasoning_effort: low` ([thinking-mode guide][ds-think]) |
+| `xai`        | `XAI_API_KEY`        | `https://api.x.ai/v1` ([docs][xai])  | current catalog model | none (grok-4.x chat documents no effort field)    |
+| `groq`       | `GROQ_API_KEY`       | `https://api.groq.com/openai/v1` ([docs][groq]) | current catalog model | `reasoning_effort: low` ([reasoning docs][groq-r]) |
+| `mistral`    | `MISTRAL_API_KEY`    | `https://api.mistral.ai/v1` ([docs][mistral]) | current catalog model | `reasoning_effort: none` (budget 0) / `low` |
+| `zai`        | `ZAI_API_KEY`        | `https://api.z.ai/api/paas/v4` ([docs][zai]) | current catalog model | `thinking: {type: enabled/disabled}` + `reasoning_effort: low` ([chat reference][zai-chat]) |
+| `openrouter` | `OPENROUTER_API_KEY` | `https://openrouter.ai/api/v1` ([docs][or]) | the tested engine | none (models are heterogeneous)           |
 | `together`   | `TOGETHER_API_KEY`   | `https://api.together.ai/v1` ([docs][tg]) | — (`--model` required) | none                                          |
 | `ollama`     | none (`OLLAMA_API_KEY` optional) | `http://localhost:11434/v1`, or `OLLAMA_HOST` ([docs][ollama]) | — (`--model` required) | `reasoning_effort: none` (budget 0) / `low` |
 | `custom`     | `ROADMODEL_API_KEY`  | `ROADMODEL_BASE_URL`                 | `ROADMODEL_MODEL` (required) | none                                     |
@@ -316,13 +317,47 @@ provider, roadmodel resolves in this order:
 The first non-empty source wins; the env var is preferred over the
 TOML file so that ad-hoc overrides work without editing config.
 
-If no provider is selected explicitly and multiple keys are present
-in the environment, roadmodel auto-selects in fixed order:
-`anthropic` → `openai` → `google` → `deepseek` → `xai` → `groq` →
-`mistral` → `zai` → `openrouter` → `together`. `ollama` and `custom`
-are never auto-selected. Override with `--provider` or by setting the
-`ROADMODEL_PROVIDER` env var. `ROADMODEL_MODEL` is the env form of
-`--model` for every provider (the flag wins).
+## Which model runs
+
+A provider or model you name always runs: `--provider` or
+`ROADMODEL_PROVIDER`, and `--model` or `ROADMODEL_MODEL` (the flag wins
+over the variable). roadmodel never replaces a model you named.
+
+When you name neither, roadmodel chooses among every provider whose key
+is set in the environment:
+
+1. **Tested models first.** roadmodel.ai runs a fixed recommendation
+   test on each model it may use and keeps the list current by rule. The
+   package ships that list, so it makes the choice the site would make
+   for your keys: the models that passed every check, cheapest first.
+   OpenAI, Google, Anthropic and OpenRouter have tested models.
+2. **Then untested providers**, on the catalog's current model. The
+   output says when a model is untested.
+
+`ollama` and `custom` are never chosen this way, and Together needs
+`--model`. If you name a model without a provider, it goes to the first
+key found in the order `anthropic`, `openai`, `google`, `deepseek`,
+`xai`, `groq`, `mistral`, `zai`, `openrouter`, `together`.
+
+**If the first choice cannot answer**, the next one does. That happens
+when the provider no longer offers the model to your key, and when the
+key is refused, out of credit or over its rate limit, in which case
+roadmodel moves to another provider. Any other error is reported as it
+is.
+
+**The output names the model used** and anything skipped, as a last line
+in the text output and under `engine` in `--output json` and in the MCP
+tool's result.
+
+**Your user-context can rule a provider out.** roadmodel never chooses a
+provider whose API is listed under `platforms.excluded` (for example
+`openai-api`), and it uses one outside your allowed jurisdictions only
+when no other key is set. Your prompt goes to the provider that is
+chosen, so adding a key can change where it goes.
+
+**Phase roadmaps.** The MCP tool `generate_phase_roadmap` writes a plan,
+which the recommendation test does not cover. It uses the cheapest tested
+model with the catalog's highest planning rating.
 
 ## Verifying
 
@@ -346,7 +381,7 @@ five fields above are the ones always present. If you see:
   in. Run `echo $ANTHROPIC_API_KEY` to confirm, then re-export it
   or move it to `~/.config/roadmodel/config.toml`.
 - **`Provider 'ollama' has no default model: pass --model or set ROADMODEL_MODEL.`**
-  (or the same for `custom` / `openrouter` / `together`) — name the
+  (or the same for `custom` / `together`) — name the
   model; these providers have no sane default.
 - **`Provider 'custom' selected but ROADMODEL_BASE_URL is not set.`**
   — export the endpoint (with its `/v1` prefix) as well as
