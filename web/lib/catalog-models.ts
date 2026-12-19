@@ -85,6 +85,16 @@ const OPEN_WEIGHTS = new Set(
     .flatMap((m) => m.supports_models),
 );
 
+// The models an open-weight host serves: it sets their speed, as it sets
+// their price. Mirrors update/derive_ratings.py HOST_METHODS
+// (tests/test_derived_ratings.py holds the two together).
+const HOST_METHODS: readonly string[] = ["groq-api"];
+const HOST_SERVED = new Set(
+  RAW_METHODS
+    .filter((m) => m.id !== undefined && HOST_METHODS.includes(m.id))
+    .flatMap((m) => m.supports_models),
+);
+
 function defaultEffortsFor(id: string): { surface: string; effort: string }[] | undefined {
   const seen = new Set<string>();
   const out: { surface: string; effort: string }[] = [];
@@ -347,6 +357,7 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       tiers: m.tiers as Record<Category, Rating>,
       jurisdiction: m.jurisdiction,
       open_weights: OPEN_WEIGHTS.has(m.id),
+      speed_from_host: HOST_SERVED.has(m.id),
       headline_benchmarks: prose,
       pricing_notes: m.pricing_notes ?? "",
       best_for: m.best_for ?? "",

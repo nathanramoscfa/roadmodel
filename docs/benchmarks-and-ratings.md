@@ -26,17 +26,19 @@ genuine best), then A, B, C, D:
 The selection algorithm reads the prompt's complexity to set a **minimum required
 rating** (High → S, Medium → A, Low → B) in the prompt's primary category, then picks
 the highest-rated *available* model that clears the bar, breaking ties by the
-secondary category and finally by cost. Five ratings (coding, planning, agentic,
-long-context, knowledge) are measured wherever Artificial Analysis publishes their
-benchmark: planning, long-context and knowledge as the model's gap to the category
-leader, agentic as its rank on Terminal-Bench 4.0, and coding as its rank on SciCode and
-Terminal-Bench 4.0 averaged. Planning reads the AA Intelligence Index, AA's composite of
-its whole evaluation suite, since no benchmark tests planning alone. Multimodal and speed
-are estimates the daily catalog automation sets from the public benchmarks below (plus
-model cards and first-party reports), refreshed as new results land, as is a measured
-category's letter for a model Artificial Analysis has not measured; a new model starts
-from its predecessor's letters. In the five measured categories an estimate stops at A:
-S takes a measurement.
+secondary category and finally by cost. Six ratings (coding, planning, agentic,
+long-context, knowledge, speed) are measured wherever Artificial Analysis publishes their
+figure: planning, long-context and knowledge as the model's gap to the category
+leader, agentic as its rank on Terminal-Bench 4.0, coding as its rank on SciCode and
+Terminal-Bench 4.0 averaged, and speed as its output tokens per second on the provider's
+own API (S from 150, A from 100, B from 50, C from 25, else D). Planning reads the AA
+Intelligence Index, AA's composite of its whole evaluation suite, since no benchmark tests
+planning alone. Until a model is measured, roadmodel letters it by the same rules on an
+estimate: its launch benchmarks placed on the same scale and, for speed, the measured speed
+of the version it follows. A category with neither keeps the letter the daily catalog
+automation gave it, at most A. Multimodal is always an estimate, set from the public
+benchmarks below (plus model cards and first-party reports) and refreshed as new results
+land. A model an outside host serves (gpt-oss on Groq) is lettered for that host's speed.
 
 ## Benchmarks
 

@@ -106,6 +106,10 @@ export interface ModelRow {
   // a typical model at high (docs/effort-tokens.json). An effort missing here
   // reads the uniform table (lib/pick-effort.ts EFFORT_TOKEN_MULTIPLIER).
   token_multiplier_by_effort?: Record<string, number>;
+  // An open-weight host serves the model and sets its speed (gpt-oss on Groq),
+  // so AA's tokens/s, another endpoint's, does not letter it and the speed
+  // letter stays an estimate (update/derive_ratings.py HOST_METHODS).
+  speed_from_host?: boolean;
   // Per-surface vendor default effort levels (from catalog access_methods).
   default_efforts?: { surface: string; effort: string }[];
   // The uniform Artificial Analysis figures (lib/benchmark-grid.ts), or null

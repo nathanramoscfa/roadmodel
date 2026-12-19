@@ -1046,11 +1046,11 @@
              always-thinks="yes"
              tier-coding="S" tier-planning="S" tier-agentic="S"
              tier-multimodal="S" tier-long-context="S" tier-knowledge="S"
-             tier-speed="D"
+             tier-speed="B"
              headline-benchmarks="Artificial Analysis has not measured Fable 5.2 yet, so its letters are estimates"
              pricing-notes="Provider-direct Anthropic API per-token pricing (not via the Cursor pool)"
              prose-generated="best-for headline-benchmarks"
-             best-for="Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge at a very high price. Weakest at speed (D)." added-on="2026-11-12"/>
+             best-for="Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge at a very high price." added-on="2026-11-12"/>
       <model id="gpt-6.2-astra" name="GPT-6.2 Astra"
              input-price-per-1m="$8.00" output-price-per-1m="$40.00"
              jurisdiction="us"
@@ -1067,11 +1067,11 @@
              always-thinks="yes"
              tier-coding="S" tier-planning="S" tier-agentic="S"
              tier-multimodal="A" tier-long-context="S" tier-knowledge="S"
-             tier-speed="D"
+             tier-speed="B"
              headline-benchmarks="AA Intelligence Index 57.6 (max); HLE 61.4% (max); SciCode 66.9 (max); AA-LCR 0.847"
              pricing-notes="Requires Max Mode on legacy request-based plans; Fast mode (`claude-opus-5-5-fast`) requires Max Mode on legacy request-based plans; 20% cheaper than Claude Opus 5 on input and output; Prompt-cache reads are $0.20/M (0.05x input), down from 0.10x input on Claude Opus 5; Regional and US-only endpoints are priced 10% higher ($4.40/M input, $22/M output); Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)"
              prose-generated="best-for"
-             best-for="Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, at a very high price. Its AA Intelligence Index of 57.6 is the highest in the catalog. Weakest at speed (D)." />
+             best-for="Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, at a very high price. Its AA Intelligence Index of 57.6 is the highest in the catalog." />
       <model id="gpt-6.3-astra" name="GPT-6.3 Astra"
              input-price-per-1m="$8.00" output-price-per-1m="$40.00"
              jurisdiction="us"
@@ -1193,11 +1193,11 @@
              jurisdiction="us"
              tier-coding="S" tier-planning="A" tier-agentic="S"
              tier-multimodal="B" tier-long-context="A" tier-knowledge="A"
-             tier-speed="B"
+             tier-speed="A"
              headline-benchmarks="AA Intelligence Index 52.4 (max); HLE 50.1%; SciCode 60.3; Terminal-Bench 4.0 52.0; AA-LCR 0.807; 1M-token context in Cursor Max Mode"
              pricing-notes="Up to 1M tokens in Max Mode at the same per-token rates (no long-context surcharge); Cached input is billed at $0.20 per million tokens with no separate cache-write charge"
              prose-generated="best-for headline-benchmarks"
-             best-for="Frontier-class coding and agentic work, plus strong planning, long context and knowledge, at a medium price. Its AA Intelligence Index of 52.4 ranks 3rd of 17 measured models." added-on="2026-10-20"/>
+             best-for="Frontier-class coding and agentic work, plus strong planning, long context and knowledge, with fast output, at a medium price. Its AA Intelligence Index of 52.4 ranks 3rd of 17 measured models." added-on="2026-10-20"/>
       <model id="opus-4.7" name="Opus 4.7"
              input-price-per-1m="$5.00" output-price-per-1m="$25.00"
              jurisdiction="us"
@@ -1274,11 +1274,11 @@
              jurisdiction="us"
              tier-coding="A" tier-planning="A" tier-agentic="A"
              tier-multimodal="S" tier-long-context="A" tier-knowledge="A"
-             tier-speed="S"
+             tier-speed="A"
              headline-benchmarks="AA Intelligence Index 40.9 (high); HLE 47.8%; SciCode 56.6; Terminal-Bench 4.0 19.7; AA-LCR 0.813; Terminal-Bench 2.1 87.6; Output Speed 122.1 tokens/s"
              pricing-notes="-"
              prose-generated="best-for headline-benchmarks"
-             best-for="Frontier-class multimodal input, plus strong coding, planning, agentic work, long context and knowledge, with very fast output, at a low price. Its AA Intelligence Index of 40.9 ranks 10th of 17 measured models. It is the cheapest model in the catalog rated S for multimodal input." />
+             best-for="Frontier-class multimodal input, plus strong coding, planning, agentic work, long context and knowledge, with fast output, at a low price. Its AA Intelligence Index of 40.9 ranks 10th of 17 measured models. It is the cheapest model in the catalog rated S for multimodal input." />
       <model id="gpt-5.6-luna" name="GPT-5.6 Luna"
              input-price-per-1m="$0.20" output-price-per-1m="$1.20"
              jurisdiction="us"
@@ -1343,11 +1343,11 @@
              jurisdiction="cn"
              tier-coding="B" tier-planning="B" tier-agentic="B"
              tier-multimodal="D" tier-long-context="A" tier-knowledge="B"
-             tier-speed="B"
+             tier-speed="C"
              headline-benchmarks="AA Intelligence Index 25.8; τ²-bench retail pass_1 90.1%; LMArena WebDev Elo 1471"
              pricing-notes="Hidden by default"
              prose-generated="best-for"
-             best-for="Strong long context at a low price. Its AA Intelligence Index of 25.8 ranks 13th of 17 measured models. Weakest at multimodal input (D)." />
+             best-for="Strong long context at a low price. Its AA Intelligence Index of 25.8 ranks 13th of 17 measured models. Weakest at multimodal input (D), then speed (C)." />
       <model id="gemini-3-flash" name="Gemini 3 Flash"
              input-price-per-1m="$0.50" output-price-per-1m="$3.00"
              jurisdiction="us"
@@ -1362,11 +1362,11 @@
              jurisdiction="us"
              tier-coding="A" tier-planning="B" tier-agentic="A"
              tier-multimodal="D" tier-long-context="B" tier-knowledge="B"
-             tier-speed="S"
+             tier-speed="A"
              headline-benchmarks="Composer 2 family successor at the same output price ($2.50/M); Cursor's release notes claim substantial intelligence + behavior improvements over Composer 2 trained on ~25x more synthetic tasks; Artificial Analysis has not measured Composer 2.5 yet, so its letters are estimates"
              pricing-notes="-"
              prose-generated="best-for headline-benchmarks"
-             best-for="Strong coding and agentic work, with very fast output, at a low price. Weakest at multimodal input (D)." />
+             best-for="Strong coding and agentic work, with fast output, at a low price. Weakest at multimodal input (D)." />
       <model id="gemini-2.5-flash" name="Gemini 2.5 Flash"
              input-price-per-1m="$0.30" output-price-per-1m="$2.50"
              jurisdiction="us"
@@ -1431,11 +1431,11 @@
              jurisdiction="us"
              tier-coding="B" tier-planning="A" tier-agentic="B"
              tier-multimodal="B" tier-long-context="A" tier-knowledge="B"
-             tier-speed="S"
+             tier-speed="A"
              headline-benchmarks="AA Intelligence Index 38.1 (max); HLE 38.5%; SciCode 54.6; Terminal-Bench 4.0 12.6; AA-LCR 0.833; LMArena WebDev #32 (Elo 1578.7)"
              pricing-notes="Provider-direct OpenAI API per-token pricing (not via the Cursor pool)"
              prose-generated="best-for headline-benchmarks"
-             best-for="Strong planning and long context, with very fast output, at a low price. Its AA Intelligence Index of 38.1 ranks 12th of 17 measured models." />
+             best-for="Strong planning and long context, with fast output, at a low price. Its AA Intelligence Index of 38.1 ranks 12th of 17 measured models." />
       <model id="deepseek-v4-pro" name="DeepSeek-V4-Pro"
              input-price-per-1m="$0.66" output-price-per-1m="$1.98"
              jurisdiction="cn"
@@ -1461,11 +1461,11 @@
              jurisdiction="eu"
              tier-coding="D" tier-planning="C" tier-agentic="D"
              tier-multimodal="B" tier-long-context="C" tier-knowledge="D"
-             tier-speed="A"
+             tier-speed="S"
              headline-benchmarks="AA Intelligence Index 11.3 (independently measured by Artificial Analysis); compact Mixture-of-Experts unifying the former Small / Magistral / Pixtral / Devstral lines; adjustable reasoning_effort; multimodal (text + image)"
              pricing-notes="Provider-direct Mistral API per-token pricing (not via the Cursor pool); eu-jurisdiction"
              prose-generated="best-for"
-             best-for="Competent multimodal input, with fast output, at a low price. Its AA Intelligence Index of 11.3 ranks 16th of 17 measured models. Weakest at coding, agentic work and knowledge (D), then planning and long context (C)." />
+             best-for="Competent multimodal input, with very fast output, at a low price. Its AA Intelligence Index of 11.3 ranks 16th of 17 measured models. Weakest at coding, agentic work and knowledge (D), then planning and long context (C)." />
       <model id="mistral-large-3" name="Mistral Large 3"
              input-price-per-1m="$0.50" output-price-per-1m="$1.50"
              jurisdiction="eu"
@@ -1510,11 +1510,11 @@
              jurisdiction="cn"
              tier-coding="A" tier-planning="A" tier-agentic="A"
              tier-multimodal="B" tier-long-context="A" tier-knowledge="B"
-             tier-speed="S"
+             tier-speed="B"
              headline-benchmarks="AA Intelligence Index 41.8; HLE 39.9%; SciCode 51.6; Terminal-Bench 4.0 32.8; AA-LCR 0.800; LMArena Text Elo 1469.6 (#30); LMArena Text coding Elo 1506.3 (#18); LMArena WebDev Elo 1615.6 (#25)"
              pricing-notes="Hidden by default"
              prose-generated="best-for headline-benchmarks"
-             best-for="Strong coding, planning, agentic work and long context, with very fast output, at a low price. Its AA Intelligence Index of 41.8 ranks 9th of 17 measured models." />
+             best-for="Strong coding, planning, agentic work and long context at a low price. Its AA Intelligence Index of 41.8 ranks 9th of 17 measured models." />
       <model id="glm-4.6" name="GLM-4.6"
              input-price-per-1m="$0.60" output-price-per-1m="$2.20"
              jurisdiction="cn"
@@ -1729,11 +1729,11 @@
              jurisdiction="us"
              tier-coding="A" tier-planning="S" tier-agentic="S"
              tier-multimodal="A" tier-long-context="A" tier-knowledge="A"
-             tier-speed="D"
+             tier-speed="B"
              headline-benchmarks="Artificial Analysis has not measured GPT-6.2 Sol yet, so its letters are estimates"
              pricing-notes="Provider-direct OpenAI API per-token pricing (not via the Cursor pool)"
              prose-generated="best-for headline-benchmarks"
-             best-for="Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, at a low price. Weakest at speed (D)." added-on="2026-11-18"/>
+             best-for="Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, at a low price." added-on="2026-11-18"/>
       <model id="kimi-k3" name="Kimi K3"
              input-price-per-1m="$3.00" output-price-per-1m="$15.00"
              jurisdiction="cn"

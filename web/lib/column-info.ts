@@ -20,6 +20,7 @@ import {
   RANK_DERIVATION,
   RANK_OUT_OF,
   type BenchColumn,
+  SPEED_BANDS,
 } from "@/lib/benchmark-grid";
 import {
   CATEGORY_DEFS,
@@ -215,6 +216,17 @@ export function fieldInfo(field: FieldKey, live?: InfoSection): ColumnInfo {
 
 // The rule that turns a category's benchmark into a letter, one row a letter.
 function letterRule(cat: Category): InfoSection {
+  if (cat === "speed") {
+    return {
+      heading: "Letter by output tokens per second",
+      items: [
+        ...SPEED_BANDS.map(
+          (b): InfoItem => ({ mark: { kind: "letter", rating: b.letter }, text: `${b.least} or more` }),
+        ),
+        { mark: { kind: "letter", rating: "D" }, text: `Under ${SPEED_BANDS[SPEED_BANDS.length - 1].least}` },
+      ],
+    };
+  }
   const shares = RANK_DERIVATION[cat];
   if (shares) {
     return {
@@ -274,12 +286,23 @@ export function categoryInfo(cat: Category): ColumnInfo {
         items: [
           {
             term: "First",
-            text: "roadmodel places the model's launch benchmarks on the same scale and applies the same rule.",
+            text:
+              cat === "speed"
+                ? "roadmodel applies the same rule to the measured speed of the version the model follows."
+                : "roadmodel places the model's launch benchmarks on the same scale and applies the same rule.",
           },
           {
             term: "Otherwise",
             text: `The daily catalog automation sets the letter, up to ${ESTIMATE_CEILING}.`,
           },
+          ...(cat === "speed"
+            ? [
+                {
+                  term: "Open weights",
+                  text: "A model served by an outside host (gpt-oss on Groq) is lettered for that host's speed.",
+                },
+              ]
+            : []),
         ],
       },
     ];

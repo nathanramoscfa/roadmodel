@@ -8,6 +8,7 @@ import {
   evidenceLabel,
   RANK_DERIVATION,
   rankRuleText,
+  SPEED_RULE,
 } from "@/lib/benchmark-grid";
 import { CATEGORY_ORDER } from "@/lib/catalog-fields";
 import { RATING_SCALE } from "@/lib/glossary";
@@ -18,7 +19,7 @@ const DERIVED = CATEGORY_ORDER.filter((c) => DERIVED_CATEGORIES.has(c));
 const ESTIMATED = CATEGORY_ORDER.filter((c) => !DERIVED_CATEGORIES.has(c));
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][DERIVED.length];
 const EVIDENCE = DERIVED.map((c) => evidenceLabel(c)).join(", ");
-const GAP = DERIVED.filter((c) => !RANK_DERIVATION[c]).join(", ");
+const GAP = DERIVED.filter((c) => !RANK_DERIVATION[c] && c !== "speed").join(", ");
 const BANDS = DERIVATION_BANDS.map((b) => `${b.letter} within ${b.max}`).join(", ");
 const RANKED = DERIVED.filter((c) => RANK_DERIVATION[c])
   .map((c) => `${c} is the model's rank with the letter spread held fixed: ${rankRuleText(RANK_DERIVATION[c]!)}`)
@@ -58,12 +59,13 @@ export function RatingScale({ id, compact = false }: { id?: string; compact?: bo
         ranking within it: several frontier models share S in most categories.{" "}
         {COUNT} of the seven letters &mdash; {DERIVED.join(", ")} &mdash; are{" "}
         <em>derived</em> from Artificial Analysis measurements ({EVIDENCE}): {GAP} as the
-        model&rsquo;s gap to the category leader ({BANDS} points, else D); {RANKED}.
+        model&rsquo;s gap to the category leader ({BANDS} points, else D); {RANKED}; speed is the measured
+        output speed ({SPEED_RULE}).
         They refresh with the data and cannot be hand-edited. Every
         other letter is an estimate: {ESTIMATED.join(" and ")}, and a derived
         category for a model outside its benchmark&rsquo;s measured set, which roadmodel
-        letters from that benchmark as the model&rsquo;s launch benchmarks place it, by the
-        same rule; where they do not place it, the estimate stops at {ESTIMATE_CEILING}. The daily
+        letters from that benchmark as the model&rsquo;s launch benchmarks place it (speed, as
+        the version it follows ran), by the same rule; where they do not place it, the estimate stops at {ESTIMATE_CEILING}. The daily
         catalog automation sets estimates from cited evidence one step at a time, and
         a new model starts from its predecessor&rsquo;s letters. The selection algorithm sets a minimum required rating from the
         prompt&rsquo;s complexity, then picks the highest-rated available model that

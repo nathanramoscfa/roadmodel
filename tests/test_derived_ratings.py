@@ -1,9 +1,8 @@
-"""update/derive_ratings.py — the four measurable ratings as a function of data.
+"""update/derive_ratings.py — the six measurable ratings as a function of data.
 
 Pure tests over the banding, the derivation, the selector edit, and the
 coding S-tier enumeration regeneration, plus the consistency gate: the
-committed selector's tier-coding / tier-agentic / tier-long-context /
-tier-knowledge must equal what the committed docs/benchmarks.json derives
+committed selector's derived tier-* letters must equal what the committed docs/benchmarks.json derives
 (both crons run --write before opening a PR, so this only fails on a hand
 edit — and the failure message says how to regenerate).
 """
@@ -145,8 +144,10 @@ def test_plan_apply_and_enumeration_round_trip() -> None:
     assert tiers["cheap-one"]["knowledge"] == "C"
     assert tiers["cheap-one"]["long-context"] == "S"
     assert tiers["unmeasured"]["coding"] == "A"
+    # An S in speed takes a measurement too.
+    assert by[("cheap-one", "speed")] == ("S", "A") and tiers["cheap-one"]["speed"] == "A"
     # Untouched attributes survive verbatim.
-    assert 'tier-planning="B"' in updated and 'tier-speed="S"' in updated
+    assert 'tier-planning="B"' in updated and 'tier-multimodal="D"' in updated
     assert dr.plan_changes(updated, bench)[0] == []
 
     # The coding S-tier enumeration lists every tier-coding="S" model,
@@ -171,7 +172,8 @@ def test_report_names_changes_caps_and_estimates() -> None:
     # Every unmeasured S in a derived category is capped, and said so.
     assert "- leader: coding S → A" in text and "- unmeasured: coding S → A" in text
     assert "- leader: planning S → A" in text
-    assert "**multimodal, speed**: always estimated" in text
+    assert "**multimodal**: always estimated" in text
+    assert "speed = output tokens/s, S ≥ 150, A ≥ 100, B ≥ 50, C ≥ 25, else D" in text
     assert "planning, multimodal" not in text
     # Names come from the catalog map when present, else the id.
     assert "**coding**: Cheap One, leader, unmeasured" in text
@@ -254,6 +256,13 @@ def test_web_and_scoring_mirror_the_derivation() -> None:
         assert body, f"RANK_DERIVATION lacks {cat}"
         pairs = re.findall(r'letter: "([SABCD])", count: (\d+)', body.group(1))
         assert [(letter, int(c)) for letter, c in pairs] == shares
+    speed = re.search(r"export const SPEED_BANDS.*?= \[(.*?)\n\];", grid, re.S)
+    assert speed, "SPEED_BANDS not found"
+    pairs = re.findall(r'least: (\d+), letter: "([SABCD])"', speed.group(1))
+    assert [(float(least), letter) for least, letter in pairs] == dr.SPEED_BANDS
+    rows = (REPO_ROOT / "web" / "lib" / "catalog-models.ts").read_text(encoding="utf-8")
+    hosts = re.search(r"const HOST_METHODS: readonly string\[\] = \[(.*?)\];", rows)
+    assert hosts and tuple(re.findall(r'"([\w-]+)"', hosts.group(1))) == dr.HOST_METHODS
     ceiling = re.search(r'export const ESTIMATE_CEILING: Rating = "([SABCD])";', grid)
     assert ceiling and ceiling.group(1) == dr.ESTIMATE_CEILING
     composites = _ts_block(grid, "COMPOSITE_DERIVATION")
@@ -320,8 +329,100 @@ def test_planning_letters_the_gap_to_the_leader_on_the_aa_intelligence_index() -
         "haiku": "C",
         "nano": "D",
     }
-    # Multimodal and speed stay estimates: nothing derives them.
-    assert "multimodal" not in dr.CATEGORY_EVIDENCE and "speed" not in dr.CATEGORY_EVIDENCE
+    # Multimodal stays an estimate: nothing derives it.
+    assert "multimodal" not in dr.CATEGORY_EVIDENCE
+
+
+def _timed(**speeds: float | None) -> dict[str, dict[str, object]]:
+    return {
+        mid.replace("_", "-"): {"evaluations": {}, "median_output_tokens_per_second": v}
+        for mid, v in speeds.items()
+    }
+
+
+def _speed_selector(*models: tuple[str, str, str], methods: str = "") -> str:
+    """A selector of (id, speed letter, extra attributes) models."""
+    rows = "\n".join(
+        f'      <model id="{mid}" name="{mid}" tier-speed="{letter}" {extra}/>'
+        for mid, letter, extra in models
+    )
+    return f"<model-options>\n{rows}\n</model-options>\n{methods}"
+
+
+def _speeds(selector: str, bench: dict[str, dict[str, object]]) -> dict[str, tuple[str, str]]:
+    """{id: (from, to)} for each speed letter plan_changes would move."""
+    changes, _ = dr.plan_changes(selector, bench, {})
+    return {c["id"]: (c["from"], c["to"]) for c in changes if c["category"] == "speed"}
+
+
+def test_speed_letters_the_measured_tokens_per_second_in_fixed_bands() -> None:
+    assert [dr.letter_for_speed(v) for v in (374, 150, 149.9, 100, 99.9, 50, 49.9, 25, 24.9)] == [
+        *"SSAABBCCD"
+    ]
+    # Opus 5.5 held D at 97 tokens/s while Grok 4.7 held B at 64 (2026-12).
+    selector = _speed_selector(("opus-5", "D", ""), ("grok-4", "B", ""))
+    assert _speeds(selector, _timed(opus_5=96.7, grok_4=64.4)) == {"opus-5": ("D", "B")}
+
+
+def test_an_untimed_model_takes_the_speed_of_the_version_it_follows() -> None:
+    """The newest earlier version AA timed, skipping one it did not (0 is "not
+    measured"), and only within the series; then, with no such version, the
+    model its maker shut down for it."""
+    selector = _speed_selector(("fable-5.2", "D", ""), ("carbon", "D", ""), ("luna-5.2", "D", ""))
+    bench = _timed(**{"fable-4": 160.0, "fable-5": 69.2, "fable-5.1": 0, "argon": 81.0})
+    assert _speeds(selector, bench) == {"fable-5.2": ("D", "B")}
+    gone = ("argon", "B", 'superseded-by="carbon" shutdown-on="2026-12-15" retired-on="2026-12-15"')
+    selector = _speed_selector(("carbon", "D", ""), gone)
+    assert _speeds(selector, bench) == {"carbon": ("D", "B")}
+
+
+def test_a_model_displaced_only_on_price_and_score_lends_no_speed() -> None:
+    """DeepSeek-Flash displaced V4-Pro, a slower kind of model: its 73 tokens/s
+    are no estimate of Flash's, so Flash keeps its letter."""
+    gone = (
+        "v4-pro",
+        "C",
+        'superseded-by="flash" superseded-on="2026-10-02" retired-on="2026-11-12"',
+    )
+    assert _speeds(_speed_selector(("flash", "A", ""), gone), _timed(v4_pro=73.5)) == {}
+
+
+def test_a_speed_letter_with_nothing_behind_it_stops_at_a() -> None:
+    selector = _speed_selector(("composer", "S", ""), ("spark", "B", ""))
+    assert _speeds(selector, {}) == {"composer": ("S", "A")}
+
+
+def test_a_host_served_or_retired_model_keeps_its_speed_letter() -> None:
+    """Groq sets gpt-oss's speed, so AA's figure for another endpoint does not
+    letter it; a retired model's letters are the record of what it was."""
+    methods = '<method id="groq-api" supports-models="gpt-oss-20b,gpt-oss-120b" />'
+    selector = _speed_selector(
+        ("gpt-oss-20b", "S", ""), ("old", "D", 'retired-on="2026-12-08"'), methods=methods
+    )
+    assert dr.host_served(selector) == {"gpt-oss-20b", "gpt-oss-120b"}
+    assert _speeds(selector, _timed(gpt_oss_20b=137.7, old=200.0)) == {}
+
+
+def test_the_committed_speed_letters_follow_the_rule() -> None:
+    """Every live model's speed letter is its own tokens/s, the figure of the
+    model it follows, or (with neither) at most A; only a host's models are
+    exempt."""
+    selector = (REPO_ROOT / "docs" / "model-selector.txt").read_text()
+    bench = json.loads((REPO_ROOT / "docs" / "benchmarks.json").read_text())["models"]
+    tiers, hosted = dr.current_tiers(selector), dr.host_served(selector)
+    assert hosted and hosted <= set(tiers)
+    for mid in dr.live_ids(selector) - hosted:
+        source = (
+            mid
+            if mid in bench and dr.points(bench[mid], "speed") is not None
+            else dr.speed_source(mid, bench, dr.shut_down_for(selector))
+        )
+        if source is None:
+            assert tiers[mid]["speed"] != "S", mid
+        else:
+            assert tiers[mid]["speed"] == dr.letter_for_speed(dr.points(bench[source], "speed")), (
+                mid
+            )
 
 
 def test_a_lower_effort_is_lettered_against_the_live_headline_field() -> None:
