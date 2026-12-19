@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.135] — 2026-12-19
+
 - **roadmodel keeps its own model up to date.** The model that writes a recommendation was typed into the code for each provider, so it fell behind: the defaults for DeepSeek, xAI and Z.ai had already left the catalog, and Anthropic's was 27 times the price of the engine roadmodel.ai uses there. The package now ships the website's tested engine list (`service/app/engines.json` and its test results), which a daily job keeps current by rule, and picks from it. With several keys set it no longer takes the first in a fixed order (Anthropic, OpenAI, Google, ...) but the model that passed every check for the least money, so a key set of all three now runs GPT-6 Luna instead of Sonnet 5.5. **Your prompt may therefore go to a different provider than before.** To keep one, pass `--provider` or set `ROADMODEL_PROVIDER`, or list the others' APIs under `platforms.excluded` in your user-context. A provider the test does not cover uses the catalog's current model, and only when no tested provider has a key. OpenRouter now has a default too.
 - **A model or key that stops working no longer stops the recommendation.** If a provider drops the chosen model, or refuses the key or runs out of credit, the next choice answers. A model you name is never replaced.
 - **Recommendations say which model made them.** The text output ends with it, and `--output json` and the MCP tool `recommend_model` carry a new `engine` object: `provider`, `model`, `name`, `tested` and `skipped`.
