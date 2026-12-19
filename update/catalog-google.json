@@ -22,6 +22,14 @@
       "cache_read_per_1m": null
     },
     {
+      "id": "gemini-helium",
+      "slug": "Gemini Helium",
+      "name": "Gemini Helium",
+      "input_price_per_1m": 1.5,
+      "output_price_per_1m": 7.5,
+      "cache_read_per_1m": null
+    },
+    {
       "id": "gemini-4-hydrogen",
       "slug": "Gemini 4 Hydrogen",
       "name": "Gemini 4 Hydrogen",
@@ -67,25 +75,17 @@
       "input_price_per_1m": 0.5,
       "output_price_per_1m": 3.0,
       "cache_read_per_1m": null
-    },
-    {
-      "id": "gemini-helium",
-      "slug": "Gemini Helium",
-      "name": "Gemini Helium",
-      "input_price_per_1m": 1.5,
-      "output_price_per_1m": 7.5,
-      "cache_read_per_1m": null
     }
   ],
   "slug_to_id": {
     "Gemini 4 Carbon": "gemini-4-carbon",
     "Gemini 4 Neon": "gemini-4-neon",
+    "Gemini Helium": "gemini-helium",
     "Gemini 4 Hydrogen": "gemini-4-hydrogen",
     "Gemini 3.8 Flash": "gemini-3.8-flash",
     "Gemini 3.5 Flash-Lite": "gemini-3.5-flash-lite",
     "Gemini 3.1 Pro": "gemini-3.1-pro",
-    "Gemini 3 Flash": "gemini-3-flash",
-    "Gemini Helium": "gemini-helium"
+    "Gemini 3 Flash": "gemini-3-flash"
   },
   "unexpected_slugs": [],
   "discovered": [],
@@ -93,7 +93,7 @@
     "gemini-2.5-flash",
     "gemini-4-argon"
   ],
-  "section_sha256": "7f310c7083790fb2190ef0261eae0733be0580c4ceb193219aef1adb642d4786",
+  "section_sha256": "c9898c2bcc283c15c34887de0ba1621ddd99866ebb4623c3a6a51f9f9ff7d931",
   "deprecations": [],
   "deprecations_source_url": "https://ai.google.dev/gemini-api/docs/deprecations.md.txt"
 }
