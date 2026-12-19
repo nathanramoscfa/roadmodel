@@ -11,12 +11,13 @@ from dataclasses import asdict
 from importlib.resources.abc import Traversable
 from typing import Any, Final
 
-from roadmodel import cost, data_files, scoring, series, usage, user_context
+from roadmodel import cost, data_files, engines, scoring, series, usage, user_context
 from roadmodel.config import Config
 from roadmodel.data_files import data_file
 from roadmodel.errors import (
     BundledDocNotFoundError,
     MalformedResponseError,
+    ProviderCallError,
     UserContextNotFoundError,
 )
 from roadmodel.providers import ProviderAdapter
@@ -168,6 +169,13 @@ def _attach_optional(result: dict[str, str], source: dict[str, str]) -> dict[str
         result[key] = value
     return result
 
+
+# The failures that belong to the key rather than the model, so every other
+# model of that provider would fail the same way (providers/_safety.py).
+_SKIP_REASONS: Final[dict[str, str]] = {
+    "authentication": "its key was refused",
+    "quota": "its key is out of credit or over its rate limit",
+}
 
 PROVIDER_ADAPTERS: dict[str, ProviderAdapter] = {
     "anthropic": anthropic_provider,
@@ -787,6 +795,77 @@ def parse_ladder_response(text: str) -> dict[str, dict[str, str]]:
     return result
 
 
+def call_engine(
+    config: Config,
+    prompt: str,
+    system: str,
+    *,
+    max_output_tokens: int | None = None,
+    thinking_budget: int | None = None,
+    temperature: float | None = None,
+) -> str:
+    """One engine call, and where its answer came from (:func:`engines.last`).
+
+    An engine roadmodel picked itself runs at the settings it was tested at,
+    unless the caller sets its own, and has alternates: the next one answers
+    when the provider does not serve the model to this key, and the next
+    provider's when the key is refused or out of quota. Any other failure, and
+    every failure of a model the caller named, is the caller's to see."""
+    engines.record(None)
+    skipped: list[str] = []
+    refused: set[str] = set()
+    failures: list[ProviderCallError] = []
+    for choice in (config, *config.alternates):
+        if choice.provider in refused:
+            continue
+        engine = choice.engine
+        if engine is not None:
+            choice_budget = engine.thinking_budget if thinking_budget is None else thinking_budget
+            choice_temperature = engine.temperature if temperature is None else temperature
+        else:
+            choice_budget, choice_temperature = thinking_budget, temperature
+        try:
+            text = PROVIDER_ADAPTERS[choice.provider].recommend(
+                prompt,
+                system,
+                model=choice.model,
+                api_key=choice.api_key,
+                max_output_tokens=max_output_tokens,
+                thinking_budget=choice_budget,
+                temperature=choice_temperature,
+            )
+        except ProviderCallError as exc:
+            reason = _SKIP_REASONS.get(exc.category)
+            if engine is None or not (exc.model_unavailable or reason):
+                raise
+            failures.append(exc)
+            name = f"{engine.name} ({engines.label(choice.provider)})"
+            if reason:
+                refused.add(choice.provider)
+                skipped.append(f"{name} was skipped: {reason}.")
+            else:
+                skipped.append(f"{name} was skipped: the model is not available to this key.")
+            continue
+        engines.record(
+            engines.Used(
+                provider=choice.provider,
+                model=choice.model or "",
+                name=engine.name if engine else choice.model or "the provider's default model",
+                tested=engine.tested if engine else None,
+                skipped=skipped,
+            )
+        )
+        return text
+    if len(failures) == 1:
+        raise failures[0]
+    raise ProviderCallError(
+        " ".join(dict.fromkeys(str(exc) for exc in failures)),
+        status_code=failures[0].status_code,
+        category=failures[0].category,
+        model_unavailable=failures[0].model_unavailable,
+    )
+
+
 def recommend(
     prompt: str,
     config: Config,
@@ -819,12 +898,10 @@ def recommend(
         unavailable_models=unavailable_models,
         availability_authoritative=availability_authoritative,
     )
-    adapter = PROVIDER_ADAPTERS[config.provider]
-    raw_response = adapter.recommend(
+    raw_response = call_engine(
+        config,
         user_prompt,
         system_prompt,
-        model=config.model,
-        api_key=config.api_key,
         max_output_tokens=max_output_tokens,
         thinking_budget=thinking_budget,
         temperature=temperature,
@@ -912,16 +989,14 @@ def recommend_ladder(
         ladder=True,
         ladder_table=ladder_table,
     )
-    adapter = PROVIDER_ADAPTERS[config.provider]
     pinned = pinned_classification if ladder_table else None
     n_votes = classification_votes if ladder_table and not pinned else 0
 
     def call(user: str, cap: int | None) -> str:
-        return adapter.recommend(
+        return call_engine(
+            config,
             user,
             system_prompt,
-            model=config.model,
-            api_key=config.api_key,
             max_output_tokens=cap,
             thinking_budget=thinking_budget,
             temperature=temperature,

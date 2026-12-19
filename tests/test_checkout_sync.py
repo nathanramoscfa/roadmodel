@@ -625,6 +625,7 @@ HOOK = (
     '    "catalog.json": "catalog.json",\n'
     '    "templates/kit.md": "kit.md",\n'
     "}\n"
+    'BUNDLED_FILES: dict[str, str] = {"service/list.json": "list.json"}\n'
     'raise SystemExit("the sync must never run this file")\n'
 )
 DATA = Path("src/roadmodel/data")
@@ -639,11 +640,14 @@ def editable(repos: tuple[Path, Path]) -> tuple[Path, Path]:
     _commit(seed, "hatch_build.py", HOOK)
     _commit(seed, "docs/catalog.json", "v1\n")
     _commit(seed, "docs/templates/kit.md", "kit\n")
+    (seed / "service").mkdir()
+    _commit(seed, "service/list.json", "list v1\n")
     _git(seed, "push", "-q", "origin", "HEAD:main")
     _git(checkout, "pull", "-q")
     (checkout / DATA).mkdir(parents=True)
     (checkout / DATA / "catalog.json").write_text("v1\n", encoding="utf-8")
     (checkout / DATA / "kit.md").write_text("kit\n", encoding="utf-8")
+    (checkout / DATA / "list.json").write_text("list v1\n", encoding="utf-8")
     (checkout / DATA / "leftover.md").write_text("mine\n", encoding="utf-8")
     return checkout, seed
 
@@ -664,9 +668,22 @@ def test_an_editable_installs_data_follows_its_checkout(editable: tuple[Path, Pa
         "catalog.json",
         "kit.md",
         "leftover.md",
+        "list.json",
     ]
     (line,) = up_module.sync_checkouts([checkout])
     assert line.endswith("main is up to date")
+
+
+def test_a_bundled_file_outside_docs_follows_its_checkout_too(
+    editable: tuple[Path, Path],
+) -> None:
+    """The engine registry lives in service/app/, and an editable install
+    would keep running engines the daily job had replaced."""
+    checkout, seed = editable
+    _advance(seed, "service/list.json", "list v2\n")
+    (line,) = up_module.sync_checkouts([checkout])
+    assert "updated" in line and line.endswith("; refreshed 1 bundled data file(s)")
+    assert _bundled(checkout, "list.json") == "list v2\n"
 
 
 def test_data_is_refreshed_when_something_else_pulled(editable: tuple[Path, Path]) -> None:
@@ -716,11 +733,20 @@ def test_only_a_built_untracked_data_folder_is_written(editable: tuple[Path, Pat
         'BUNDLED_DOCS: dict[str, str] = {"../secret": "catalog.json"}\n',
         'BUNDLED_DOCS: dict[str, str] = {"catalog.json": "../../../docs.md"}\n',
         'BUNDLED_DOCS: dict[str, str] = {"missing.json": "catalog.json"}\n',
+        'BUNDLED_FILES: dict[str, str] = {"../secret": "catalog.json"}\n',
         "BUNDLED_DOCS: dict[str, str] = load()\n",
         "BUNDLED_DOCS: dict[str, str] = [1]\n",
         "not python (\n",
     ],
-    ids=["source-outside", "target-outside", "missing", "not-literal", "not-mapping", "syntax"],
+    ids=[
+        "source-outside",
+        "target-outside",
+        "missing",
+        "file-outside",
+        "not-literal",
+        "not-mapping",
+        "syntax",
+    ],
 )
 def test_a_hook_the_sync_cannot_use_changes_nothing(editable: tuple[Path, Path], hook: str) -> None:
     checkout, _ = editable
@@ -745,8 +771,9 @@ def test_data_is_never_written_through_a_link(editable: tuple[Path, Path], tmp_p
 
 def test_the_sync_reads_the_real_build_hooks_list() -> None:
     docs = up_module._bundled_docs(ROOT / "hatch_build.py")
-    assert docs["catalog.json"] == "catalog.json" and "model-selector.txt" in docs
-    assert all((ROOT / "docs" / source).is_file() for source in docs)
+    assert docs["docs/catalog.json"] == "catalog.json" and "docs/model-selector.txt" in docs
+    assert docs["service/app/engines.json"] == "engines.json"
+    assert all((ROOT / source).is_file() for source in docs)
     ignored = subprocess.run(
         ["git", "-C", str(ROOT), "check-ignore", "-q", (DATA / "catalog.json").as_posix()]
     )

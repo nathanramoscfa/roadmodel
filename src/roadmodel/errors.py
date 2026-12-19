@@ -16,10 +16,17 @@ class ProviderCallError(RoadmodelError):
     """A provider SDK call failed."""
 
     def __init__(
-        self, message: str, *, status_code: int | None = None, category: str = "upstream"
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        category: str = "upstream",
+        model_unavailable: bool = False,
     ) -> None:
         self.status_code = status_code
         self.category = category
+        # The provider answered that it does not serve this model to this key.
+        self.model_unavailable = model_unavailable
         super().__init__(message)
 
 

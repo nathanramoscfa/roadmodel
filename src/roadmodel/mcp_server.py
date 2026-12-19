@@ -13,12 +13,11 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any, Literal
 
+from roadmodel import engines, user_context
 from roadmodel import recommend as recommender
-from roadmodel import user_context
 from roadmodel.config import Config, load_config
 from roadmodel.data_files import data_file
 from roadmodel.errors import BundledDocNotFoundError, MissingProviderKeyError
-from roadmodel.providers import ProviderAdapter
 from roadmodel.providers._safety import transport_timeout
 
 _CONTEXT_BYTES = 262_144
@@ -84,8 +83,8 @@ def _read_bundled_doc(path: Traversable, filename: str) -> str:
         raise BundledDocNotFoundError(filename) from exc
 
 
-def _load_runtime_config() -> Config:
-    return load_config(cli_provider=None, cli_model=None, cli_user_context=None)
+def _load_runtime_config(job: engines.Job = "recommend") -> Config:
+    return load_config(cli_provider=None, cli_model=None, cli_user_context=None, job=job)
 
 
 def _recommend_system_prompt(user_context_text: str, context: str | None) -> str:
@@ -190,14 +189,7 @@ def _phase_roadmap_user_prompt(
 
 
 def _provider_recommend(config: Config, user_prompt: str, system_prompt: str) -> str:
-    adapter: ProviderAdapter = recommender.PROVIDER_ADAPTERS[config.provider]
-    return adapter.recommend(
-        user_prompt,
-        system_prompt,
-        model=config.model,
-        api_key=config.api_key,
-        max_output_tokens=4096,
-    )
+    return recommender.call_engine(config, user_prompt, system_prompt, max_output_tokens=4096)
 
 
 def _recommend_structured_with_prompts(
@@ -232,9 +224,11 @@ def _recommend_structured_with_prompts(
 
     recommender.build_prompt = _build_prompt_override
     try:
-        return recommender.recommend_structured(
+        payload = recommender.recommend_structured(
             forced_user_prompt, config, user_context_text="", max_output_tokens=4096
         )
+        used = engines.last()
+        return {**payload, "engine": used.as_dict() if used else None}
     finally:
         recommender.build_prompt = original_build_prompt
 
@@ -404,7 +398,8 @@ def create_app() -> Any:
         the dials the chosen platform actually exposes (Claude Code: effort,
         ultracode when on, and thinking on models that can turn it off;
         Codex / OpenAI API: intelligence; Cursor: thinking, shown On), never a
-        placeholder for a control that surface lacks.
+        placeholder for a control that surface lacks. ``engine`` names the
+        model that made the recommendation and any it passed over, with why.
         """
         if not task_description.strip():
             raise ValueError("Task must contain text.")
@@ -431,7 +426,7 @@ def create_app() -> Any:
         prior = prior_phases or []
         if any(len(item) > 8_192 for item in prior) or sum(map(len, prior)) > 131_072:
             raise ValueError("Prior phase summaries exceed tool limits.")
-        config = _load_runtime_config()
+        config = _load_runtime_config("roadmap")
         user_context_text = _bounded_context(config.user_context_path)
         system_prompt = _phase_roadmap_system_prompt(user_context_text)
         user_prompt = _phase_roadmap_user_prompt(project_brief, phase_number, prior_phases)

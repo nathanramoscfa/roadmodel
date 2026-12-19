@@ -35,8 +35,9 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-def _bundled_docs() -> dict[str, str]:
-    """Read hatch_build.BUNDLED_DOCS STATICALLY, without executing the module.
+def _bundled(mapping: str) -> dict[str, str]:
+    """Read hatch_build's BUNDLED_DOCS or BUNDLED_FILES STATICALLY, without
+    executing the module.
 
     hatch_build.py imports ``hatchling`` at module scope, and hatchling is a
     build-time dependency that is absent from the test venv — importing it here
@@ -50,7 +51,7 @@ def _bundled_docs() -> dict[str, str]:
         targets = node.targets if isinstance(node, ast.Assign) else []
         if isinstance(node, ast.AnnAssign):
             targets = [node.target]
-        if any(isinstance(t, ast.Name) and t.id == "BUNDLED_DOCS" for t in targets):
+        if any(isinstance(t, ast.Name) and t.id == mapping for t in targets):
             value = node.value
             if value is not None:
                 parsed: dict[str, str] = ast.literal_eval(value)
@@ -69,7 +70,9 @@ def _sync_bundled_data() -> None:
     """
     dest_dir = REPO_ROOT / "src" / "roadmodel" / "data"
     dest_dir.mkdir(parents=True, exist_ok=True)
-    for source_relpath, dest_name in _bundled_docs().items():
+    for source_relpath, dest_name in _bundled("BUNDLED_FILES").items():
+        shutil.copy2(REPO_ROOT / source_relpath, dest_dir / dest_name)
+    for source_relpath, dest_name in _bundled("BUNDLED_DOCS").items():
         source = REPO_ROOT / "docs" / source_relpath
         if not source.is_file():
             # Templates live under docs/templates/; fall back to a recursive

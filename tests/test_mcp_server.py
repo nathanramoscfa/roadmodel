@@ -124,7 +124,9 @@ def test_recommend_model_calls_recommend_structured(
         "conversation",
         "session_cost_estimate",
         "comparison_table",
+        "engine",
     }
+    assert payload["engine"]["provider"] == "anthropic"
 
 
 def test_recommend_model_with_context(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -459,10 +461,10 @@ def test_recommend_model_names_the_setup_fix_without_the_key(monkeypatch, tmp_pa
     """A setup error reaches the agent in roadmodel's own words; the generic
     error left an agent on 2026-10-21 reporting only that the tool failed."""
     is_error, dumped = _call_recommend_error(
-        monkeypatch, tmp_path, {"OPENROUTER_API_KEY": "PRIVATECANARY-key"}
+        monkeypatch, tmp_path, {"TOGETHER_API_KEY": "PRIVATECANARY-key"}
     )
     assert is_error
-    assert "detected from OPENROUTER_API_KEY" in dumped
+    assert "detected from TOGETHER_API_KEY" in dumped
     assert "PRIVATECANARY" not in dumped
 
     is_error, dumped = _call_recommend_error(monkeypatch, tmp_path, {})

@@ -319,8 +319,11 @@ Pass `--json` to emit the same fields as machine-readable JSON, or
 
 roadmodel ships with no provider key built in — it calls
 **your** provider account on every recommendation and charges that
-account. Set any one of these environment variables and the CLI
-auto-selects that provider (the first present, in table order):
+account. Set one or more of these environment variables. roadmodel then
+runs the cheapest model that passed its own recommendation test, among the
+providers you have a key for, and says at the end which one it used. The
+tested list is the one roadmodel.ai runs on, and each release ships the
+current one, so there is no model to choose or keep up to date:
 
 | Provider   | Env var              | Engine API        |
 | ---------- | -------------------- | ----------------- |
@@ -332,7 +335,7 @@ auto-selects that provider (the first present, in table order):
 | Groq       | `GROQ_API_KEY`       | OpenAI-compatible |
 | Mistral    | `MISTRAL_API_KEY`    | OpenAI-compatible |
 | Z.ai       | `ZAI_API_KEY`        | OpenAI-compatible |
-| OpenRouter | `OPENROUTER_API_KEY` | OpenAI-compatible (`--model` required) |
+| OpenRouter | `OPENROUTER_API_KEY` | OpenAI-compatible |
 | Together   | `TOGETHER_API_KEY`   | OpenAI-compatible (`--model` required) |
 
 Two more are explicit-only (`--provider` / `ROADMODEL_PROVIDER`):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -49,6 +50,13 @@ class _PrivateTransport(logging.Filter):
 
 
 _FILTER = _PrivateTransport()
+# How the providers that answer 400, not 404, word a model they do not serve:
+# DeepSeek "Model Not Exist", Mistral "Invalid model", Z.ai "Unknown Model",
+# Groq "The model `x` has been decommissioned".
+_MODEL_UNAVAILABLE_RE = re.compile(
+    r"model[^\n]{0,80}(?:not[ _]exist|not[ _]found|decommissioned)|(?:invalid|unknown)[ _]model",
+    re.IGNORECASE,
+)
 F = TypeVar("F", bound=Callable[..., Any])
 
 
@@ -91,6 +99,7 @@ def safe_error(provider: str, error: Exception) -> ProviderCallError:
             status = value
             break
     category = "upstream"
+    model_unavailable = status == 404
     if status in (401, 403):
         category = "authentication"
     elif status in (402, 429):
@@ -99,6 +108,7 @@ def safe_error(provider: str, error: Exception) -> ProviderCallError:
         # These providers use 400 for key/credit failures. Inspect privately;
         # only the selected category survives this function.
         text = str(error).lower()
+        model_unavailable = _MODEL_UNAVAILABLE_RE.search(text) is not None
         if provider == "Google" and ("api_key_invalid" in text or "api key not valid" in text):
             category = "authentication"
         elif provider == "Anthropic" and any(
@@ -117,5 +127,8 @@ def safe_error(provider: str, error: Exception) -> ProviderCallError:
     elif type(error).__name__ in {"APIConnectionError", "ConnectError"}:
         category = "connection"
     return ProviderCallError(
-        f"{provider} request failed ({category}).", status_code=status, category=category
+        f"{provider} request failed ({category}).",
+        status_code=status,
+        category=category,
+        model_unavailable=model_unavailable,
     )

@@ -28,6 +28,7 @@ from typing import Any
 
 import pytest
 
+from roadmodel import engines
 from roadmodel.config import (
     PROVIDER_CHOICES,
     PROVIDER_KEY_ENV,
@@ -130,7 +131,7 @@ def test_uses_chat_completions_against_registry_base_url(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _install_fake(monkeypatch)
-    text = ADAPTERS["deepseek"].recommend("P", "S", api_key="k", max_output_tokens=512)
+    text = ADAPTERS["deepseek"].recommend("P", "S", model="m", api_key="k", max_output_tokens=512)
     assert text == _RESPONSE.strip()
     assert _FakeClient.init_kwargs == {
         "api_key": "k",
@@ -139,7 +140,7 @@ def test_uses_chat_completions_against_registry_base_url(
         "max_retries": 0,
     }
     sent = _FakeClient.captured
-    assert sent["model"] == "deepseek-v4-pro"  # registry default
+    assert sent["model"] == "m"
     assert sent["messages"] == [
         {"role": "system", "content": "S"},
         {"role": "user", "content": "P"},
@@ -364,11 +365,11 @@ def test_provider_without_default_model_requires_one(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     _isolate(monkeypatch, tmp_path)
-    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setenv("TOGETHER_API_KEY", "k")
     with pytest.raises(MissingProviderKeyError, match="ROADMODEL_MODEL"):
-        load_config(cli_provider="openrouter", cli_model=None, cli_user_context=None)
+        load_config(cli_provider="together", cli_model=None, cli_user_context=None)
     monkeypatch.setenv("ROADMODEL_MODEL", "vendor/model")
-    cfg = load_config(cli_provider="openrouter", cli_model=None, cli_user_context=None)
+    cfg = load_config(cli_provider="together", cli_model=None, cli_user_context=None)
     assert cfg.model == "vendor/model"
     # --model beats ROADMODEL_MODEL, for every provider.
     monkeypatch.setenv("OPENAI_API_KEY", "k")
@@ -437,16 +438,17 @@ def test_invalid_provider_lists_choices(monkeypatch: pytest.MonkeyPatch, tmp_pat
     assert "deepseek" in str(excinfo.value) and "custom" in str(excinfo.value)
 
 
-def test_native_three_still_win_auto_detection(
+def test_a_tested_provider_wins_auto_detection(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Existing behavior: with an OpenAI key AND a DeepSeek key present and no
-    explicit provider, OpenAI is selected (native providers lead PROVIDER_ORDER)."""
+    """With an OpenAI key AND a DeepSeek key present and no explicit provider,
+    OpenAI is selected: its engines are tested and DeepSeek's are not."""
     _isolate(monkeypatch, tmp_path)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "d")
     monkeypatch.setenv("OPENAI_API_KEY", "o")
     cfg = load_config(cli_provider=None, cli_model=None, cli_user_context=None)
-    assert (cfg.provider, cfg.api_key, cfg.model) == ("openai", "o", None)
+    assert (cfg.provider, cfg.api_key) == ("openai", "o")
+    assert cfg.model == engines.ranked(["openai"])[0].model
 
 
 def test_gemini_api_key_is_googles_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -454,7 +456,7 @@ def test_gemini_api_key_is_googles_key(monkeypatch: pytest.MonkeyPatch, tmp_path
     under that name (the Gemini CLI's) must reach the Google engine, not fall
     through to a later provider."""
     _isolate(monkeypatch, tmp_path)
-    monkeypatch.setenv("OPENROUTER_API_KEY", "r")
+    monkeypatch.setenv("TOGETHER_API_KEY", "t")
     monkeypatch.setenv("GEMINI_API_KEY", "g")
     cfg = load_config(cli_provider=None, cli_model=None, cli_user_context=None)
     assert (cfg.provider, cfg.api_key) == ("google", "g")
@@ -477,12 +479,12 @@ def test_explicit_google_without_a_key_names_both_variables(
 def test_detected_provider_without_default_model_names_its_key(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """2026-10-21: the PC's only key the recommender could read was
-    OPENROUTER_API_KEY, so every call stopped at a bare "no default model"."""
+    """2026-10-21: the PC's only key the recommender could read belonged to an
+    aggregator, so every call stopped at a bare "no default model"."""
     _isolate(monkeypatch, tmp_path)
-    monkeypatch.setenv("OPENROUTER_API_KEY", "r")
+    monkeypatch.setenv("TOGETHER_API_KEY", "t")
     with pytest.raises(MissingProviderKeyError) as excinfo:
         load_config(cli_provider=None, cli_model=None, cli_user_context=None)
     message = str(excinfo.value)
-    assert "detected from OPENROUTER_API_KEY" in message
+    assert "detected from TOGETHER_API_KEY" in message
     assert "ROADMODEL_MODEL" in message

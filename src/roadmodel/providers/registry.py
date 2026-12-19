@@ -50,7 +50,6 @@ class CompatibleProvider:
     label: str
     base_url: str | None  # None => resolved from the environment at call time
     key_env: str
-    default_model: str | None  # None => the user MUST name a model
     reasoning: ReasoningDial
     key_required: bool = True
     # Local / self-hosted endpoints generate slowly (a 32B model on a laptop
@@ -69,18 +68,14 @@ COMPATIBLE_PROVIDERS: dict[str, CompatibleProvider] = {
         "DeepSeek",
         "https://api.deepseek.com",
         "DEEPSEEK_API_KEY",
-        "deepseek-v4-pro",
         "deepseek",
     ),
-    "xai": CompatibleProvider(
-        "xai", "xAI", "https://api.x.ai/v1", "XAI_API_KEY", "grok-4.6", "none"
-    ),
+    "xai": CompatibleProvider("xai", "xAI", "https://api.x.ai/v1", "XAI_API_KEY", "none"),
     "groq": CompatibleProvider(
         "groq",
         "Groq",
         "https://api.groq.com/openai/v1",
         "GROQ_API_KEY",
-        "openai/gpt-oss-120b",
         "effort",
     ),
     "mistral": CompatibleProvider(
@@ -88,18 +83,14 @@ COMPATIBLE_PROVIDERS: dict[str, CompatibleProvider] = {
         "Mistral",
         "https://api.mistral.ai/v1",
         "MISTRAL_API_KEY",
-        "mistral-medium-latest",
         "effort_none",
     ),
-    "zai": CompatibleProvider(
-        "zai", "Z.ai", "https://api.z.ai/api/paas/v4", "ZAI_API_KEY", "glm-5.2", "zai"
-    ),
+    "zai": CompatibleProvider("zai", "Z.ai", "https://api.z.ai/api/paas/v4", "ZAI_API_KEY", "zai"),
     "openrouter": CompatibleProvider(
         "openrouter",
         "OpenRouter",
         "https://openrouter.ai/api/v1",
         "OPENROUTER_API_KEY",
-        None,
         "none",
     ),
     "together": CompatibleProvider(
@@ -107,7 +98,6 @@ COMPATIBLE_PROVIDERS: dict[str, CompatibleProvider] = {
         "Together",
         "https://api.together.ai/v1",
         "TOGETHER_API_KEY",
-        None,
         "none",
     ),
     "ollama": CompatibleProvider(
@@ -115,7 +105,6 @@ COMPATIBLE_PROVIDERS: dict[str, CompatibleProvider] = {
         "Ollama",
         None,
         "OLLAMA_API_KEY",
-        None,
         "effort_none",
         key_required=False,
         timeout_s=LOCAL_TIMEOUT_S,
@@ -125,7 +114,6 @@ COMPATIBLE_PROVIDERS: dict[str, CompatibleProvider] = {
         "Custom endpoint",
         None,
         CUSTOM_API_KEY_ENV,
-        None,
         "none",
         timeout_s=LOCAL_TIMEOUT_S,
     ),

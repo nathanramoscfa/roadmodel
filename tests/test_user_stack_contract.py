@@ -316,7 +316,7 @@ def _roadmap_prompts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[st
 
     adapter = _FakeAdapter(ROADMAP_OUTPUT)
     monkeypatch.setitem(recommend_module.PROVIDER_ADAPTERS, "anthropic", adapter)
-    monkeypatch.setattr(mcp_server, "_load_runtime_config", lambda: _config(tmp_path))
+    monkeypatch.setattr(mcp_server, "_load_runtime_config", lambda job: _config(tmp_path))
 
     app = mcp_server.create_app()
     tool = _tool_fn(app, "generate_phase_roadmap")

@@ -40,8 +40,9 @@ moving on.
 key from `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GOOGLE_API_KEY`
 (or any other supported provider's key — DeepSeek, xAI, Groq,
 Mistral, Z.ai, OpenRouter, Together; env var preferred), then from
-`~/.config/roadmodel/config.toml`, then auto-selects a provider in
-fixed order. `ROADMODEL_PROVIDER=ollama` + `ROADMODEL_MODEL=<tag>`
+`~/.config/roadmodel/config.toml`. With several keys it runs the
+cheapest model that passed roadmodel's recommendation test, and the
+result's `engine` field names it. `ROADMODEL_PROVIDER=ollama` + `ROADMODEL_MODEL=<tag>`
 in the `env` block points the server at a local Ollama model
 instead (no key); `ROADMODEL_PROVIDER=custom` adds
 `ROADMODEL_BASE_URL` + `ROADMODEL_API_KEY`. The full precedence
@@ -170,9 +171,9 @@ client subprocesses, so set the key inside the client's `env` block
 the shell environment. Confirm with `claude mcp get roadmodel` or by
 reading the Cursor MCP Logs.
 
-**`Provider 'openrouter' (detected from OPENROUTER_API_KEY) has no default model`**
+**`Provider 'together' (detected from TOGETHER_API_KEY) has no default model`**
 — the only key the server can see belongs to a provider that serves
-many models (OpenRouter, Together), so roadmodel can't choose one. Set
+many models and has no tested one, so roadmodel can't choose. Set
 `ROADMODEL_MODEL` to that provider's model id, or give the server a key
 for a provider with a default (Anthropic, OpenAI, Google, …).
 
