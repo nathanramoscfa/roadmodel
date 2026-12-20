@@ -460,7 +460,7 @@
         "language": "python",
         "rule_id": "py/clear-text-storage-sensitive-data",
         "rule_sha256": "6d2da207d4dd612a0dd14e77e1ec851e5136fe8f9481a5523ac94e9d438b6282",
-        "run_configuration_sha256": "60b117e00ffc79d5f2b1049f744a6df157c05aa361bb9a1c5aa09ea810bf8247",
+        "run_configuration_sha256": "ef644554232d37a7cbaf3d8e4ef069433d9bb3ff24dd30b94cf3e3a462c5bf86",
         "sources": [
           {
             "mode": "100644",
@@ -650,7 +650,7 @@
         "language": "python",
         "rule_id": "py/clear-text-storage-sensitive-data",
         "rule_sha256": "6d2da207d4dd612a0dd14e77e1ec851e5136fe8f9481a5523ac94e9d438b6282",
-        "run_configuration_sha256": "60b117e00ffc79d5f2b1049f744a6df157c05aa361bb9a1c5aa09ea810bf8247",
+        "run_configuration_sha256": "ef644554232d37a7cbaf3d8e4ef069433d9bb3ff24dd30b94cf3e3a462c5bf86",
         "sources": [
           {
             "mode": "100644",
@@ -829,7 +829,7 @@
         "language": "python",
         "rule_id": "py/clear-text-storage-sensitive-data",
         "rule_sha256": "6d2da207d4dd612a0dd14e77e1ec851e5136fe8f9481a5523ac94e9d438b6282",
-        "run_configuration_sha256": "60b117e00ffc79d5f2b1049f744a6df157c05aa361bb9a1c5aa09ea810bf8247",
+        "run_configuration_sha256": "ef644554232d37a7cbaf3d8e4ef069433d9bb3ff24dd30b94cf3e3a462c5bf86",
         "sources": [
           {
             "mode": "100644",
