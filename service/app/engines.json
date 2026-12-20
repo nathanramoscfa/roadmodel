@@ -154,7 +154,7 @@
       "max_output_tokens": 2048,
       "ladder_max_output_tokens": 6144,
       "temperature": 0.0,
-      "menu": null,
+      "menu": "founder",
       "notes": "Added 2026-12-19 by scripts/engine_candidates.py (current low-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
     }
   ]
