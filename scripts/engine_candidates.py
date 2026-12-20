@@ -10,7 +10,8 @@ write: candidates (current models an operator provider serves on its own API,
 affordable or the successor of an engine's model, added off the menu), stale
 engines (one whose model leaves the catalog is removed, its references moved
 to its provider's cheapest evaluated current engine first) and promotion (the
-menu, default, fallback chain and visitor defaults, by rule from the eval).
+menu, default, fallback chain and visitor defaults, by rule from the eval; the
+default also needs a score from scripts/eval_engine_accuracy.py).
 
 --write applies one run of the rules, after checking the result the way the
 boundary will (engine_rules.check), so a refresh never carries a registry
@@ -87,7 +88,9 @@ def report(
     changes = (promoted or {}).get("changes") or []
     blocked = blocked if blocked is not None else (promoted or {}).get("blocked") or []
     waiting = waiting or []
-    if not adds and not old and not changes and not blocked and not waiting:
+    unread = (promoted or {}).get("accuracy_wanted") or []
+    held = (promoted or {}).get("held") or []
+    if not any((adds, old, changes, blocked, waiting, unread, held)):
         return "\n".join([*lines, "In step: no candidates, no stale engines, no promotions.", ""])
     if adds:
         lines += [
@@ -129,6 +132,17 @@ def report(
             *(f"- `{h}`" for h in waiting),
             "",
         ]
+    if unread:
+        lines += [
+            f"**{len(unread)} engine(s) awaiting the accuracy check** (the default stays until the "
+            "daily run has asked each one the accuracy questions):",
+            "",
+            *(f"- `{h}`" for h in unread),
+            "",
+        ]
+    if held:
+        lines += ["**Cheaper than the default, but kept from it:**", "", *(f"- {h}" for h in held)]
+        lines.append("")
     return "\n".join(lines)
 
 
@@ -164,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
                     "blocked": run["blocked"],
                     "awaiting_eval": waiting,
                     "deployed_awaiting_eval": deployed,
+                    "awaiting_accuracy": run["promotions"]["accuracy_wanted"],
                     "changes": updated != registry,
                 },
                 indent=2,

@@ -10,7 +10,12 @@ name: Engine candidates
 #      the records themselves). An engine whose estimate does not fit what is
 #      left, or whose first probe fails (not deployed yet, an outage), earns no
 #      record and is tried again the next day.
-#   2. scripts/engine_candidates.py --write applies one run of the rules in
+#   2. An engine about to become the default with no accuracy score, and a
+#      default with none to compare it with, is asked the 100 questions in
+#      scripts/accuracy_questions.json (scripts/eval_engine_accuracy.py), in
+#      the same budget: the battery shows an engine answers in full, this that
+#      it reads the task correctly.
+#   3. scripts/engine_candidates.py --write applies one run of the rules in
 #      update/engine_rules.py: it adds candidates off the menu, removes engines
 #      whose model leaves the catalog, and sets the menu, default, fallback
 #      chain and visitor defaults from the eval, the new records included.
@@ -30,7 +35,8 @@ name: Engine candidates
 # The eval pays the deployed service's own provider keys. Worst case a month:
 # MONTH_MAX_USD. Measured batteries through the service ran $0.05 (GPT-6 Luna,
 # Haiku 5.5) to about $5 (Gemini 4 Argon); the estimate the budget uses is
-# higher by design.
+# higher by design. An accuracy run is 100 recommendations: about $0.30 for
+# GPT-6 Luna, and a would-be default is the cheapest engine.
 
 on:
   schedule:
@@ -107,6 +113,36 @@ jobs:
             --summary-json docs/engine-eval.json --out "$RUNNER_TEMP/eval/results" \
             2>&1 | tee "$RUNNER_TEMP/eval.log"
 
+      - name: List the engines the default waits on an accuracy score for
+        id: accuracy
+        run: |
+          set -euo pipefail
+          python scripts/engine_candidates.py --json > "$RUNNER_TEMP/accuracy.json"
+          hints="$(python -c 'import json, sys; print(",".join(json.load(open(sys.argv[1]))["awaiting_accuracy"]))' "$RUNNER_TEMP/accuracy.json")"
+          echo "hints=${hints}" >> "$GITHUB_OUTPUT"
+          echo "Awaiting the accuracy check: ${hints:-none}"
+
+      - name: Ask them the accuracy questions, within the budget
+        if: steps.accuracy.outputs.hints != ''
+        env:
+          ROADMODEL_INTERNAL_TOKEN: ${{ secrets.ROADMODEL_INTERNAL_TOKEN }}
+          HINTS: ${{ steps.accuracy.outputs.hints }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ROADMODEL_INTERNAL_TOKEN}" ]; then
+            echo "::warning::No ROADMODEL_INTERNAL_TOKEN secret: the default waits for an accuracy score."
+            echo "NOT TESTED: the ROADMODEL_INTERNAL_TOKEN secret is missing" >> "$RUNNER_TEMP/eval.log"
+            exit 0
+          fi
+          # A crash here must not lose the battery records paid for above: the
+          # engines stay without a score, and the tracking issue names them.
+          if ! python scripts/eval_engine_accuracy.py --engines "$HINTS" --via-service "$SERVICE_URL" \
+            --max-usd "$MAX_USD" --month-max-usd "$MONTH_MAX_USD" \
+            --summary-json docs/engine-eval.json 2>&1 | tee -a "$RUNNER_TEMP/eval.log"; then
+            echo "::error::The accuracy run failed: the default waits for a score."
+            echo "NOT TESTED: the accuracy run failed, see the run's log" >> "$RUNNER_TEMP/eval.log"
+          fi
+
       - name: Apply the rules to the engine registry
         id: rules
         run: |
@@ -145,7 +181,7 @@ jobs:
           python update/automation_integrity.py
           tested=""
           if [ -s "$RUNNER_TEMP/eval.log" ]; then
-            tested="$(grep -E '^Summary:|SKIPPED|NOT ANSWERING|Not recorded|Month budget' "$RUNNER_TEMP/eval.log" | sed 's/^ */- /' || true)"
+            tested="$(grep -E '^Summary:|SKIPPED|NOT ANSWERING|Not recorded|Month budget|READ [0-9]' "$RUNNER_TEMP/eval.log" | sort -u | sed 's/^ */- /' || true)"
           fi
           git config user.name "roadmodel-bot"
           git config user.email "roadmodel-bot@users.noreply.github.com"
@@ -193,11 +229,14 @@ jobs:
           # leaving engines nothing replaces, choices no engine is eligible
           # for, and a run the check refused. An engine added today waits for
           # tomorrow's test and asks nothing.
-          still="$(python - "$RUNNER_TEMP/before.json" docs/engine-eval.json <<'EOF'
+          still="$(python - "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/accuracy.json" docs/engine-eval.json <<'EOF'
           import json, sys
-          before = json.load(open(sys.argv[1]))["deployed_awaiting_eval"]
-          records = json.load(open(sys.argv[2])).get("engines") or {}
-          print("\n".join(h for h in before if h not in records))
+          before, accuracy, evals = (json.load(open(path)) for path in sys.argv[1:])
+          records, scores = evals.get("engines") or {}, evals.get("accuracy") or {}
+          print("\n".join(dict.fromkeys(
+              [h for h in before["deployed_awaiting_eval"] if h not in records]
+              + [h for h in accuracy["awaiting_accuracy"] if h not in scores]
+          )))
           EOF
           )"
           count="$(python -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["blocked"]))' "$RUNNER_TEMP/findings.json")"
@@ -221,17 +260,17 @@ jobs:
           cp "$RUNNER_TEMP/report.md" "$BODY"
           if [ -n "$still" ]; then
             {
-              printf '\n**Not tested today** (each stays off the menu and is tried again tomorrow):\n\n'
+              printf '\n**Not tested today** (each is tried again tomorrow: a new engine stays off the menu until then, and the default stays as it is):\n\n'
               # shellcheck disable=SC2016  # literal backticks for Markdown
               printf '%s\n' "$still" | sed 's/^/- `/; s/$/`/'
               if [ -s "$RUNNER_TEMP/eval.log" ]; then
                 printf '\nWhy, from the eval:\n\n```\n'
-                grep -E 'SKIPPED|NOT ANSWERING|NOT TESTED|Month budget' "$RUNNER_TEMP/eval.log" || true
+                grep -E 'SKIPPED|NOT ANSWERING|NOT TESTED|Not recorded|Month budget|Accuracy budget' "$RUNNER_TEMP/eval.log" || true
                 printf '```\n'
               fi
               # Literal Markdown; shell expansion is not intended.
               # shellcheck disable=SC2016
-              printf '\nAn engine over the budget can be tested by hand: `scripts/with-prod-secrets.sh -- .venv/bin/python scripts/eval_recommend_engines.py --registry-candidates --via-service %s --summary-json docs/engine-eval.json`, then a reviewed PR.\n' "$SERVICE_URL"
+              printf '\nAn engine over the budget can be tested by hand: `scripts/with-prod-secrets.sh -- .venv/bin/python scripts/eval_recommend_engines.py --registry-candidates --via-service %s --summary-json docs/engine-eval.json` (for an accuracy score, `scripts/eval_engine_accuracy.py --engines <engine> --max-usd <dollars>` with the same last two flags), then a reviewed PR.\n' "$SERVICE_URL"
             } >> "$BODY"
           fi
           if [ "$REFUSED" = "true" ]; then

@@ -38,13 +38,26 @@ package route the ladder call alone.
 - Menu: an eligible engine at most INVITED_MAX_USD a call is open to the invite
   list ("invited"), a dearer one to the operator ("founder"); any other engine
   is off the menu (null), a superseded one included.
-- Default: the cheapest invited engine that passed every probe.
-- Visitor default: each provider's cheapest eligible engine.
+- Default: the cheapest invited engine that passed every probe and reads tasks
+  well enough (Accuracy).
+- Visitor default: each provider's cheapest eligible engine, less any whose
+  accuracy is known to fall short.
 - Fallback chain: the default, then every other provider's visitor default,
   the one that passed the larger share of the probes first, then the cheaper.
 An incumbent keeps its place while it is eligible and no more than HYSTERESIS
 times the cheapest, so a re-run eval's noise never flips a choice back and
 forth.
+
+Accuracy. The probes above show that an engine answers in full, not that it
+read the task correctly. So an engine takes the default only with a score on
+scripts/accuracy_questions.json (the ``accuracy`` records of the eval file,
+written by scripts/eval_engine_accuracy.py): at least ACCURACY_FLOOR of 100,
+and no more than ACCURACY_MARGIN points behind the engine it replaces. The
+floor stops small losses adding up over several moves. An engine about to
+become the default with no score, or a default with none to compare against, is
+``accuracy_wanted``: the daily run asks it the questions, and until then the
+default stays. An engine that leaves the catalog is replaced whatever the
+scores, by one not known to fall short where there is one.
 
 The check admits a change from a base registry to a head registry, given the
 head's catalog and evals, when every difference is one the rules make, along
@@ -56,9 +69,10 @@ defaults give. It never asks that the head be fully in step: a catalog refresh
 that makes the registry behind must still merge, so the next run can catch up.
 
 The engine eval (docs/engine-eval.json and its copy beside the registry) is
-data too, written by scripts/eval_recommend_engines.py --auto in the daily run:
-:func:`check_evals` admits a new record, typed numbers only, for an operator
-engine that had none, and nothing else. A re-test of an engine that already has
+data too, written by scripts/eval_recommend_engines.py --auto and
+scripts/eval_engine_accuracy.py in the daily run: :func:`check_evals` admits a
+new record of either kind, typed figures only, for an operator engine that had
+none, and nothing else. A re-test of an engine that already has
 a record changes what the menu shows, so it still needs review.
 """
 
@@ -111,6 +125,9 @@ TEMPLATES: dict[str, dict[str, Any]] = {
 PASS_SHARE = 0.9  # service/app/engines.py PASS_SHARE
 INVITED_MAX_USD = 0.025
 HYSTERESIS = 1.25
+# In points of 100 questions (module docstring, Accuracy).
+ACCURACY_FLOOR = 80
+ACCURACY_MARGIN = 5
 # The service meters one ladder call plus CLASSIFICATION_VOTES short
 # classification calls on the same cached prompt (service/app/recommend.py,
 # since #1000 on 2026-10-07); the package route meters the ladder call alone.
@@ -216,6 +233,32 @@ def _records(evals: dict[str, Any]) -> dict[str, Any]:
     return records
 
 
+def _scores(evals: dict[str, Any]) -> dict[str, float]:
+    """Hint -> its accuracy score: the points of 100 it read correctly."""
+    records = evals.get("accuracy") or {}
+    if not isinstance(records, dict):
+        raise ValueError("engine_accuracy_records")
+    out: dict[str, float] = {}
+    for hint, rec in records.items():
+        if not isinstance(rec, dict):
+            continue
+        asked, right = rec.get("questions"), rec.get("right")
+        if isinstance(asked, int) and isinstance(right, int) and 0 <= right <= asked and asked:
+            out[str(hint)] = round(100 * right / asked, 2)
+    return out
+
+
+def _misreads(scores: dict[str, float], hint: str, incumbent: Any) -> bool:
+    """Whether an engine's score keeps it out of ``incumbent``'s place (or, for
+    the incumbent itself, fails the floor). An engine with no score passes
+    here: :func:`promotions` decides who must have one."""
+    score = scores.get(hint)
+    if score is None:
+        return False
+    was = scores.get(incumbent) if incumbent != hint else None
+    return score < ACCURACY_FLOOR or (was is not None and score < was - ACCURACY_MARGIN)
+
+
 def _evaluated(evals: dict[str, Any]) -> dict[str, float]:
     """Passing hint -> its measured cost per engine call (inf if none)."""
     return {
@@ -304,7 +347,7 @@ def stale(
     where the registry points at it and, for one that must leave, its
     replacement there."""
     models = _models(catalog)
-    passing = _evaluated(evals)
+    passing, scores = _evaluated(evals), _scores(evals)
     leaving: set[str] = set()
     rows: list[dict[str, Any]] = []
     for e in registry.get("engines", []):
@@ -332,14 +375,14 @@ def stale(
         row["replacement"] = None
         if row["leaves"] and row["refs"]:
             options = [
-                (passing[e["hint"]], e["hint"])
+                (_misreads(scores, e["hint"], row["hint"]), passing[e["hint"]], e["hint"])
                 for e in registry.get("engines", [])
                 if e["provider"] == row["provider"]
                 and e["hint"] in passing
                 and e["hint"] not in leaving
                 and _current(models.get(e["catalog_id"]))
             ]
-            row["replacement"] = min(options)[1] if options else None
+            row["replacement"] = min(options)[2] if options else None
     return rows
 
 
@@ -391,10 +434,12 @@ def promotions(
 ) -> dict[str, Any]:
     """The menu, default, fallback chain and visitor defaults the rules give
     (module docstring, Promotion), with ``changes``: what differs from
-    ``registry``, one line each, and ``blocked``: a choice the rules could not
-    make, which keeps its current value."""
+    ``registry``, one line each; ``blocked``: a choice the rules could not
+    make, which keeps its current value; ``accuracy_wanted``: the engines the
+    default waits on an accuracy score for; and ``held``: the cheaper engines
+    their score keeps from the default."""
     models = _models(catalog)
-    records = _records(evals)
+    records, scores = _records(evals), _scores(evals)
     engines = {
         e["hint"]: e for e in registry.get("engines", []) if e["provider"] in OPERATOR_PROVIDERS
     }
@@ -416,6 +461,18 @@ def promotions(
             return incumbent
         return best
 
+    wanted: list[str] = []
+
+    def choose(incumbent: Any, pool: list[str]) -> str | None:
+        """The rules' pick among the engines that read well enough, or None.
+        One still waiting on its score takes nobody's place."""
+        readers = [
+            h
+            for h in pool
+            if not _misreads(scores, h, incumbent) and (h == incumbent or h not in wanted)
+        ]
+        return keep_or_cheapest(incumbent, readers) if readers else None
+
     menu: dict[str, str | None] = {
         h: ("invited" if call_cost(records[h]) <= INVITED_MAX_USD else "founder")
         if h in eligible
@@ -425,16 +482,32 @@ def promotions(
     blocked: list[str] = []
     full = [h for h in eligible if menu[h] == "invited" and _share(records[h]) == 1.0]
     default = registry.get("default")
-    if full:
-        default = keep_or_cheapest(default, full)
+    best = choose(default, full)
+    if best is not None:
+        wanted = [h for h in dict.fromkeys((default, best)) if h in full and h not in scores]
+        if not wanted:
+            default = best
+    elif full:
+        blocked.append("default: every invited engine that passed every probe misreads tasks")
     else:
         blocked.append("default: no invited engine passed every probe")
+    held = [
+        f"`{h}` read {scores[h]:g} of 100 tasks correctly"
+        + (f", the default `{default}` {scores[default]:g}" if default in scores else "")
+        for h in full
+        if h != default
+        and _misreads(scores, h, default)
+        and (default not in records or call_cost(records[h]) < call_cost(records[default]))
+    ]
     visitor = dict(registry.get("visitor_defaults") or {})
     for provider in OPERATOR_PROVIDERS:
         pool = [h for h in eligible if engines[h]["provider"] == provider]
-        if pool:
-            visitor[provider] = keep_or_cheapest(visitor.get(provider), pool)
-        else:
+        mine = choose(visitor.get(provider), pool)
+        if mine is not None:
+            visitor[provider] = mine
+        elif any(_misreads(scores, h, visitor.get(provider)) for h in pool):
+            blocked.append(f"visitor_defaults.{provider}: no {provider} engine reads tasks well")
+        elif not pool:
             blocked.append(f"visitor_defaults.{provider}: no eligible {provider} engine")
     chain = _chain(default, visitor, engines, records, eligible)
 
@@ -444,10 +517,15 @@ def promotions(
         if h in menu and e.get("menu") != menu[h]:
             changes.append(f"`{h}`: menu {e.get('menu') or 'off'} → {menu[h] or 'off'}")
     if default != registry.get("default"):
-        changes.append(f"default: `{registry.get('default')}` → `{default}`")
+        read = ""
+        if default in scores:
+            was = scores.get(str(registry.get("default")))
+            read = f" (read {scores[default]:g} of 100 tasks correctly"
+            read += f", was {was:g})" if was is not None else ")"
+        changes.append(f"default: `{registry.get('default')}` → `{default}`{read}")
     if chain != list(registry.get("fallback_chain", [])):
-        was = ", ".join(f"`{h}`" for h in registry.get("fallback_chain", []))
-        changes.append(f"fallback_chain: {was} → " + ", ".join(f"`{h}`" for h in chain))
+        before = ", ".join(f"`{h}`" for h in registry.get("fallback_chain", []))
+        changes.append(f"fallback_chain: {before} → " + ", ".join(f"`{h}`" for h in chain))
     for p, h in visitor.items():
         if (registry.get("visitor_defaults") or {}).get(p) != h:
             changes.append(f"visitor_defaults.{p}: `{registry['visitor_defaults'].get(p)}` → `{h}`")
@@ -458,6 +536,8 @@ def promotions(
         "visitor_defaults": visitor,
         "changes": changes,
         "blocked": blocked,
+        "accuracy_wanted": wanted,
+        "held": held,
     }
 
 
@@ -554,7 +634,7 @@ def check(base: Any, head: Any, catalog: dict[str, Any], evals: dict[str, Any]) 
     if any(base[k] != head[k] for k in set(base) - MANAGED):
         raise ValueError("engine_registry_unmanaged_field")
     models = _models(catalog)
-    records = _records(evals)
+    records, scores = _records(evals), _scores(evals)
     operator = {h: e for h, e in new.items() if e.get("provider") in OPERATOR_PROVIDERS}
     eligible = _eligible(operator, models, records)
 
@@ -587,10 +667,20 @@ def check(base: Any, head: Any, catalog: dict[str, Any], evals: dict[str, Any]) 
         raise ValueError("engine_registry_dangling")
     if all(base.get(k) == head.get(k) for k in CHOICES):
         return
+    # An engine no score clears takes a default only from one that had to leave:
+    # the one the base names, or a later one, whose score outlives it.
+    stays = {h for h, e in new.items() if _leaves(models.get(str(e["catalog_id"]))) is None}
+    a_default_left = bool(scores.keys() - stays)
     if default != base.get("default"):
         full = [h for h in eligible if new[h].get("menu") == "invited" and _share(records[h]) == 1]
         if default not in (full or eligible):
             raise ValueError("engine_registry_default")
+        if (
+            scores.get(default, 0) < ACCURACY_FLOOR
+            and base.get("default") in stays
+            and not a_default_left
+        ):
+            raise ValueError("engine_registry_default_accuracy")
     for provider, hint in visitor.items():
         if was.get(provider) == hint:
             continue
@@ -601,13 +691,19 @@ def check(base: Any, head: Any, catalog: dict[str, Any], evals: dict[str, Any]) 
             or _share(records.get(hint)) < PASS_SHARE
         ):
             raise ValueError("engine_registry_visitor_default")
+        if (
+            scores.get(hint, ACCURACY_FLOOR) < ACCURACY_FLOOR
+            and was.get(provider, hint) in stays
+            and not a_default_left
+        ):
+            raise ValueError("engine_registry_visitor_accuracy")
     if chain != _chain(default, visitor, operator, records, eligible):
         raise ValueError("engine_registry_chain")
 
 
 # --- The engine eval ------------------------------------------------------------
 
-EVAL_KEYS = frozenset({"_comment", "engines", "generated_at"})
+EVAL_KEYS = frozenset({"_comment", "accuracy", "engines", "generated_at"})
 RECORD_KEYS = frozenset(
     {
         "cached_share",
@@ -623,11 +719,17 @@ RECORD_KEYS = frozenset(
         "via",
     }
 )
+ACCURACY_KEYS = frozenset({"evaluated_on", "mean_cost_usd", "question_set", "questions", "right"})
+MAX_QUESTIONS = 1000
+# The digest of the questions a score was measured on (tests/test_engine_accuracy.py
+# holds every score to the questions in the tree).
+QUESTION_SET = re.compile(r"[0-9a-f]{12}")
 HINT = re.compile(r"(?:openai|google|anthropic)-[a-z0-9][a-z0-9.-]{0,63}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 # Each measured figure: None (not measured) or a finite number in [0, bound].
 FIGURE_BOUNDS = {
     "cached_share": 1.0,
+    "healthy_ladder": 1.0,  # a share of the probes, as the eval writes it
     "mean_cost_usd": 10.0,
     "mean_input_tokens": 2_000_000.0,
     "p50_latency_s": 600.0,
@@ -639,6 +741,19 @@ def _count(value: Any, low: int, high: int) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
 
 
+def _figure(value: Any, bound: float) -> bool:
+    return value is None or (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and 0 <= value <= bound
+    )
+
+
+def _day(value: Any) -> bool:
+    return isinstance(value, str) and DATE.fullmatch(value) is not None
+
+
 def _check_record(rec: Any) -> None:
     if not isinstance(rec, dict) or set(rec) != RECORD_KEYS:
         raise ValueError("engine_eval_record_shape")
@@ -647,29 +762,32 @@ def _check_record(rec: Any) -> None:
         not _count(probes, 1, 50)
         or not _count(rec["parsed"], 0, probes)
         or not _count(rec["passed"], 0, rec["parsed"])
-        or not _count(rec["healthy_ladder"], 0, probes)
         or rec["via"] != "service"
-        or not isinstance(rec["evaluated_on"], str)
-        or DATE.fullmatch(rec["evaluated_on"]) is None
+        or not _day(rec["evaluated_on"])
+        or not all(_figure(rec[key], bound) for key, bound in FIGURE_BOUNDS.items())
     ):
         raise ValueError("engine_eval_record_values")
-    for key, bound in FIGURE_BOUNDS.items():
-        value = rec[key]
-        if value is None:
-            continue
-        if (
-            not isinstance(value, (int, float))
-            or isinstance(value, bool)
-            or not math.isfinite(value)
-            or not 0 <= value <= bound
-        ):
-            raise ValueError("engine_eval_record_values")
+
+
+def _check_score(rec: Any) -> None:
+    if not isinstance(rec, dict) or set(rec) != ACCURACY_KEYS:
+        raise ValueError("engine_accuracy_shape")
+    if (
+        not _count(rec["questions"], 1, MAX_QUESTIONS)
+        or not _count(rec["right"], 0, rec["questions"])
+        or not isinstance(rec["question_set"], str)
+        or QUESTION_SET.fullmatch(rec["question_set"]) is None
+        or not _day(rec["evaluated_on"])
+        or not _figure(rec["mean_cost_usd"], FIGURE_BOUNDS["mean_cost_usd"])
+    ):
+        raise ValueError("engine_accuracy_values")
 
 
 def check_evals(base: Any, head: Any) -> None:
     """Raise ValueError unless ``head`` is ``base`` plus new records only: one
     per operator engine hint that had none, each written by the service-route
-    eval with typed figures. Records are never changed or removed."""
+    eval with typed figures, and one accuracy score per engine with such a
+    record and no score yet. Neither is ever changed or removed."""
     if (
         not isinstance(base, dict)
         or not isinstance(head, dict)
@@ -678,8 +796,7 @@ def check_evals(base: Any, head: Any) -> None:
         or head.get("_comment") != base.get("_comment")
     ):
         raise ValueError("engine_eval_keys")
-    day = head.get("generated_at")
-    if "generated_at" in head and (not isinstance(day, str) or DATE.fullmatch(day) is None):
+    if "generated_at" in head and not _day(head["generated_at"]):
         raise ValueError("engine_eval_generated_at")
     old, new = base.get("engines"), head.get("engines")
     if not isinstance(old, dict) or not isinstance(new, dict):
@@ -691,3 +808,12 @@ def check_evals(base: Any, head: Any) -> None:
         if not isinstance(hint, str) or HINT.fullmatch(hint) is None:
             raise ValueError("engine_eval_record_hint")
         _check_record(new[hint])
+    was, now = base.get("accuracy", {}), head.get("accuracy", {})
+    if not isinstance(was, dict) or not isinstance(now, dict):
+        raise ValueError("engine_eval_keys")
+    if any(now.get(hint) != rec for hint, rec in was.items()):
+        raise ValueError("engine_accuracy_changed")
+    for hint in now.keys() - was.keys():
+        if hint not in new or HINT.fullmatch(hint) is None:
+            raise ValueError("engine_accuracy_hint")
+        _check_score(now[hint])

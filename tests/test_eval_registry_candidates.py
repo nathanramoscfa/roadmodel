@@ -36,6 +36,13 @@ def ev(monkeypatch: pytest.MonkeyPatch) -> Any:
         module.urllib.request, "build_opener", lambda *h: types.SimpleNamespace(open=blocked)
     )
     monkeypatch.setattr(module, "recommend_structured_ladder", blocked)
+
+    # The daily job runs from a bare checkout, where the package's bundled data
+    # is never built: scoring a paid battery must not need it.
+    def unbuilt(*a: Any, **k: Any) -> None:
+        raise ModuleNotFoundError("No module named 'roadmodel.data'")
+
+    monkeypatch.setattr(module.cost, "_load_catalog", unbuilt)
     return module
 
 
