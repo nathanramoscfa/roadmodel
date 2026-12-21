@@ -36,7 +36,7 @@
       },
       "xhigh": {
         "planning": "B",
-        "knowledge": "A"
+        "knowledge": "D"
       }
     },
     "claude-opus-5-5": {
@@ -55,7 +55,7 @@
         "coding": "S",
         "planning": "A",
         "agentic": "S",
-        "knowledge": "S"
+        "knowledge": "A"
       }
     },
     "claude-sonnet-5-5": {
@@ -84,7 +84,7 @@
       },
       "medium": {
         "planning": "B",
-        "agentic": "B"
+        "agentic": "D"
       },
       "high": {
         "coding": "B",
@@ -93,7 +93,7 @@
       },
       "xhigh": {
         "planning": "B",
-        "knowledge": "A"
+        "knowledge": "B"
       }
     },
     "gemini-3.5-flash-lite": {
@@ -158,7 +158,7 @@
       },
       "xhigh": {
         "planning": "B",
-        "knowledge": "A"
+        "knowledge": "B"
       }
     },
     "glm-5.3-flash": {
@@ -197,7 +197,7 @@
         "coding": "D",
         "planning": "B",
         "agentic": "D",
-        "knowledge": "A"
+        "knowledge": "B"
       }
     },
     "gpt-6.1-terra": {

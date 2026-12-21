@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-21T20:04:49Z",
+  "generated_at_utc": "2026-12-21T23:02:31Z",
   "source_doc_sha256": {
-    "model-selector.txt": "513a75b1086cb5fa646c400e0fc548f61d18ebe0f643bbed2ae162c0022a085d",
+    "model-selector.txt": "43311c993eba76d6c7e8652a16c65d20e5748c039359fbead46fd7a8c8c20248",
     "model-tier-cost-scale.md": "fdb10fc805cbcb5df47a56bda78f5d88bb9cec54cdc1bc312f99e8d6124db89a"
   },
   "models": [
@@ -102,12 +102,12 @@
         "multimodal": "A",
         "long-context": "A",
         "knowledge": "A",
-        "speed": "S"
+        "speed": "A"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 166.0 (max); LMArena WebDev 1771; LMArena Agent 18.6; GPQA Diamond 95.6%; SimpleQA Verified 46.5%",
       "pricing_notes": "Requires Max Mode on legacy request-based plans; Same per-token rates as Claude Sonnet 5; US-only endpoints are priced 10% higher ($2.20/M input, $11/M output); Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)",
-      "best_for": "Strong coding, planning, agentic work, multimodal input, long context and knowledge, with very fast output, at a low price. Its Epoch Capabilities Index of 166.0 ranks 9th of 25 measured models.",
+      "best_for": "Strong coding, planning, agentic work, multimodal input, long context and knowledge, with fast output, at a low price. Its Epoch Capabilities Index of 166.0 ranks 9th of 25 measured models.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -210,12 +210,12 @@
         "multimodal": "S",
         "long-context": "A",
         "knowledge": "A",
-        "speed": "S"
+        "speed": "A"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 158.9 (high); LMArena WebDev 1584; LMArena Agent 0.5; GPQA Diamond 95.4%; SimpleQA Verified 69.7%",
       "pricing_notes": "-",
-      "best_for": "Frontier-class multimodal input, plus strong long context and knowledge, with very fast output, at a low price. Its Epoch Capabilities Index of 158.9 ranks 14th of 25 measured models. It is the cheapest model in the catalog rated S for multimodal input.",
+      "best_for": "Frontier-class multimodal input, plus strong long context and knowledge, with fast output, at a low price. Its Epoch Capabilities Index of 158.9 ranks 14th of 25 measured models. It is the cheapest model in the catalog rated S for multimodal input.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -237,12 +237,12 @@
         "multimodal": "S",
         "long-context": "S",
         "knowledge": "S",
-        "speed": "A"
+        "speed": "B"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 169.1 (high); LMArena WebDev 1757; LMArena Agent 21.2; GPQA Diamond 96.5%; SimpleQA Verified 77.7%",
       "pricing_notes": "Provider-direct Google API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class agentic work, multimodal input, long context and knowledge, plus strong coding and planning, with fast output, at a high price. Its Epoch Capabilities Index of 169.1 ranks 5th of 25 measured models. It is the cheapest model in the catalog rated S for knowledge.",
+      "best_for": "Frontier-class agentic work, multimodal input, long context and knowledge, plus strong coding and planning, at a high price. Its Epoch Capabilities Index of 169.1 ranks 5th of 25 measured models. It is the cheapest model in the catalog rated S for knowledge.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -345,12 +345,12 @@
         "multimodal": "D",
         "long-context": "A",
         "knowledge": "B",
-        "speed": "S"
+        "speed": "A"
       },
       "jurisdiction": "cn",
       "headline_benchmarks": "Epoch Capabilities Index 157.1 (max); LMArena WebDev 1622; LMArena Agent -0.4; GPQA Diamond 90.9%; SimpleQA Verified 41.0%; LMArena Text Elo 1471.4 (#26); LMArena Text coding Elo 1496.7 (#27)",
       "pricing_notes": "Hidden by default; Same per-token rates as GLM 5.2",
-      "best_for": "Strong long context, with very fast output, at a low price. Its Epoch Capabilities Index of 157.1 ranks 17th of 25 measured models. Weakest at multimodal input (D), then coding and agentic work (C).",
+      "best_for": "Strong long context, with fast output, at a low price. Its Epoch Capabilities Index of 157.1 ranks 17th of 25 measured models. Weakest at multimodal input (D), then coding and agentic work (C).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -615,12 +615,12 @@
         "multimodal": "D",
         "long-context": "A",
         "knowledge": "D",
-        "speed": "A"
+        "speed": "B"
       },
       "jurisdiction": "cn",
       "headline_benchmarks": "Epoch Capabilities Index 151.2; LMArena WebDev 1475; GPQA Diamond 87.9%; SimpleQA Verified 36.5%; \u03c4\u00b2-bench retail pass_1 90.1%",
       "pricing_notes": "Hidden by default",
-      "best_for": "Strong long context, with fast output, at a low price. Its Epoch Capabilities Index of 151.2 ranks 22nd of 25 measured models. Weakest at multimodal input and knowledge (D).",
+      "best_for": "Strong long context at a low price. Its Epoch Capabilities Index of 151.2 ranks 22nd of 25 measured models. Weakest at multimodal input and knowledge (D).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -642,12 +642,12 @@
         "multimodal": "D",
         "long-context": "S",
         "knowledge": "A",
-        "speed": "A"
+        "speed": "B"
       },
       "jurisdiction": "cn",
       "headline_benchmarks": "Epoch Capabilities Index 158.5 (max); LMArena WebDev 1660; LMArena Agent -0.3; GPQA Diamond 93.1%; SimpleQA Verified 50.6%",
       "pricing_notes": "Hidden by default; Requires Max Mode on legacy request-based plans; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge); No separate cache-write fee",
-      "best_for": "Frontier-class long context, plus strong coding and knowledge, with fast output, at a low price. Its Epoch Capabilities Index of 158.5 ranks 15th of 25 measured models. Weakest at multimodal input (D).",
+      "best_for": "Frontier-class long context, plus strong coding and knowledge, at a low price. Its Epoch Capabilities Index of 158.5 ranks 15th of 25 measured models. Weakest at multimodal input (D).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
