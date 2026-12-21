@@ -161,3 +161,43 @@ test("expanding a row adds one row per other effort, in the table's columns", as
   await expect(page.getByTestId("model-detail")).toHaveCount(1);
   await expect(page.getByTestId("effort-row")).toHaveCount(0);
 });
+
+
+test("hovering Adj. price opens a formatted breakdown card on main and expanded effort rows", async ({ page }) => {
+  const m = richest();
+  const others = effortLadder(m).filter((s) => !s.headline);
+  await page.goto("/models");
+  const row = page.locator(`[data-testid="model-row"][data-model-id="${m.id}"]`);
+  // Main row Adj. price has no native title tooltip and opens a rich HoverCard.
+  await expect(row.getByTestId("effort-price")).not.toHaveAttribute("title");
+  await row.getByTestId("effort-price-trigger").hover();
+  const card = page.getByTestId("effort-price-card");
+  await expect(card).toBeVisible();
+  await expect(card.getByTestId("adj-price-card-body")).toContainText(m.name);
+  await expect(card.getByTestId("adj-price-card-total")).toContainText(`$${headlinePrice(m).toFixed(2)}`);
+  await expect(card.getByTestId("adj-price-formula")).toContainText("÷ 4 =");
+  await expect(card.getByTestId("adj-price-list-blended")).toBeVisible();
+  await expect(card.getByTestId("adj-price-tier-note")).toContainText("cost tier");
+  await page.mouse.move(2, 2);
+  await expect(card).toHaveCount(0);
+
+  // Expanded sub-effort Adj. price opens the same rich card for that level.
+  await row.getByRole("button", { name: `Show details for ${m.name}` }).click();
+  const firstSub = page.locator(`[data-testid="effort-row"][data-model-id="${m.id}"]`).first();
+  await expect(firstSub.getByTestId("effort-row-price")).not.toHaveAttribute("title");
+  await firstSub.getByTestId("effort-row-price-trigger").hover();
+  const subCard = page.getByTestId("effort-row-price-card");
+  await expect(subCard).toBeVisible();
+  await expect(subCard.getByTestId("adj-price-card-total")).toContainText(`$${others[0].price.toFixed(2)}`);
+});
+
+test("Effort card never shows phantom levels absent from a model's dial", () => {
+  const helium = ROWS.find((r) => r.id === "gemini-helium");
+  if (helium) {
+    expect(effortLadder(helium).map((s) => s.level)).not.toContain("max");
+  }
+  const mistral = ROWS.find((r) => r.id === "mistral-large-4");
+  if (mistral) {
+    expect(effortLadder(mistral).map((s) => s.level)).toEqual(["high"]);
+  }
+});

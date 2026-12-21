@@ -903,3 +903,58 @@ def test_speed_plan_times_codex_models_on_openrouter_without_skewing_tokens() ->
     assert doc["speeds"]["gpt-6-luna"]["lane"] == "openrouter"
     assert doc["models"]["gpt-6-luna"]["levels"]["high"]["mean_output_tokens"] == 200.0
     assert doc["lanes"]["openrouter"]["pairs"] == 0
+
+
+def test_derive_targets_for_never_fabricates_levels_beyond_real_dials() -> None:
+    catalog: dict[str, Any] = {
+        "models": [
+            {"id": "gemini-helium", "input_price_per_1m": 1.5, "output_price_per_1m": 7.5},
+            {"id": "mistral-large-4", "input_price_per_1m": 0.7, "output_price_per_1m": 2.1},
+            {"id": "mistral-small-4", "input_price_per_1m": 0.15, "output_price_per_1m": 0.6},
+            {"id": "composer-2.5", "input_price_per_1m": 0.5, "output_price_per_1m": 2.5},
+        ],
+        "access_methods": [
+            {
+                "id": "google-api",
+                "supports_models": ["gemini-helium"],
+                "effort_levels_by_model": {
+                    "gemini-helium": ["minimal", "low", "medium", "high", "xhigh"]
+                },
+            },
+            {
+                "id": "cursor",
+                "supports_models": ["gemini-helium", "composer-2.5"],
+                "effort_levels": ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+                "effort_levels_by_model": {
+                    "gemini-helium": ["minimal", "low", "medium", "high", "xhigh"]
+                },
+            },
+        ],
+    }
+    bench: dict[str, Any] = {
+        "models": {
+            "mistral-large-4": {"effort": "high", "evaluations": {"eci": 155.0}},
+        }
+    }
+    estimates: dict[str, Any] = {
+        "models": {
+            "gemini-helium": {"index": 166.1, "effort": "xhigh"},
+            "mistral-small-4": {"index": 144.9, "effort": None},
+            "composer-2.5": {"index": 157.7, "effort": None},
+        }
+    }
+    skipped = {
+        "mistral-large-4": "its lane sets ['high'] efforts",
+        "mistral-small-4": "its lane sets ['high'] efforts",
+        "composer-2.5": "no lane serves it (not on OpenRouter, no subscription lane)",
+    }
+    got = met.derive_targets_for(catalog, bench, estimates, settable={}, skipped=skipped)
+    assert got == {
+        "gemini-helium": ["low", "medium", "high", "xhigh"],
+        "mistral-large-4": ["high"],
+    }
+    # Committed effort-tokens.json never fabricates max for Gemini Helium or 5 levels for Mistral.
+    doc = json.loads((REPO_ROOT / "docs" / "effort-tokens.json").read_text())
+    assert "max" not in doc.get("derived", {}).get("gemini-helium", {})
+    assert set(doc.get("derived", {}).get("mistral-large-4", {})) <= {"high"}
+    assert "mistral-small-4" not in doc.get("derived", {})
