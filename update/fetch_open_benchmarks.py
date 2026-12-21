@@ -338,7 +338,7 @@ def fetch_lmarena() -> LmarenaData:
         url = LMARENA_PARQUET_TEMPLATE.format(split=split)
         response = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=FETCH_TIMEOUT)
         response.raise_for_status()
-        table = pq.read_table(io.BytesIO(response.content))  # type: ignore[no-untyped-call]
+        table = pq.read_table(io.BytesIO(response.content))  # type: ignore[no-untyped-call, unused-ignore]
         split_rows[split] = table.to_pylist()
     data = parse_lmarena_tables(split_rows)
     if not any(data.series.values()):
