@@ -7,7 +7,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 import registry from "../data/engines.json";
 import type { MultiRecommendResponse } from "../lib/api";
-import { CATEGORY_ORDER } from "../lib/catalog-fields";
+import { CATEGORY_ORDER, type Category } from "../lib/catalog-fields";
 import { getModelRows } from "../lib/catalog-models";
 import { effortPrice } from "../lib/pick-effort";
 import { openFreeText } from "./fixtures/lanes";
@@ -111,7 +111,7 @@ test("a pick carries its figures at the level it runs: AA Index, price, Score, r
   // Sonnet 5.5 writes at High: the figure a roadmap's ladder prints.
   const sonnet = getModelRows().find((m) => m.name === "Sonnet 5.5")!;
   await expect(quality.getByTestId("pick-price")).toHaveText(`$${effortPrice(sonnet, "high").toFixed(2)}`);
-  await expect(quality.getByTestId("pick-aa-index")).toHaveText(/^\d+\.\d$/);
+  await expect(quality.getByTestId("pick-aa-index")).toHaveText(/^≈?\d+\.\d$/);
   await expect(quality.getByTestId("pick-score")).toHaveText(/^\d{1,3}%$/);
   await expect(page.getByTestId("pick-price")).toHaveCount(3);
   await expect(page.getByTestId("pick-score")).toHaveCount(3);
@@ -345,12 +345,17 @@ test("renders the backup row with its platform and effort", async ({ page }) => 
   await expect(page.getByTestId("ladder-note")).toContainText("Each Pick names a Backup from another maker.");
 });
 
-test("each pick's AA Index is read at the effort it runs", async ({ page }) => {
-  // AA measures a reasoning model at each effort; a pick run below its
-  // headline effort reads that effort's figure, not the headline's.
-  const bench = JSON.parse(readFileSync(path.join(__dirname, "..", "data", "benchmarks.json"), "utf8"));
-  const at = (id: string, level: string): string =>
-    bench.models[id].effort_variants[level].evaluations.artificial_analysis_intelligence_index.toFixed(1);
+test("each pick's ECI is read at the effort it runs", async ({ page }) => {
+  // A pick run below its headline effort reads that effort's ECI (measured or
+  // estimated via effort-index), not the headline's.
+  const rows = getModelRows();
+  const at = (id: string, level: string): string => {
+    const r = rows.find((m) => m.id === id)!;
+    const measured = r.aa_index_by_effort?.[level];
+    if (typeof measured === "number") return measured.toFixed(1);
+    const est = r.aa_index_by_effort_estimated?.[level];
+    return `≈${est!.toFixed(1)}`;
+  };
   await fulfill(page, FIXTURE);
   await openFreeText(page);
   await ask(page);
@@ -511,29 +516,30 @@ test("a pick's letters move with its level, as its AA Index and price do", async
   await openFreeText(page);
   await ask(page, "Refactor a 3,000-line Python data pipeline into typed modules with tests.");
   const rows = getModelRows();
-  const derived = ["coding", "planning", "agentic", "long-context", "knowledge"] as const;
   const letters = (c: ReturnType<typeof card>) => c.getByTestId("pick-ratings").locator("[data-basis]");
-  // Cost runs Gemini Carbon at Low, below the level its estimate stands
-  // for: each derived letter is the one it earns at Low, read from its other
-  // level as its AA Index there is, so dashed (estimated).
+  // Cost runs Gemini Carbon at Low, below its headline effort: each category
+  // present in docs/effort-ratings.json moves to its Low-effort letter.
   const carbon = rows.find((m) => m.id === "gemini-4-carbon")!;
   const atLow = carbon.tiers_by_effort?.low;
   expect(atLow, "docs/effort-ratings.json letters Gemini Carbon at Low").toBeTruthy();
   const cheap = letters(card(page, "cheap"));
-  for (const cat of derived) {
+  for (const [cat, letter] of Object.entries(atLow!) as [Category, string][]) {
     const cell = cheap.nth(CATEGORY_ORDER.indexOf(cat));
-    await expect(cell).toHaveText(atLow![cat]!);
+    await expect(cell).toHaveText(letter);
     await expect(cell).toHaveAttribute("data-basis", "estimated");
     await expect(cell).toHaveAttribute("title", /at Low \(estimated\)$/);
   }
-  // Quality runs Opus 5.5 at XHigh, a level Artificial Analysis ran it at:
-  // the letters that run earns, filled (measured).
+  // Quality runs Opus 5.5 at XHigh: every category in docs/effort-ratings.json
+  // shows its XHigh letter, marked measured if directly run else estimated.
   const opus = rows.find((m) => m.id === "claude-opus-5-5")!;
+  const atXhigh = opus.tiers_by_effort?.xhigh;
+  expect(atXhigh, "docs/effort-ratings.json letters Opus 5.5 at XHigh").toBeTruthy();
+  const measuredXhigh = new Set(opus.tiers_by_effort_measured?.xhigh ?? []);
   const best = letters(card(page, "best"));
-  for (const cat of derived) {
+  for (const [cat, letter] of Object.entries(atXhigh!) as [Category, string][]) {
     const cell = best.nth(CATEGORY_ORDER.indexOf(cat));
-    await expect(cell).toHaveText(opus.tiers_by_effort!.xhigh![cat]!);
-    await expect(cell).toHaveAttribute("data-basis", "measured");
+    await expect(cell).toHaveText(letter);
+    await expect(cell).toHaveAttribute("data-basis", measuredXhigh.has(cat) ? "measured" : "estimated");
   }
 });
 

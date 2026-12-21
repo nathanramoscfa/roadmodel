@@ -129,27 +129,22 @@ def _clauses(sentence: str) -> list[str]:
     return [c for c in re.split(r",|;|—| - |\(|\)", sentence) if c.strip()]
 
 
-# --- Artificial Analysis figures -------------------------------------------
+# --- Open benchmark figures ------------------------------------------------
 
-# (label, benchmarks.json key, scale from the stored fraction to the cited figure)
+# (label, benchmarks.json key, scale from the stored value to the cited figure)
 _FIGURES: tuple[tuple[str, str, float], ...] = (
-    (
-        r"(?:AA|Artificial Analysis) Intelligence Index(?: of)?\s*(\()?\s*",
-        "artificial_analysis_intelligence_index",
-        1,
-    ),
-    (r"\bHLE\s+()", "hle", 100),
-    (r"\bSciCode\s+()", "scicode", 100),
-    (r"\bTerminal-Bench 2\.1\s+()", "terminalbench_v2_1", 100),
-    (r"\bTerminal-Bench 4\.0\s+()", "terminalbench_v4_0", 100),
-    (r"\bTerminal-Bench Hard\s+()", "terminalbench_hard", 100),
-    (r"\bAA-LCR\s+()", "lcr", 1),
-    (r"τ²-bench banking(?: pass_1)?\s+()", "tau_banking", 100),
+    (r"(?:Epoch Capabilities Index|ECI)(?: of)?\s*(\()?\s*", "eci", 1),
+    (r"\bLMArena WebDev\s+()", "lmarena_webdev", 1),
+    (r"\bLMArena Agent\s+()", "lmarena_agent", 100),
+    (r"\bGPQA Diamond\s+()", "gpqa_diamond", 100),
+    (r"\bSimpleQA Verified\s+()", "simpleqa_verified", 100),
+    (r"\bFrontierMath(?: Tiers? 1[–-]3)?\s+()", "frontiermath_tiers_1_3", 100),
+    (r"\bOTIS Mock AIME\s+()", "otis_mock_aime", 100),
     (r"\bOutput Speed\s+()", SPEED, 1),
 )
 # The unit is consumed with the number, so the "(max)" / "(#1)" after it is found.
 _FIGURE_RES = tuple(
-    (re.compile(label + r"(\d+(?:\.\d+)?)(?:%|\s*tokens/s)?"), key, scale)
+    (re.compile(label + r"(-?\d+(?:\.\d+)?)(?:%|\s*tokens/s)?"), key, scale)
     for label, key, scale in _FIGURES
 )
 _NOTES_RE = re.compile(r"(?:\s*\([^()]*\)){0,2}")
@@ -207,6 +202,9 @@ def _same_variant(qualifier: str, m: Model) -> bool:
     words = set(re.findall(r"[a-z][a-z-]*", qualifier.lower())) & _VARIANT_WORDS
     if not words:
         return True
+    effort = (m.bench or {}).get("effort")
+    if isinstance(effort, str) and effort:
+        return bool(words & set(re.findall(r"[a-z][a-z-]*", effort.lower())))
     variant = _AA_VARIANT_RE.search(str((m.bench or {}).get("aa_name", "")))
     if variant is None:
         return True
@@ -265,7 +263,7 @@ def _figure_findings(sentence: str, m: Model, catalog: list[Model]) -> list[Find
     for f in figures(sentence, m):
         claim = sentence[max(0, f.start - 40) : f.end].strip()
         if f.stale:
-            out.append(Finding("figure", claim, f"Artificial Analysis now shows {f.refreshed()}"))
+            out.append(Finding("figure", claim, f"open benchmarks now show {f.refreshed()}"))
         if f.rank_claim is not None and f.current is not None:
             above = [
                 o

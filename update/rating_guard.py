@@ -9,18 +9,17 @@ compares the committed selector with the pass's proposal and reverts every
 S→D letter edit that breaks a rule, reporting each revert:
 
 On a model already in the catalog
-  - coding / planning / agentic / long-context / knowledge / speed never move
-    here. A measured letter belongs to update/derive_ratings.py (it runs after
-    this guard); an unmeasured one stays an estimate until AA publishes the
-    benchmark.
-  - multimodal, and the speed of a model an open-weight host serves
+  - coding / planning / agentic / knowledge / speed never move here. A measured
+    letter belongs to update/derive_ratings.py (it runs after this guard); an
+    unmeasured one stays an estimate until open benchmarks measure the model.
+  - multimodal, long-context, and the speed of a model an open-weight host serves
     (derive_ratings.host_served: the host sets its speed), move at most ONE
     step per run, and only with a declaration in the pass's warnings, in the prompt's format:
         tier rating updated: <id> tier-<category> <old>→<new> — <source> shows <figure>
     citing the evidence mapped to that category (EVIDENCE: MMMU →
-    multimodal, tokens/s → speed). A move INTO S also
-    states the category leader's figure, "(leader <figure>)", within
-    S_MARGIN points of the model's.
+    multimodal, context window / MRCR / RULER / LongBench → long-context,
+    tokens/s → speed). A move INTO S also states the category leader's figure,
+    "(leader <figure>)", within S_MARGIN points of the model's.
 
 On a model new to the catalog
   - every letter starts from its placeholder, computed here rather than
@@ -30,10 +29,9 @@ On a model new to the catalog
     Haiku / Nano / Lite name.
   - a letter may differ from its placeholder only with a declaration
         tier rating grounded: <id> tier-<category> <letter> — <source> shows <figure>
-    citing that category's evidence (the S rule as above). Long-context and
-    knowledge have no evidence outside Artificial Analysis, so their
-    placeholder holds until AA measures the model; a measured derived
-    letter is left to update/derive_ratings.py.
+    citing that category's evidence (the S rule as above). Knowledge has no
+    override outside the open benchmark layer, so its placeholder holds until
+    measured; a measured derived letter is left to update/derive_ratings.py.
 
 A tracker pass declares nothing, so every letter edit it makes is reverted.
 
@@ -70,14 +68,18 @@ DERIVED = tuple(derive_ratings.CATEGORY_EVIDENCE)
 ESTIMATED = tuple(c for c in CATEGORIES if c not in DERIVED)
 
 # The evidence a declaration may cite, per category. Coding, planning and
-# agentic evidence counts only when a NEW model enters the catalog, before AA
-# measures it; long-context and knowledge have none outside Artificial Analysis.
+# agentic evidence counts only when a NEW model enters the catalog, before open
+# benchmarks measure it; multimodal and long-context are curated.
 EVIDENCE: dict[str, re.Pattern[str]] = {
-    "planning": re.compile(r"\bLMArena\b", re.IGNORECASE),
+    "planning": re.compile(r"\b(?:LMArena|ECI|Epoch)\b", re.IGNORECASE),
     "multimodal": re.compile(r"\bMMMU\b"),
+    "long-context": re.compile(
+        r"\b(?:MRCR|RULER|NIAH|Needle|NoLiMa|LongBench|context window|1M|2M|\d+K context)\b",
+        re.IGNORECASE,
+    ),
     "speed": re.compile(r"tokens?\s*/\s*s(?:ec)?\b|tokens per second|output speed", re.IGNORECASE),
-    "coding": re.compile(r"SWE-bench|Aider|LiveCodeBench|CursorBench", re.IGNORECASE),
-    "agentic": re.compile(r"τ²-bench|tau2|tau-bench|Terminal-Bench", re.IGNORECASE),
+    "coding": re.compile(r"SWE-bench|Aider|LiveCodeBench|CursorBench|WebDev", re.IGNORECASE),
+    "agentic": re.compile(r"τ²-bench|tau2|tau-bench|Terminal-Bench|LMArena Agent", re.IGNORECASE),
 }
 # A letter enters S only within this many points of the category leader on
 # the same benchmark (index points, or percentage points).
@@ -202,7 +204,7 @@ def _evidence_problem(decl: Declaration, category: str) -> str | None:
     """Why this declaration cannot carry its letter, or None when it can."""
     pattern = EVIDENCE.get(category)
     if pattern is None:
-        return "no source outside Artificial Analysis can set this category"
+        return "no source outside the open benchmark layer can set this category"
     if not pattern.search(decl.evidence):
         return f"its declaration cites no {category} evidence"
     if decl.new == "S" and decl.old != "S":
@@ -236,7 +238,7 @@ def check_existing(
                     cat,
                     now,
                     was,
-                    "an unmeasured model's derived letter stays until AA measures it",
+                    "an unmeasured model's derived letter stays until open benchmarks measure it",
                 )
             )
             continue

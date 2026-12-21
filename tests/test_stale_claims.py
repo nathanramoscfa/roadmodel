@@ -35,7 +35,7 @@ def _el(
     price: tuple[float, float],
     letters: str = "AAAAAAA",
     best_for: str = "Curated.",
-    headline: str = "AA Intelligence Index 1.0",
+    headline: str = "Epoch Capabilities Index 100.0",
 ) -> str:
     ratings = " ".join(f'tier-{c}="{letter}"' for c, letter in zip(CATS, letters, strict=True))
     return (
@@ -61,9 +61,10 @@ def _bench(**rows: tuple[str, float, dict[str, float]]) -> dict[str, Any]:
     return {
         "models": {
             mid.replace("_", "-").replace("-dot-", "."): {
-                "aa_name": f"{mid} (Max)",
+                "epoch_model": mid,
+                "effort": "max",
                 "release_date": rel,
-                "evaluations": {"artificial_analysis_intelligence_index": idx, **ev},
+                "evaluations": {"eci": idx, **ev},
                 "median_output_tokens_per_second": 100.0,
             }
             for mid, (rel, idx, ev) in rows.items()
@@ -215,24 +216,24 @@ def test_a_promotion_is_stale_the_day_after_it_ends() -> None:
 
 GLM = _selector(low=[_el("glm-5.3", "GLM-5.3", (1.4, 4.4)), _el("glm-6", "GLM-6", (1.4, 4.4))])
 GLM_BENCH = _bench(
-    glm_5_dot_3=("2026-08-18", 44.8, {"hle": 0.423, "terminalbench_v2_1": 0.851}),
-    glm_6=("2026-09-30", 50.0, {"hle": 0.50}),
+    glm_5_dot_3=("2026-08-18", 144.8, {"gpqa_diamond": 0.823, "simpleqa_verified": 0.551}),
+    glm_6=("2026-09-30", 150.0, {"gpqa_diamond": 0.90}),
 )
 
 
 @pytest.mark.parametrize(
     ("text", "kinds"),
     [
-        ("AA Intelligence Index 44.8 (max); HLE 42.3%", []),
-        ("AA Intelligence Index 44.9", []),  # one unit of rounding
-        ("AA Intelligence Index 40.1 (max)", ["figure"]),
-        ("strong AA Intelligence Index (40.1 max) for the price", ["figure"]),
-        ("HLE 38.0%", ["figure"]),
-        ("Terminal-Bench 2.1 80.0", ["figure"]),
-        ("AA Intelligence Index 40.1 (non-reasoning)", []),  # another effort variant
-        ("Terminal-Bench 2.1 90.6, HLE 36.8% (all GLM-reported)", []),  # the vendor's figure
-        ("HLE 42.3% (#1)", ["rank"]),  # GLM-6 scores higher
-        ("HLE 42.3% (#2)", []),
+        ("Epoch Capabilities Index 144.8 (max); GPQA Diamond 82.3%", []),
+        ("Epoch Capabilities Index 144.9", []),  # one unit of rounding
+        ("Epoch Capabilities Index 140.1 (max)", ["figure"]),
+        ("strong Epoch Capabilities Index (140.1 max) for the price", ["figure"]),
+        ("GPQA Diamond 78.0%", ["figure"]),
+        ("SimpleQA Verified 50.0%", ["figure"]),
+        ("Epoch Capabilities Index 140.1 (non-reasoning)", []),  # another effort variant
+        ("SimpleQA Verified 60.6%, GPQA Diamond 76.8% (all GLM-reported)", []),  # vendor figure
+        ("GPQA Diamond 82.3% (#1)", ["rank"]),  # GLM-6 scores higher
+        ("GPQA Diamond 82.3% (#2)", []),
     ],
 )
 def test_figures(text: str, kinds: list[str]) -> None:
@@ -242,16 +243,16 @@ def test_figures(text: str, kinds: list[str]) -> None:
 def test_refresh_brings_an_aa_figure_current_at_its_own_precision() -> None:
     m = next(o for o in model_prose.load_models(GLM, GLM_BENCH) if o.id == "glm-5.3")
     assert (
-        stale_claims.refresh_figures("Terminal-Bench 2.1 80.0 (max)", m)
-        == "Terminal-Bench 2.1 85.1 (max)"
+        stale_claims.refresh_figures("SimpleQA Verified 50.0% (max)", m)
+        == "SimpleQA Verified 55.1% (max)"
     )
     # A figure for another effort variant is left alone.
     assert (
-        stale_claims.refresh_figures("Terminal-Bench 2.1 80.0 (high)", m)
-        == "Terminal-Bench 2.1 80.0 (high)"
+        stale_claims.refresh_figures("SimpleQA Verified 50.0% (high)", m)
+        == "SimpleQA Verified 50.0% (high)"
     )
-    assert stale_claims.refresh_figures("Terminal-Bench 2.1 90.6 (GLM-reported)", m) == (
-        "Terminal-Bench 2.1 90.6 (GLM-reported)"
+    assert stale_claims.refresh_figures("SimpleQA Verified 60.6% (GLM-reported)", m) == (
+        "SimpleQA Verified 60.6% (GLM-reported)"
     )
 
 
@@ -277,7 +278,7 @@ def test_a_contradicted_best_for_is_taken_over_and_marked() -> None:
 
 def test_a_contradicted_headline_keeps_its_other_claims() -> None:
     headline = (
-        "AA Intelligence Index 44.8 (max); HLE 38.0%; Terminal-Bench 2.1 80.0; "
+        "Epoch Capabilities Index 144.8 (max); GPQA Diamond 78.0%; SimpleQA Verified 50.0%; "
         "LMArena Text Elo 1472.5 (#25); cheapest GLM; 1M-token context"
     )
     selector = _selector(
@@ -286,12 +287,14 @@ def test_a_contradicted_headline_keeps_its_other_claims() -> None:
             _el("glm-5.3-flash", "GLM-5.3-Flash", (0.15, 0.5)),
         ]
     )
-    bench = _bench(glm_5_dot_3=("2026-08-18", 44.8, {"hle": 0.423, "terminalbench_v2_1": 0.851}))
+    bench = _bench(
+        glm_5_dot_3=("2026-08-18", 144.8, {"gpqa_diamond": 0.823, "simpleqa_verified": 0.551})
+    )
     out, changes = model_prose.apply(selector, bench, TODAY)
     new = next(c.new for c in changes if c.id == "glm-5.3" and c.field == "headline-benchmarks")
-    # Fresh AA figures, the TB 2.1 figure brought current, LMArena and the
-    # context window kept, the false "cheapest GLM" gone.
+    # Fresh open-benchmark figures, LMArena Text and context window kept,
+    # false "cheapest GLM" gone.
     assert new == (
-        "AA Intelligence Index 44.8 (max); HLE 42.3%; Terminal-Bench 2.1 85.1; "
+        "Epoch Capabilities Index 144.8 (max); GPQA Diamond 82.3%; SimpleQA Verified 55.1%; "
         "LMArena Text Elo 1472.5 (#25); 1M-token context"
     )

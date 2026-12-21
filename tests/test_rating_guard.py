@@ -49,11 +49,11 @@ BASE = _selector(
 BENCH = {
     "alpha-2": {
         "evaluations": {
-            "scicode": 0.6,
-            "terminalbench_v4_0": 0.4,
-            "lcr": 0.8,
-            "hle": 0.5,
-            "artificial_analysis_intelligence_index": 45.0,
+            "lmarena_webdev": 1600.0,
+            "lmarena_agent": 0.4,
+            "gpqa_diamond": 0.85,
+            "simpleqa_verified": 0.5,
+            "eci": 165.0,
         }
     }
 }
@@ -132,7 +132,7 @@ def test_planning_moves_only_through_the_derivation() -> None:
     decl = "tier rating updated: beta-flash tier-planning B→A — LMArena shows 1402 Elo"
     guarded, reverts = rg.guard(BASE, proposed, decl, BENCH)
     assert _tiers(guarded, "beta-flash")["planning"] == "B"
-    assert "stays until AA measures it" in reverts[0].reason
+    assert "stays until open benchmarks measure it" in reverts[0].reason
     # A measured model's planning letter is left to update/derive_ratings.py.
     assert rg.guard(BASE, _with(BASE, "alpha-2", "planning", "C"), "", BENCH)[1] == []
 
@@ -146,7 +146,7 @@ def test_derived_letters_move_only_through_the_derivation() -> None:
     decl = "tier rating updated: beta-flash tier-coding B→A — SWE-bench shows 70.0"
     guarded, reverts = rg.guard(BASE, proposed, decl, BENCH)
     assert _tiers(guarded, "beta-flash")["coding"] == "B"
-    assert "stays until AA measures it" in reverts[0].reason
+    assert "stays until open benchmarks measure it" in reverts[0].reason
     # alpha-2 is measured: the guard leaves it to update/derive_ratings.py.
     proposed = BASE.replace(
         'name="Alpha 2" output-price-per-1m="$10" tier-coding="A"',
@@ -159,12 +159,12 @@ def test_speed_moves_only_through_the_derivation_but_for_a_hosts_models() -> Non
     """Speed is derived from AA's tokens/s since 2026-12-19: a declaration no
     longer moves it, except for a model Groq serves, whose speed AA's figure
     does not show."""
-    assert "speed" in rg.DERIVED and rg.ESTIMATED == ("multimodal",)
+    assert "speed" in rg.DERIVED and rg.ESTIMATED == ("multimodal", "long-context")
     proposed = _with(BASE, "beta-flash", "speed", "A")
     decl = "tier rating updated: beta-flash tier-speed S→A — Groq shows 140 tokens/s"
     guarded, reverts = rg.guard(BASE, proposed, decl, BENCH)
     assert _tiers(guarded, "beta-flash")["speed"] == "S"
-    assert "stays until AA measures it" in reverts[0].reason
+    assert "stays until open benchmarks measure it" in reverts[0].reason
     groq = '<method id="groq-api" supports-models="beta-flash" />\n'
     assert rg.guard(BASE + groq, proposed + groq, decl, BENCH)[1] == []
     assert len(rg.guard(BASE + groq, proposed + groq, "", BENCH)[1]) == 1
@@ -212,13 +212,20 @@ def test_the_predecessor_is_the_highest_same_series_version_below() -> None:
     assert rg.predecessor("gpt-6-luna-mini", base) is None
 
 
-def test_long_context_and_knowledge_hold_their_placeholder_until_aa_measures() -> None:
-    new = _model("delta-1", "Delta 1", long_context="S")
-    proposed = BASE.replace("  </tier>", new + "\n  </tier>")
-    decl = "tier rating grounded: delta-1 tier-long-context S — RULER shows 95 (leader 96)"
-    guarded, reverts = rg.guard(BASE, proposed, decl, BENCH)
-    assert _tiers(guarded, "delta-1")["long-context"] == "B"
-    assert "no source outside Artificial Analysis" in reverts[0].reason
+def test_knowledge_holds_its_placeholder_and_long_context_is_curated() -> None:
+    # Long-context is curated from context-window + vendor launch tables (RULER/NIAH).
+    new_lc = _model("delta-1", "Delta 1", long_context="S")
+    proposed_lc = BASE.replace("  </tier>", new_lc + "\n  </tier>")
+    decl_lc = "tier rating grounded: delta-1 tier-long-context S — RULER shows 95 (leader 96)"
+    guarded_lc, reverts_lc = rg.guard(BASE, proposed_lc, decl_lc, BENCH)
+    assert reverts_lc == [] and _tiers(guarded_lc, "delta-1")["long-context"] == "S"
+    # Knowledge is derived from open benchmarks and holds its placeholder until measured.
+    new_k = _model("delta-2", "Delta 2", knowledge="S")
+    proposed_k = BASE.replace("  </tier>", new_k + "\n  </tier>")
+    decl_k = "tier rating grounded: delta-2 tier-knowledge S — MMLU shows 95 (leader 96)"
+    guarded_k, reverts_k = rg.guard(BASE, proposed_k, decl_k, BENCH)
+    assert _tiers(guarded_k, "delta-2")["knowledge"] == "B"
+    assert "no source outside the open benchmark layer" in reverts_k[0].reason
 
 
 def test_a_tracker_pass_moves_no_letter() -> None:
@@ -268,7 +275,7 @@ def test_the_prompt_documents_the_formats_the_guard_reads() -> None:
     for fragment in (updated, grounded, "(leader <figure>)", "update/rating_guard.py"):
         assert fragment in prompt, fragment
     # The derived-letter description names the rule agentic follows.
-    assert "rank on Terminal-Bench 4.0" in prompt
+    assert "rank on LMArena Agent" in prompt
     # Lines in those formats parse.
     decls = rg.parse_declarations(
         "tier rating updated: m tier-planning B→A — LMArena shows 1402\n"

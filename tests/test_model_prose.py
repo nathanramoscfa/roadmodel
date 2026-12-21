@@ -101,11 +101,15 @@ def _selector(*models: str, tier: str = "low") -> str:
 def _bench(**rows: dict[str, Any]) -> dict[str, Any]:
     out = {}
     for mid, ev in rows.items():
-        out[mid] = {
-            "aa_name": ev.pop("aa_name", mid.title()),
+        ev = dict(ev)
+        entry: dict[str, Any] = {
+            "epoch_model": ev.pop("epoch_model", mid.title()),
             "evaluations": ev,
             "median_output_tokens_per_second": 120.0,
         }
+        if "effort" in ev:
+            entry["effort"] = ev.pop("effort")
+        out[mid] = entry
     return {"models": out}
 
 
@@ -130,20 +134,20 @@ PLACEHOLDER_HB = (
 def test_a_placeholder_is_replaced_and_marked() -> None:
     text = _selector(
         _model("muse", 1.25, 4.25, "A", PLACEHOLDER_BF, PLACEHOLDER_HB, coding="S", speed="B"),
-        _model("rival", 3, 15, "B", "A curated description.", "AA Intelligence Index 30.0"),
+        _model("rival", 3, 15, "B", "A curated description.", "Epoch Capabilities Index 130.0"),
     )
     bench = _bench(
         muse={
-            "artificial_analysis_intelligence_index": 48.1,
-            "hle": 0.487,
-            "aa_name": "Muse (Max)",
+            "eci": 148.1,
+            "gpqa_diamond": 0.887,
+            "effort": "max",
         },
-        rival={"artificial_analysis_intelligence_index": 30.0},
+        rival={"eci": 130.0},
     )
     out, changes = model_prose.apply(text, bench)
     muse = _attrs(out, "muse")
     assert muse["marker"] == "best-for headline-benchmarks"
-    assert muse["headline-benchmarks"] == "AA Intelligence Index 48.1 (max); HLE 48.7%"
+    assert muse["headline-benchmarks"] == "Epoch Capabilities Index 148.1 (max); GPQA Diamond 88.7%"
     assert muse["best-for"].startswith("Frontier-class coding, plus strong planning")
     assert "is the highest in the catalog" in muse["best-for"]
     assert "cheapest model in the catalog rated S for coding" in muse["best-for"]
@@ -152,7 +156,7 @@ def test_a_placeholder_is_replaced_and_marked() -> None:
     rival = _attrs(out, "rival")
     assert rival == {
         "best-for": "A curated description.",
-        "headline-benchmarks": "AA Intelligence Index 30.0",
+        "headline-benchmarks": "Epoch Capabilities Index 130.0",
         "marker": "",
     }
     assert {(c.id, c.field) for c in changes} == {
@@ -163,7 +167,7 @@ def test_a_placeholder_is_replaced_and_marked() -> None:
 
 def test_the_pass_is_idempotent() -> None:
     text = _selector(_model("muse", 1.25, 4.25, "A", PLACEHOLDER_BF, PLACEHOLDER_HB))
-    bench = _bench(muse={"artificial_analysis_intelligence_index": 48.1})
+    bench = _bench(muse={"eci": 148.1})
     once, _ = model_prose.apply(text, bench)
     twice, changes = model_prose.apply(once, bench)
     assert twice == once and changes == []
@@ -173,15 +177,11 @@ def test_generated_text_follows_the_data() -> None:
     """A marked field is rewritten on every run, so a new benchmark figure or a
     letter change reaches the prose without anyone touching it."""
     text = _selector(_model("muse", 1.25, 4.25, "A", PLACEHOLDER_BF, PLACEHOLDER_HB))
-    first, _ = model_prose.apply(
-        text, _bench(muse={"artificial_analysis_intelligence_index": 40.0})
-    )
+    first, _ = model_prose.apply(text, _bench(muse={"eci": 140.0}))
     moved = first.replace('tier-coding="A"', 'tier-coding="S"')
-    second, _ = model_prose.apply(
-        moved, _bench(muse={"artificial_analysis_intelligence_index": 44.5})
-    )
+    second, _ = model_prose.apply(moved, _bench(muse={"eci": 144.5}))
     muse = _attrs(second, "muse")
-    assert muse["headline-benchmarks"] == "AA Intelligence Index 44.5"
+    assert muse["headline-benchmarks"] == "Epoch Capabilities Index 144.5"
     assert muse["best-for"].startswith("Frontier-class coding")
 
 
@@ -192,23 +192,22 @@ def test_headline_keeps_sourced_claims_and_drops_process_ones() -> None:
         "specific numbers pending independent refresh; 1M-token context"
     )
     text = _selector(_model("glm", 1.4, 4.4, "B", "Curated.", headline))
-    bench = _bench(
-        glm={"artificial_analysis_intelligence_index": 41.8, "scicode": 0.516, "lcr": 0.8}
-    )
+    bench = _bench(glm={"eci": 141.8, "lmarena_webdev": 1516.0, "lmarena_agent": 0.18})
     out, _ = model_prose.apply(text, bench)
     assert _attrs(out, "glm")["headline-benchmarks"] == (
-        "AA Intelligence Index 41.8; SciCode 51.6; AA-LCR 0.800; LMArena Text Elo 1470.9 (#27); "
+        "Epoch Capabilities Index 141.8; LMArena WebDev 1516; LMArena Agent 18.0; "
+        "LMArena Text Elo 1470.9 (#27); "
         "Terminal-Bench 2.1 90.6, HLE 36.8% (all DeepSeek-reported); 1M-token context"
     )
     assert _attrs(out, "glm")["best-for"] == "Curated."
 
 
 def test_a_measured_model_whose_headline_cites_no_aa_figure_gains_them() -> None:
-    text = _selector(_model("sol", 2, 12, "A", "Curated.", "LMArena WebDev #6 (Elo 1692.3)"))
-    out, _ = model_prose.apply(text, _bench(sol={"artificial_analysis_intelligence_index": 47.5}))
+    text = _selector(_model("sol", 2, 12, "A", "Curated.", "LMArena Text Elo 1500.0 (#6)"))
+    out, _ = model_prose.apply(text, _bench(sol={"eci": 147.5}))
     sol = _attrs(out, "sol")
     assert (
-        sol["headline-benchmarks"] == "AA Intelligence Index 47.5; LMArena WebDev #6 (Elo 1692.3)"
+        sol["headline-benchmarks"] == "Epoch Capabilities Index 147.5; LMArena Text Elo 1500.0 (#6)"
     )
     assert sol["marker"] == "headline-benchmarks"
 
@@ -219,14 +218,12 @@ def test_an_unmeasured_model_says_so_until_aa_measures_it() -> None:
     )
     out, _ = model_prose.apply(text, {"models": {}})
     assert _attrs(out, "codestral")["headline-benchmarks"] == (
-        "Code model; Artificial Analysis has not measured Codestral yet, so its letters are estimates"
+        "Code model; Open benchmarks have not measured Codestral yet, so its letters are estimates"
     )
-    later, _ = model_prose.apply(
-        out, _bench(codestral={"artificial_analysis_intelligence_index": 20.0})
-    )
+    later, _ = model_prose.apply(out, _bench(codestral={"eci": 120.0}))
     assert (
         _attrs(later, "codestral")["headline-benchmarks"]
-        == "AA Intelligence Index 20.0; Code model"
+        == "Epoch Capabilities Index 120.0; Code model"
     )
 
 
@@ -242,32 +239,32 @@ def test_best_for_reports_rank_price_record_weak_spots_and_successor() -> None:
             speed="D",
             multimodal="C",
         ),
-        _model("new", 1, 4, "A", "Curated.", "AA Intelligence Index 50.0"),
-        _model("pricey", 5, 25, "A", "Curated.", "AA Intelligence Index 45.0"),
+        _model("new", 1, 4, "A", "Curated.", "Epoch Capabilities Index 150.0"),
+        _model("pricey", 5, 25, "A", "Curated.", "Epoch Capabilities Index 145.0"),
     )
     bench = _bench(
-        old={"artificial_analysis_intelligence_index": 40.0},
-        new={"artificial_analysis_intelligence_index": 50.0},
-        pricey={"artificial_analysis_intelligence_index": 45.0},
+        old={"eci": 140.0},
+        new={"eci": 150.0},
+        pricey={"eci": 145.0},
     )
     out, _ = model_prose.apply(text, bench)
     assert _attrs(out, "old")["best-for"] == (
         "Strong coding, planning, agentic work, long context and knowledge at a low price. "
-        "Its AA Intelligence Index of 40.0 ranks 3rd of 3 measured models. "
+        "Its Epoch Capabilities Index of 140.0 ranks 3rd of 3 measured models. "
         "Weakest at speed (D), then multimodal input (C). Superseded by New."
     )
 
 
 def test_highest_at_its_price_or_lower() -> None:
     text = _selector(
-        _model("cheap", 0.5, 2, "A", PLACEHOLDER_BF, "AA Intelligence Index 1"),
-        _model("costly", 5, 25, "A", "Curated.", "AA Intelligence Index 1"),
-        _model("weak", 0.25, 1, "A", "Curated.", "AA Intelligence Index 1"),
+        _model("cheap", 0.5, 2, "A", PLACEHOLDER_BF, "Epoch Capabilities Index 100"),
+        _model("costly", 5, 25, "A", "Curated.", "Epoch Capabilities Index 100"),
+        _model("weak", 0.25, 1, "A", "Curated.", "Epoch Capabilities Index 100"),
     )
     bench = _bench(
-        cheap={"artificial_analysis_intelligence_index": 40.0},
-        costly={"artificial_analysis_intelligence_index": 50.0},
-        weak={"artificial_analysis_intelligence_index": 30.0},
+        cheap={"eci": 140.0},
+        costly={"eci": 150.0},
+        weak={"eci": 130.0},
     )
     out, _ = model_prose.apply(text, bench)
     assert (

@@ -37,6 +37,7 @@ function row(id: string, over: Partial<ModelRow> = {}): ModelRow {
     aa_index_source: "snapshot",
     aa_index_effort: null,
     aa_index_by_effort: undefined,
+    aa_index_by_effort_estimated: undefined,
     token_multiplier_by_effort: undefined,
     superseded_by: null,
     ...over,

@@ -158,7 +158,7 @@ export function PicksChart({
   const x0 = (xs.length ? Math.min(...xs) : 0) - pad;
   const x1 = (xs.length ? Math.max(...xs) : 1) + pad;
   const indexes = drawn.map((p) => p.index);
-  const yHi = indexes.length ? Math.min(100, Math.ceil((Math.max(...indexes) + 2) / 10) * 10) : 100;
+  const yHi = indexes.length ? Math.ceil((Math.max(...indexes) + 2) / 10) * 10 : 100;
   // A log10 price to its x, and a price to its x.
   const lx = useCallback((x: number) => M.left + ((x - x0) / (x1 - x0)) * plotW, [x0, x1, plotW]);
   const sx = useCallback((price: number) => lx(Math.log10(price)), [lx]);
@@ -374,13 +374,13 @@ export function PicksChart({
                 height={height}
                 role="group"
                 aria-label={
-                  `${models} ${scope}, each at its effort settings, by price and AA Intelligence Index. ` +
+                  `${models} ${scope}, each at its effort settings, by price and Epoch Capabilities Index. ` +
                   `The cost/quality frontier passes through ${line.length} of the ${all.length} points` +
                   (hasPicks
                     ? `. The picks: ${pickPts
                         .map(
                           (p) =>
-                            `${PRIORITY_LABEL[p.priority].label} ${pointName(p.point)}, AA ${p.point.shown}, ${formatUsd(p.point.price)} per 1M`,
+                            `${PRIORITY_LABEL[p.priority].label} ${pointName(p.point)}, ECI ${p.point.shown}, ${formatUsd(p.point.price)} per 1M`,
                         )
                         .join("; ")}.`
                     : ".")
@@ -623,7 +623,7 @@ export function PicksChart({
                     fill="transparent"
                     tabIndex={pick || p.frontier ? 0 : -1}
                     role="button"
-                    aria-label={`${pick ? `${PRIORITY_LABEL[pick].label} pick: ` : ""}${pointName(p)}, AA Index ${p.estimated ? "about " : ""}${p.shown}, ${formatUsd(p.price)} per 1M tokens at its effort's token use${p.frontier ? ", on the cost/quality frontier" : ""}${barShown && !p.adequate ? ", below this task's bar" : ""}`}
+                    aria-label={`${pick ? `${PRIORITY_LABEL[pick].label} pick: ` : ""}${pointName(p)}, ECI ${p.estimated ? "about " : ""}${p.shown}, ${formatUsd(p.price)} per 1M tokens at its effort's token use${p.frontier ? ", on the cost/quality frontier" : ""}${barShown && !p.adequate ? ", below this task's bar" : ""}`}
                     data-testid={pick ? "picks-chart-pick" : "picks-chart-point"}
                     data-model-id={p.row.id}
                     data-key={p.key}
@@ -663,7 +663,7 @@ export function PicksChart({
                   fontSize={11.5}
                   className="fill-brand-slate-500 dark:fill-brand-slate-400"
                 >
-                  AA Intelligence Index
+                  Epoch Capabilities Index (ECI)
                 </text>
               </svg>
             )}
@@ -756,13 +756,13 @@ export function PicksChart({
 
         <p className="max-w-4xl text-sm leading-6 text-brand-slate-600 dark:text-brand-slate-300">
           Each dot is a model {yours ? "you can run" : "in the catalog"} at one effort
-          {frontier.served ? " this task may run" : " Artificial Analysis measured it at"}: a higher effort scores
+          {frontier.served ? " this task may run" : " measured or estimated"}: a higher effort scores
           higher and writes more tokens, so the same model sits up and to the right.{" "}
           <strong>
             The green points are {possessive} cost/quality frontier: each one scores higher than every other
             point at its price or less.
           </strong>{" "}
-          The dotted line joins them, so its height at any price is the top AA Index that price buys
+          The dotted line joins them, so its height at any price is the top ECI that price buys
           {yours ? " you" : ""}.{" "}
           {hasPicks ? (
             <>
@@ -797,7 +797,7 @@ export function PicksChart({
             )}
             {unplotted.length > 0 && (
               <span data-testid="picks-chart-unplotted">
-                Not plotted: {unplotted.map((p) => p.option.model).join(", ")} (no AA Index yet).
+                Not plotted: {unplotted.map((p) => p.option.model).join(", ")} (no ECI yet).
               </span>
             )}
           </p>

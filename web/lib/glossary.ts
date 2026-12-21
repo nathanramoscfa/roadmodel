@@ -54,17 +54,30 @@ const TIER_ENTRIES: GlossaryEntry[] = RATING_SCALE.map((row) => ({
 // /recommend reference panel (each has its verified source url).
 const BENCHMARK_ENTRIES: GlossaryEntry[] = [
   {
+    term: "Epoch Capabilities Index",
+    definition:
+      "Epoch AI's continuous cross-benchmark capability index linking evaluations onto one scale (CC-BY 4.0).",
+    phrases: ["Epoch Capabilities Index", "ECI"],
+    url: "https://epoch.ai/benchmarks",
+  },
+  {
     term: "LMArena",
-    definition: "Human-preference Elo ranking across general chat.",
-    phrases: ["LMArena"],
+    definition:
+      "Blind human-preference Elo and agent leaderboards across Text, WebDev, Agent, and Vision (CC-BY 4.0).",
+    phrases: ["LMArena WebDev", "LMArena Agent", "LMArena Text", "LMArena Vision", "LMArena"],
     url: "https://lmarena.ai/",
   },
   {
-    term: "Artificial Analysis Intelligence Index",
-    definition:
-      "Artificial Analysis's composite over its evaluation suite, on a 0–100 scale. Scores are not comparable across index versions.",
-    phrases: ["Artificial Analysis Intelligence Index", "AA Intelligence Index"],
-    url: "https://artificialanalysis.ai/",
+    term: "SimpleQA Verified",
+    definition: "Short factual recall questions testing calibrated knowledge without web access.",
+    phrases: ["SimpleQA Verified", "SimpleQA"],
+    url: "https://epoch.ai/benchmarks",
+  },
+  {
+    term: "FrontierMath",
+    definition: "Research-grade unpublished mathematics benchmark run first-party by Epoch AI.",
+    phrases: ["FrontierMath Tiers 1–3", "FrontierMath"],
+    url: "https://epoch.ai/benchmarks",
   },
   {
     term: "Aider polyglot",

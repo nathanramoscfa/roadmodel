@@ -109,20 +109,21 @@ function defaultEffortsFor(id: string): { surface: string; effort: string }[] | 
 }
 
 interface RawBench {
-  aa_slug: string;
-  aa_name: string;
+  aa_slug?: string;
+  aa_name?: string;
+  epoch_model?: string | null;
+  lmarena_names?: Record<string, string>;
   release_date?: string | null;
   evaluations: Record<string, number | null>;
-  median_output_tokens_per_second: number | null;
-  median_time_to_first_token_seconds: number | null;
-  // The effort AA ran this row at, and its rows at the model's other efforts
-  // (update/fetch_aa_benchmarks.py, schema 2).
+  median_output_tokens_per_second?: number | null;
+  median_time_to_first_token_seconds?: number | null;
+  effort?: string | null;
   aa_effort?: string | null;
   effort_variants?: Record<string, { evaluations?: Record<string, number | null> }>;
 }
 const BENCH = (benchmarks as { models?: Record<string, RawBench> }).models ?? {};
 
-const INDEX_KEY = "artificial_analysis_intelligence_index";
+const INDEX_KEY = "eci";
 
 // roadmodel's day-one estimate of an unmeasured model's AA Index, from its
 // launch table (docs/index-estimates.json, src/roadmodel/estimate.py).
@@ -163,11 +164,10 @@ export function estimateFor(
 // estimated_letters): planning on the index, the others where the model's own
 // launch table places the category's benchmark.
 const ESTIMATED_FIGURES: [Category, string[]][] = [
-  ["coding", ["scicode", "terminalbench_v4_0"]],
+  ["coding", ["lmarena_webdev", "lmarena_agent"]],
   ["planning", []],
-  ["agentic", ["terminalbench_v4_0"]],
-  ["long-context", ["lcr"]],
-  ["knowledge", ["hle"]],
+  ["agentic", ["lmarena_agent"]],
+  ["knowledge", ["gpqa_diamond", "simpleqa_verified"]],
 ];
 
 export function estimatedCategories(id: string): Category[] {
@@ -191,11 +191,10 @@ const EFFORT_RATINGS =
 // The benchmarks behind each derived letter (update/derive_ratings.py
 // CATEGORY_EVIDENCE and COMPOSITES' parts).
 const LETTER_FIGURES: [Category, string[]][] = [
-  ["coding", ["scicode", "terminalbench_v4_0"]],
+  ["coding", ["lmarena_webdev", "lmarena_agent"]],
   ["planning", [INDEX_KEY]],
-  ["agentic", ["terminalbench_v4_0"]],
-  ["long-context", ["lcr"]],
-  ["knowledge", ["hle"]],
+  ["agentic", ["lmarena_agent"]],
+  ["knowledge", ["gpqa_diamond", "simpleqa_verified"]],
 ];
 
 // The categories whose letter at each effort AA ran the model at stands on
@@ -226,7 +225,8 @@ function indexByEffort(id: string): Record<string, number> | undefined {
     if (typeof v === "number" && Number.isFinite(v)) out[level] = v;
   }
   const head = raw.evaluations[INDEX_KEY];
-  if (raw.aa_effort && typeof head === "number" && Number.isFinite(head)) out[raw.aa_effort] = head;
+  const effort = raw.effort ?? raw.aa_effort;
+  if (effort && typeof head === "number" && Number.isFinite(head)) out[effort] = head;
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -300,35 +300,52 @@ function indexEstimatesByEffort(
 // measures it: the newest earlier version of its series in the snapshot, the
 // rule /recommend ranks by (src/roadmodel/scoring.py inherit_unmeasured).
 // Null for a model in the snapshot, and for a new series.
+function hasIndex(id: string): boolean {
+  const v = BENCH[id]?.evaluations?.[INDEX_KEY];
+  return typeof v === "number" && Number.isFinite(v);
+}
+
 export function inheritedSource(id: string): string | null {
-  if (BENCH[id]) return null;
-  const older = Object.keys(BENCH).filter((m) => isNewer(m, id));
+  if (hasIndex(id)) return null;
+  const older = Object.keys(BENCH).filter((m) => hasIndex(m) && isNewer(m, id));
   if (older.length === 0) return null;
   return older.sort((a, b) => compareVersions(version(b), version(a)) || (a < b ? 1 : a > b ? -1 : 0))[0];
 }
 
 function nameOf(id: string): string {
-  return MODELS.find((m) => m.id === id)?.name ?? BENCH[id]?.aa_name ?? id;
+  return (
+    MODELS.find((m) => m.id === id)?.name ??
+    BENCH[id]?.epoch_model ??
+    BENCH[id]?.aa_name ??
+    id
+  );
 }
 
-// Project a benchmarks.json entry to exactly the grid's columns. AA reports
-// 0 tokens/s for endpoints it has not throughput-tested; that is "not
-// measured", not a speed, so it becomes null like any other gap.
+// Project a benchmarks.json entry (plus first-party speed from effort-tokens.json)
+// to exactly the grid's columns.
 function benchRowFor(id: string): BenchRow | null {
   const raw = BENCH[id];
-  if (!raw) return null;
+  const speedFromTokens = TOKEN_DOC.speeds?.[id]?.median_output_tokens_per_second ?? null;
+  if (!raw && !(typeof speedFromTokens === "number" && speedFromTokens > 0)) return null;
   const values = {} as Record<BenchKey, number | null>;
   for (const col of GRID_COLUMNS) {
     let v: number | null | undefined;
     if (col.key === "median_output_tokens_per_second") {
-      v = raw.median_output_tokens_per_second;
+      v = raw?.median_output_tokens_per_second ?? speedFromTokens;
       if (v !== null && v !== undefined && v <= 0) v = null;
     } else {
-      v = raw.evaluations[col.key];
+      v = raw?.evaluations?.[col.key];
     }
     values[col.key] = typeof v === "number" && Number.isFinite(v) ? v : null;
   }
-  return { aa_slug: raw.aa_slug, aa_name: raw.aa_name, release_date: raw.release_date ?? null, values };
+  const lmName = raw?.lmarena_names ? Object.values(raw.lmarena_names)[0] : undefined;
+  const label = raw?.epoch_model ?? lmName ?? raw?.aa_name ?? id;
+  return {
+    aa_slug: raw?.aa_slug ?? id,
+    aa_name: label,
+    release_date: raw?.release_date ?? null,
+    values,
+  };
 }
 
 // `now` decides which models carry the "New" tag (lib/benchmark-grid
@@ -338,7 +355,7 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
   const rows: ModelRow[] = liveModels(now).map((m) => {
     const prose = m.headline_benchmarks ?? "";
     const bench = benchRowFor(m.id);
-    const measured = bench?.values.artificial_analysis_intelligence_index ?? null;
+    const measured = bench?.values.eci ?? null;
     const cited = measured === null ? extractAaIndex(prose) : null;
     // Unmeasured: roadmodel's estimate from the launch table, else the earlier
     // version's index. Either is shown ≈; the grid columns and the effort rows
@@ -382,7 +399,7 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
         ? ((ESTIMATES[m.id]?.figures as Partial<Record<BenchKey, number>> | undefined) ?? null)
         : null,
       aa_index_by_effort: indexByEffort(m.id),
-      aa_index_effort: measured !== null ? (BENCH[m.id]?.aa_effort ?? null) : (estimate?.effort ?? null),
+      aa_index_effort: measured !== null ? (BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null) : (estimate?.effort ?? null),
       token_multiplier_by_effort: resolveTokenMultipliers(m.id, TOKEN_DOC),
       default_efforts: defaultEffortsFor(m.id),
       tiers_by_effort: EFFORT_RATINGS[m.id],

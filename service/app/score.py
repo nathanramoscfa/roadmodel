@@ -180,21 +180,23 @@ def _why(c: Any, task: scoring.Task) -> Why:
         quality = (
             f"{c.model_name} rates {c.quality:.0f} of 100 for {label}, from its {c.letter} rating."
         )
-    elif estimated and "artificial_analysis_intelligence_index" in c.quality_source:
+    elif estimated and (
+        "eci" in c.quality_source or "artificial_analysis_intelligence_index" in c.quality_source
+    ):
         quality = (
             f"{c.model_name} rates {c.quality:.0f} of 100 for {label}: roadmodel's estimate of "
-            "its Artificial Analysis Intelligence Index from published launch benchmarks, less a "
-            "margin for the estimate's uncertainty, until Artificial Analysis measures it."
+            "its Epoch Capabilities Index (ECI) from published launch benchmarks, less a "
+            "margin for the estimate's uncertainty, until Epoch AI measures it."
         )
     elif inherited_from:
         quality = (
-            f"{c.model_name} rates {c.quality:.0f} of 100 for {label}: Artificial Analysis "
+            f"{c.model_name} rates {c.quality:.0f} of 100 for {label}: open benchmark "
             f"measurements of the version before it ({inherited_from}), until it is measured "
             f"itself, weighted 70/30 with its {c.letter} rating."
         )
     else:
         quality = (
-            f"{c.model_name} rates {c.quality:.0f} of 100 for {label}: Artificial Analysis "
+            f"{c.model_name} rates {c.quality:.0f} of 100 for {label}: open benchmark "
             f"measurements weighted 70/30 with its {c.letter} rating."
         )
     bar = f"the {c.requirement:.0f}-point bar a {task.complexity}-complexity task sets"

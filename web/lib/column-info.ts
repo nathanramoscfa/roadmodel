@@ -135,7 +135,7 @@ const FIELD_SECTIONS: Partial<Record<FieldKey, InfoSection[]>> = {
       items: [
         {
           term: "≈",
-          text: "roadmodel's estimate, for a model AA has yet to measure. AA's own figure replaces it once published.",
+          text: "roadmodel's estimate, for a model Epoch AI has yet to score. Epoch's own ECI replaces it once published.",
         },
         {
           mark: { kind: "frontier" },
@@ -149,7 +149,7 @@ const FIELD_SECTIONS: Partial<Record<FieldKey, InfoSection[]>> = {
       items: [
         {
           term: "First",
-          text: "From the model's launch benchmarks, set beside those of models AA has measured and corrected for how far that maker's earlier launches ran ahead of AA.",
+          text: "From the model's launch benchmarks, set beside those of models Epoch AI has measured and corrected for how far that maker's earlier launches ran ahead of ECI.",
         },
         {
           term: "Otherwise",
@@ -164,7 +164,7 @@ const FIELD_SECTIONS: Partial<Record<FieldKey, InfoSection[]>> = {
         { term: "Levels", text: "Minimal, Low, Medium, High, Extra high, Max." },
         {
           term: "Hover",
-          text: "Compares the model's AA Index, token draw and Adj. price at each level, with each platform's default.",
+          text: "Compares the model's ECI, token draw and Adj. price at each level, with each platform's default.",
         },
         { term: "Expand", text: "Adds a row for each other level, in the table's own columns." },
       ],
@@ -182,7 +182,7 @@ const FIELD_SECTIONS: Partial<Record<FieldKey, InfoSection[]>> = {
         },
         {
           mark: { kind: "frontier" },
-          text: "Beside AA Index: compares models outright. The Score compares each one with the market at its price.",
+          text: "Beside ECI: compares models outright. The Score compares each one with the market at its price.",
         },
       ],
     },
@@ -191,7 +191,7 @@ const FIELD_SECTIONS: Partial<Record<FieldKey, InfoSection[]>> = {
       items: [
         {
           term: "Line",
-          text: "A Huber regression, where outliers count less, of AA Index on log10(Adj. price) and release age.",
+          text: "A Huber regression, where outliers count less, of ECI on log10(Adj. price) and release age.",
         },
         {
           term: "Spread",
@@ -276,7 +276,7 @@ export function categoryInfo(cat: Category): ColumnInfo {
           },
           {
             mark: estimatedMark,
-            text: "Estimated: Artificial Analysis has yet to publish that result.",
+            text: "Estimated: open benchmarks have not published that result yet.",
           },
         ],
       },
@@ -346,6 +346,6 @@ export function benchInfo(col: BenchColumn): ColumnInfo {
     });
   }
   if (col.note) items.push({ term: "Note", text: col.note });
-  items.push({ term: "Measured by", text: "Artificial Analysis" });
+  items.push({ term: "Measured by", text: col.source });
   return { title: col.label, lead: col.definition, sections: [{ items }], url: col.url };
 }

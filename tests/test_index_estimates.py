@@ -124,9 +124,9 @@ def test_measured_models_are_never_estimated() -> None:
 
 
 def test_reported_index_components_add_the_component_fit() -> None:
-    # A snapshot where the index is exactly 100 × HLE: the fit recovers it.
+    # A snapshot where the index is exactly 100 × GPQA Diamond: the fit recovers it.
     rows = {
-        f"m{i}": (100 * h, f"2026-0{1 + i % 9}-01", {"hle": h})
+        f"m{i}": (100 * h, f"2026-0{1 + i % 9}-01", {"gpqa_diamond": h})
         for i, h in enumerate([0.1, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.62, 0.15])
     }
     bench = _bench(**rows)
@@ -137,9 +137,9 @@ def test_reported_index_components_add_the_component_fit() -> None:
                 "columns": ["new"],
                 "rows": [
                     {
-                        "benchmark": "Humanity's Last Exam (no tools)",
+                        "benchmark": "GPQA Diamond",
                         "values": [48.0],
-                        "component": "hle",
+                        "component": "gpqa_diamond",
                     }
                 ],
             }
@@ -148,7 +148,7 @@ def test_reported_index_components_add_the_component_fit() -> None:
     est = estimate.estimate("new", entry, bench)
     assert est is not None and est.method == "components"
     assert est.index == pytest.approx(48.0, abs=1.5)
-    assert estimate.components_reported("new", entry) == {"hle": 0.48}
+    assert estimate.components_reported("new", entry) == {"gpqa_diamond": 0.48}
 
 
 def test_the_committed_estimates_were_built_from_the_committed_launch_tables() -> None:
@@ -172,7 +172,11 @@ def test_every_launch_table_is_well_formed() -> None:
                 assert len(row["values"]) == len(cols), (mid, row["benchmark"])
                 nums = [v for v in row["values"] if v is not None]
                 assert all(0 <= v <= 100 for v in nums), (mid, row["benchmark"])
-                assert row.get("component") in (None, *estimate.COMPONENTS), (mid, row["benchmark"])
+                assert row.get("component") in (
+                    None,
+                    *estimate.COMPONENTS,
+                    *estimate._COMPONENT_ALIASES,
+                ), (mid, row["benchmark"])
 
 
 # --------------------------------------------------------------------------- #
@@ -258,9 +262,9 @@ import launch_data  # noqa: E402
 FIGURE_BENCH = {
     mid: {
         "release_date": date,
-        "evaluations": {INDEX: index, "hle": hle, "terminalbench_v4_0": tb4},
+        "evaluations": {INDEX: index, "gpqa_diamond": gpqa, "lmarena_agent": agent},
     }
-    for mid, date, index, hle, tb4 in (
+    for mid, date, index, gpqa, agent in (
         ("old-a", "2026-01-01", 40.0, 0.30, 0.20),
         ("old-b", "2026-02-01", 50.0, 0.40, 0.40),
         ("old-c", "2026-03-01", 60.0, 0.50, 0.60),
@@ -269,17 +273,19 @@ FIGURE_BENCH = {
 
 
 def test_letter_figures_come_from_the_rows_as_the_index_does() -> None:
-    # Scores 40/50/60 put HLE at 30/40/50 and Terminal-Bench 4.0 at 20/40/60;
+    # Scores 40/50/60 put GPQA Diamond at 30/40/50 and LMArena Agent at 20/40/60;
     # the new model scores 55 on each row.
     rows = [[55 + i, 40 + i, 50 + i, 60 + i] for i in range(3)]
     entry = _entry(rows, COLS)
     est = estimate.estimate("new", entry, FIGURE_BENCH)
     assert est is not None
-    assert est.figures["hle"] == pytest.approx((45 - estimate.FIGURE_OPTIMISM["hle"]) / 100)
-    opt = estimate.FIGURE_OPTIMISM["terminalbench_v4_0"]
-    assert est.figures["terminalbench_v4_0"] == pytest.approx((50 - opt) / 100)
-    # No anchor has AA-LCR or SciCode measured: those figures are left out.
-    assert set(est.figures) == {"hle", "terminalbench_v4_0"}
+    assert est.figures["gpqa_diamond"] == pytest.approx(
+        (45 - estimate.FIGURE_OPTIMISM["gpqa_diamond"]) / 100
+    )
+    opt = estimate.FIGURE_OPTIMISM["lmarena_agent"]
+    assert est.figures["lmarena_agent"] == pytest.approx((50 - opt) / 100)
+    # No anchor has SimpleQA Verified measured: that figure is left out.
+    assert set(est.figures) == {"gpqa_diamond", "lmarena_agent"}
     assert est.as_json()["figures"] == dict(sorted(est.figures.items()))
     # The index is unchanged by them.
     assert est.index == pytest.approx(55 - estimate.OPTIMISM, abs=0.05)
@@ -293,7 +299,7 @@ def test_every_table_of_a_launch_keeps_its_anchors() -> None:
         row["benchmark"] = f"C{i}"
     entry = {**first, "tables": first["tables"] + second["tables"]}
     assert len(estimate.anchor_rows("new", entry, BENCH)) == 4
-    assert len(estimate.anchor_rows("new", entry, FIGURE_BENCH, "hle")) == 4
+    assert len(estimate.anchor_rows("new", entry, FIGURE_BENCH, "gpqa_diamond")) == 4
 
 
 def test_the_committed_estimates_pass_the_typed_check() -> None:
@@ -306,13 +312,13 @@ def test_the_committed_estimates_pass_the_typed_check() -> None:
 @pytest.mark.parametrize(
     ("change", "error"),
     [
-        (lambda e: e.__setitem__("index", 140), "index_estimates_value"),
+        (lambda e: e.__setitem__("index", 340), "index_estimates_value"),
         (lambda e: e.__setitem__("band", 0), "index_estimates_value"),
         (lambda e: e.__setitem__("method", "vibes"), "index_estimates_entry"),
         (lambda e: e.__setitem__("anchors", ["<b>x</b>"]), "index_estimates_identity"),
         (lambda e: e.__setitem__("via", ["made-up-id"]), "index_estimates_identity"),
         (lambda e: e.__setitem__("effort", "Max effort!"), "index_estimates_entry"),
-        (lambda e: e.__setitem__("figures", {"hle": 2}), "index_estimates_value"),
+        (lambda e: e.__setitem__("figures", {"gpqa_diamond": 2}), "index_estimates_value"),
         (lambda e: e.__setitem__("figures", {"mmlu": 0.5}), "index_estimates_entry"),
         (lambda e: e.__setitem__("note", "extra"), "index_estimates_entry"),
     ],
@@ -341,31 +347,30 @@ def _figure_rows(model_id: str) -> dict[str, Any]:
 
 
 def test_a_makers_record_corrects_its_index_and_figures() -> None:
-    # The same table under an OpenAI id and an id no rule names: the index and
-    # HLE take OpenAI's own correction, Terminal-Bench 4.0 the all-maker one.
+    # The same table under an OpenAI id and an id no rule names: ECI takes
+    # OpenAI's own correction, letter figures take the all-maker correction.
     openai = estimate.estimate("gpt-9-nova", _figure_rows("gpt-9-nova"), FIGURE_BENCH)
     nobody = estimate.estimate("new", _figure_rows("new"), FIGURE_BENCH)
     assert openai is not None and nobody is not None
     by_maker = estimate.MAKER_OPTIMISM
     assert openai.index == pytest.approx(55 - by_maker[INDEX]["openai"], abs=0.05)
     assert nobody.index == pytest.approx(55 - estimate.OPTIMISM, abs=0.05)
-    assert openai.figures["hle"] == pytest.approx((45 - by_maker["hle"]["openai"]) / 100)
-    assert nobody.figures["hle"] == pytest.approx((45 - estimate.FIGURE_OPTIMISM["hle"]) / 100)
-    tb4 = estimate.FIGURE_OPTIMISM["terminalbench_v4_0"]
-    assert openai.figures["terminalbench_v4_0"] == pytest.approx((50 - tb4) / 100)
+    gpqa = estimate.FIGURE_OPTIMISM["gpqa_diamond"]
+    assert openai.figures["gpqa_diamond"] == pytest.approx((45 - gpqa) / 100)
+    assert nobody.figures["gpqa_diamond"] == pytest.approx((45 - gpqa) / 100)
+    agent = estimate.FIGURE_OPTIMISM["lmarena_agent"]
+    assert openai.figures["lmarena_agent"] == pytest.approx((50 - agent) / 100)
     assert openai.band == nobody.band == estimate.BAND
 
 
 def test_optimism_falls_back_to_the_all_maker_figure() -> None:
-    # A maker with no measured launch table behind it (Mistral, Cursor) and a
-    # figure that does not differ by maker (SciCode, Terminal-Bench 4.0).
-    assert estimate.optimism(INDEX, "codestral") == estimate.OPTIMISM
+    # A maker with no measured launch table behind it (Cursor, unknown) and
+    # letter figures that do not differ by maker.
     assert estimate.optimism(INDEX, "composer-2.5") == estimate.OPTIMISM
     assert estimate.optimism(INDEX, "unknown-model") == estimate.OPTIMISM
-    for key in ("scicode", "terminalbench_v4_0"):
+    for key in ("gpqa_diamond", "simpleqa_verified", "lmarena_agent"):
         assert estimate.optimism(key, "gemini-4-carbon") == estimate.FIGURE_OPTIMISM[key]
     assert estimate.optimism(INDEX, "gemini-4-carbon") == estimate.MAKER_OPTIMISM[INDEX]["google"]
-    assert estimate.optimism("lcr", "kimi-k4") == estimate.MAKER_OPTIMISM["lcr"]["moonshot"]
 
 
 def test_maker_corrections_cover_known_figures_and_lean_toward_the_pool() -> None:
@@ -406,7 +411,7 @@ def test_single_anchor_pairwise_estimate() -> None:
     bench = {
         "old-a": {
             "release_date": "2026-01-01",
-            "evaluations": {INDEX: 50.0, "hle": 0.40},
+            "evaluations": {INDEX: 50.0, "gpqa_diamond": 0.40},
         }
     }
     entry = _entry([[55, 50], [66, 60], [77, 70]], ["new", "old-a"])
@@ -499,7 +504,7 @@ def test_predecessor_and_prior_fallbacks_with_catalog() -> None:
     assert pred.method == estimate.PREDECESSOR_METHOD
     assert pred.band == estimate.PREDECESSOR_BAND
     assert pred.anchors == ("gpt-9-sol",)
-    assert pred.index == 54.5
+    assert pred.index == round(52.0 + round(estimate.PREDECESSOR_BAND / 2, 1), 1)
 
     prior = estimates["brand-new-mini"]
     assert prior.method == estimate.PRIOR_METHOD

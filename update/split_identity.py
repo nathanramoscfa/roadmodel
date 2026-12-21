@@ -49,6 +49,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 UPDATE = Path(__file__).resolve().parent
 if str(UPDATE) not in sys.path:
@@ -161,12 +162,20 @@ def typed_costscale(base: str, proposed: str) -> str:
     return "".join(out)
 
 
+def _same_benchmark_identity(prev: dict[str, Any], row: dict[str, Any]) -> bool:
+    return (
+        row.get("aa_name") == prev.get("aa_name")
+        and row.get("epoch_model") == prev.get("epoch_model")
+        and ai._same_lmarena_identity(prev.get("lmarena_names"), row.get("lmarena_names"))
+    )
+
+
 def typed_benchmarks(base: str, proposed: str) -> str:
-    """``proposed`` without rows for ids base lacks or rows whose AA model changed."""
+    """``proposed`` without rows for ids base lacks or rows whose source model changed."""
     old, new = json.loads(base), json.loads(proposed)
     before, after = old["models"], new["models"]
     keep = {
-        mid: (row if row.get("aa_name") == before[mid].get("aa_name") else before[mid])
+        mid: (row if _same_benchmark_identity(before[mid], row) else before[mid])
         for mid, row in after.items()
         if mid in before
     }

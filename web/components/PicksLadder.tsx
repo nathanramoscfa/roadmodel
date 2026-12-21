@@ -164,7 +164,7 @@ function AaFigure({ option: o, className = "" }: { option: OptionView; className
   }
   return (
     <HoverCard
-      label={`${o.row.name}: AA Intelligence Index ${text}`}
+      label={`${o.row.name}: Epoch Capabilities Index ${text}`}
       card={<FrontierPointCard model={o.row} leader={o.leader} />}
       className={"tabular-nums " + className}
       triggerTestId={testId(o, "aa-index")}
@@ -254,8 +254,8 @@ function Standing({ column, data }: { column: ColumnView; data: PicksData }) {
         style={{ color: FRONTIER }}
         title={
           yours
-            ? "On your cost/quality frontier: it scores higher on the AA Index than every other model you can use at its price or less"
-            : "On the cost/quality frontier: it scores higher on the AA Index than every other model at its price or less"
+            ? "On your cost/quality frontier: it scores higher on ECI than every other model you can use at its price or less"
+            : "On the cost/quality frontier: it scores higher on ECI than every other model at its price or less"
         }
         data-testid="pick-frontier"
       >
@@ -359,7 +359,7 @@ function LowerRank({ rank, option: o }: { rank: Rank; option: OptionView | null 
             <dl className={"flex shrink-0 gap-x-4 text-xs leading-5 md:block md:text-right " + MUTED}>
               {o.aa !== null && (
                 <div>
-                  <dt className="inline">AA </dt>
+                  <dt className="inline">ECI </dt>
                   <dd className={"inline font-medium " + STRONG}>
                     <AaFigure option={o} />
                   </dd>
@@ -496,7 +496,7 @@ function PickCard({
 
       <dl className={"mx-4 mt-1 grid grid-cols-3 gap-3 border-t pt-3 " + RULE}>
         <Stat
-          label="AA Index"
+          label="ECI"
           sub={
             readAt ? (
               <span data-testid="pick-aa-effort">at {effortWord(readAt)}</span>
@@ -587,7 +587,7 @@ export function LadderNote({ view }: { view: LadderView }) {
           )}
         </span>
       )}
-      AA Index and price are read at the level shown: the price is the list price per 1M tokens (3 input : 1
+      ECI and price are read at the level shown: the price is the list price per 1M tokens (3 input : 1
       output) with its output part scaled by the tokens the model writes at that level. ≈ marks an estimate.
     </p>
   );

@@ -52,7 +52,7 @@ FILES: dict[str, tuple[int, int]] = {
     "benchmarks.json": (1_000, 4_000_000),
     "context-windows.json": (100, 1_000_000),
     "effort-tokens.json": (100, 4_000_000),
-    # roadmodel's AA Index estimates for models AA has not measured
+    # roadmodel's ECI estimates for models Epoch AI has not measured
     # (update/build_index_estimates.py), which the scorer ranks them on.
     "index-estimates.json": (20, 1_000_000),
 }

@@ -48,12 +48,13 @@ from typing import Any, Final
 
 from roadmodel import series as _series
 
-INDEX_KEY: Final = "artificial_analysis_intelligence_index"
+INDEX_KEY: Final = "eci"
 
-# Mean amount a launch table's estimate overshoots Artificial Analysis's later
+# Mean amount a launch table's estimate overshoots Epoch AI's later ECI
 # measurement, over every maker: vendors choose the benchmarks they lead with.
-# The correction for a maker with no measured launch table behind it yet.
-OPTIMISM: Final = 1.6
+# Calibrated leave-one-out over 37 ECI-measured launch tables (2026-12):
+# pooled MAE 2.76 / RMSE 3.43; maker empirical-Bayes (k >= 3) MAE 2.17 / RMSE 2.73.
+OPTIMISM: Final = 1.2
 # Makers' launch tables do not overshoot alike: each maker's own record
 # corrects its estimates, trusted in proportion to how much of it there is
 # (empirical-Bayes partial pooling toward the all-maker figure: a maker with n
@@ -69,66 +70,39 @@ OPTIMISM: Final = 1.6
 # predicts (10.00 against 9.63), so both keep FIGURE_OPTIMISM alone.
 MAKER_OPTIMISM: Final = {
     INDEX_KEY: {
-        "anthropic": 0.9,
-        "deepseek": 3.5,
-        "google": 2.2,
-        "meta": 1.9,
-        "moonshot": 3.1,
-        "openai": -0.9,
-        "xai": 2.4,
-        "zai": 1.0,
-    },
-    "hle": {
-        "anthropic": 2.2,
-        "deepseek": 5.8,
-        "google": 2.4,
-        "meta": 4.9,
-        "moonshot": 4.5,
-        "openai": 1.4,
-        "xai": 5.7,
-        "zai": 4.7,
-    },
-    "lcr": {
-        "anthropic": 0.5,
-        "deepseek": 0.9,
-        "google": 1.5,
-        "meta": 1.2,
-        "moonshot": -2.3,
-        "openai": 1.2,
-        "xai": 2.8,
-        "zai": 1.5,
+        "anthropic": 0.7,
+        "deepseek": 1.3,
+        "google": 0.9,
+        "meta": 3.4,
+        "mistral": 2.9,
+        "moonshot": 2.6,
+        "openai": -1.5,
+        "xai": 2.5,
+        "zai": 2.8,
     },
 }
-# Leave-one-out error of the maker-corrected estimate (RMSE, index points);
-# neither the maker, the row count nor the rows' spread predicted a model's
-# miss well enough to widen or narrow it (Gaussian log score, leave-one-out).
-BAND: Final = 3.5
+# Leave-one-out error of the maker-corrected ECI estimate (RMSE 2.73, rounded up).
+BAND: Final = 3.0
 # An estimate needs this many distinct anchors and benchmark rows.
 MIN_ANCHORS: Final = 2
 MIN_ROWS: Final = 3
-# The fallback from other models' launch tables (from_other_tables): their mean
-# overshoot of the later measurement, and their leave-one-out error (RMSE 5.1 on
-# the models their own table could not place, rounded down to the half point).
-# A competitor's table flatters its own model, not the one it lists, so the
-# overshoot is smaller than OPTIMISM.
-OTHER_OPTIMISM: Final = 1.0
-OTHER_BAND: Final = 5.0
+# The fallback from other models' launch tables (from_other_tables).
+OTHER_OPTIMISM: Final = 0.8
+OTHER_BAND: Final = 4.5
 OTHER_METHOD: Final = "other-tables"
-# Single-anchor pairwise slope (index points per benchmark percentage point,
-# calibrated leave-one-out over 32 measured launch tables) and per-figure slopes
-# for launch tables that compare against only one measured anchor.
-PAIR_SLOPE: Final = 0.28
-PAIR_BAND: Final = 4.5
+# Single-anchor pairwise slope (ECI points per benchmark percentage point,
+# calibrated leave-one-out over 38 ECI launch tables; centered RMSE 3.05).
+PAIR_SLOPE: Final = 0.49
+PAIR_BAND: Final = 3.5
 PAIR_METHOD: Final = "pairwise"
 PAIR_FIGURE_SLOPE: Final[dict[str, float]] = {
-    "hle": 0.26,
-    "lcr": 0.08,
-    "scicode": 0.13,
-    "terminalbench_v4_0": 0.35,
+    "gpqa_diamond": 0.15,
+    "simpleqa_verified": 0.40,
+    "lmarena_agent": 0.30,
 }
-CHAIN_BAND: Final = 5.0
+CHAIN_BAND: Final = 4.5
 CHAIN_METHOD: Final = "chained"
-PREDECESSOR_BAND: Final = 5.0
+PREDECESSOR_BAND: Final = 4.5
 PREDECESSOR_METHOD: Final = "predecessor"
 PRIOR_BAND: Final = 6.0
 PRIOR_METHOD: Final = "prior"
@@ -136,22 +110,23 @@ OWN_METHODS: Final = frozenset(
     {"anchors", "components", "anchors+components", PAIR_METHOD, f"{PAIR_METHOD}+components"}
 )
 METHODS: Final = OWN_METHODS | {OTHER_METHOD, CHAIN_METHOD, PREDECESSOR_METHOD, PRIOR_METHOD}
-# The four figures besides the index that update/derive_ratings.py letters a
-# model on (benchmarks.json keys), each with its launch-table optimism in
-# percentage points: the mean overshoot of the later measurement, leave-one-out
-# over the measured models' launch tables (2026-11; 26 tables, 22 for SciCode and
-# Terminal-Bench 4.0). Typical misses after it: HLE 3.9, AA-LCR 2.2, SciCode 3.3,
-# Terminal-Bench 4.0 7.8 points. Means and trimmed means of the rows tied the
-# median on all four but Terminal-Bench 4.0, where the median is clearly best
-# (7.8 against 9.0). The all-maker correction: MAKER_OPTIMISM refines HLE and
-# AA-LCR by maker. Lettered with the derivation's own rules, the estimates give
-# the exact letter 96 times in 122 and an S to 22 of the 29 true S models.
-FIGURE_OPTIMISM: Final = {"hle": 3.6, "lcr": 0.9, "scicode": 2.4, "terminalbench_v4_0": 4.2}
-# The index components a launch table can report, by their benchmarks.json key.
-# CORE_COMPONENTS are combined with anchor/pairwise estimates; the remaining
-# proxy components stand in when a model lacks comparison anchors.
-CORE_COMPONENTS: Final = ("hle", "terminalbench_v4_0")
-COMPONENTS: Final = ("hle", "terminalbench_v4_0", "scicode", "terminalbench_v2_1", "gpqa")
+# The benchmark figures besides ECI that update/derive_ratings.py can letter an
+# unmeasured model on (stored as fractions like docs/benchmarks.json).
+FIGURE_OPTIMISM: Final = {
+    "gpqa_diamond": 1.5,
+    "simpleqa_verified": 2.5,
+    "lmarena_agent": 3.5,
+}
+# Legacy component tags accepted in update/launch-tables.json mapped to v3 keys.
+_COMPONENT_ALIASES: Final[dict[str, str]] = {"gpqa": "gpqa_diamond"}
+CORE_COMPONENTS: Final = ("gpqa_diamond", "lmarena_agent")
+COMPONENTS: Final = (
+    "gpqa_diamond",
+    "simpleqa_verified",
+    "lmarena_agent",
+    "frontiermath_tiers_1_3",
+    "otis_mock_aime",
+)
 # Ridge strength for the component and prior fits, on standardized inputs.
 _RIDGE: Final = 0.1
 _PRIOR_RIDGE: Final = 0.2
@@ -178,7 +153,7 @@ _CATEGORIES: Final = (
     "knowledge",
     "speed",
 )
-_DERIVED_CATEGORIES: Final = ("coding", "planning", "agentic", "long-context", "knowledge")
+_DERIVED_CATEGORIES: Final = ("coding", "planning", "agentic", "knowledge")
 # Who makes a model, from its id (update/stale_claims.py maker_of's rules, which
 # a test holds this to). Order matters: gpt-oss is OpenAI's before "gpt" is.
 _MAKER_RULES: Final = (
@@ -435,8 +410,9 @@ def figures(model_id: str, entry: Mapping[str, Any], bench: Mapping[str, Any]) -
         ]
         names = {a for _, anchors in rows for a in anchors}
         if len(placed) >= MIN_ROWS and len(names) >= MIN_ANCHORS:
+            lo = -0.5 if key == "lmarena_agent" else 0.0
             value = statistics.median(placed) - optimism(key, model_id)
-            out[key] = round(min(1.0, max(0.0, value / 100)), 4)
+            out[key] = round(min(1.0, max(lo, value / 100)), 4)
             continue
         p_rows = pair_rows(model_id, entry, bench, key)
         if len(p_rows) < MIN_ROWS:
@@ -444,8 +420,9 @@ def figures(model_id: str, entry: Mapping[str, Any], bench: Mapping[str, Any]) -
         p_placed, _ = _pair_values(p_rows, bench, key, PAIR_FIGURE_SLOPE[key])
         if len(p_placed) < MIN_ROWS:
             continue
+        lo = -0.5 if key == "lmarena_agent" else 0.0
         value = statistics.median(p_placed) - optimism(key, model_id)
-        out[key] = round(min(1.0, max(0.0, value / 100)), 4)
+        out[key] = round(min(1.0, max(lo, value / 100)), 4)
     return out
 
 
@@ -497,7 +474,8 @@ def components_reported(model_id: str, entry: Mapping[str, Any]) -> dict[str, fl
             continue
         own = columns.index(model_id)
         for row in table.get("rows") or []:
-            key = row.get("component")
+            raw_key = row.get("component")
+            key = _COMPONENT_ALIASES.get(str(raw_key), str(raw_key)) if raw_key else None
             values = list(row.get("values") or [])
             if key in COMPONENTS and len(values) == len(columns):
                 if (v := _number(values[own])) is not None:
@@ -681,9 +659,10 @@ def _other_figures(
             if (e := row_estimate(score, anchors, values)) is not None
         ]
         names = {a for _, anchors, _ in rows for a in anchors}
+        lo = -0.5 if key == "lmarena_agent" else 0.0
         if len(placed) >= MIN_ROWS and len(names) >= MIN_ANCHORS:
             value = statistics.median(placed) - OTHER_OPTIMISM
-            out[key] = round(min(1.0, max(0.0, value / 100)), 4)
+            out[key] = round(min(1.0, max(lo, value / 100)), 4)
             continue
         p_rows = other_pair_rows(model_id, tables, bench, key)
         if len(p_rows) < MIN_ROWS:
@@ -694,7 +673,7 @@ def _other_figures(
         if len(pair_placed) < MIN_ROWS:
             continue
         value = statistics.median(pair_placed) - OTHER_OPTIMISM
-        out[key] = round(min(1.0, max(0.0, value / 100)), 4)
+        out[key] = round(min(1.0, max(lo, value / 100)), 4)
     return out
 
 
@@ -793,7 +772,7 @@ def from_predecessor(
         p_est = prior_estimates[pred]
         base_idx = p_est.index - round(p_est.band / 2, 1)
         figs = dict(p_est.figures)
-    index = round(min(100.0, max(0.0, base_idx + round(PREDECESSOR_BAND / 2, 1))), 1)
+    index = round(min(300.0, max(0.0, base_idx + round(PREDECESSOR_BAND / 2, 1))), 1)
     return Estimate(
         index=index,
         band=PREDECESSOR_BAND,
@@ -859,8 +838,10 @@ def from_prior(
         )
         if pred is None:
             return None
+        lo_idx = min(idx for _, _, _, idx in measured_models) - 20.0
+        hi_idx = max(idx for _, _, _, idx in measured_models) + 20.0
         return Estimate(
-            index=round(min(95.0, max(5.0, pred)), 1),
+            index=round(min(hi_idx, max(max(5.0, lo_idx), pred)), 1),
             band=PRIOR_BAND,
             method=PRIOR_METHOD,
             anchors=(),
@@ -887,7 +868,9 @@ def from_prior(
         pred = statistics.fmean(y for _, _, _, y in measured_models)
     if pred is None:
         return None
-    clamped_idx = round(min(95.0, max(5.0, pred)), 1)
+    lo_idx = min(idx for _, _, _, idx in measured_models) - 20.0
+    hi_idx = max(idx for _, _, _, idx in measured_models) + 20.0
+    clamped_idx = round(min(hi_idx, max(max(5.0, lo_idx), pred)), 1)
     figs: dict[str, float] = {}
     for key in FIGURE_OPTIMISM:
         f_train = [
@@ -898,7 +881,8 @@ def from_prior(
         if len(f_train) >= 5:
             f_pred = _ridge_predict(f_train, [clamped_idx, math.log10(bp)], _PRIOR_RIDGE)
             if f_pred is not None:
-                figs[key] = round(min(1.0, max(0.0, f_pred)), 4)
+                lo_f = -0.5 if key == "lmarena_agent" else 0.0
+                figs[key] = round(min(1.0, max(lo_f, f_pred)), 4)
     return Estimate(
         index=clamped_idx,
         band=PRIOR_BAND,
@@ -974,12 +958,14 @@ def estimated_extra_letters(
         else:
             out["multimodal"] = "D"
 
+    measured_vals = [v for m in bench if (v := _measured(bench, m)) is not None]
+    frontier_cut = (max(measured_vals) - 10.0) if measured_vals else 50.0
     has_pred = _find_predecessor(model_id, set(catalog_by_id) | set(bench)) is not None
     if not has_pred:
         if (
             not mm_vals
             and est.method == PRIOR_METHOD
-            and est.index >= 50.0
+            and est.index >= frontier_cut
             and maker(model_id) in {"google", "anthropic", "openai"}
             and str(tiers.get("multimodal", "B")) in {"B", "A"}
         ):

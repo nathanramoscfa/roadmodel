@@ -56,8 +56,8 @@ export default async function RecommendPage() {
           Recommend a model
         </h1>
         <p className="mt-3 text-brand-slate-600 dark:text-brand-slate-300">
-          Describe a task. An engine reads it and ranks the models you can run for it, from Artificial
-          Analysis&rsquo;s benchmarks, the <strong>S&nbsp;&rarr;&nbsp;D</strong> ratings, prices and the plans you
+          Describe a task. An engine reads it and ranks the models you can run for it, from open
+          benchmarks (Epoch AI and LMArena), the <strong>S&nbsp;&rarr;&nbsp;D</strong> ratings, prices and the plans you
           hold. You get three picks (the cheapest model that does the job, the best value and the strongest), each
           with a runner-up and a backup from other makers, the platform to run it on, the level to set there and
           what it costs you. Every model behind them is in the{" "}

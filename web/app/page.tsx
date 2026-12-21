@@ -35,8 +35,8 @@ export default async function HomePage() {
           </h1>
           <p className="mt-3 text-brand-slate-600 dark:text-brand-slate-300">
             Every model roadmodel recommends from: its price, its{" "}
-            <strong>S&nbsp;&rarr;&nbsp;D</strong> rating in each category, and Artificial
-            Analysis&rsquo;s benchmark scores, measured the same way for every model and refreshed
+            <strong>S&nbsp;&rarr;&nbsp;D</strong> rating in each category, and open benchmark scores
+            (Epoch AI, LMArena, and first-party throughput), measured the same way for every model and refreshed
             daily. The filters drive the charts and the table and stay set for your next visit;
             hover any label for its definition and source, or{" "}
             <Link href="/recommend" className="font-medium text-brand-accent hover:underline">

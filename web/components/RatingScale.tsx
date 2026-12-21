@@ -58,7 +58,7 @@ export function RatingScale({ id, compact = false }: { id?: string; compact?: bo
         the genuine best), then A, B, C, D. A rating is a <em>class</em>, not a
         ranking within it: several frontier models share S in most categories.{" "}
         {COUNT} of the seven letters &mdash; {DERIVED.join(", ")} &mdash; are{" "}
-        <em>derived</em> from Artificial Analysis measurements ({EVIDENCE}): {GAP} as the
+        <em>derived</em> from open-licensed (CC-BY 4.0) benchmarks and first-party speed ({EVIDENCE}): {GAP} as the
         model&rsquo;s gap to the category leader ({BANDS} points, else D); {RANKED}; speed is the measured
         output speed ({SPEED_RULE}).
         They refresh with the data and cannot be hand-edited. Every
@@ -74,7 +74,7 @@ export function RatingScale({ id, compact = false }: { id?: string; compact?: bo
         <Link href="/" className="text-brand-accent hover:underline">
           model catalog
         </Link>{" "}
-        shows as the Artificial Analysis Intelligence Index and the full benchmark
+        shows as the Epoch Capabilities Index (ECI) and the full benchmark
         grid.
       </p>
       <dl className="mt-4 divide-y divide-brand-slate-200 dark:divide-brand-slate-700 rounded-lg border border-brand-slate-200 dark:border-brand-slate-700">

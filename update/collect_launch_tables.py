@@ -131,10 +131,10 @@ or table reporting the launching model's own capability scores still counts
 (with columns [model_id]). Values exactly as printed, percentages as
 percentages (0-100). Leave out rows in other units (Elo, dollars, ratings,
 seconds). A blank, dash or "not reported" is null. Mark a lower-is-better row
-"higher_is_better": false. When a row measures one of the five index
-components ("hle" for Humanity's Last Exam without tools, "terminalbench_v4_0"
-for Terminal-Bench 4.0, "scicode" for SciCode, "terminalbench_v2_1" for
-Terminal-Bench 2.1, "gpqa" for GPQA Diamond without tools), tag it
+"higher_is_better": false. When a row measures one of the open-benchmark index
+components ("gpqa_diamond" for GPQA Diamond without tools, "simpleqa_verified"
+for SimpleQA Verified, "frontiermath_tiers_1_3" for FrontierMath Tiers 1-3,
+"otis_mock_aime" for OTIS Mock AIME, "lmarena_agent" for LMArena Agent), tag it
 "component": "<key>". When the launching model has several columns (effort
 levels, Pro, Deep Think, Heavy, parallel or best-of-N, "without safeguards"),
 keep only the one at its highest standard effort as the model's own column; the
@@ -148,7 +148,7 @@ Reply with ONE JSON object and nothing else:
 {"release_date": "YYYY-MM-DD" or null,
  "tables": [{"source": "https://...", "columns": [id or null, ...],
              "rows": [{"benchmark": "name", "values": [number or null, ...],
-                       "higher_is_better": true, "component": "hle"}]}]}
+                       "higher_is_better": true, "component": "gpqa_diamond"}]}]}
 Omit "component" unless the row is one of those five components. Each row's
 values align one-to-one with its table's columns. Reply
 {"release_date": null, "tables": []} when the vendor published no capability
@@ -162,7 +162,7 @@ def _today() -> dt.date:
 def roster(catalog: dict[str, Any], bench: dict[str, Any]) -> dict[str, str]:
     """Every id a column may name, with the name a vendor would print."""
     out = {
-        str(b_id): str(row.get("aa_name") or b_id)
+        str(b_id): str(row.get("epoch_model") or row.get("aa_name") or b_id)
         for b_id, row in bench.items()
         if isinstance(row, dict)
     }

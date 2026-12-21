@@ -101,7 +101,7 @@ def _point(row: object) -> LadderPoint | None:
         return None
     model_id, aa, price = (
         row.get("model_id"),
-        _number(row.get("aa_index")),
+        _number(row.get("index") if row.get("index") is not None else row.get("aa_index")),
         _number(row.get("price_usd_per_1m")),
     )
     if not isinstance(model_id, str) or not model_id or aa is None or price is None:
@@ -111,6 +111,7 @@ def _point(row: object) -> LadderPoint | None:
         model_id=model_id,
         platform_id=str(row.get("platform_id") or ""),
         effort=effort if isinstance(effort, str) else None,
+        index=aa,
         aa_index=aa,
         margin=max(0.0, _number(row.get("margin")) or 0.0),
         price_usd_per_1m=price,
@@ -168,7 +169,12 @@ def _option(raw: object) -> RankedOption | None:
     if not isinstance(raw, dict):
         return None
     price = raw.get("price_usd_per_1m")
-    aa = raw.get("aa_index")
+    aa = raw.get("index") if raw.get("index") is not None else raw.get("aa_index")
+    est = (
+        raw.get("index_estimated")
+        if raw.get("index_estimated") is not None
+        else raw.get("aa_estimated")
+    )
     return RankedOption(
         model=str(raw["model"]),
         model_id=str(raw["model_id"]),
@@ -177,7 +183,7 @@ def _option(raw: object) -> RankedOption | None:
         effort=str(raw["effort"]),
         level=str(raw["level_cell"]),
         aa_index=float(aa) if isinstance(aa, (int, float)) else None,
-        aa_estimated=bool(raw.get("aa_estimated")),
+        aa_estimated=bool(est),
         price_usd_per_1m=float(price) if isinstance(price, (int, float)) else None,
         price_measured=(
             bool(raw["price_measured"]) if raw.get("price_measured") is not None else None

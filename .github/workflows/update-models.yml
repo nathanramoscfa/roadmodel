@@ -229,7 +229,6 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && github.event.inputs.rebuild != 'true') || steps.gate.outputs.cursor_changed == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          AA_API_KEY: ${{ secrets.AA_API_KEY }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
           set -eo pipefail
@@ -373,7 +372,7 @@ jobs:
           # (prices, AA rows, index estimates) are final (update/merge_catalog.py;
           # the gate admits exactly these moves).
           python update/merge_catalog.py --retier
-          # Derived ratings overlay: tier-coding/agentic/long-context/knowledge
+          # Derived ratings overlay: tier-coding/planning/agentic/knowledge/speed
           # are a function of docs/benchmarks.json (update/derive_ratings.py),
           # so any Opus edit to them is reverted here and the coding S-tier
           # enumeration is regenerated. The report rides in the PR body.

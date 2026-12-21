@@ -1,217 +1,42 @@
 {
-  "about": "roadmodel's estimate of each unmeasured catalog model's AA Intelligence Index, from its launch table, or from later launch tables that list it when its own is too thin (src/roadmodel/estimate.py). Shown \u2248 on /models until Artificial Analysis measures the model. Regenerate with update/build_index_estimates.py.",
+  "about": "roadmodel's estimate of each unmeasured catalog model's Epoch Capabilities Index (ECI), from its launch table, or from later launch tables that list it when its own is too thin (src/roadmodel/estimate.py). Shown \u2248 on /models until Epoch AI measures the model. Regenerate with update/build_index_estimates.py.",
   "launch_tables_sha256": "5bdaf781d5e9387489186f5d7d63f6f3f6fdd2e0b229ec533ad37dadf1952cc4",
   "models": {
-    "claude-fable-5.2": {
-      "anchors": [
-        "claude-fable-5.1",
-        "claude-opus-5-5",
-        "gpt-6-astra"
-      ],
-      "band": 3.5,
-      "effort": "max",
-      "figures": {
-        "hle": 0.6254,
-        "lcr": 0.8698,
-        "scicode": 0.6956,
-        "terminalbench_v4_0": 0.6033
-      },
-      "index": 57.4,
-      "letters": {
-        "multimodal": "S"
-      },
-      "method": "anchors",
-      "rows": 10
-    },
     "composer-2.5": {
       "anchors": [],
       "band": 6.0,
       "effort": null,
-      "index": 35.5,
+      "index": 157.7,
       "letters": {
         "speed": "A"
       },
       "method": "prior",
       "rows": 0
     },
-    "gemini-4-carbon": {
-      "anchors": [
-        "claude-fable-5.1",
-        "claude-opus-5-5",
-        "gemini-4-argon",
-        "gpt-6-astra"
-      ],
-      "band": 3.5,
-      "effort": "high",
-      "figures": {
-        "hle": 0.5997,
-        "lcr": 0.8425,
-        "scicode": 0.6615,
-        "terminalbench_v4_0": 0.5576
-      },
-      "index": 53.6,
-      "letters": {
-        "multimodal": "S"
-      },
-      "method": "anchors",
-      "rows": 12
-    },
-    "gemini-4-hydrogen": {
-      "anchors": [
-        "claude-sonnet-5-5"
-      ],
-      "band": 4.5,
-      "effort": "xhigh",
-      "figures": {
-        "hle": 0.5243,
-        "lcr": 0.8111,
-        "scicode": 0.5852,
-        "terminalbench_v4_0": 0.5921
-      },
-      "index": 53.6,
-      "letters": {
-        "multimodal": "A",
-        "speed": "A"
-      },
-      "method": "pairwise",
-      "rows": 6
-    },
-    "gemini-4-neon": {
-      "anchors": [
-        "claude-opus-5-5"
-      ],
-      "band": 4.5,
-      "effort": "xhigh",
-      "figures": {
-        "hle": 0.6038,
-        "lcr": 0.8359,
-        "scicode": 0.6519,
-        "terminalbench_v4_0": 0.5725
-      },
-      "index": 56.9,
-      "letters": {
-        "multimodal": "A"
-      },
-      "method": "pairwise",
-      "rows": 17
-    },
     "gemini-helium": {
       "anchors": [
-        "claude-sonnet-5-5"
+        "claude-sonnet-5-5",
+        "gemini-4-hydrogen",
+        "gpt-6.1-terra"
       ],
-      "band": 4.5,
+      "band": 3.0,
       "effort": "xhigh",
       "figures": {
-        "hle": 0.5403,
-        "lcr": 0.8161,
-        "scicode": 0.5932,
-        "terminalbench_v4_0": 0.6136
+        "gpqa_diamond": 0.959,
+        "lmarena_agent": 0.1544,
+        "simpleqa_verified": 0.6896
       },
-      "index": 55.3,
-      "letters": {
-        "speed": "A"
-      },
-      "method": "pairwise",
-      "rows": 7
-    },
-    "gpt-6.1-terra": {
-      "anchors": [
-        "gpt-5.6-luna",
-        "gpt-5.6-sol",
-        "gpt-5.6-terra",
-        "gpt-6-astra",
-        "gpt-6-luna",
-        "gpt-6-sol",
-        "gpt-6.1-sol"
-      ],
-      "band": 3.5,
-      "effort": "max",
-      "figures": {
-        "hle": 0.4573,
-        "lcr": 0.8207,
-        "scicode": 0.5317,
-        "terminalbench_v4_0": 0.3447
-      },
-      "index": 46.7,
-      "method": "anchors",
-      "rows": 8
-    },
-    "gpt-6.2-astra": {
-      "anchors": [
-        "gpt-5.6-sol",
-        "gpt-6-astra",
-        "gpt-6.1-sol"
-      ],
-      "band": 3.5,
-      "effort": "max",
-      "figures": {
-        "hle": 0.5509,
-        "lcr": 0.8402,
-        "scicode": 0.5492,
-        "terminalbench_v4_0": 0.5968
-      },
-      "index": 55.0,
-      "method": "anchors",
-      "rows": 8
-    },
-    "gpt-6.2-sol": {
-      "anchors": [
-        "gpt-5.6-sol",
-        "gpt-6-astra",
-        "gpt-6.1-sol"
-      ],
-      "band": 3.5,
-      "effort": "max",
-      "figures": {
-        "hle": 0.537,
-        "lcr": 0.8232,
-        "scicode": 0.5481,
-        "terminalbench_v4_0": 0.5557
-      },
-      "index": 53.8,
-      "method": "anchors",
-      "rows": 8
-    },
-    "gpt-6.3-astra": {
-      "anchors": [
-        "gpt-5.6-sol",
-        "gpt-6-astra",
-        "gpt-6.1-sol"
-      ],
-      "band": 3.5,
-      "effort": "max",
-      "figures": {
-        "hle": 0.5572,
-        "lcr": 0.8539,
-        "scicode": 0.5498,
-        "terminalbench_v4_0": 0.6383
-      },
-      "index": 56.3,
+      "index": 166.1,
       "method": "anchors",
       "rows": 7
     },
-    "mistral-large-4": {
-      "anchors": [
-        "deepseek-flash",
-        "deepseek-v4-pro",
-        "glm-5.3",
-        "glm-5.3-flash",
-        "kimi-k3"
-      ],
-      "band": 3.5,
+    "mistral-small-4": {
+      "anchors": [],
+      "band": 6.0,
       "effort": null,
-      "figures": {
-        "hle": 0.3868,
-        "lcr": 0.8398,
-        "scicode": 0.5433,
-        "terminalbench_v4_0": 0.2726
-      },
-      "index": 40.9,
-      "letters": {
-        "speed": "A"
-      },
-      "method": "anchors",
-      "rows": 3
+      "index": 144.9,
+      "method": "prior",
+      "rows": 0
     }
   },
   "schema_version": 1

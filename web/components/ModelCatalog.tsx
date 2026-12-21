@@ -57,7 +57,8 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Info } from "lucide-reac
 import { benchInfo, categoryInfo, fieldInfo, type ColumnInfo, type InfoSection } from "@/lib/column-info";
 import { segmentRationale } from "@/lib/glossary";
 import {
-  AA_HOME,
+  EPOCH_HOME,
+  LMARENA_HOME,
   bandFor,
   benchPoints,
   blendedPrice,
@@ -618,7 +619,7 @@ export function ModelCatalog({
         )}
         {view === "benchmarks" && (
           <>
-            {" "}&middot; {measuredCount} measured by Artificial Analysis; &ldquo;&mdash;&rdquo; is
+            {" "}&middot; {measuredCount} measured in open benchmarks; &ldquo;&mdash;&rdquo; is
             not measured, never a zero; cell color is the value&rsquo;s quintile within its
             column (green = top 20%, rose = bottom 20%)
           </>
@@ -628,7 +629,7 @@ export function ModelCatalog({
           {grouping === "quality" ? (
             <>
               <strong className="font-semibold">Grouped by quality: the best buy at each level.</strong>{" "}
-              Models in the same {QUALITY_BAND_WIDTH}-point AA Index band, {scoreOrder}.
+              Models in the same {QUALITY_BAND_WIDTH}-point ECI band, {scoreOrder}.
             </>
           ) : grouping === "tier" ? (
             <>
@@ -654,7 +655,7 @@ export function ModelCatalog({
           <strong className="text-brand-slate-900 dark:text-brand-slate-50">
             Cost/quality frontier: the top score at every price.
           </strong>{" "}
-          A green ring beside AA Index marks a model scoring higher than every other{" "}
+          A green ring beside ECI marks a model scoring higher than every other{" "}
           {scope ? (
             <>
               <span data-testid="frontier-scope">{scope}</span> model at its price or less (the
@@ -663,7 +664,7 @@ export function ModelCatalog({
           ) : (
             "model in the catalog at its price or less"
           )}
-          . Hover any AA Index for the leader at that price.
+          . Hover any ECI value for the leader at that price.
         </p>
         <p
           className="rounded-lg border border-brand-slate-200 bg-brand-slate-50 px-3 py-2 text-brand-slate-700 dark:border-brand-slate-700 dark:bg-brand-slate-800/60 dark:text-brand-slate-200"
@@ -772,7 +773,7 @@ export function ModelCatalog({
                 live={{
                   heading: "On this page",
                   items: [
-                    { term: "Snapshot", text: `Artificial Analysis, ${benchmarksGeneratedAt}` },
+                    { term: "Snapshot", text: `Epoch AI & LMArena (CC-BY 4.0), ${benchmarksGeneratedAt}` },
                     {
                       term: "Coverage",
                       text: `${measuredCount} of ${models.length} catalog models measured`,
@@ -900,11 +901,11 @@ export function ModelCatalog({
                           {band === null ? (
                             <>Not measured · {count}</>
                           ) : (
-                            <>AA Index {formatQualityBand(band)} · {count}</>
+                            <>ECI {formatQualityBand(band)} · {count}</>
                           )}
                           <span className={GROUP_HEADER_DETAIL} data-testid="quality-group-prices">
                             {band === null ? (
-                              <>No AA Index yet, so no quality band</>
+                              <>No ECI yet, so no quality band</>
                             ) : (
                               <>
                                 {prices} · {scoreOrder}
@@ -1008,13 +1009,13 @@ export function ModelCatalog({
                         {m.aa_index === null ? (
                           <span
                             className="text-brand-slate-400 dark:text-brand-slate-500"
-                            title="Not measured by Artificial Analysis"
+                            title="Not measured by Epoch AI yet"
                           >
                             —
                           </span>
                         ) : (
                           <HoverCard
-                            label={`${m.name}: AA Index ${m.aa_index_source === "inherited" ? `about ${m.aa_index}, ${m.aa_inherited_from}'s until Artificial Analysis measures it` : m.aa_index_source === "estimated" ? (m.aa_estimate_method === "prior" ? `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's day-one estimate from measured catalog peers at its price and role until Artificial Analysis measures it` : m.aa_estimate_method === "predecessor" ? `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's estimate from ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured AA Index until Artificial Analysis measures it` : `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's estimate from ${m.aa_estimate_via ? `the launch benchmarks of ${m.aa_estimate_via.join(", ")}` : "its launch benchmarks"} until Artificial Analysis measures it`) : m.aa_index}${m.aa_index_effort ? ` at ${effortWord(m.aa_index_effort)}` : ""}${m.value_frontier ? ", on the cost/quality frontier" : ""}. Show where it stands across every cost tier`}
+                            label={`${m.name}: ECI ${m.aa_index_source === "inherited" ? `about ${m.aa_index}, ${m.aa_inherited_from}'s until Epoch AI measures it` : m.aa_index_source === "estimated" ? (m.aa_estimate_method === "prior" ? `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's day-one estimate from measured catalog peers at its price and role until Epoch AI measures it` : m.aa_estimate_method === "predecessor" ? `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's estimate from ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured ECI until Epoch AI measures it` : `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's estimate from ${m.aa_estimate_via ? `the launch benchmarks of ${m.aa_estimate_via.join(", ")}` : "its launch benchmarks"} until Epoch AI measures it`) : m.aa_index}${m.aa_index_effort ? ` at ${effortWord(m.aa_index_effort)}` : ""}${m.value_frontier ? ", on the cost/quality frontier" : ""}. Show where it stands across every cost tier`}
                             card={
                               <IndexCard
                                 model={m}
@@ -1038,7 +1039,7 @@ export function ModelCatalog({
                               <span
                                 data-testid="aa-index-estimate"
                                 data-source="inherited"
-                                title={`Estimated: ${m.aa_inherited_from}'s AA Index, until Artificial Analysis measures ${m.name}`}
+                                title={`Estimated: ${m.aa_inherited_from}'s ECI, until Epoch AI measures ${m.name}`}
                               >
                                 ≈
                               </span>
@@ -1049,12 +1050,12 @@ export function ModelCatalog({
                                 data-source="estimated"
                                 title={
                                   m.aa_estimate_method === "prior"
-                                    ? `Estimated by roadmodel from measured catalog peers at ${m.name}'s price and role (±${m.aa_index_band}), until Artificial Analysis measures it`
+                                    ? `Estimated by roadmodel from measured catalog peers at ${m.name}'s price and role (±${m.aa_index_band}), until Epoch AI measures it`
                                     : m.aa_estimate_method === "predecessor"
-                                      ? `Estimated by roadmodel from ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured AA Index (±${m.aa_index_band}), until Artificial Analysis measures ${m.name}`
+                                      ? `Estimated by roadmodel from ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured ECI (±${m.aa_index_band}), until Epoch AI measures ${m.name}`
                                       : m.aa_estimate_via
-                                        ? `Estimated by roadmodel from the launch benchmarks of ${m.aa_estimate_via.join(", ")}, which list ${m.name} beside models Artificial Analysis has measured (±${m.aa_index_band}), until Artificial Analysis measures it`
-                                        : `Estimated by roadmodel from ${m.name}'s launch benchmarks (±${m.aa_index_band}), until Artificial Analysis measures it`
+                                        ? `Estimated by roadmodel from the launch benchmarks of ${m.aa_estimate_via.join(", ")}, which list ${m.name} beside models Epoch AI has measured (±${m.aa_index_band}), until Epoch AI measures it`
+                                        : `Estimated by roadmodel from ${m.name}'s launch benchmarks (±${m.aa_index_band}), until Epoch AI measures it`
                                 }
                               >
                                 ≈
@@ -1100,7 +1101,7 @@ export function ModelCatalog({
                                 <span className="font-semibold text-brand-slate-900 dark:text-brand-slate-50">
                                   No Score for {m.name}.
                                 </span>{" "}
-                                Artificial Analysis has not measured its Intelligence Index, and
+                                Epoch AI has not measured its ECI yet, and
                                 The Score is that index measured against today’s price line.
                               </p>
                             }
@@ -1126,7 +1127,7 @@ export function ModelCatalog({
                             {(m.aa_index_source === "estimated" || m.aa_index_source === "inherited") && (
                               <span
                                 data-testid="score-estimate"
-                                title={`From ${m.name}'s estimated AA Index, until Artificial Analysis measures it`}
+                                title={`From ${m.name}'s estimated ECI, until Epoch AI measures it`}
                               >
                                 ≈
                               </span>
@@ -1186,7 +1187,7 @@ export function ModelCatalog({
                                       })
                                       .filter((x): x is { label: string; value: string } => x !== null)
                                   : m.aa_index !== null
-                                    ? [{ label: "AA Intelligence Index", value: `≈${Math.round(m.aa_index)}` }]
+                                    ? [{ label: "Epoch Capabilities Index", value: `≈${Math.round(m.aa_index)}` }]
                                     : [];
                               ratingEvidence = {
                                 kind: "launch-estimated",
@@ -1243,7 +1244,7 @@ export function ModelCatalog({
                                 data-bench={col.key}
                                 data-band={band ?? ""}
                                 className="whitespace-nowrap px-1 py-1.5 text-right tabular-nums"
-                                title={v === null ? `${col.label}: not measured by Artificial Analysis` : undefined}
+                                title={v === null ? `${col.label}: not measured yet` : undefined}
                               >
                                 {v === null ? (
                                   <span className="text-brand-slate-300 dark:text-brand-slate-600">—</span>
@@ -1302,23 +1303,32 @@ export function ModelCatalog({
       <p className="mt-3 text-xs text-brand-slate-400 dark:text-brand-slate-500">
         Catalog snapshot {generatedAt}; prices are USD per 1M tokens. Benchmark figures are from{" "}
         <a
-          href={AA_HOME}
+          href={EPOCH_HOME}
           target="_blank"
           rel="noopener noreferrer"
           className="text-brand-accent hover:underline"
         >
-          Artificial Analysis
+          Epoch AI
         </a>{" "}
-        (snapshot {benchmarksGeneratedAt}; {measuredCount} of {models.length} models measured) —
-        one lab, one harness, so every column is comparable down the page. Score is each
+        and{" "}
+        <a
+          href={LMARENA_HOME}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-brand-accent hover:underline"
+        >
+          LMArena
+        </a>{" "}
+        (CC-BY 4.0; snapshot {benchmarksGeneratedAt}; {measuredCount} of {models.length} models
+        measured), with first-party API output throughput measured by roadmodel. Score is each
         model&rsquo;s 0&ndash;100% price-adjusted market percentile against today&rsquo;s
         Huber-robust, vintage-controlled market line (50% = on the line), scaled by the local
-        price-tier spread. <strong>The green ring beside an AA Index
+        price-tier spread. <strong>The green ring beside an ECI score
         marks the cost/quality frontier</strong>: each ringed model scores higher than every other
         {scope ? ` ${scope} model` : " model in the catalog"} at its price or less (blended). A
         filter changes which models show, never a Score: today’s market line is fitted over the whole
         catalog. A rating is a class, not a rank within it; sorting a category orders by
-        letter, then by the AA Index. Ratings are curated by the project&rsquo;s daily automation;
+        letter, then by ECI. Ratings are curated by the project&rsquo;s daily automation;
         see the{" "}
         <a href="/docs" className="text-brand-accent hover:underline">
           docs
@@ -1358,12 +1368,12 @@ function NewTag({ model: m }: { model: ModelRow }) {
             </span>{" "}
             {m.bench ? (
               <>
-                Its Artificial Analysis figures are launch-window results, and its dashed-outline
-                letters are the daily catalog automation&rsquo;s estimates.
+                Its open-benchmark figures are launch-window results, and its dashed-outline
+                letters are estimates.
               </>
             ) : (
               <>
-                It awaits its first Artificial Analysis measurement, so its letters are the daily
+                It awaits its first open-benchmark measurement, so its letters are the daily
                 catalog automation&rsquo;s estimates.
               </>
             )}{" "}
@@ -1457,10 +1467,10 @@ function EffortRow({ model: m, step: s, padX }: { model: ModelRow; step: EffortS
     s.index === null
       ? `Nothing yet says how ${m.name} scores at ${level}`
       : !s.indexEstimated
-        ? `Artificial Analysis ran ${m.name} at ${level}`
+        ? `Measured ${m.name} at ${level}`
         : m.aa_index_source === "snapshot"
-          ? `Estimated by roadmodel from the efforts Artificial Analysis ran ${m.name} at`
-          : `Estimated by roadmodel from its estimate of ${m.name} at ${effortWord(m.aa_index_effort ?? s.level)}, until Artificial Analysis measures it`;
+          ? `Estimated by roadmodel from ${m.name}'s measured headline ECI`
+          : `Estimated by roadmodel from its estimate of ${m.name} at ${effortWord(m.aa_index_effort ?? s.level)}, until Epoch AI measures it`;
   return (
     <tr
       data-testid="effort-row"
@@ -1720,7 +1730,7 @@ function CategoryHeader({
 // The grid omits the Intelligence Index column because the ratings/benchmarks
 // views share the AA Index column to its left.
 const GRID_BODY_COLUMNS: BenchColumn[] = GRID_COLUMNS.filter(
-  (c) => c.key !== "artificial_analysis_intelligence_index",
+  (c) => c.key !== "eci",
 );
 
 function BenchHeader({

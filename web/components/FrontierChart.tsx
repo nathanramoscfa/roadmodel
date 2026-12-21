@@ -133,7 +133,14 @@ function FrontierPlot({
   const plotW = Math.max(40, width - M.left - (namedBands ? BAND_MARGIN : M.right));
   const plotH = height - M.top - M.bottom;
 
-  const yLo = 0;
+  // Data-driven axis floor: starts at 0 for legacy 0–100 fixtures, or a round
+  // ten below the lowest ECI point so the frontier fills the chart height.
+  const bottom = Math.min(
+    ...pts.map((p) => p.index),
+    ...drawn.map((f) => f.index),
+    ...(marketLine ? [marketLine.ya, marketLine.yb] : []),
+  );
+  const yLo = bottom >= 40 ? Math.max(0, Math.floor((bottom - 5) / 10) * 10) : 0;
   // Tall enough for every dot, every step of the frontier line, and the
   // continuous market price line across the plotted range.
   const top = Math.max(
@@ -141,11 +148,11 @@ function FrontierPlot({
     ...drawn.map((f) => f.index),
     ...(marketLine ? [marketLine.ya, marketLine.yb] : []),
   );
-  const yHi = Math.min(100, Math.ceil((top + 4) / 10) * 10);
+  const yHi = Math.ceil((top + 4) / 10) * 10;
   const sx = useCallback((x: number) => M.left + ((x - x0) / (x1 - x0)) * plotW, [x0, x1, plotW]);
   const sy = useCallback(
-    (y: number) => M.top + plotH - ((y - yLo) / (yHi - yLo)) * plotH,
-    [yHi, plotH],
+    (y: number) => M.top + plotH - ((y - yLo) / Math.max(1, yHi - yLo)) * plotH,
+    [yLo, yHi, plotH],
   );
   const yTicks: number[] = [];
   for (let v = yLo; v <= yHi; v += 10) yTicks.push(v);
@@ -291,7 +298,7 @@ function FrontierPlot({
             width={width}
             height={height}
             role="group"
-            aria-label={`Every model with an AA Index, ${pts.length} in all, by blended price and AA Intelligence Index. The cost/quality frontier passes through ${drawn.length} ${drawn.length === 1 ? "model" : "models"}: ${drawn.map((f) => f.row.name).join(", ")}.`}
+            aria-label={`Every model with an ECI score, ${pts.length} in all, by blended price and Epoch Capabilities Index. The cost/quality frontier passes through ${drawn.length} ${drawn.length === 1 ? "model" : "models"}: ${drawn.map((f) => f.row.name).join(", ")}.`}
             className="block touch-manipulation select-none text-brand-slate-400 dark:text-brand-slate-500"
             onPointerDown={(e) => {
               if (e.target === e.currentTarget) clear();
@@ -439,7 +446,7 @@ function FrontierPlot({
               strokeWidth={16}
               tabIndex={0}
               role="button"
-              aria-label="Cost/quality frontier line: the top AA Index at each price or less"
+              aria-label="Cost/quality frontier line: the top ECI at each price or less"
               data-testid="frontier-line-target"
               className="cursor-crosshair outline-none"
               onPointerMove={(e) => {
@@ -559,7 +566,7 @@ function FrontierPlot({
                 fill="transparent"
                 tabIndex={0}
                 role="button"
-                aria-label={`${p.row.name}: AA Index ${p.index}, blended ${formatUsd(p.price)} per 1M tokens${p.row.value_frontier ? ", on the cost/quality frontier" : ""}`}
+                aria-label={`${p.row.name}: ECI ${p.index}, blended ${formatUsd(p.price)} per 1M tokens${p.row.value_frontier ? ", on the cost/quality frontier" : ""}`}
                 data-testid="frontier-chart-point"
                 data-model-id={p.row.id}
                 data-frontier={p.row.value_frontier ? "1" : "0"}
@@ -603,7 +610,7 @@ function FrontierPlot({
               fontSize={11.5}
               className="fill-brand-slate-500 dark:fill-brand-slate-400"
             >
-              AA Intelligence Index
+              Epoch Capabilities Index (ECI)
             </text>
           </svg>
         )}
@@ -780,7 +787,7 @@ export function FrontierChart({
             <LegendSwatch>
               <line x1={1} y1={10} x2={21} y2={5} strokeWidth={2} className="stroke-brand-slate-400 dark:stroke-brand-slate-500" />
             </LegendSwatch>
-            Today&rsquo;s expected AA Index for the price
+            Today&rsquo;s expected ECI for the price
           </li>
           {fit && (
             <li className="inline-flex items-center gap-1.5">
@@ -795,7 +802,7 @@ export function FrontierChart({
               <LegendSwatch>
                 <rect x={1} y={1} width={20} height={12} rx={1} className="fill-brand-slate-900/[0.08] dark:fill-white/[0.1]" />
               </LegendSwatch>
-              A quality band: ten AA Index points, every other one shaded
+              A quality band: ten ECI points, every other one shaded
             </li>
           )}
           <li className="text-brand-slate-500 dark:text-brand-slate-400">
@@ -804,21 +811,21 @@ export function FrontierChart({
         </ul>
 
         <p className="max-w-4xl text-sm leading-6 text-brand-slate-600 dark:text-brand-slate-300">
-          Every model with an AA Index, on one chart: effort-adjusted blended price across (log scale) and AA
+          Every model with an ECI score, on one chart: effort-adjusted blended price across (log scale) and Epoch Capabilities
           Intelligence Index up.{" "}
           <strong>
             The green models are the cost/quality frontier: each one scores higher than every other
             {scope ? ` ${scope} model` : " model"} at its price or less.
           </strong>{" "}
           The dotted green line joins them from cheapest to priciest and steps up at each one, so
-          its height at any price is the top AA Index that price buys. The grey line and shaded ribbon show the Score&rsquo;s continuous market price line and
+          its height at any price is the top ECI that price buys. The grey line and shaded ribbon show the Score&rsquo;s continuous market price line and
           narrowing ±σ local spread for today&rsquo;s generation across every cost tier; the charts
           below zoom into each cost tier along that line.
           {bands && (
             <span data-testid="frontier-bands-note">
               {" "}
               Grouped by quality, the rows between the gridlines are the table&rsquo;s ten-point
-              AA Index bands, every other one shaded: within a band the models line up by price,
+              ECI bands, every other one shaded: within a band the models line up by price,
               and the cheapest way to reach a level is where the green line first reaches that
               band.
             </span>
@@ -833,7 +840,7 @@ export function FrontierChart({
             <>
               {" "}
               The grey line is the Score&rsquo;s Huber-robust{fit.vintageAdjusted ? ", vintage-controlled" : ""} fit
-              across all {fit.n} AA-measured models: AA Index = {fit.intercept.toFixed(1)} +{" "}
+              across all {fit.n} measured models: ECI = {fit.intercept.toFixed(1)} +{" "}
               {fit.slope.toFixed(1)}&thinsp;×&thinsp;log<sub>10</sub>(effort-adjusted price), a
               continuous baseline of {fit.slope.toFixed(1)} index points per 10&times; price
               (R&sup2;&nbsp;{fit.r2.toFixed(2)}, local ±σ narrowing from ±{fit.sigmaMax.toFixed(1)} to ±

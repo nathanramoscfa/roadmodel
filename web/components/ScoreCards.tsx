@@ -194,7 +194,7 @@ export function FrontierStatus({
           <span className="mt-[4px] inline-block h-2.5 w-2.5 shrink-0 rounded-full border-2 border-emerald-500" />
           <span>
             <span className={"font-semibold " + STRONG}>On the cost/quality frontier.</span> It
-            scores higher on the AA Index than every other{" "}
+            scores higher on ECI than every other{" "}
             {scope === YOUR_MODELS ? "model you can use" : scope ? `${scope} model` : "model"} at its
             price or less.
           </span>
@@ -229,7 +229,7 @@ export function FrontierStatus({
       </p>
       <Row
         className="mt-1"
-        label={asCounted ? "AA Index, as counted" : "AA Index"}
+        label={asCounted ? "ECI, as counted" : "ECI"}
         value={
           asCounted
             ? `${num(counted(leader))} vs ${num(counted(m))}`
@@ -292,7 +292,7 @@ export function FrontierPointCard({ model: m, leader }: { model: ModelRow; leade
     <div className="w-[19rem] max-w-full" data-testid="frontier-point-card">
       <CardHeader name={m.name} tier={m.tier_cost} />
       <div className="mt-2 space-y-0.5">
-        <Row label="AA Index" value={`${indexText(m)}`} valueClass={"font-semibold " + STRONG} />
+        <Row label="ECI" value={`${indexText(m)}`} valueClass={"font-semibold " + STRONG} />
         {margin > 0 && (
           <Row
             label="Counted as"
@@ -312,7 +312,7 @@ export function FrontierPointCard({ model: m, leader }: { model: ModelRow; leade
         </p>
         {margin > 0 && (
           <p className={"pt-1 text-xs leading-[1.125rem] " + MUTED}>
-            The index is roadmodel&rsquo;s estimate until Artificial Analysis measures this model. The
+            The index is roadmodel&rsquo;s estimate until Epoch AI measures this model. The
             recommender counts it {num(margin)} points lower for its uncertainty, and the chart plots it
             there.
           </p>
@@ -336,7 +336,7 @@ export function FrontierStepCard({ atPrice, model: m }: { atPrice: number; model
       <div className="mt-2 rounded-md border border-emerald-500/40 bg-emerald-50 px-3 py-2 dark:bg-emerald-500/10">
         <CardHeader name={m.name} tier={m.tier_cost} />
         <div className="mt-1.5 space-y-0.5 text-xs">
-          <Row label="AA Index" value={`${indexText(m)}`} valueClass={"font-semibold " + STRONG} />
+          <Row label="ECI" value={`${indexText(m)}`} valueClass={"font-semibold " + STRONG} />
           <Row
             label={m.aa_index_effort ? `Price at ${effortWord(m.aa_index_effort)}` : "Blended price"}
             value={`${usd(price)} per 1M tokens`}
@@ -366,8 +366,8 @@ export function SupersededCard({ model: m, successor }: { model: ModelRow; succe
     successor !== null &&
     (successor.aa_index_source === "estimated" || successor.aa_index_source === "inherited");
   const score = unmeasured
-    ? "has no AA Index measurement yet but is estimated to score higher, by more than the estimate's margin"
-    : "scores higher on the AA Index";
+    ? "has no ECI measurement yet but is estimated to score higher, by more than the estimate's margin"
+    : "scores higher on ECI";
   return (
     <div className="w-[20rem] max-w-full" data-testid="superseded-card-body">
       <CardHeader name={m.name} tier={m.tier_cost} />
@@ -386,7 +386,7 @@ export function SupersededCard({ model: m, successor }: { model: ModelRow; succe
       )}
       {successor && successor.aa_index !== null && m.aa_index !== null && successorPrice !== null && (
         <div className="mt-2 space-y-0.5 text-xs">
-          <Row label="AA Index" value={`${indexText(successor)} vs ${indexText(m)}`} valueClass={STRONG} />
+          <Row label="ECI" value={`${indexText(successor)} vs ${indexText(m)}`} valueClass={STRONG} />
           <Row label="Blended price" value={`${usd(successorPrice)} vs ${usd(price)}`} valueClass={STRONG} />
         </div>
       )}
@@ -418,25 +418,25 @@ export function IndexCard({
       <CardHeader name={m.name} tier={m.tier_cost} />
       <div className="mt-2">
         <Row
-          label={<span className={"font-semibold " + STRONG}>AA Intelligence Index</span>}
+          label={<span className={"font-semibold " + STRONG}>Epoch Capabilities Index</span>}
           value={`${indexText(m)}${m.aa_index_effort ? ` at ${effortWord(m.aa_index_effort)}` : ""}`}
           valueClass={"text-sm font-bold " + STRONG}
         />
       </div>
       <p className={"mt-1 text-xs leading-[1.125rem] " + MUTED}>
-        Artificial Analysis&rsquo;s weighted average over its evaluation suite, 0&ndash;100.{" "}
+        Epoch AI&rsquo;s continuous cross-benchmark capability index (CC-BY 4.0).{" "}
         {m.aa_index_source === "cited"
-          ? "As cited in the catalog; this model is not in the Artificial Analysis data snapshot yet."
+          ? "As cited in the catalog; this model is not in the benchmark snapshot yet."
           : m.aa_index_source === "inherited"
-            ? `An estimate: ${m.aa_inherited_from}'s index from the snapshot of ${snapshot}, which ${m.name} stands on until Artificial Analysis measures it. The recommender ranks it the same way.`
+            ? `An estimate: ${m.aa_inherited_from}'s ECI from the snapshot of ${snapshot}, which ${m.name} stands on until Epoch AI measures it. The recommender ranks it the same way.`
             : m.aa_index_source === "estimated"
               ? m.aa_estimate_method === "prior"
-                ? `roadmodel's day-one estimate, within about ${m.aa_index_band} points: placed against measured catalog models at ${m.name}'s price and role until Artificial Analysis measures it or its vendor publishes a benchmark comparison table. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 6) * 5) / 10} points lower for its uncertainty.`
+                ? `roadmodel's day-one estimate, within about ${m.aa_index_band} points: placed against measured catalog models at ${m.name}'s price and role until Epoch AI measures it or its vendor publishes a benchmark comparison table. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 6) * 5) / 10} points lower for its uncertainty.`
                 : m.aa_estimate_method === "predecessor"
-                  ? `roadmodel's estimate, within about ${m.aa_index_band} points: ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured AA Index, until Artificial Analysis measures ${m.name}. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 5) * 5) / 10} points lower for its uncertainty.`
+                  ? `roadmodel's estimate, within about ${m.aa_index_band} points: ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured ECI, until Epoch AI measures ${m.name}. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 5) * 5) / 10} points lower for its uncertainty.`
                   : (m.aa_estimate_anchors?.length ?? 0) === 0
-                    ? `roadmodel's estimate, within about ${m.aa_index_band} points: ${m.name}'s published component benchmarks placed on Artificial Analysis's scale until Artificial Analysis measures ${m.name}. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 3.5) * 5) / 10} points lower for its uncertainty.`
-                    : `roadmodel's estimate, within about ${m.aa_index_band} points: ${m.aa_estimate_via ? `${m.name}'s scores in the launch benchmarks of ${listNames(m.aa_estimate_via)}` : `${m.name}'s launch benchmarks`} set beside ${listNames(m.aa_estimate_anchors ?? [])}, which Artificial Analysis has measured, until it measures ${m.name} too${m.aa_estimate_via ? "" : ", and adjusted by how its maker's earlier launch benchmarks compared with Artificial Analysis's measurements"}. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 3.5) * 5) / 10} points lower for its uncertainty.`
+                    ? `roadmodel's estimate, within about ${m.aa_index_band} points: ${m.name}'s published component benchmarks placed on Epoch AI's ECI scale until Epoch AI measures ${m.name}. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 3.5) * 5) / 10} points lower for its uncertainty.`
+                    : `roadmodel's estimate, within about ${m.aa_index_band} points: ${m.aa_estimate_via ? `${m.name}'s scores in the launch benchmarks of ${listNames(m.aa_estimate_via)}` : `${m.name}'s launch benchmarks`} set beside ${listNames(m.aa_estimate_anchors ?? [])}, which Epoch AI has measured, until it measures ${m.name} too${m.aa_estimate_via ? "" : ", and adjusted by how its maker's earlier launch benchmarks compared with Epoch AI's measurements"}. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 3.5) * 5) / 10} points lower for its uncertainty.`
               : `From the snapshot of ${snapshot}.`}
       </p>
       {m.bench && (
@@ -503,7 +503,7 @@ function IndexEvidenceBlock({ evidence: e }: { evidence: IndexEvidence }) {
       <div className={"my-1 border-t " + RULE} />
       <Row
         className="text-xs"
-        label={<span className="font-semibold">AA Intelligence Index</span>}
+        label={<span className="font-semibold">Epoch Capabilities Index</span>}
         value={
           <>
             <span className={"font-semibold " + STRONG}>{num(e.index.value)}</span>
@@ -536,19 +536,21 @@ interface BestEffortInsight {
   price: number;
   index: number;
   score: number;
+  estimated: boolean;
 }
 
-// Check if another AA-measured effort for this model achieves materially higher
-// Value (≥ 5 percentage points above the currently shown effort). Surfaces
-// cases like Opus 5.5 (74% at Max $40.08 vs 88% at Extra high $8.29).
+// Check if another effort for this model achieves materially higher Value
+// (≥ 5 percentage points above the currently shown effort). Surfaces cases
+// like Opus 5.5 at Extra high vs Max.
 function bestValueEffort(
   m: ModelRow,
   fit: ScoreFit,
   currentScore: number,
   currentEffortLabel: string | null,
 ): BestEffortInsight | null {
-  const byEffort = m.aa_index_by_effort;
-  if (!byEffort) return null;
+  const measured = m.aa_index_by_effort ?? {};
+  const byEffort = { ...(m.aa_index_by_effort_estimated ?? {}), ...measured };
+  if (Object.keys(byEffort).length === 0) return null;
   let best: BestEffortInsight | null = null;
   for (const [level, aa] of Object.entries(byEffort)) {
     if (!(level in EFFORT_TOKEN_MULTIPLIER)) continue;
@@ -559,7 +561,7 @@ function bestValueEffort(
     const sc = scoreFor(fit, p, aa);
     if (sc === null) continue;
     if (!best || sc > best.score) {
-      best = { label, price: p, index: aa, score: sc };
+      best = { label, price: p, index: aa, score: sc, estimated: !(level in measured) };
     }
   }
   if (!best || best.score < currentScore + 5) return null;
@@ -611,7 +613,7 @@ export function ScoreBreakdownCard({
     marketLineSentence = (
       <>
         The {b.marketN} measured models span {rangeText} (geometric midpoint {usd(b.typicalPrice)}).
-        At {usd(b.price)}, right at that midpoint, today&rsquo;s market line sits at {num(s.marketMean)} AA.
+        At {usd(b.price)}, right at that midpoint, today&rsquo;s market line sits at {num(s.marketMean)} ECI.
       </>
     );
   } else if (delta > 0) {
@@ -667,7 +669,7 @@ export function ScoreBreakdownCard({
           How Score is computed
         </p>
         <Row
-          label="AA Intelligence Index"
+          label="Epoch Capabilities Index"
           value={
             m.aa_index_source === "estimated" || m.aa_index_source === "inherited" || m.aa_index_level_estimated
               ? indexText(m)
@@ -740,7 +742,7 @@ export function ScoreBreakdownCard({
           <Row
             label={
               <span className={"font-semibold " + STRONG}>
-                {bestAlt.label} ({num(bestAlt.index)} AA at {usd(bestAlt.price)})
+                {bestAlt.label} ({bestAlt.estimated ? "≈" : ""}{num(bestAlt.index)} ECI at {usd(bestAlt.price)})
               </span>
             }
             value={formatScore(bestAlt.score)}
@@ -749,7 +751,7 @@ export function ScoreBreakdownCard({
           {activeEffort && bestAlt.price < b.price && (
             <p className={"mt-0.5 " + MUTED}>
               {activeEffort.label} costs {(b.price / bestAlt.price).toFixed(1)}× more for{" "}
-              {formatSigned(b.index - bestAlt.index)} AA points.
+              {formatSigned(b.index - bestAlt.index)} ECI points.
             </p>
           )}
         </div>
@@ -783,7 +785,7 @@ export function ScoreBreakdownCard({
         </p>
         <Row
           label={`Today’s midpoint (${b.marketN} models)`}
-          value={`${num(s.marketMean)} AA at ${usd(b.typicalPrice)}`}
+          value={`${num(s.marketMean)} ECI at ${usd(b.typicalPrice)}`}
           valueClass={STRONG}
         />
         <Row
@@ -810,18 +812,18 @@ export function ScoreBreakdownCard({
         <p data-testid="score-breakdown-band">{bandSentence}</p>
         <p className={MUTED}>
           {m.aa_index_source === "cited"
-            ? "AA Index as cited in the catalog; this model is not in the Artificial Analysis data snapshot yet."
+            ? "ECI as cited in the catalog; this model is not in the open-benchmark snapshot yet."
             : m.aa_index_level_estimated && m.aa_index_source === "snapshot"
-              ? `Artificial Analysis measured this model at other efforts (snapshot of ${snapshot}); roadmodel estimates its AA Index${m.aa_index_effort ? ` at ${effortWord(m.aa_index_effort)}` : ""} from those, so this Score is an estimate too.`
+              ? `Measured in the open-benchmark snapshot of ${snapshot}; roadmodel estimates its ECI${m.aa_index_effort ? ` at ${effortWord(m.aa_index_effort)}` : ""} from its headline run, so this Score is an estimate too.`
             : m.aa_index_source === "inherited"
-              ? `AA Index estimated from ${m.aa_inherited_from}'s in the Artificial Analysis snapshot of ${snapshot}.`
+              ? `ECI estimated from ${m.aa_inherited_from}'s in the open-benchmark snapshot of ${snapshot}.`
               : m.aa_index_source === "estimated"
                 ? m.aa_estimate_method === "prior"
-                  ? `AA Index estimated by roadmodel from measured catalog peers at ${m.name}'s price and role (±${m.aa_index_band}), so this Score is an estimate too.`
+                  ? `ECI estimated by roadmodel from measured catalog peers at ${m.name}'s price and role (±${m.aa_index_band}), so this Score is an estimate too.`
                   : m.aa_estimate_method === "predecessor"
-                    ? `AA Index estimated by roadmodel from ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured AA Index (±${m.aa_index_band}), so this Score is an estimate too.`
-                    : `AA Index estimated by roadmodel from ${m.aa_estimate_via ? `the launch benchmarks of ${listNames(m.aa_estimate_via)}` : `${m.name}'s launch benchmarks`} (±${m.aa_index_band}), so this Score is an estimate too.`
-                : `AA Index from the Artificial Analysis snapshot of ${snapshot}.`}
+                    ? `ECI estimated by roadmodel from ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured ECI (±${m.aa_index_band}), so this Score is an estimate too.`
+                    : `ECI estimated by roadmodel from ${m.aa_estimate_via ? `the launch benchmarks of ${listNames(m.aa_estimate_via)}` : `${m.name}'s launch benchmarks`} (±${m.aa_index_band}), so this Score is an estimate too.`
+                : `ECI from the Epoch AI snapshot of ${snapshot}.`}
         </p>
       </div>
 
@@ -856,7 +858,7 @@ export function ModelPointCard({
           valueClass={"text-sm font-bold " + scoreToneClass(b.score)}
           testId="point-card-score"
         />
-        <Row label="AA Index" value={num(b.shown.index)} valueClass={STRONG} />
+        <Row label="ECI" value={num(b.shown.index)} valueClass={STRONG} />
         <Row
           label="Expected at this price"
           value={`${num(b.shown.expected)} (±${num(b.shown.sigma)})`}
@@ -913,7 +915,7 @@ export function PriceLineCard({
         }
         data-testid="line-equation"
       >
-        Expected AA Index = {num(fit.intercept)} + {num(fit.slope)} × {LOG10}(p)
+        Expected ECI = {num(fit.intercept)} + {num(fit.slope)} × {LOG10}(p)
       </div>
 
       <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs leading-[1.125rem]">
@@ -923,10 +925,10 @@ export function PriceLineCard({
           <span className={"block " + MUTED}>= (3 × input + m × output) ÷ 4</span>
         </dd>
         <dt className={"font-semibold tabular-nums " + STRONG}>{num(fit.intercept)}</dt>
-        <dd>Intercept: today&rsquo;s expected AA Index at p&nbsp;=&nbsp;$1</dd>
+        <dd>Intercept: today&rsquo;s expected ECI at p&nbsp;=&nbsp;$1</dd>
         <dt className={"font-semibold tabular-nums " + STRONG}>{num(fit.slope)}</dt>
         <dd>
-          Slope: AA Index points per 10× price ({formatSigned(fit.slope * Math.log10(2))} per 2×),
+          Slope: ECI points per 10× price ({formatSigned(fit.slope * Math.log10(2))} per 2×),
           controlling for release age
         </dd>
       </dl>
@@ -938,7 +940,7 @@ export function PriceLineCard({
           {usd(typical)})
         </p>
         <p className="mt-0.5">
-          {num(fit.meanIndex)} is today&rsquo;s expected AA Index at {usd(typical)}, the geometric-mean
+          {num(fit.meanIndex)} is today&rsquo;s expected ECI at {usd(typical)}, the geometric-mean
           blended price across all {fit.n} measured models.
         </p>
       </div>
@@ -954,11 +956,11 @@ export function PriceLineCard({
       </div>
 
       <p className={"mt-2.5 border-t pt-2 text-xs leading-[1.125rem] " + RULE + " " + MUTED}>
-        Huber-robust {fit.vintageAdjusted ? "vintage-controlled " : ""}fit over {fit.n} AA-measured
+        Huber-robust {fit.vintageAdjusted ? "vintage-controlled " : ""}fit over {fit.n} measured
         models (R² {fit.r2.toFixed(2)}
         {fit.vintageAdjusted ? `, age trend ${formatSigned(fit.ageSlope)} pts/month` : ""}). The
         shaded ribbon is the local ±σ band (±{num(fit.sigmaMin)}–{num(fit.sigmaMax)}, narrowing as
-        price rises). Score maps z = (AA − expected) ÷ local σ through the Student-t (df&nbsp;=&nbsp;{fit.df})
+        price rises). Score maps z = (ECI − expected) ÷ local σ through the Student-t (df&nbsp;=&nbsp;{fit.df})
         CDF to a 0–100% market percentile (0σ = 50%).
       </p>
     </div>
@@ -1099,15 +1101,15 @@ export function RatingCard({
             <Row label="Output speed" value={`${evidence.modelValue} tokens/s`} valueClass={"font-semibold " + STRONG} />
             <div className={"my-1.5 border-t " + RULE} />
             <p className={MUTED}>
-              Rule: {SPEED_RULE}. Measured by Artificial Analysis on the provider&rsquo;s own API.
+              Rule: {SPEED_RULE}. Measured first-party on the model&rsquo;s API by roadmodel.
             </p>
           </>
         )}
         {evidence.kind === "speed-estimated" && (
           <p className={MUTED}>
             {evidence.fromHost
-              ? `An outside host serves ${m.name} and sets its speed, so the letter is for that host, not the endpoint Artificial Analysis measured.`
-              : `Artificial Analysis has not measured ${m.name}'s speed. Until it does, the letter comes from the measured speed of the version it follows (${SPEED_RULE}); with none, the daily catalog automation sets it, up to ${ESTIMATE_CEILING}.`}
+              ? `An outside host serves ${m.name} and sets its speed, so the letter is for that host, not direct API timing.`
+              : `No direct API speed measurement for ${m.name} yet. Until measured, the letter comes from the measured speed of the version it follows (${SPEED_RULE}); with none, the daily catalog automation sets it, up to ${ESTIMATE_CEILING}.`}
           </p>
         )}
         {evidence.kind === "launch-estimated" && (
@@ -1117,8 +1119,8 @@ export function RatingCard({
               <Row key={f.label} label={`${f.label} (launch est.)`} value={f.value} valueClass={STRONG} />
             ))}
             <p className={(evidence.launchFigures.length > 0 ? "mt-1.5 border-t pt-1.5 " + RULE + " " : "") + MUTED}>
-              roadmodel placed {m.name}&rsquo;s launch benchmarks onto Artificial Analysis&rsquo;s scale and
-              lettered it by the same rule until Artificial Analysis measures it.
+              roadmodel placed {m.name}&rsquo;s launch benchmarks onto the open-benchmark scale and
+              lettered it by the same rule until published.
             </p>
           </>
         )}
@@ -1129,7 +1131,7 @@ export function RatingCard({
             <Row label="Unmeasured ceiling" value={ESTIMATE_CEILING} valueClass={STRONG} />
             <p className={"mt-1.5 border-t pt-1.5 " + RULE + " " + MUTED}>
               Estimated by the daily catalog automation from each provider&rsquo;s published results
-              until Artificial Analysis measures {m.name}; an unmeasured estimate stops at{" "}
+              until open benchmarks measure {m.name}; an unmeasured estimate stops at{" "}
               {ESTIMATE_CEILING} because S takes a measurement.
             </p>
           </>
@@ -1137,8 +1139,8 @@ export function RatingCard({
         {evidence.kind === "automation-estimated" && (
           <p className={MUTED}>
             Estimated by the daily catalog automation from each provider&rsquo;s published results;
-            a new model starts from its predecessor&rsquo;s letter. Artificial Analysis runs no
-            uniform benchmark for {def.label.toLowerCase()}.
+            a new model starts from its predecessor&rsquo;s letter. There is no single
+            uniform benchmark feed for {def.label.toLowerCase()}.
           </p>
         )}
       </div>
@@ -1168,7 +1170,7 @@ export function EffortCard({ model: m }: { model: ModelRow }) {
           <p className={"mt-1 text-xs leading-[1.125rem] " + MUTED}>
             {isEstimate
               ? `Top setting ${m.name} offers and the level its launch estimates target.`
-              : `Reasoning setting Artificial Analysis ran for ${m.name}'s headline row.`}
+              : `Reasoning setting behind ${m.name}'s headline benchmark row.`}
           </p>
         </div>
       )}
@@ -1184,7 +1186,7 @@ export function EffortCard({ model: m }: { model: ModelRow }) {
             <thead>
               <tr className={"text-[10px] uppercase tracking-wide " + MUTED}>
                 <th className="pb-0.5 text-left font-medium">Effort</th>
-                <th className="pb-0.5 text-right font-medium">AA Index</th>
+                <th className="pb-0.5 text-right font-medium">ECI</th>
                 <th className="pb-0.5 text-right font-medium">Tokens</th>
                 <th className="pb-0.5 text-right font-medium">Adj. price</th>
               </tr>
@@ -1222,7 +1224,7 @@ export function EffortCard({ model: m }: { model: ModelRow }) {
           <p className={"mt-1.5 border-t pt-1.5 " + RULE + " " + MUTED}>
             Tokens: output drawn relative to a typical model at High. Adj. price: (3 &times; input +
             tokens &times; output) &divide; 4, per 1M tokens.
-            {anyEstimated && " ≈ marks roadmodel’s estimate where Artificial Analysis has no run at that effort."}
+            {anyEstimated && " ≈ marks roadmodel’s estimate for an effort without a separate benchmark run."}
           </p>
         </div>
       )}
@@ -1271,7 +1273,7 @@ export function BenchCellCard({
         <Row label="Column leader" value={leaderValue} valueClass={STRONG} />
       </div>
       <p className={"mt-2 text-xs leading-[1.125rem] " + MUTED}>
-        Measured by Artificial Analysis{m.bench ? ` as ${m.bench.aa_name}` : ""}.
+        Measured by {column.source}{m.bench ? ` as ${m.bench.aa_name}` : ""}.
       </p>
     </div>
   );

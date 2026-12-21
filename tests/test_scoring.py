@@ -137,42 +137,37 @@ CATALOG = {
 BENCH = {
     "claude-opus-5": {
         "evaluations": {
-            "artificial_analysis_coding_index": 60,
-            "scicode": 0.600,
-            "terminalbench_v4_0": 0.600,
-            "artificial_analysis_intelligence_index": 50,
+            "lmarena_webdev": 1600,
+            "lmarena_agent": 0.600,
+            "eci": 50,
         }
     },
     "claude-sonnet-5": {
         "evaluations": {
-            "artificial_analysis_coding_index": 45,
-            "scicode": 0.450,
-            "terminalbench_v4_0": 0.450,
-            "artificial_analysis_intelligence_index": 38,
+            "lmarena_webdev": 1450,
+            "lmarena_agent": 0.450,
+            "eci": 38,
         }
     },
     "gpt-5.6-sol": {
         "evaluations": {
-            "artificial_analysis_coding_index": 59.5,
-            "scicode": 0.595,
-            "terminalbench_v4_0": 0.595,
-            "artificial_analysis_intelligence_index": 47,
+            "lmarena_webdev": 1595,
+            "lmarena_agent": 0.595,
+            "eci": 47,
         }
     },
     "gpt-5.6-luna": {
         "evaluations": {
-            "artificial_analysis_coding_index": 44,
-            "scicode": 0.440,
-            "terminalbench_v4_0": 0.440,
-            "artificial_analysis_intelligence_index": 37,
+            "lmarena_webdev": 1440,
+            "lmarena_agent": 0.440,
+            "eci": 37,
         }
     },
     "gemini-3.8-flash": {
         "evaluations": {
-            "artificial_analysis_coding_index": 46,
-            "scicode": 0.460,
-            "terminalbench_v4_0": 0.460,
-            "artificial_analysis_intelligence_index": 41,
+            "lmarena_webdev": 1460,
+            "lmarena_agent": 0.460,
+            "eci": 41,
         }
     },
 }
@@ -614,22 +609,23 @@ def test_agentic_evidence_is_ranked_and_an_evaluation_zero_is_a_result() -> None
     share their mean rank), so one runaway leader does not squash the field,
     and a 0% there is a measured result, unlike 0 tokens/s."""
     tb = {"a": 0.64, "b": 0.14, "c": 0.0, "d": 0.0}
-    bench = {k: {"evaluations": {"terminalbench_v4_0": v}} for k, v in tb.items()}
+    bench = {k: {"evaluations": {"lmarena_agent": v}} for k, v in tb.items()}
     cat = {"models": [{"id": k} for k in tb]}
     scale = scoring._evidence_scale(cat, bench, scoring.CATEGORY_EVIDENCE["agentic"])
-    assert scoring.CATEGORY_EVIDENCE["agentic"] == "terminalbench_v4_0"
+    assert scoring.CATEGORY_EVIDENCE["agentic"] == "lmarena_agent"
     assert scale is not None and scale.ranked
     assert scale.points(0.64) == pytest.approx(100.0)
     assert scale.points(0.14) == pytest.approx(100 * 2 / 3)
     assert scale.points(0.0) == pytest.approx(100 * 0.5 / 3)
-    assert scoring._evidence(bench, "c", "terminalbench_v4_0") == 0.0
-    # Every other category stays min-max.
-    hle = {
-        k: {"evaluations": {"hle": v}} for k, v in {"a": 0.6, "b": 0.4, "c": 0.2, "d": 0.2}.items()
+    assert scoring._evidence(bench, "c", "lmarena_agent") == 0.0
+    # Unranked categories (planning / ECI) stay min-max.
+    eci = {
+        k: {"evaluations": {"eci": v}}
+        for k, v in {"a": 160.0, "b": 140.0, "c": 120.0, "d": 120.0}.items()
     }
-    minmax = scoring._evidence_scale(cat, hle, "hle")
+    minmax = scoring._evidence_scale(cat, eci, "eci")
     assert minmax is not None and not minmax.ranked
-    assert minmax.points(0.4) == pytest.approx(50.0)
+    assert minmax.points(140.0) == pytest.approx(50.0)
 
 
 def test_k_is_fitted_in_the_scores_own_quality_units() -> None:

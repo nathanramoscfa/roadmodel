@@ -95,12 +95,15 @@ const OPEN_WEIGHT_IDS = new Set(
 // The structured benchmark layer the grid reads (data/benchmarks.json is the
 // synced copy of docs/benchmarks.json, like the catalog).
 interface BenchModel {
-  aa_slug: string;
-  aa_name: string;
-  aa_effort?: string | null;
+  aa_slug?: string;
+  aa_name?: string;
+  epoch_model?: string | null;
+  lmarena_names?: Record<string, string>;
   release_date?: string | null;
   evaluations: Record<string, number | null>;
-  median_output_tokens_per_second: number | null;
+  median_output_tokens_per_second?: number | null;
+  effort?: string | null;
+  aa_effort?: string | null;
 }
 const benchmarks = JSON.parse(
   readFileSync(path.join(process.cwd(), "data", "benchmarks.json"), "utf8"),
@@ -119,7 +122,7 @@ const scored = catalog.models as ScoredModel[];
 // The AA Index column reads the structured layer first and falls back to the
 // cron's prose citation, so mirror that here to derive the expected values.
 function aaIndexFor(m: ScoredModel): number | null {
-  const structured = benchmarks.models[m.id]?.evaluations.artificial_analysis_intelligence_index;
+  const structured = benchmarks.models[m.id]?.evaluations.eci;
   if (typeof structured === "number") return structured;
   return scoresFor(m.headline_benchmarks ?? "").aaIndex;
 }
@@ -134,7 +137,7 @@ function shownIndexFor(m: ScoredModel): number | null {
   const est = estimateFor(m.id);
   if (est) return est.index;
   const source = inheritedSource(m.id);
-  const copied = source ? benchmarks.models[source]?.evaluations.artificial_analysis_intelligence_index : null;
+  const copied = source ? benchmarks.models[source]?.evaluations.eci : null;
   return typeof copied === "number" ? copied : null;
 }
 
@@ -163,8 +166,8 @@ interface Measured {
 }
 function headlineEffortFor(m: ScoredModel): string | null {
   const b = benchmarks.models[m.id];
-  const measured = b?.evaluations.artificial_analysis_intelligence_index;
-  if (typeof measured === "number") return b?.aa_effort ?? null;
+  const measured = b?.evaluations.eci;
+  if (typeof measured === "number") return b?.effort ?? b?.aa_effort ?? null;
   return estimateFor(m.id)?.effort ?? null;
 }
 
@@ -349,7 +352,7 @@ test("Group by Cost tier: Score within each tier (priciest first); Output toggle
   await expect(page.getByTestId("model-row").first()).toHaveAttribute("data-model-id", byAdj[0]!.id);
   await expect(page.getByTestId("model-row").last()).toHaveAttribute("data-model-id", byAdj[byAdj.length - 1]!.id);
   // Sorting by AA Index still puts the highest-index model on top, and the lowest/unmeasured last.
-  await page.getByRole("button", { name: /^AA Index/ }).click();
+  await page.getByRole("button", { name: /^ECI/ }).click();
   const byIndex = [...scored]
     .filter((m) => shownIndexFor(m) !== null)
     .sort((a, b) => shownIndexFor(b)! - shownIndexFor(a)!);
@@ -613,54 +616,52 @@ test("the benchmark-scores view is a uniform grid: one AA column per evaluation"
 
   // Every grid column (minus the Intelligence Index, which keeps its own AA
   // Index column) renders for every row, on its own scale.
-  const bodyCols = GRID_COLUMNS.filter((c) => c.key !== "artificial_analysis_intelligence_index");
+  const bodyCols = GRID_COLUMNS.filter((c) => c.key !== "eci");
   await expect(page.getByTestId("model-row")).toHaveCount(MODEL_COUNT);
   await expect(page.getByTestId("bench-cell")).toHaveCount(MODEL_COUNT * bodyCols.length);
-  await expect(page.getByText(`${MEASURED_COUNT} measured by Artificial Analysis`)).toBeVisible();
+  await expect(page.getByText(`${MEASURED_COUNT} measured in open benchmarks`)).toBeVisible();
 
-  // A measured model shows the API's value formatted on the column's scale;
-  // an unmeasured model shows a dash in every column.
-  const measuredId = catalog.models.find((m) => benchmarks.models[m.id]?.evaluations.hle !== null && benchmarks.models[m.id])!;
-  const hle = benchmarks.models[measuredId.id].evaluations.hle!;
+  // A measured model shows the feed's value formatted on the column's scale;
+  // an unmeasured model (no benchmarks.json row and no first-party speed) shows dashes.
+  const measuredId = catalog.models.find((m) => typeof benchmarks.models[m.id]?.evaluations.gpqa_diamond === "number")!;
+  const gpqa = benchmarks.models[measuredId.id].evaluations.gpqa_diamond!;
   const row = page.getByTestId("model-row").filter({ hasText: measuredId.name }).first();
-  await expect(row.locator('[data-bench="hle"]')).toHaveText(formatBench(hle, "fraction"));
-  const unmeasured = catalog.models.find((m) => !benchmarks.models[m.id]);
+  await expect(row.locator('[data-bench="gpqa_diamond"]')).toHaveText(formatBench(gpqa, "fraction"));
+  const unmeasured = catalog.models.find((m) => !benchmarks.models[m.id] && !effortTokens.speeds?.[m.id]);
   if (unmeasured) {
     const bare = page.getByTestId("model-row").filter({ hasText: unmeasured.name }).first();
     for (const c of bodyCols) await expect(bare.locator(`[data-bench="${c.key}"]`)).toHaveText("—");
   }
 
   // Every measured cell is tinted by its within-column quintile, computed over
-  // the rows the page shows with the same helpers it uses. Not over every
-  // benchmark row: a retired model keeps its row in benchmarks.json, but it
-  // leaves the table on its retires_on day (ten did on 2026-12-01 and 12-03).
-  const hleSorted = getModelRows()
-    .map((r) => benchSortValue(r.bench, "hle"))
+  // the rows the page shows with the same helpers it uses.
+  const gpqaSorted = getModelRows()
+    .map((r) => benchSortValue(r.bench, "gpqa_diamond"))
     .filter((v): v is number => typeof v === "number")
     .sort((a, b) => a - b);
-  await expect(row.locator('[data-bench="hle"]')).toHaveAttribute("data-band", String(bandFor(hle, hleSorted)));
-  const bestHle = catalog.models.find((m) => benchmarks.models[m.id]?.evaluations.hle === hleSorted[hleSorted.length - 1])!;
+  await expect(row.locator('[data-bench="gpqa_diamond"]')).toHaveAttribute("data-band", String(bandFor(gpqa, gpqaSorted)));
+  const bestGpqa = catalog.models.find((m) => benchmarks.models[m.id]?.evaluations.gpqa_diamond === gpqaSorted[gpqaSorted.length - 1])!;
   await expect(
-    page.getByTestId("model-row").filter({ hasText: bestHle.name }).first().locator('[data-bench="hle"]'),
+    page.getByTestId("model-row").filter({ hasText: bestGpqa.name }).first().locator('[data-bench="gpqa_diamond"]'),
   ).toHaveAttribute("data-band", "5");
 
-  await expect(row.locator('[data-bench="hle"]')).not.toHaveAttribute("title");
-  await row.locator('[data-bench="hle"] [data-testid="bench-trigger"]').hover();
+  await expect(row.locator('[data-bench="gpqa_diamond"]')).not.toHaveAttribute("title");
+  await row.locator('[data-bench="gpqa_diamond"] [data-testid="bench-trigger"]').hover();
   const benchCard = page.getByTestId("bench-card");
   await expect(benchCard).toContainText("Catalog rank");
   await expect(benchCard).toContainText("Column leader");
 
-  // Headers link to the source and are sortable; sorting Coding Index puts the
+  // Headers link to the source and are sortable; sorting LMArena Vision puts the
   // top value first and rows without one last.
-  await page.getByRole("button", { name: "Sort by Artificial Analysis Coding Index" }).click();
+  await page.getByRole("button", { name: "Sort by LMArena Vision" }).click();
   const values = getModelRows()
-    .map((r) => benchSortValue(r.bench, "artificial_analysis_coding_index"))
+    .map((r) => benchSortValue(r.bench, "lmarena_vision"))
     .filter((v): v is number => typeof v === "number");
   const top = Math.max(...values);
   await expect(
-    page.getByTestId("model-row").first().locator('[data-bench="artificial_analysis_coding_index"]'),
-  ).toHaveText(formatBench(top, "index"));
-  await expect(page.getByTestId("model-row").last().locator('[data-bench="artificial_analysis_coding_index"]')).toHaveText("—");
+    page.getByTestId("model-row").first().locator('[data-bench="lmarena_vision"]'),
+  ).toHaveText(formatBench(top, "elo"));
+  await expect(page.getByTestId("model-row").last().locator('[data-bench="lmarena_vision"]')).toHaveText("—");
 
   // The grid fits the same 1280px budget as the ratings view.
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -746,7 +747,7 @@ test("rating cells are letters only; the Score column is the cost-adjusted score
   await expect(page.getByTestId("glossary-card")).toHaveCount(0);
 
   const aaInfo = page.getByRole("link", {
-    name: "Artificial Analysis Intelligence Index definition",
+    name: "Epoch Capabilities Index definition",
   });
   await aaInfo.hover();
   await expect(
@@ -793,14 +794,16 @@ test("measured letters match the published bands; every other letter is marked e
   // effort, value, then coding, planning, agentic, multimodal, long-context, knowledge, speed.
   const CODING_TD = 10;
   const KNOWLEDGE_TD = 10 + 5;
-  const hleAll = Object.values(benchmarks.models)
-    .map((m) => m.evaluations.hle)
-    .filter((v): v is number => typeof v === "number");
-  const leader = Math.max(...hleAll) * 100;
-  const band = (gap: number) => (gap <= 5 ? "S" : gap <= 20 ? "A" : gap <= 35 ? "B" : gap <= 50 ? "C" : "D");
-  // Planning reads the AA Intelligence Index, in index points, led over the
-  // built catalog (update/derive_ratings.py's live models).
-  const indexOf = (id: string) => benchmarks.models[id]?.evaluations.artificial_analysis_intelligence_index;
+  const knowledgeComposite = COMPOSITE_DERIVATION.knowledge!;
+  const knowledgeScores = compositeScores(
+    RAW_MODELS.map((m) => ({ id: m.id, bench: benchRowOf(m.id) })),
+    knowledgeComposite.parts,
+  );
+  const knowledgeSorted = [...knowledgeScores.values()].sort((a, b) => a - b);
+  const knowledgeShares = RANK_DERIVATION.knowledge!;
+  const band = (gap: number) => (gap <= 5 ? "S" : gap <= 15 ? "A" : gap <= 25 ? "B" : gap <= 35 ? "C" : "D");
+  // Planning reads ECI, in index points, led over the built catalog.
+  const indexOf = (id: string) => benchmarks.models[id]?.evaluations.eci;
   const indexLeader = Math.max(
     ...RAW_MODELS.map((m) => indexOf(m.id)).filter((v): v is number => typeof v === "number"),
   );
@@ -816,20 +819,17 @@ test("measured letters match the published bands; every other letter is marked e
   let sampleMeasuredPlanning: string | null = null;
   for (let i = 0; i < n; i += 1) {
     const r = rows.nth(i);
-    // The row's id, not the name cell's text (which can carry a superseded tag).
     const id = (await r.getAttribute("data-model-id"))!;
     const model = catalog.models.find((m) => m.id === id)!;
-    const hle = benchmarks.models[model.id]?.evaluations.hle;
+    const kv = knowledgeScores.get(model.id);
     const cell = r.locator("td").nth(KNOWLEDGE_TD).getByTestId("rating-cell");
     await expect(cell).not.toHaveAttribute("title");
-    if (typeof hle === "number") {
+    if (kv !== undefined) {
       await expect(cell).toHaveAttribute("data-basis", "measured");
-      await expect(cell).toHaveText(band(leader - hle * 100));
+      await expect(cell).toHaveText(rankLetter(kv, knowledgeSorted, knowledgeShares));
       sampleMeasuredKnowledge ??= id;
       derivedSeen += 1;
     } else {
-      // An estimate in a derived category names the benchmark: roadmodel's
-      // launch-table estimate of it, or the one that would measure it.
       await expect(cell).toHaveAttribute("data-basis", "estimated");
       if (estimatedCategories(model.id).includes("knowledge")) {
         sampleLaunchKnowledge ??= id;
@@ -838,7 +838,6 @@ test("measured letters match the published bands; every other letter is marked e
       }
       estimatedSeen += 1;
     }
-    // Planning is measured on the AA Intelligence Index wherever AA has it.
     const planning = r.locator("td").nth(CODING_TD + 1).getByTestId("rating-cell");
     await expect(planning).not.toHaveAttribute("title");
     const index = indexOf(model.id);
@@ -850,23 +849,18 @@ test("measured letters match the published bands; every other letter is marked e
     } else {
       await expect(planning).toHaveAttribute("data-basis", "estimated");
     }
-    // Multimodal is always an estimate: AA runs no multimodal evaluation.
+    // Multimodal and long-context are curated.
     const multimodal = r.locator("td").nth(CODING_TD + 3).getByTestId("rating-cell");
     await expect(multimodal).toHaveAttribute("data-basis", "estimated");
     await expect(multimodal).not.toHaveAttribute("title");
   }
   expect(planningMeasured).toBe(catalog.models.filter((m) => typeof indexOf(m.id) === "number").length);
   expect(planningMeasured).toBeGreaterThan(0);
-  // Every measured model's letter is derived: as many as the catalog measures
-  // on HLE (the count moves as models arrive and retire).
-  const measuredOnHle = catalog.models.filter(
-    (m) => typeof benchmarks.models[m.id]?.evaluations.hle === "number",
-  ).length;
-  expect(derivedSeen).toBe(measuredOnHle);
+  const measuredOnKnowledge = catalog.models.filter((m) => knowledgeScores.has(m.id)).length;
+  expect(derivedSeen).toBe(measuredOnKnowledge);
   expect(derivedSeen).toBeGreaterThan(0);
   expect(estimatedSeen).toBeGreaterThan(0);
 
-  // Hover representative cells to verify structured RatingCard contents.
   const rowOf = (mid: string) => page.locator(`[data-testid="model-row"][data-model-id="${mid}"]`);
   const clearRatingCard = async () => {
     await page.mouse.move(2, 2);
@@ -875,34 +869,33 @@ test("measured letters match the published bands; every other letter is marked e
   if (sampleMeasuredKnowledge) {
     await rowOf(sampleMeasuredKnowledge).locator("td").nth(KNOWLEDGE_TD).getByTestId("rating-trigger").hover();
     const card = page.getByTestId("rating-card");
-    await expect(card).toContainText("Humanity's Last Exam");
-    await expect(card).toContainText("Gap to leader");
+    await expect(card).toContainText("GPQA Diamond + SimpleQA");
     await clearRatingCard();
   }
   if (sampleLaunchKnowledge) {
     await rowOf(sampleLaunchKnowledge).locator("td").nth(KNOWLEDGE_TD).getByTestId("rating-trigger").hover();
     const card = page.getByTestId("rating-card");
-    await expect(card).toContainText("Humanity's Last Exam");
+    await expect(card).toContainText("GPQA Diamond + SimpleQA");
     await expect(card).toContainText("launch benchmarks");
     await clearRatingCard();
   }
   if (sampleCappedKnowledge) {
     await rowOf(sampleCappedKnowledge).locator("td").nth(KNOWLEDGE_TD).getByTestId("rating-trigger").hover();
     const card = page.getByTestId("rating-card");
-    await expect(card).toContainText("Humanity's Last Exam");
+    await expect(card).toContainText("GPQA Diamond + SimpleQA");
     await expect(card).toContainText("unmeasured estimate stops at A");
     await clearRatingCard();
   }
   if (sampleMeasuredPlanning) {
     await rowOf(sampleMeasuredPlanning).locator("td").nth(CODING_TD + 1).getByTestId("rating-trigger").hover();
     const card = page.getByTestId("rating-card");
-    await expect(card).toContainText("Artificial Analysis Intelligence Index");
+    await expect(card).toContainText("Epoch Capabilities Index");
     await expect(card).toContainText("Gap to leader");
     await clearRatingCard();
   }
   await rows.first().locator("td").nth(CODING_TD + 3).getByTestId("rating-trigger").hover();
   await expect(page.getByTestId("rating-card")).toContainText(
-    "Artificial Analysis runs no uniform benchmark for multimodal.",
+    "no single uniform benchmark feed for multimodal.",
   );
 });
 
@@ -912,7 +905,7 @@ test("agentic letters are each model's rank on Terminal-Bench 4.0, with the lett
   // AA index, effort, value, then coding, planning, agentic, …
   const AGENTIC_TD = 12;
   const shares = RANK_DERIVATION.agentic!;
-  const tb = DERIVED_FIELD.terminalbench_v4_0;
+  const ag = DERIVED_FIELD.lmarena_agent;
   const rows = page.getByTestId("model-row");
   const n = await rows.count();
   const seen: Record<string, number> = {};
@@ -920,14 +913,14 @@ test("agentic letters are each model's rank on Terminal-Bench 4.0, with the lett
   for (let i = 0; i < n; i += 1) {
     const r = rows.nth(i);
     const id = (await r.getAttribute("data-model-id"))!;
-    const v = benchRowOf(id)?.values.terminalbench_v4_0 ?? null;
+    const v = benchRowOf(id)?.values.lmarena_agent ?? null;
     const cell = r.locator("td").nth(AGENTIC_TD).getByTestId("rating-cell");
     await expect(cell).not.toHaveAttribute("title");
     if (v === null) {
       await expect(cell).toHaveAttribute("data-basis", "estimated");
       continue;
     }
-    const letter = rankLetter(v, tb, shares);
+    const letter = rankLetter(v, ag, shares);
     seen[letter] = (seen[letter] ?? 0) + 1;
     sampleAgenticId ??= id;
     await expect(cell).toHaveAttribute("data-basis", "measured");
@@ -941,12 +934,12 @@ test("agentic letters are each model's rank on Terminal-Bench 4.0, with the lett
       .getByTestId("rating-trigger")
       .hover();
     const card = page.getByTestId("rating-card");
-    await expect(card).toContainText("Terminal-Bench 4.0");
+    await expect(card).toContainText("LMArena Agent");
     await expect(card).toContainText("of every 40 measured models, the top 9 are S");
   }
   // Every measured model is lettered, and the leader is S.
   expect(Object.values(seen).reduce((a, b) => a + b, 0)).toBe(
-    catalog.models.filter((m) => benchRowOf(m.id)?.values.terminalbench_v4_0 != null).length,
+    catalog.models.filter((m) => benchRowOf(m.id)?.values.lmarena_agent != null).length,
   );
   expect(seen.S ?? 0).toBeGreaterThan(0);
   test.info().annotations.push({ type: "agentic spread", description: JSON.stringify(seen) });
@@ -956,7 +949,7 @@ test("coding letters are each model's rank on SciCode + Terminal-Bench 4.0, and 
   await page.goto("/models");
   // Column order: chevron, model, provider, juris, input, output, Adj. price,
   // AA index, effort, value, then coding, planning, agentic, multimodal, long-context, knowledge, …
-  const TD: Record<string, number> = { coding: 10, planning: 11, agentic: 12, "long-context": 14, knowledge: 15 };
+  const TD: Record<string, number> = { coding: 10, planning: 11, agentic: 12, knowledge: 15 };
   const composite = COMPOSITE_DERIVATION.coding!;
   const scores = compositeScores(
     RAW_MODELS.map((m) => ({ id: m.id, bench: benchRowOf(m.id) })),
@@ -1008,7 +1001,7 @@ test("coding letters are each model's rank on SciCode + Terminal-Bench 4.0, and 
   if (sampleCodingId) {
     await rowOf(sampleCodingId).locator("td").nth(TD.coding).getByTestId("rating-trigger").hover();
     const card = page.getByTestId("rating-card");
-    await expect(card).toContainText("SciCode + Terminal-Bench 4.0");
+    await expect(card).toContainText("LMArena WebDev + Agent");
     await expect(card).toContainText("of every 40 measured models, the top 8 are S");
     await clearCodingCard();
   }
@@ -1049,7 +1042,7 @@ test("speed letters are each model's measured tokens per second, and a host's or
     }
   }
   const says = {
-    measured: [SPEED_RULE, "Measured by Artificial Analysis"],
+    measured: [SPEED_RULE, "Measured first-party"],
     untimed: ["the version it follows"],
     hosted: ["An outside host serves"],
   };
@@ -1208,7 +1201,7 @@ test("Group by Quality is the default: AA Index bands, highest Score first in ea
   const actual = () => page.getByTestId("model-row").evaluateAll((els) => els.map((e) => e.getAttribute("data-model-id")));
   expect(await actual()).toEqual(order(-1));
   const top = page.locator(`[data-testid="quality-group"][data-band="${bands[0]}"]`);
-  await expect(top).toContainText(`AA Index ${bands[0]}–${(bands[0] + 9.9).toFixed(1)}`);
+  await expect(top).toContainText(`ECI ${bands[0]}–${(bands[0] + 9.9).toFixed(1)}`);
   await expect(top.getByTestId("quality-group-prices")).toContainText("highest Score first");
   await expect(page.getByRole("columnheader", { name: /^Score/ })).toHaveAttribute("aria-sort", "descending");
 
@@ -1360,7 +1353,7 @@ test("Group by Quality marks the table's AA Index bands on the frontier chart; C
   await expect(panel.getByTestId("frontier-bands-note")).toContainText("the cheapest way to reach a level");
 
   // Each band that holds a model is named, best first: the table's quality groups.
-  const bandOf = (v: number) => Math.min(90, Math.floor(v / 10) * 10);
+  const bandOf = (v: number) => Math.floor(v / 10) * 10;
   const populated = [...new Set(MEASURED.map((r) => bandOf(r.index)))].sort((a, b) => b - a);
   const tableGroups = await page
     .getByTestId("quality-group")
@@ -1394,7 +1387,7 @@ test("Group by Quality marks the table's AA Index bands on the frontier chart; C
       })),
     };
   });
-  expect(layout.rows.map((r) => r.band)).toEqual(layout.rows.map((_, i) => i * 10));
+  expect(layout.rows.map((r) => r.band)).toEqual(layout.rows.map((_, i) => layout.rows[0].band + i * 10));
   for (let i = 1; i < layout.rows.length; i += 1) expect(layout.rows[i].shaded).not.toBe(layout.rows[i - 1].shaded);
   for (const d of layout.dots) {
     const r = MEASURED.find((m) => m.m.id === d.id)!;
@@ -1516,7 +1509,7 @@ test("a model released in the last two weeks carries a New tag that says when it
     const card = page.getByTestId("new-card");
     await expect(card).toContainText(`${m.name} is new`);
     await expect(card).toContainText(
-      benchmarks.models[m.id] ? "launch-window results" : "awaits its first Artificial Analysis measurement",
+      benchmarks.models[m.id] ? "launch-window results" : "awaits its first open-benchmark measurement",
     );
     await page.mouse.move(0, 0);
     await expect(card).toHaveCount(0);
@@ -1527,13 +1520,23 @@ test("a model released in the last two weeks carries a New tag that says when it
 // so the card's ranks and verdict are checked against an independent build.
 function benchRowOf(id: string): BenchRow | null {
   const raw = benchmarks.models[id];
-  if (!raw) return null;
+  const speedFromTokens = effortTokens.speeds?.[id]?.median_output_tokens_per_second ?? null;
+  if (!raw && !(typeof speedFromTokens === "number" && speedFromTokens > 0)) return null;
   const values = {} as Record<BenchKey, number | null>;
   for (const c of GRID_COLUMNS) {
-    const v = c.key === "median_output_tokens_per_second" ? raw.median_output_tokens_per_second : raw.evaluations[c.key];
+    const v =
+      c.key === "median_output_tokens_per_second"
+        ? (raw?.median_output_tokens_per_second ?? speedFromTokens)
+        : raw?.evaluations?.[c.key];
     values[c.key] = typeof v === "number" && Number.isFinite(v) && !(c.unit === "tok/s" && v <= 0) ? v : null;
   }
-  return { aa_slug: raw.aa_slug, aa_name: raw.aa_name, release_date: raw.release_date ?? null, values };
+  const lmName = raw?.lmarena_names ? Object.values(raw.lmarena_names)[0] : undefined;
+  return {
+    aa_slug: raw?.aa_slug ?? id,
+    aa_name: (raw?.epoch_model ?? lmName ?? raw?.aa_name ?? id) as string,
+    release_date: raw?.release_date ?? null,
+    values,
+  };
 }
 const COLUMN_VALUES = Object.fromEntries(
   GRID_COLUMNS.map((c) => [
@@ -1577,7 +1580,7 @@ test("the AA Index card names the AA model it was measured as and ranks its own 
   await row.getByTestId("aa-index-trigger").hover();
   const card = page.getByTestId("aa-index-card");
   await expect(card.getByTestId("index-measured-as")).toContainText(
-    `Measured as ${benchmarks.models[top.m.id].aa_name}`,
+    `Measured as ${benchmarks.models[top.m.id].epoch_model ?? benchmarks.models[top.m.id].aa_name}`,
   );
   const evidence = card.getByTestId("index-evidence");
   await expect(evidence).toHaveAttribute("data-verdict", e.verdict!);
@@ -1751,7 +1754,7 @@ test("one Score chart per cost tier in either grouping, every measured model plo
   expect(await charted()).toEqual(byQuality);
 
   // The footnote carries the live fit, not typed figures.
-  await expect(panel).toContainText(`One continuous Huber-robust, vintage-controlled fit over all ${fit!.n} AA-measured models`);
+  await expect(panel).toContainText(`One continuous Huber-robust, vintage-controlled fit over all ${fit!.n} measured models`);
   await expect(panel.getByTestId("score-chart-band")).toHaveCount(tiers.length);
   await expect(panel).toContainText(`β = ${fit!.slope.toFixed(1)}`);
 });
@@ -1837,7 +1840,7 @@ test("hovering a chart dot shows its model, Score, AA Index and prices; the line
   await expect(card).toBeVisible();
   const num = (v: number) => (Math.round(v * 10) / 10 < 0 ? "−" : "") + Math.abs(Math.round(v * 10) / 10).toFixed(1);
   await expect(card.getByTestId("line-equation")).toContainText(
-    `Expected AA Index = ${num(fit.intercept)} + ${num(fit.slope)} × log`,
+    `Expected ECI = ${num(fit.intercept)} + ${num(fit.slope)} × log`,
   );
   await expect(card.getByTestId("line-readout")).toContainText("expected");
 });
@@ -1930,15 +1933,14 @@ test("the page never scrolls sideways, from a phone to a desktop", async ({ page
 
 test("Effort column separates effort from AA Index, shows EffortCard on hover, and sorts cleanly", async ({ page }) => {
   await page.goto("/models");
-  const withEffort = catalog.models.find(
-    (m) => (benchmarks.models[m.id] as { aa_effort?: string | null } | undefined)?.aa_effort === "xhigh",
-  );
-  const without = catalog.models.find(
-    (m) =>
-      benchmarks.models[m.id] &&
-      !(benchmarks.models[m.id] as { aa_effort?: string | null }).aa_effort &&
-      !estimateFor(m.id)?.effort,
-  );
+  const withEffort = catalog.models.find((m) => {
+    const b = benchmarks.models[m.id] as { effort?: string | null; aa_effort?: string | null } | undefined;
+    return (b?.effort ?? b?.aa_effort) === "xhigh";
+  });
+  const without = catalog.models.find((m) => {
+    const b = benchmarks.models[m.id] as { effort?: string | null; aa_effort?: string | null } | undefined;
+    return b && !(b.effort ?? b.aa_effort) && !estimateFor(m.id)?.effort;
+  });
   expect(withEffort, "a model AA headlines at xhigh").toBeTruthy();
   const row = page.locator(`[data-testid="model-row"][data-model-id="${withEffort!.id}"]`);
   await expect(row.getByTestId("aa-index").locator('[data-testid="aa-index-effort"]')).toHaveCount(0);
@@ -1995,16 +1997,16 @@ test("a later version AA has not measured shows its earlier version's index, mar
   const heir = scored.find((m) => aaIndexFor(m) === null && !estimateFor(m.id) && shownIndexFor(m) !== null);
   test.skip(!heir, "every unmeasured later version in today's catalog carries an estimate");
   const source = inheritedSource(heir!.id)!;
-  const sourceName = RAW_MODELS.find((m) => m.id === source)?.name ?? benchmarks.models[source].aa_name;
+  const sourceName = RAW_MODELS.find((m) => m.id === source)?.name ?? benchmarks.models[source]?.epoch_model ?? source;
   await page.goto("/models");
   const row = page.locator(`[data-testid="model-row"][data-model-id="${heir!.id}"]`);
   await expect(row.getByTestId("aa-index")).toHaveText(`≈${shownIndexFor(heir!)}`);
-  await expect(row.getByTestId("aa-index-estimate")).toHaveAttribute("title", `Estimated: ${sourceName}'s AA Index, until Artificial Analysis measures ${heir!.name}`);
+  await expect(row.getByTestId("aa-index-estimate")).toHaveAttribute("title", `Estimated: ${sourceName}'s ECI, until Epoch AI measures ${heir!.name}`);
   // An inherited index carries a Score too, marked ≈ as well.
   await expect(row.getByTestId("value-cell")).not.toHaveAttribute("data-value", "");
   await expect(row.getByTestId("score-estimate")).toHaveText("≈");
   await row.getByTestId("aa-index-trigger").hover();
-  await expect(page.getByTestId("aa-index-card")).toContainText(`An estimate: ${sourceName}'s index`);
+  await expect(page.getByTestId("aa-index-card")).toContainText(`An estimate: ${sourceName}'s ECI`);
 });
 
 test("a model AA has not measured shows roadmodel's estimate, marked ≈, with a Score and a quality band", async ({ page }) => {
@@ -2032,7 +2034,7 @@ test("a model AA has not measured shows roadmodel's estimate, marked ≈, with a
   await expect(mark).toHaveAttribute("data-source", "estimated");
   await expect(mark).toHaveAttribute(
     "title",
-    `Estimated by roadmodel from ${est!.name}'s launch benchmarks (±${e.band}), until Artificial Analysis measures it`,
+    `Estimated by roadmodel from ${est!.name}'s launch benchmarks (±${e.band}), until Epoch AI measures it`,
   );
   // A Score, read from the estimate against AA's price line, marked ≈ as well.
   await expect(row.getByTestId("value-cell")).not.toHaveAttribute("data-value", "");
@@ -2041,7 +2043,7 @@ test("a model AA has not measured shows roadmodel's estimate, marked ≈, with a
   const card = page.getByTestId("aa-index-card");
   await expect(card).toContainText("roadmodel's estimate, within about");
   const anchor = e.anchors[0];
-  const anchorName = RAW_MODELS.find((m) => m.id === anchor)?.name ?? benchmarks.models[anchor].aa_name;
+  const anchorName = RAW_MODELS.find((m) => m.id === anchor)?.name ?? benchmarks.models[anchor]?.epoch_model ?? anchor;
   await expect(card).toContainText(anchorName);
   // Grouped by quality (the default), it sits in its estimate's band, not "Not measured".
   const band = String(Math.floor(e.index / 10) * 10);
@@ -2164,7 +2166,7 @@ test("GlossaryTerm tooltips portal to document.body, stay open on pointer entry,
 
   // Table column-header (i) link portals cleanly outside the scroll wrapper.
   const aaInfo = page.getByRole("link", {
-    name: "Artificial Analysis Intelligence Index definition",
+    name: "Epoch Capabilities Index definition",
   });
   await aaInfo.hover();
   const card = page.getByTestId("glossary-card");

@@ -1,2189 +1,1299 @@
 {
-  "schema_version": 2,
-  "source": {
-    "name": "Artificial Analysis",
-    "url": "https://artificialanalysis.ai/",
-    "endpoint": "https://artificialanalysis.ai/api/v2/data/llms/models",
-    "attribution": "Benchmark data © Artificial Analysis, used under its API terms with attribution."
+  "schema_version": 3,
+  "sources": [
+    {
+      "id": "epoch-ai",
+      "name": "Epoch AI",
+      "url": "https://epoch.ai/benchmarks",
+      "endpoint": "https://epoch.ai/data/benchmark_data.zip",
+      "license": "CC-BY-4.0",
+      "attribution": "Epoch AI, 'Capabilities & benchmarking' (https://epoch.ai/benchmarks), licensed under CC-BY 4.0."
+    },
+    {
+      "id": "lmarena",
+      "name": "LMArena",
+      "url": "https://lmarena.ai/",
+      "endpoint": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+      "license": "CC-BY-4.0",
+      "attribution": "LMArena leaderboard dataset (https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset), licensed under CC-BY 4.0."
+    }
+  ],
+  "generated_at_utc": "2026-12-21T15:59:56Z",
+  "source_dates": {
+    "epoch_zip_utc": "2026-12-21T14:11:52Z",
+    "lmarena_agent": "2026-12-18",
+    "lmarena_text": "2026-12-18",
+    "lmarena_vision": "2026-11-25",
+    "lmarena_webdev": "2026-12-18"
   },
-  "generated_at_utc": "2026-11-04T22:06:01Z",
-  "model_count": 41,
+  "model_count": 38,
   "unmapped": [],
-  "missing_slugs": [],
+  "missing_entries": [],
   "mismatched": [],
   "models": {
-    "claude-4.5-haiku": {
-      "aa_id": "a6340098-d7ae-462d-b372-0a0a67fc44b4",
-      "aa_slug": "claude-4-5-haiku-reasoning",
-      "aa_name": "Claude 4.5 Haiku (Reasoning)",
-      "aa_creator": "Anthropic",
-      "release_date": "2025-10-15",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 16.9,
-        "artificial_analysis_coding_index": 43.9,
-        "artificial_analysis_math_index": 83.7,
-        "mmlu_pro": 0.76,
-        "gpqa": 0.672,
-        "hle": 0.104,
-        "livecodebench": 0.615,
-        "scicode": 0.422,
-        "math_500": null,
-        "aime": null,
-        "aime_25": 0.836666666666667,
-        "ifbench": 0.542857142857143,
-        "lcr": 0.743333333333333,
-        "terminalbench_hard": 0.272727272727273,
-        "terminalbench_v2_1": 0.441947565543071,
-        "terminalbench_v4_0": 0,
-        "tau2": 0.546783625730994,
-        "tau_banking": 0.0927835051546392
+    "claude-fable-5.2": {
+      "epoch_model": "Claude Fable 5.2",
+      "lmarena_names": {
+        "text": "Claude Fable 5.2 (Max)",
+        "webdev": "Claude Fable 5.2 (xHigh)",
+        "agent": "Claude Fable 5.2 (Max)",
+        "vision": "Claude Fable 5.2 (Max)"
       },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": null,
+      "creator": "Anthropic",
+      "release_date": "2026-11-09",
+      "effort": "max",
+      "evaluations": {
+        "eci": 172.51,
+        "eci_ci_low": 169.33,
+        "eci_ci_high": 176.05,
+        "gpqa_diamond": 0.9602,
+        "simpleqa_verified": 0.94,
+        "otis_mock_aime": 0.9972,
+        "frontiermath_tiers_1_3": 0.9509,
+        "frontiermath_tier_4": 1.0,
+        "mirrorcode": 0.9889,
+        "lmarena_text": 1480.9,
+        "lmarena_coding": 1493.3,
+        "lmarena_webdev": 1817.7,
+        "lmarena_agent": 0.3463,
+        "lmarena_vision": 1309.7
+      },
       "effort_variants": {}
     },
-    "claude-fable-5.1": {
-      "aa_id": "3e87c73e-a257-495e-9730-367a66229811",
-      "aa_slug": "claude-fable-5-1",
-      "aa_name": "Claude Fable 5.1 (Max, Default Fallback)",
-      "aa_creator": "Anthropic",
-      "release_date": "2026-09-01",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 53.4,
-        "artificial_analysis_coding_index": 81.6,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.937,
-        "hle": 0.591,
-        "livecodebench": null,
-        "scicode": 0.631,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.853333333333333,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.913857677902622,
-        "terminalbench_v4_0": 0.52020202020202,
-        "tau2": null,
-        "tau_banking": 0.472164948453608
-      },
-      "median_output_tokens_per_second": 69.243,
-      "median_time_to_first_token_seconds": 180.829,
-      "aa_effort": "max",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "claude-fable-5-1-low",
-          "aa_name": "Claude Fable 5.1 (Low, Default Fallback)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 46.8,
-            "gpqa": 0.881,
-            "hle": 0.489,
-            "scicode": 0.567,
-            "lcr": 0.823333333333333,
-            "terminalbench_v2_1": 0.850187265917603,
-            "terminalbench_v4_0": 0.404040404040404,
-            "tau_banking": 0.389690721649485,
-            "artificial_analysis_coding_index": 75.2
-          },
-          "median_output_tokens_per_second": 47.826
-        },
-        "medium": {
-          "aa_slug": "claude-fable-5-1-medium",
-          "aa_name": "Claude Fable 5.1 (Medium, Default Fallback)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 48.9,
-            "gpqa": 0.886,
-            "hle": 0.538,
-            "scicode": 0.564,
-            "lcr": 0.846666666666667,
-            "terminalbench_v2_1": 0.880149812734082,
-            "terminalbench_v4_0": 0.44949494949495,
-            "tau_banking": 0.410309278350515,
-            "artificial_analysis_coding_index": 77.1
-          },
-          "median_output_tokens_per_second": 49.455
-        },
-        "high": {
-          "aa_slug": "claude-fable-5-1-high",
-          "aa_name": "Claude Fable 5.1 (High, Default Fallback)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 51.2,
-            "gpqa": 0.906,
-            "hle": 0.559,
-            "scicode": 0.587,
-            "lcr": 0.836666666666667,
-            "terminalbench_v2_1": 0.898876404494382,
-            "terminalbench_v4_0": 0.52020202020202,
-            "tau_banking": 0.430927835051546,
-            "artificial_analysis_coding_index": 79.1
-          },
-          "median_output_tokens_per_second": 50.422
-        },
-        "xhigh": {
-          "aa_slug": "claude-fable-5-1-xhigh",
-          "aa_name": "Claude Fable 5.1 (Xhigh, Default Fallback)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 53.2,
-            "gpqa": 0.934,
-            "hle": 0.587,
-            "scicode": 0.609,
-            "lcr": 0.83,
-            "terminalbench_v2_1": 0.910112359550562,
-            "terminalbench_v4_0": 0.55050505050505,
-            "tau_banking": 0.457731958762887,
-            "artificial_analysis_coding_index": 80.7
-          },
-          "median_output_tokens_per_second": 51.786
-        }
-      }
-    },
     "claude-haiku-5-5": {
-      "aa_id": "7d064a11-6e78-4030-b535-cdf940615041",
-      "aa_slug": "claude-haiku-5-5",
-      "aa_name": "Claude Haiku 5.5 (Max)",
-      "aa_creator": "Anthropic",
-      "release_date": "2026-10-07",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 43.4,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": null,
-        "hle": 0.444,
-        "livecodebench": null,
-        "scicode": 0.55,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.826666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": 0.328282828282828,
-        "tau2": null,
-        "tau_banking": null
+      "epoch_model": "Claude Haiku 5.5",
+      "lmarena_names": {
+        "text": "Claude Haiku 5.5 (High)",
+        "webdev": "Claude Haiku 5.5 (High)",
+        "agent": "Claude Haiku 5.5 (High)"
       },
-      "median_output_tokens_per_second": 236.322,
-      "median_time_to_first_token_seconds": 256.314,
-      "aa_effort": "max",
+      "creator": "Anthropic",
+      "release_date": "2026-10-07",
+      "effort": "max",
+      "evaluations": {
+        "eci": 160.25,
+        "eci_ci_low": 158.23,
+        "eci_ci_high": 162.55,
+        "gpqa_diamond": 0.8965,
+        "simpleqa_verified": 0.238,
+        "otis_mock_aime": 0.9889,
+        "frontiermath_tiers_1_3": 0.7509,
+        "frontiermath_tier_4": 0.4634,
+        "mirrorcode": 0.7889,
+        "lmarena_text": 1398.9,
+        "lmarena_coding": 1453.5,
+        "lmarena_webdev": 1595.0,
+        "lmarena_agent": -0.0004,
+        "lmarena_vision": null
+      },
       "effort_variants": {
-        "low": {
-          "aa_slug": "claude-haiku-5-5-low",
-          "aa_name": "Claude Haiku 5.5 (Low)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 29.5,
-            "hle": 0.27,
-            "scicode": 0.492,
-            "lcr": 0.72,
-            "terminalbench_v4_0": 0.126262626262626
-          },
-          "median_output_tokens_per_second": 144.596
-        },
-        "medium": {
-          "aa_slug": "claude-haiku-5-5-medium",
-          "aa_name": "Claude Haiku 5.5 (Medium)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 34.5,
-            "hle": 0.338,
-            "scicode": 0.49,
-            "lcr": 0.773333333333333,
-            "terminalbench_v4_0": 0.151515151515152
-          },
-          "median_output_tokens_per_second": 147.792
-        },
         "high": {
-          "aa_slug": "claude-haiku-5-5-high",
-          "aa_name": "Claude Haiku 5.5 (High)",
           "evaluations": {
-            "artificial_analysis_intelligence_index": 37.8,
-            "hle": 0.373,
-            "scicode": 0.487,
-            "lcr": 0.773333333333333,
-            "terminalbench_v4_0": 0.217171717171717
-          },
-          "median_output_tokens_per_second": 150.519
-        },
-        "xhigh": {
-          "aa_slug": "claude-haiku-5-5-xhigh",
-          "aa_name": "Claude Haiku 5.5 (Xhigh)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 41.2,
-            "hle": 0.427,
-            "scicode": 0.517,
-            "lcr": 0.783333333333333,
-            "terminalbench_v4_0": 0.292929292929293
-          },
-          "median_output_tokens_per_second": 172.793
+            "otis_mock_aime": 0.9722
+          }
         }
       }
     },
     "claude-opus-5-5": {
-      "aa_id": "2f3c4dc9-a450-4303-8697-0237257cf08f",
-      "aa_slug": "claude-opus-5-5",
-      "aa_name": "Claude Opus 5.5 (Max, Default Fallback)",
-      "aa_creator": "Anthropic",
+      "epoch_model": "Claude Opus 5.5",
+      "lmarena_names": {
+        "text": "Claude Opus 5.5 (High)",
+        "webdev": "Claude Opus 5.5 (Max)",
+        "agent": "Claude Opus 5.5 (Max)",
+        "vision": "Claude Opus 5.5 (High)"
+      },
+      "creator": "Anthropic",
       "release_date": "2026-09-22",
+      "effort": "max",
       "evaluations": {
-        "artificial_analysis_intelligence_index": 57.6,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": null,
-        "hle": 0.614,
-        "livecodebench": null,
-        "scicode": 0.669,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.846666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": 0.595959595959596,
-        "tau2": null,
-        "tau_banking": null
+        "eci": 168.18,
+        "eci_ci_low": 165.52,
+        "eci_ci_high": 171.17,
+        "gpqa_diamond": 0.9407,
+        "simpleqa_verified": 0.722,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.9123,
+        "frontiermath_tier_4": 0.95,
+        "mirrorcode": 0.9556,
+        "lmarena_text": 1510.8,
+        "lmarena_coding": 1538.6,
+        "lmarena_webdev": 1818.7,
+        "lmarena_agent": 0.2755,
+        "lmarena_vision": 1320.7
       },
-      "median_output_tokens_per_second": 96.651,
-      "median_time_to_first_token_seconds": 528.953,
-      "aa_effort": "max",
       "effort_variants": {
-        "low": {
-          "aa_slug": "claude-opus-5-5-low",
-          "aa_name": "Claude Opus 5.5 (Low, Default Fallback)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 42.3,
-            "hle": 0.483,
-            "scicode": 0.586,
-            "lcr": 0.806666666666667,
-            "terminalbench_v4_0": 0.313131313131313
-          },
-          "median_output_tokens_per_second": 70.365
-        },
-        "medium": {
-          "aa_slug": "claude-opus-5-5-medium",
-          "aa_name": "Claude Opus 5.5 (Medium, Default Fallback)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 51.2,
-            "hle": 0.547,
-            "scicode": 0.593,
-            "lcr": 0.843333333333333,
-            "terminalbench_v4_0": 0.525252525252525
-          },
-          "median_output_tokens_per_second": 71.67
-        },
         "high": {
-          "aa_slug": "claude-opus-5-5-high",
-          "aa_name": "Claude Opus 5.5 (High, Default Fallback)",
           "evaluations": {
-            "artificial_analysis_intelligence_index": 53.6,
-            "hle": 0.556,
-            "scicode": 0.604,
-            "lcr": 0.826666666666667,
-            "terminalbench_v4_0": 0.565656565656566
-          },
-          "median_output_tokens_per_second": 70.47
-        },
-        "xhigh": {
-          "aa_slug": "claude-opus-5-5-xhigh",
-          "aa_name": "Claude Opus 5.5 (Xhigh, Default Fallback)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 56,
-            "hle": 0.575,
-            "scicode": 0.65,
-            "lcr": 0.846666666666667,
-            "terminalbench_v4_0": 0.595959595959596
-          },
-          "median_output_tokens_per_second": 77.986
-        }
-      }
-    },
-    "claude-sonnet-5": {
-      "aa_id": "23c86e4a-c769-43c0-a056-79e3cd15834f",
-      "aa_slug": "claude-sonnet-5",
-      "aa_name": "Claude Sonnet 5 (Max)",
-      "aa_creator": "Anthropic",
-      "release_date": "2026-06-30",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 38.2,
-        "artificial_analysis_coding_index": 71.5,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.911,
-        "hle": 0.413,
-        "livecodebench": null,
-        "scicode": 0.543,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.82,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.805243445692884,
-        "terminalbench_v4_0": 0.141414141414141,
-        "tau2": null,
-        "tau_banking": 0.37319587628866
-      },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "max",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "claude-sonnet-5-low",
-          "aa_name": "Claude Sonnet 5 (Low)",
-          "evaluations": {
-            "hle": 0.219,
-            "scicode": 0.501,
-            "lcr": 0.673333333333333,
-            "terminalbench_v4_0": 0.0252525252525253,
-            "artificial_analysis_intelligence_index": 24.3
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "medium": {
-          "aa_slug": "claude-sonnet-5-medium",
-          "aa_name": "Claude Sonnet 5 (Medium)",
-          "evaluations": {
-            "hle": 0.3,
-            "scicode": 0.516,
-            "lcr": 0.736666666666667,
-            "terminalbench_v4_0": 0.0202020202020202,
-            "artificial_analysis_intelligence_index": 28.1
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "high": {
-          "aa_slug": "claude-sonnet-5-high",
-          "aa_name": "Claude Sonnet 5 (High)",
-          "evaluations": {
-            "hle": 0.357,
-            "scicode": 0.543,
-            "lcr": 0.766666666666667,
-            "terminalbench_v4_0": 0.0505050505050505,
-            "artificial_analysis_intelligence_index": 31.7
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "xhigh": {
-          "aa_slug": "claude-sonnet-5-xhigh",
-          "aa_name": "Claude Sonnet 5 (Xhigh)",
-          "evaluations": {
-            "hle": 0.39,
-            "scicode": 0.541,
-            "lcr": 0.766666666666667,
-            "terminalbench_v4_0": 0.0707070707070707,
-            "artificial_analysis_intelligence_index": 34.4
-          },
-          "median_output_tokens_per_second": 0
+            "mirrorcode": 0.7889,
+            "lmarena_agent": 0.184
+          }
         }
       }
     },
     "claude-sonnet-5-5": {
-      "aa_id": "b171d979-5ec1-45de-b8b9-db1ee65e77ec",
-      "aa_slug": "claude-sonnet-5-5",
-      "aa_name": "Claude Sonnet 5.5 (Max, Default Fallback)",
-      "aa_creator": "Anthropic",
-      "release_date": "2026-09-28",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 56,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": null,
-        "hle": 0.55,
-        "livecodebench": null,
-        "scicode": 0.61,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.826666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": 0.636363636363636,
-        "tau2": null,
-        "tau_banking": null
+      "epoch_model": "Claude Sonnet 5.5",
+      "lmarena_names": {
+        "text": "Claude Sonnet 5.5 (xHigh)",
+        "webdev": "Claude Sonnet 5.5 (xHigh)",
+        "agent": "Claude Sonnet 5.5 (Max)",
+        "vision": "Claude Sonnet 5.5 (xHigh)"
       },
-      "median_output_tokens_per_second": 134.547,
-      "median_time_to_first_token_seconds": 352.938,
-      "aa_effort": "max",
+      "creator": "Anthropic",
+      "release_date": "2026-09-28",
+      "effort": "max",
+      "evaluations": {
+        "eci": 166.01,
+        "eci_ci_low": 163.55,
+        "eci_ci_high": 168.85,
+        "gpqa_diamond": 0.9558,
+        "simpleqa_verified": 0.465,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.8877,
+        "frontiermath_tier_4": 0.8049,
+        "mirrorcode": 0.9778,
+        "lmarena_text": 1469.6,
+        "lmarena_coding": 1500.2,
+        "lmarena_webdev": 1771.1,
+        "lmarena_agent": 0.1865,
+        "lmarena_vision": 1285.4
+      },
       "effort_variants": {
-        "low": {
-          "aa_slug": "claude-sonnet-5-5-low",
-          "aa_name": "Claude Sonnet 5.5 (Low, Default Fallback)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 35.9,
-            "hle": 0.362,
-            "scicode": 0.491,
-            "lcr": 0.76,
-            "terminalbench_v4_0": 0.207070707070707
-          },
-          "median_output_tokens_per_second": 89.035
-        },
-        "medium": {
-          "aa_slug": "claude-sonnet-5-5-medium",
-          "aa_name": "Claude Sonnet 5.5 (Medium, Default Fallback)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 40.8,
-            "hle": 0.398,
-            "scicode": 0.529,
-            "lcr": 0.763333333333333,
-            "terminalbench_v4_0": 0.297979797979798
-          },
-          "median_output_tokens_per_second": 87.968
-        },
         "high": {
-          "aa_slug": "claude-sonnet-5-5-high",
-          "aa_name": "Claude Sonnet 5.5 (High, Default Fallback)",
           "evaluations": {
-            "artificial_analysis_intelligence_index": 46.8,
-            "hle": 0.458,
-            "scicode": 0.537,
-            "lcr": 0.78,
-            "terminalbench_v4_0": 0.439393939393939
-          },
-          "median_output_tokens_per_second": 91.858
-        },
-        "xhigh": {
-          "aa_slug": "claude-sonnet-5-5-xhigh",
-          "aa_name": "Claude Sonnet 5.5 (Xhigh, Default Fallback)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 51.9,
-            "hle": 0.5,
-            "scicode": 0.573,
-            "lcr": 0.796666666666667,
-            "terminalbench_v4_0": 0.570707070707071
-          },
-          "median_output_tokens_per_second": 94.737
+            "lmarena_webdev": 1710.0,
+            "lmarena_agent": 0.1277
+          }
         }
       }
     },
     "deepseek-flash": {
-      "aa_id": "dbe7c625-3100-4463-b479-a228c41f75dd",
-      "aa_slug": "deepseek-v4-1-flash",
-      "aa_name": "DeepSeek V4.1 Flash (Max)",
-      "aa_creator": "DeepSeek",
-      "release_date": "2026-09-10",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 39.5,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": null,
-        "hle": 0.392,
-        "livecodebench": null,
-        "scicode": 0.519,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.84,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": 0.267676767676768,
-        "tau2": null,
-        "tau_banking": null
+      "epoch_model": "DeepSeek V4.1 Flash 1017",
+      "lmarena_names": {
+        "webdev": "DeepSeek-V4.1-Flash-20261214 (Max)",
+        "agent": "DeepSeek-V4.1-Flash-20261214 (Max)",
+        "vision": "DeepSeek-V4.1-Flash-20260910 (Max)"
       },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "max",
-      "effort_variants": {}
-    },
-    "deepseek-v4-pro": {
-      "aa_id": "83173329-c09a-41f1-a028-a282a5f908d7",
-      "aa_slug": "deepseek-v4-pro",
-      "aa_name": "DeepSeek V4 Pro 0813 (Max)",
-      "aa_creator": "DeepSeek",
-      "release_date": "2026-08-13",
+      "creator": "DeepSeek",
+      "release_date": "2026-10-17",
+      "effort": "max",
       "evaluations": {
-        "artificial_analysis_intelligence_index": 36,
-        "artificial_analysis_coding_index": 68.8,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.928,
-        "hle": 0.41,
-        "livecodebench": null,
-        "scicode": 0.51,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.803333333333333,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.786516853932584,
-        "terminalbench_v4_0": 0.141414141414141,
-        "tau2": null,
-        "tau_banking": 0.395876288659794
+        "eci": 159.03,
+        "eci_ci_low": 157.01,
+        "eci_ci_high": 161.38,
+        "gpqa_diamond": 0.9318,
+        "simpleqa_verified": 0.425,
+        "otis_mock_aime": 0.9944,
+        "frontiermath_tiers_1_3": 0.7123,
+        "frontiermath_tier_4": 0.439,
+        "mirrorcode": null,
+        "lmarena_text": null,
+        "lmarena_coding": null,
+        "lmarena_webdev": 1709.6,
+        "lmarena_agent": 0.0535,
+        "lmarena_vision": 1278.3
       },
-      "median_output_tokens_per_second": 73.464,
-      "median_time_to_first_token_seconds": 1.09,
-      "aa_effort": "max",
-      "effort_variants": {}
-    },
-    "gemini-2.5-flash": {
-      "aa_id": "219ed587-60c5-4a48-9517-8480e08d0ca1",
-      "aa_slug": "gemini-2-5-flash-reasoning",
-      "aa_name": "Gemini 2.5 Flash (Reasoning)",
-      "aa_creator": "Google",
-      "release_date": "2025-05-20",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 13.1,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": 73.3,
-        "mmlu_pro": 0.832,
-        "gpqa": 0.79,
-        "hle": 0.121,
-        "livecodebench": 0.695,
-        "scicode": null,
-        "math_500": 0.981333333333333,
-        "aime": 0.823333333333333,
-        "aime_25": 0.733333333333333,
-        "ifbench": 0.502721088435374,
-        "lcr": 0.653333333333333,
-        "terminalbench_hard": 0.136363636363636,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": null,
-        "tau2": 0.315789473684211,
-        "tau_banking": null
-      },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": null,
-      "effort_variants": {}
-    },
-    "gemini-3-flash": {
-      "aa_id": "7c73c3be-7f51-4d14-bec8-d5789488df25",
-      "aa_slug": "gemini-3-flash-reasoning",
-      "aa_name": "Gemini 3 Flash Preview (Reasoning)",
-      "aa_creator": "Google",
-      "release_date": "2025-12-17",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 26.3,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": 97,
-        "mmlu_pro": 0.89,
-        "gpqa": 0.898,
-        "hle": 0.366,
-        "livecodebench": 0.908,
-        "scicode": null,
-        "math_500": null,
-        "aime": null,
-        "aime_25": 0.97,
-        "ifbench": 0.779591836734694,
-        "lcr": 0.78,
-        "terminalbench_hard": 0.386363636363636,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": null,
-        "tau2": 0.804093567251462,
-        "tau_banking": 0.208247422680412
-      },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": null,
-      "effort_variants": {}
-    },
-    "gemini-3-pro": {
-      "aa_id": "d1122eff-ee85-4fdc-8a9f-23bee6590667",
-      "aa_slug": "gemini-3-pro",
-      "aa_name": "Gemini 3 Pro Preview (High)",
-      "aa_creator": "Google",
-      "release_date": "2025-11-18",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 28,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": 95.7,
-        "mmlu_pro": 0.898,
-        "gpqa": 0.908,
-        "hle": 0.397,
-        "livecodebench": 0.917,
-        "scicode": null,
-        "math_500": null,
-        "aime": null,
-        "aime_25": 0.956666666666667,
-        "ifbench": 0.704081632653061,
-        "lcr": 0.76,
-        "terminalbench_hard": 0.416666666666667,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": null,
-        "tau2": 0.871345029239766,
-        "tau_banking": null
-      },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "high",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "gemini-3-pro-low",
-          "aa_name": "Gemini 3 Pro Preview (Low)",
-          "evaluations": {
-            "mmlu_pro": 0.895,
-            "gpqa": 0.887,
-            "hle": 0.295,
-            "livecodebench": 0.857,
-            "aime_25": 0.866666666666667,
-            "ifbench": 0.496598639455782,
-            "lcr": 0.74,
-            "terminalbench_hard": 0.340909090909091,
-            "tau2": 0.681286549707602,
-            "artificial_analysis_intelligence_index": 22.3,
-            "artificial_analysis_math_index": 86.7
-          },
-          "median_output_tokens_per_second": 0
-        }
-      }
-    },
-    "gemini-3.1-flash-lite": {
-      "aa_id": "598190f8-dc9c-4fea-a7ea-4b81c402ab18",
-      "aa_slug": "gemini-3-1-flash-lite-preview",
-      "aa_name": "Gemini 3.1 Flash-Lite",
-      "aa_creator": "Google",
-      "release_date": "2026-03-03",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 15.6,
-        "artificial_analysis_coding_index": 34.7,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.822,
-        "hle": 0.172,
-        "livecodebench": null,
-        "scicode": 0.434,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.772108843537415,
-        "lcr": 0.743333333333333,
-        "terminalbench_hard": 0.242424242424242,
-        "terminalbench_v2_1": 0.310861423220974,
-        "terminalbench_v4_0": 0.00505050505050505,
-        "tau2": 0.312865497076023,
-        "tau_banking": 0.0969072164948454
-      },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": null,
-      "effort_variants": {}
-    },
-    "gemini-3.1-pro": {
-      "aa_id": "bbd93ebe-80da-4594-bb19-61e69d0331df",
-      "aa_slug": "gemini-3-1-pro-preview",
-      "aa_name": "Gemini 3.1 Pro Preview",
-      "aa_creator": "Google",
-      "release_date": "2026-02-19",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 29.7,
-        "artificial_analysis_coding_index": 68.8,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.941,
-        "hle": 0.47,
-        "livecodebench": null,
-        "scicode": 0.587,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.771428571428571,
-        "lcr": 0.82,
-        "terminalbench_hard": 0.537878787878788,
-        "terminalbench_v2_1": 0.737827715355805,
-        "terminalbench_v4_0": 0.0404040404040404,
-        "tau2": 0.956140350877193,
-        "tau_banking": 0.214432989690722
-      },
-      "median_output_tokens_per_second": 135.554,
-      "median_time_to_first_token_seconds": 18.073,
-      "aa_effort": null,
       "effort_variants": {}
     },
     "gemini-3.5-flash-lite": {
-      "aa_id": "093b9df2-ebee-4309-943f-5a7e88360adf",
-      "aa_slug": "gemini-3-5-flash-lite",
-      "aa_name": "Gemini 3.5 Flash-Lite",
-      "aa_creator": "Google",
+      "epoch_model": "Gemini 3.5 Flash-Lite",
+      "lmarena_names": {
+        "text": "Gemini 3.5 Flash-Lite",
+        "webdev": "Gemini 3.5 Flash-Lite",
+        "vision": "Gemini 3.5 Flash-Lite"
+      },
+      "creator": "Google DeepMind",
       "release_date": "2026-07-21",
+      "effort": "high",
       "evaluations": {
-        "artificial_analysis_intelligence_index": 22.2,
-        "artificial_analysis_coding_index": 49.3,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.838,
-        "hle": 0.188,
-        "livecodebench": null,
-        "scicode": 0.413,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.76,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.535580524344569,
-        "terminalbench_v4_0": 0.0101010101010101,
-        "tau2": null,
-        "tau_banking": 0.175257731958763
+        "eci": 145.43,
+        "eci_ci_low": 143.84,
+        "eci_ci_high": 146.95,
+        "gpqa_diamond": 0.8333,
+        "simpleqa_verified": null,
+        "otis_mock_aime": 0.7111,
+        "frontiermath_tiers_1_3": 0.2596,
+        "frontiermath_tier_4": 0.0,
+        "mirrorcode": null,
+        "lmarena_text": 1435.1,
+        "lmarena_coding": 1453.6,
+        "lmarena_webdev": 1434.8,
+        "lmarena_agent": null,
+        "lmarena_vision": 1268.0
       },
-      "median_output_tokens_per_second": 373.941,
-      "median_time_to_first_token_seconds": 5.665,
-      "aa_effort": null,
-      "effort_variants": {}
-    },
-    "gemini-3.8-flash": {
-      "aa_id": "8a999846-4c1d-4ce7-a8b7-1310a7166fd7",
-      "aa_slug": "gemini-3-8-flash",
-      "aa_name": "Gemini 3.8 Flash (High)",
-      "aa_creator": "Google",
-      "release_date": "2026-09-02",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 40.9,
-        "artificial_analysis_coding_index": 76.3,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.953,
-        "hle": 0.478,
-        "livecodebench": null,
-        "scicode": 0.566,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.813333333333333,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.876404494382023,
-        "terminalbench_v4_0": 0.196969696969697,
-        "tau2": null,
-        "tau_banking": 0.449484536082474
-      },
-      "median_output_tokens_per_second": 115.929,
-      "median_time_to_first_token_seconds": 18.617,
-      "aa_effort": "high",
       "effort_variants": {
-        "low": {
-          "aa_slug": "gemini-3-8-flash-low",
-          "aa_name": "Gemini 3.8 Flash (Low)",
+        "minimal": {
           "evaluations": {
-            "artificial_analysis_intelligence_index": 33.5,
-            "gpqa": 0.92,
-            "hle": 0.371,
-            "scicode": 0.55,
-            "lcr": 0.806666666666667,
-            "terminalbench_v2_1": 0.831460674157303,
-            "terminalbench_v4_0": 0.101010101010101,
-            "tau_banking": 0.331958762886598,
-            "artificial_analysis_coding_index": 73.5
-          },
-          "median_output_tokens_per_second": 0
+            "gpqa_diamond": 0.7424,
+            "otis_mock_aime": 0.5111
+          }
         },
-        "medium": {
-          "aa_slug": "gemini-3-8-flash-medium",
-          "aa_name": "Gemini 3.8 Flash (Medium)",
+        "low": {
           "evaluations": {
-            "artificial_analysis_intelligence_index": 39.8,
-            "gpqa": 0.935,
-            "hle": 0.421,
-            "scicode": 0.551,
-            "lcr": 0.84,
-            "terminalbench_v2_1": 0.838951310861423,
-            "terminalbench_v4_0": 0.196969696969697,
-            "tau_banking": 0.457731958762887,
-            "artificial_analysis_coding_index": 74.1
-          },
-          "median_output_tokens_per_second": 0
+            "gpqa_diamond": 0.7576,
+            "otis_mock_aime": 0.6
+          }
         }
       }
     },
-    "gemini-4-argon": {
-      "aa_id": "d366dfa1-d940-4788-aa73-d298c45699b3",
-      "aa_slug": "gemini-4-argon",
-      "aa_name": "Gemini 4 Argon (High)",
-      "aa_creator": "Google",
-      "release_date": "2026-09-30",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 52.6,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": null,
-        "hle": 0.571,
-        "livecodebench": null,
-        "scicode": 0.618,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.796666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": 0.570707070707071,
-        "tau2": null,
-        "tau_banking": null
+    "gemini-3.8-flash": {
+      "epoch_model": "Gemini 3.8 Flash",
+      "lmarena_names": {
+        "text": "Gemini 3.8 Flash (High)",
+        "webdev": "Gemini 3.8 Flash (High)",
+        "agent": "Gemini 3.8 Flash (High)",
+        "vision": "Gemini 3.8 Flash (High)"
       },
-      "median_output_tokens_per_second": 81.045,
-      "median_time_to_first_token_seconds": 37.444,
-      "aa_effort": "high",
+      "creator": "Google DeepMind",
+      "release_date": "2026-09-02",
+      "effort": "high",
+      "evaluations": {
+        "eci": 158.95,
+        "eci_ci_low": 157.08,
+        "eci_ci_high": 161.17,
+        "gpqa_diamond": 0.9539,
+        "simpleqa_verified": 0.697,
+        "otis_mock_aime": 0.9889,
+        "frontiermath_tiers_1_3": 0.6842,
+        "frontiermath_tier_4": 0.2195,
+        "mirrorcode": 0.3889,
+        "lmarena_text": 1499.1,
+        "lmarena_coding": 1509.8,
+        "lmarena_webdev": 1583.7,
+        "lmarena_agent": 0.0049,
+        "lmarena_vision": 1315.7
+      },
       "effort_variants": {}
     },
-    "glm-4.5-air": {
-      "aa_id": "5d303dc9-c027-401f-9803-4e9aa3331007",
-      "aa_slug": "glm-4-5-air",
-      "aa_name": "GLM-4.5-Air",
-      "aa_creator": "Z AI",
-      "release_date": "2025-07-28",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 11.1,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": 80.7,
-        "mmlu_pro": 0.815,
-        "gpqa": 0.733,
-        "hle": 0.07,
-        "livecodebench": 0.684,
-        "scicode": null,
-        "math_500": 0.965333333333333,
-        "aime": 0.673333333333333,
-        "aime_25": 0.806666666666667,
-        "ifbench": 0.375510204081633,
-        "lcr": 0.466666666666667,
-        "terminalbench_hard": 0.204545454545455,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": null,
-        "tau2": 0.464912280701754,
-        "tau_banking": null
+    "gemini-4-carbon": {
+      "epoch_model": "Gemini 4 Carbon",
+      "lmarena_names": {
+        "text": "Gemini 4 Carbon (High)",
+        "webdev": "Gemini 4 Carbon (High)",
+        "agent": "Gemini 4 Carbon (High)"
       },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": null,
+      "creator": "Google DeepMind",
+      "release_date": "2026-11-10",
+      "effort": "high",
+      "evaluations": {
+        "eci": 169.05,
+        "eci_ci_low": 166.2,
+        "eci_ci_high": 172.18,
+        "gpqa_diamond": 0.9653,
+        "simpleqa_verified": 0.777,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.9053,
+        "frontiermath_tier_4": 0.9512,
+        "mirrorcode": null,
+        "lmarena_text": 1537.4,
+        "lmarena_coding": 1547.5,
+        "lmarena_webdev": 1757.1,
+        "lmarena_agent": 0.2122,
+        "lmarena_vision": null
+      },
       "effort_variants": {}
     },
-    "glm-4.6": {
-      "aa_id": "6a5d56e1-bb68-4205-8d9b-26b97888bc84",
-      "aa_slug": "glm-4-6-reasoning",
-      "aa_name": "GLM-4.6 (Reasoning)",
-      "aa_creator": "Z AI",
-      "release_date": "2025-09-30",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 18.5,
-        "artificial_analysis_coding_index": 45.8,
-        "artificial_analysis_math_index": 86,
-        "mmlu_pro": 0.829,
-        "gpqa": 0.78,
-        "hle": 0.145,
-        "livecodebench": 0.695,
-        "scicode": null,
-        "math_500": null,
-        "aime": null,
-        "aime_25": 0.86,
-        "ifbench": 0.434013605442177,
-        "lcr": 0.54,
-        "terminalbench_hard": 0.25,
-        "terminalbench_v2_1": 0.49438202247191,
-        "terminalbench_v4_0": null,
-        "tau2": 0.704678362573099,
-        "tau_banking": 0.134020618556701
+    "gemini-4-hydrogen": {
+      "epoch_model": "Gemini 4 Hydrogen",
+      "lmarena_names": {
+        "text": "Gemini 4 Hydrogen (xHigh)",
+        "webdev": "Gemini 4 Hydrogen (xHigh)",
+        "agent": "Gemini 4 Hydrogen (xHigh)"
       },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": null,
+      "creator": "Google DeepMind",
+      "release_date": "2026-11-12",
+      "effort": "xhigh",
+      "evaluations": {
+        "eci": 165.85,
+        "eci_ci_low": 163.38,
+        "eci_ci_high": 168.66,
+        "gpqa_diamond": 0.9678,
+        "simpleqa_verified": 0.709,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.8807,
+        "frontiermath_tier_4": 0.878,
+        "mirrorcode": 0.5889,
+        "lmarena_text": 1506.0,
+        "lmarena_coding": 1511.3,
+        "lmarena_webdev": 1698.5,
+        "lmarena_agent": 0.163,
+        "lmarena_vision": null
+      },
       "effort_variants": {}
     },
-    "glm-5.2": {
-      "aa_id": "f7a4ea75-e548-4069-80d4-9be8bc7c009b",
-      "aa_slug": "glm-5-2",
-      "aa_name": "GLM-5.2 (Max)",
-      "aa_creator": "Z AI",
-      "release_date": "2026-06-16",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 33.7,
-        "artificial_analysis_coding_index": 68.8,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.895,
-        "hle": 0.411,
-        "livecodebench": null,
-        "scicode": 0.512,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.733333333333333,
-        "lcr": 0.783333333333333,
-        "terminalbench_hard": 0.507575757575758,
-        "terminalbench_v2_1": 0.779026217228464,
-        "terminalbench_v4_0": 0.0101010101010101,
-        "tau2": 0.991228070175439,
-        "tau_banking": 0.34639175257732
+    "gemini-4-neon": {
+      "epoch_model": "Gemini 4 Neon",
+      "lmarena_names": {
+        "text": "Gemini 4 Neon (xHigh)",
+        "webdev": "Gemini 4 Neon (xHigh)",
+        "agent": "Gemini 4 Neon (xHigh)"
       },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "max",
+      "creator": "Google DeepMind",
+      "release_date": "2026-11-18",
+      "effort": "xhigh",
+      "evaluations": {
+        "eci": 170.46,
+        "eci_ci_low": 167.55,
+        "eci_ci_high": 173.8,
+        "gpqa_diamond": 0.9628,
+        "simpleqa_verified": 0.752,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.9123,
+        "frontiermath_tier_4": 0.9756,
+        "mirrorcode": 0.6111,
+        "lmarena_text": 1523.5,
+        "lmarena_coding": 1548.3,
+        "lmarena_webdev": 1759.1,
+        "lmarena_agent": 0.24,
+        "lmarena_vision": null
+      },
+      "effort_variants": {}
+    },
+    "gemini-helium": {
+      "epoch_model": "Gemini Helium",
+      "lmarena_names": {
+        "text": "Gemini Helium (xHigh)",
+        "webdev": "Gemini Helium (xHigh)",
+        "agent": "Gemini Helium (xHigh)"
+      },
+      "creator": "Google DeepMind",
+      "release_date": "2026-12-18",
+      "effort": "xhigh",
+      "evaluations": {
+        "eci": null,
+        "eci_ci_low": null,
+        "eci_ci_high": null,
+        "gpqa_diamond": null,
+        "simpleqa_verified": null,
+        "otis_mock_aime": null,
+        "frontiermath_tiers_1_3": null,
+        "frontiermath_tier_4": null,
+        "mirrorcode": null,
+        "lmarena_text": 1502.8,
+        "lmarena_coding": 1541.2,
+        "lmarena_webdev": 1755.2,
+        "lmarena_agent": 0.1828,
+        "lmarena_vision": null
+      },
       "effort_variants": {}
     },
     "glm-5.3": {
-      "aa_id": "cd684ea4-b475-4269-b001-d469d06d8a7a",
-      "aa_slug": "glm-5-3",
-      "aa_name": "GLM-5.3 (Max)",
-      "aa_creator": "Z AI",
-      "release_date": "2026-08-18",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 44.8,
-        "artificial_analysis_coding_index": 74.8,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.917,
-        "hle": 0.423,
-        "livecodebench": null,
-        "scicode": 0.59,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.796666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.838951310861423,
-        "terminalbench_v4_0": 0.419191919191919,
-        "tau2": null,
-        "tau_banking": 0.503092783505155
+      "epoch_model": "GLM-5.3",
+      "lmarena_names": {
+        "text": "GLM-5.3 (Max)",
+        "webdev": "GLM-5.3 (Max)",
+        "agent": "GLM-5.3 (Max)"
       },
-      "median_output_tokens_per_second": 63.151,
-      "median_time_to_first_token_seconds": 1.477,
-      "aa_effort": "max",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "glm-5-3-low",
-          "aa_name": "GLM-5.3 (Low)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 34.3,
-            "hle": 0.366,
-            "scicode": 0.42,
-            "lcr": 0.726666666666667,
-            "terminalbench_v4_0": 0.348484848484849
-          },
-          "median_output_tokens_per_second": 65.904
-        }
-      }
+      "creator": "Z.ai (Zhipu AI)",
+      "release_date": "2026-08-14",
+      "effort": "max",
+      "evaluations": {
+        "eci": 157.06,
+        "eci_ci_low": 155.14,
+        "eci_ci_high": 159.18,
+        "gpqa_diamond": 0.9091,
+        "simpleqa_verified": 0.41,
+        "otis_mock_aime": 0.9111,
+        "frontiermath_tiers_1_3": 0.6877,
+        "frontiermath_tier_4": 0.2927,
+        "mirrorcode": null,
+        "lmarena_text": 1476.1,
+        "lmarena_coding": 1500.0,
+        "lmarena_webdev": 1621.5,
+        "lmarena_agent": -0.004,
+        "lmarena_vision": null
+      },
+      "effort_variants": {}
     },
     "glm-5.3-flash": {
-      "aa_id": "19496b81-9f41-4214-a77a-1df803b3c5ae",
-      "aa_slug": "glm-5-3-flash",
-      "aa_name": "GLM-5.3-Flash",
-      "aa_creator": "Z AI",
-      "release_date": "2026-08-26",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 41.8,
-        "artificial_analysis_coding_index": 71.5,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.912,
-        "hle": 0.399,
-        "livecodebench": null,
-        "scicode": 0.516,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.8,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.842696629213483,
-        "terminalbench_v4_0": 0.328282828282828,
-        "tau2": null,
-        "tau_banking": 0.472164948453608
+      "epoch_model": "GLM-5.3-Flash",
+      "lmarena_names": {
+        "text": "GLM-5.3-Flash",
+        "webdev": "GLM-5.3-Flash",
+        "agent": "GLM-5.3-Flash",
+        "vision": "GLM-5.3-Flash"
       },
-      "median_output_tokens_per_second": 63.052,
-      "median_time_to_first_token_seconds": 1.043,
-      "aa_effort": null,
+      "creator": "Z.ai (Zhipu AI)",
+      "release_date": "2026-08-20",
+      "effort": "max",
+      "evaluations": {
+        "eci": 153.66,
+        "eci_ci_low": 152.0,
+        "eci_ci_high": 155.45,
+        "gpqa_diamond": 0.9015,
+        "simpleqa_verified": null,
+        "otis_mock_aime": 0.9389,
+        "frontiermath_tiers_1_3": 0.5579,
+        "frontiermath_tier_4": 0.1707,
+        "mirrorcode": null,
+        "lmarena_text": 1469.4,
+        "lmarena_coding": 1508.3,
+        "lmarena_webdev": 1612.1,
+        "lmarena_agent": -0.0385,
+        "lmarena_vision": 1296.4
+      },
       "effort_variants": {}
-    },
-    "gpt-5.1-codex": {
-      "aa_id": "04d023f3-025c-4d78-9571-53edda3eaf2a",
-      "aa_slug": "gpt-5-1-codex",
-      "aa_name": "GPT-5.1 Codex (High)",
-      "aa_creator": "OpenAI",
-      "release_date": "2025-11-13",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 23.7,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": 95.7,
-        "mmlu_pro": 0.86,
-        "gpqa": 0.86,
-        "hle": 0.257,
-        "livecodebench": 0.849,
-        "scicode": null,
-        "math_500": null,
-        "aime": null,
-        "aime_25": 0.956666666666667,
-        "ifbench": 0.7,
-        "lcr": 0.693333333333333,
-        "terminalbench_hard": 0.348484848484849,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": null,
-        "tau2": 0.830409356725146,
-        "tau_banking": null
-      },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "high",
-      "effort_variants": {}
-    },
-    "gpt-5.3-codex": {
-      "aa_id": "59b5b14b-5365-4ee7-824a-18a8e6309644",
-      "aa_slug": "gpt-5-3-codex",
-      "aa_name": "GPT-5.3 Codex (Xhigh)",
-      "aa_creator": "OpenAI",
-      "release_date": "2026-02-05",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 32.5,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.915,
-        "hle": 0.425,
-        "livecodebench": null,
-        "scicode": null,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.753741496598639,
-        "lcr": 0.833333333333333,
-        "terminalbench_hard": 0.53030303030303,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": null,
-        "tau2": 0.859649122807018,
-        "tau_banking": null
-      },
-      "median_output_tokens_per_second": 76.443,
-      "median_time_to_first_token_seconds": 48.555,
-      "aa_effort": "xhigh",
-      "effort_variants": {}
-    },
-    "gpt-5.6-luna": {
-      "aa_id": "426d24c8-49ae-482a-b4a8-20f1c53f21c1",
-      "aa_slug": "gpt-5-6-luna",
-      "aa_name": "GPT-5.6 Luna (Max)",
-      "aa_creator": "OpenAI",
-      "release_date": "2026-07-09",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 37.3,
-        "artificial_analysis_coding_index": 71.4,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.911,
-        "hle": 0.395,
-        "livecodebench": null,
-        "scicode": 0.536,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.836666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.808988764044944,
-        "terminalbench_v4_0": 0.116161616161616,
-        "tau2": null,
-        "tau_banking": 0.311340206185567
-      },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "max",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "gpt-5-6-luna-low",
-          "aa_name": "GPT-5.6 Luna (Low)",
-          "evaluations": {
-            "gpqa": 0.835,
-            "hle": 0.198,
-            "scicode": 0.461,
-            "lcr": 0.7,
-            "terminalbench_v2_1": 0.434456928838951,
-            "terminalbench_v4_0": 0,
-            "tau_banking": 0.127835051546392,
-            "artificial_analysis_coding_index": 44.2,
-            "artificial_analysis_intelligence_index": 21
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "medium": {
-          "aa_slug": "gpt-5-6-luna-medium",
-          "aa_name": "GPT-5.6 Luna (Medium)",
-          "evaluations": {
-            "gpqa": 0.859,
-            "hle": 0.258,
-            "scicode": 0.468,
-            "lcr": 0.75,
-            "terminalbench_v2_1": 0.531835205992509,
-            "terminalbench_v4_0": 0.00505050505050505,
-            "tau_banking": 0.177319587628866,
-            "artificial_analysis_coding_index": 50.7,
-            "artificial_analysis_intelligence_index": 25
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "high": {
-          "aa_slug": "gpt-5-6-luna-high",
-          "aa_name": "GPT-5.6 Luna (High)",
-          "evaluations": {
-            "gpqa": 0.892,
-            "hle": 0.334,
-            "scicode": 0.516,
-            "lcr": 0.803333333333333,
-            "terminalbench_v2_1": 0.696629213483146,
-            "terminalbench_v4_0": 0.0252525252525253,
-            "tau_banking": 0.251546391752577,
-            "artificial_analysis_coding_index": 63.3,
-            "artificial_analysis_intelligence_index": 32.1
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "xhigh": {
-          "aa_slug": "gpt-5-6-luna-xhigh",
-          "aa_name": "GPT-5.6 Luna (Xhigh)",
-          "evaluations": {
-            "gpqa": 0.895,
-            "hle": 0.37,
-            "scicode": 0.505,
-            "lcr": 0.816666666666667,
-            "terminalbench_v2_1": 0.779026217228464,
-            "terminalbench_v4_0": 0.0353535353535354,
-            "tau_banking": 0.28659793814433,
-            "artificial_analysis_coding_index": 68.6,
-            "artificial_analysis_intelligence_index": 34.6
-          },
-          "median_output_tokens_per_second": 0
-        }
-      }
-    },
-    "gpt-5.6-sol": {
-      "aa_id": "d93edfe8-bf35-49ad-b56e-b18116142a1c",
-      "aa_slug": "gpt-5-6-sol",
-      "aa_name": "GPT-5.6 Sol (Max)",
-      "aa_creator": "OpenAI",
-      "release_date": "2026-07-09",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 47,
-        "artificial_analysis_coding_index": 77.4,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.941,
-        "hle": 0.495,
-        "livecodebench": null,
-        "scicode": 0.571,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.726530612244898,
-        "lcr": 0.84,
-        "terminalbench_hard": 0.659090909090909,
-        "terminalbench_v2_1": 0.880149812734082,
-        "terminalbench_v4_0": 0.398989898989899,
-        "tau2": 0.850877192982456,
-        "tau_banking": 0.443298969072165
-      },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "max",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "gpt-5-6-sol-low",
-          "aa_name": "GPT-5.6 Sol (Low)",
-          "evaluations": {
-            "gpqa": 0.898,
-            "hle": 0.394,
-            "scicode": 0.564,
-            "ifbench": 0.66530612244898,
-            "lcr": 0.78,
-            "terminalbench_hard": 0.606060606060606,
-            "terminalbench_v2_1": 0.767790262172285,
-            "terminalbench_v4_0": 0.0101010101010101,
-            "tau2": 0.760233918128655,
-            "tau_banking": 0.290721649484536,
-            "artificial_analysis_coding_index": 69.7,
-            "artificial_analysis_intelligence_index": 33.5
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "medium": {
-          "aa_slug": "gpt-5-6-sol-medium",
-          "aa_name": "GPT-5.6 Sol (Medium)",
-          "evaluations": {
-            "gpqa": 0.926,
-            "hle": 0.422,
-            "scicode": 0.574,
-            "ifbench": 0.695918367346939,
-            "lcr": 0.803333333333333,
-            "terminalbench_hard": 0.628787878787879,
-            "terminalbench_v2_1": 0.861423220973783,
-            "terminalbench_v4_0": 0.146464646464646,
-            "tau2": 0.809941520467836,
-            "tau_banking": 0.364948453608247,
-            "artificial_analysis_coding_index": 76.3,
-            "artificial_analysis_intelligence_index": 39.2
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "high": {
-          "aa_slug": "gpt-5-6-sol-high",
-          "aa_name": "GPT-5.6 Sol (High)",
-          "evaluations": {
-            "gpqa": 0.928,
-            "hle": 0.46,
-            "scicode": 0.578,
-            "ifbench": 0.691836734693878,
-            "lcr": 0.816666666666667,
-            "terminalbench_hard": 0.621212121212121,
-            "terminalbench_v2_1": 0.872659176029963,
-            "terminalbench_v4_0": 0.207070707070707,
-            "tau2": 0.833333333333333,
-            "tau_banking": 0.36701030927835,
-            "artificial_analysis_coding_index": 77.2,
-            "artificial_analysis_intelligence_index": 42.3
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "xhigh": {
-          "aa_slug": "gpt-5-6-sol-xhigh",
-          "aa_name": "GPT-5.6 Sol (Xhigh)",
-          "evaluations": {
-            "gpqa": 0.931,
-            "hle": 0.473,
-            "scicode": 0.571,
-            "ifbench": 0.710204081632653,
-            "lcr": 0.823333333333333,
-            "terminalbench_hard": 0.613636363636364,
-            "terminalbench_v2_1": 0.895131086142322,
-            "terminalbench_v4_0": 0.247474747474747,
-            "tau2": 0.847953216374269,
-            "tau_banking": 0.381443298969072,
-            "artificial_analysis_coding_index": 78.3,
-            "artificial_analysis_intelligence_index": 44
-          },
-          "median_output_tokens_per_second": 0
-        }
-      }
-    },
-    "gpt-5.6-terra": {
-      "aa_id": "bcf8db0a-3bb6-4d82-9516-0f57370c85a6",
-      "aa_slug": "gpt-5-6-terra",
-      "aa_name": "GPT-5.6 Terra (Max)",
-      "aa_creator": "OpenAI",
-      "release_date": "2026-07-09",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 42.1,
-        "artificial_analysis_coding_index": 76.7,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.925,
-        "hle": 0.429,
-        "livecodebench": null,
-        "scicode": 0.55,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.712244897959184,
-        "lcr": 0.83,
-        "terminalbench_hard": 0.575757575757576,
-        "terminalbench_v2_1": 0.880149812734082,
-        "terminalbench_v4_0": 0.353535353535354,
-        "tau2": 0.862573099415205,
-        "tau_banking": 0.402061855670103
-      },
-      "median_output_tokens_per_second": 121.816,
-      "median_time_to_first_token_seconds": 81.721,
-      "aa_effort": "max",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "gpt-5-6-terra-low",
-          "aa_name": "GPT-5.6 Terra (Low)",
-          "evaluations": {
-            "gpqa": 0.843,
-            "hle": 0.292,
-            "scicode": 0.499,
-            "ifbench": 0.596598639455782,
-            "lcr": 0.713333333333333,
-            "terminalbench_hard": 0.439393939393939,
-            "terminalbench_v2_1": 0.625468164794007,
-            "terminalbench_v4_0": 0.0151515151515152,
-            "tau2": 0.605263157894737,
-            "tau_banking": 0.187628865979381,
-            "artificial_analysis_coding_index": 58.1,
-            "artificial_analysis_intelligence_index": 27.5
-          },
-          "median_output_tokens_per_second": 103.608
-        },
-        "medium": {
-          "aa_slug": "gpt-5-6-terra-medium",
-          "aa_name": "GPT-5.6 Terra (Medium)",
-          "evaluations": {
-            "gpqa": 0.872,
-            "hle": 0.333,
-            "scicode": 0.505,
-            "ifbench": 0.621768707482993,
-            "lcr": 0.74,
-            "terminalbench_v2_1": 0.722846441947566,
-            "terminalbench_v4_0": 0.0101010101010101,
-            "tau2": 0.728070175438596,
-            "tau_banking": 0.255670103092783,
-            "artificial_analysis_coding_index": 64.7,
-            "artificial_analysis_intelligence_index": 30.1
-          },
-          "median_output_tokens_per_second": 100.759
-        },
-        "high": {
-          "aa_slug": "gpt-5-6-terra-high",
-          "aa_name": "GPT-5.6 Terra (High)",
-          "evaluations": {
-            "gpqa": 0.896,
-            "hle": 0.385,
-            "scicode": 0.524,
-            "ifbench": 0.64421768707483,
-            "lcr": 0.776666666666667,
-            "terminalbench_hard": 0.575757575757576,
-            "terminalbench_v2_1": 0.756554307116105,
-            "terminalbench_v4_0": 0.0151515151515152,
-            "tau2": 0.783625730994152,
-            "tau_banking": 0.28659793814433,
-            "artificial_analysis_coding_index": 67.1,
-            "artificial_analysis_intelligence_index": 34.2
-          },
-          "median_output_tokens_per_second": 98.317
-        },
-        "xhigh": {
-          "aa_slug": "gpt-5-6-terra-xhigh",
-          "aa_name": "GPT-5.6 Terra (Xhigh)",
-          "evaluations": {
-            "gpqa": 0.908,
-            "hle": 0.419,
-            "scicode": 0.523,
-            "ifbench": 0.662585034013605,
-            "lcr": 0.79,
-            "terminalbench_hard": 0.628787878787879,
-            "terminalbench_v2_1": 0.801498127340824,
-            "terminalbench_v4_0": 0.101010101010101,
-            "tau2": 0.804093567251462,
-            "tau_banking": 0.296907216494845,
-            "artificial_analysis_coding_index": 70.6,
-            "artificial_analysis_intelligence_index": 38
-          },
-          "median_output_tokens_per_second": 100.004
-        }
-      }
-    },
-    "gpt-6-astra": {
-      "aa_id": "2f339a97-9a0d-499a-9cb5-e0db665bfa25",
-      "aa_slug": "gpt-6-astra",
-      "aa_name": "GPT-6 Astra (Max)",
-      "aa_creator": "OpenAI",
-      "release_date": "2026-09-03",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 52.7,
-        "artificial_analysis_coding_index": 76.9,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.961,
-        "hle": 0.547,
-        "livecodebench": null,
-        "scicode": 0.565,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.806666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.883895131086142,
-        "terminalbench_v4_0": 0.590909090909091,
-        "tau2": null,
-        "tau_banking": 0.414432989690722
-      },
-      "median_output_tokens_per_second": 51.293,
-      "median_time_to_first_token_seconds": 234.634,
-      "aa_effort": "max",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "gpt-6-astra-low",
-          "aa_name": "GPT-6 Astra (Low)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 45.8,
-            "gpqa": 0.931,
-            "hle": 0.492,
-            "scicode": 0.541,
-            "lcr": 0.8,
-            "terminalbench_v2_1": 0.880149812734082,
-            "terminalbench_v4_0": 0.419191919191919,
-            "tau_banking": 0.319587628865979,
-            "artificial_analysis_coding_index": 75.7
-          },
-          "median_output_tokens_per_second": 41.021
-        },
-        "medium": {
-          "aa_slug": "gpt-6-astra-medium",
-          "aa_name": "GPT-6 Astra (Medium)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 49.6,
-            "gpqa": 0.939,
-            "hle": 0.527,
-            "scicode": 0.542,
-            "lcr": 0.796666666666667,
-            "terminalbench_v2_1": 0.895131086142322,
-            "terminalbench_v4_0": 0.494949494949495,
-            "tau_banking": 0.354639175257732,
-            "artificial_analysis_coding_index": 76.7
-          },
-          "median_output_tokens_per_second": 45.251
-        },
-        "high": {
-          "aa_slug": "gpt-6-astra-high",
-          "aa_name": "GPT-6 Astra (High)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 50.9,
-            "gpqa": 0.949,
-            "hle": 0.531,
-            "scicode": 0.554,
-            "lcr": 0.8,
-            "terminalbench_v2_1": 0.898876404494382,
-            "terminalbench_v4_0": 0.54040404040404,
-            "tau_banking": 0.4,
-            "artificial_analysis_coding_index": 77.1
-          },
-          "median_output_tokens_per_second": 41.691
-        },
-        "xhigh": {
-          "aa_slug": "gpt-6-astra-xhigh",
-          "aa_name": "GPT-6 Astra (Xhigh)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 52.4,
-            "gpqa": 0.963,
-            "hle": 0.546,
-            "scicode": 0.557,
-            "lcr": 0.8,
-            "terminalbench_v2_1": 0.891385767790262,
-            "terminalbench_v4_0": 0.595959595959596,
-            "tau_banking": 0.430927835051546,
-            "artificial_analysis_coding_index": 75.9
-          },
-          "median_output_tokens_per_second": 47.894
-        }
-      }
     },
     "gpt-6-luna": {
-      "aa_id": "6fb13851-40ce-4bda-ad3f-6b38e0c5daa7",
-      "aa_slug": "gpt-6-luna",
-      "aa_name": "GPT-6 Luna (Max)",
-      "aa_creator": "OpenAI",
-      "release_date": "2026-09-22",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 38.1,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": null,
-        "hle": 0.385,
-        "livecodebench": null,
-        "scicode": 0.546,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.833333333333333,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": 0.126262626262626,
-        "tau2": null,
-        "tau_banking": null
+      "epoch_model": "GPT-6 Luna",
+      "lmarena_names": {
+        "text": "GPT-6 Luna (Max)",
+        "webdev": "GPT-6 Luna (Max)",
+        "agent": "GPT-6 Luna (Max)",
+        "vision": "GPT-6 Luna (Max)"
       },
-      "median_output_tokens_per_second": 125.752,
-      "median_time_to_first_token_seconds": 98.308,
-      "aa_effort": "max",
+      "creator": "OpenAI",
+      "release_date": "2026-09-22",
+      "effort": "max",
+      "evaluations": {
+        "eci": 156.74,
+        "eci_ci_low": 154.92,
+        "eci_ci_high": 158.75,
+        "gpqa_diamond": 0.9047,
+        "simpleqa_verified": 0.414,
+        "otis_mock_aime": 0.9889,
+        "frontiermath_tiers_1_3": 0.7895,
+        "frontiermath_tier_4": 0.561,
+        "mirrorcode": 0.2667,
+        "lmarena_text": 1388.5,
+        "lmarena_coding": 1429.7,
+        "lmarena_webdev": 1580.1,
+        "lmarena_agent": -0.0112,
+        "lmarena_vision": 1210.9
+      },
       "effort_variants": {
         "low": {
-          "aa_slug": "gpt-6-luna-low",
-          "aa_name": "GPT-6 Luna (Low)",
           "evaluations": {
-            "artificial_analysis_intelligence_index": 21.5,
-            "hle": 0.203,
-            "scicode": 0.469,
-            "lcr": 0.74,
-            "terminalbench_v4_0": 0
-          },
-          "median_output_tokens_per_second": 112.311
+            "lmarena_agent": -0.086
+          }
         },
         "medium": {
-          "aa_slug": "gpt-6-luna-medium",
-          "aa_name": "GPT-6 Luna (Medium)",
           "evaluations": {
-            "artificial_analysis_intelligence_index": 29.9,
-            "hle": 0.283,
-            "scicode": 0.509,
-            "lcr": 0.783333333333333,
-            "terminalbench_v4_0": 0.0252525252525253
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "high": {
-          "aa_slug": "gpt-6-luna-high",
-          "aa_name": "GPT-6 Luna (High)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 32.9,
-            "hle": 0.329,
-            "scicode": 0.503,
-            "lcr": 0.793333333333333,
-            "terminalbench_v4_0": 0.0454545454545455
-          },
-          "median_output_tokens_per_second": 117.8
-        },
-        "xhigh": {
-          "aa_slug": "gpt-6-luna-xhigh",
-          "aa_name": "GPT-6 Luna (Xhigh)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 34.6,
-            "hle": 0.343,
-            "scicode": 0.517,
-            "lcr": 0.8,
-            "terminalbench_v4_0": 0.0808080808080808
-          },
-          "median_output_tokens_per_second": 115.906
+            "lmarena_agent": -0.0524
+          }
         }
       }
     },
-    "gpt-6-sol": {
-      "aa_id": "c50ea08c-88c0-4eb7-85b8-27f2bbf6d527",
-      "aa_slug": "gpt-6-sol",
-      "aa_name": "GPT-6 Sol (Max)",
-      "aa_creator": "OpenAI",
-      "release_date": "2026-09-22",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 47.6,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": null,
-        "hle": 0.479,
-        "livecodebench": null,
-        "scicode": 0.576,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.836666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": 0.439393939393939,
-        "tau2": null,
-        "tau_banking": null
+    "gpt-6.1-terra": {
+      "epoch_model": "GPT-6.1 Terra",
+      "lmarena_names": {
+        "text": "GPT-6.1 Terra (Max)",
+        "webdev": "GPT-6.1 Terra (Max)",
+        "agent": "GPT-6.1 Terra (Max)",
+        "vision": "GPT-6.1 Terra (Max)"
       },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "max",
+      "creator": "OpenAI",
+      "release_date": "2026-10-26",
+      "effort": "max",
+      "evaluations": {
+        "eci": 167.06,
+        "eci_ci_low": 164.38,
+        "eci_ci_high": 170.05,
+        "gpqa_diamond": 0.9432,
+        "simpleqa_verified": 0.573,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.9088,
+        "frontiermath_tier_4": 0.9268,
+        "mirrorcode": 0.7667,
+        "lmarena_text": 1425.2,
+        "lmarena_coding": 1476.4,
+        "lmarena_webdev": 1691.7,
+        "lmarena_agent": 0.1321,
+        "lmarena_vision": 1249.3
+      },
       "effort_variants": {
-        "low": {
-          "aa_slug": "gpt-6-sol-low",
-          "aa_name": "GPT-6 Sol (Low)",
-          "evaluations": {
-            "hle": 0.349,
-            "scicode": 0.502,
-            "lcr": 0.793333333333333,
-            "terminalbench_v4_0": 0.0909090909090909,
-            "artificial_analysis_intelligence_index": 34.2
-          },
-          "median_output_tokens_per_second": 0
-        },
         "medium": {
-          "aa_slug": "gpt-6-sol-medium",
-          "aa_name": "GPT-6 Sol (Medium)",
           "evaluations": {
-            "hle": 0.41,
-            "scicode": 0.538,
-            "lcr": 0.823333333333333,
-            "terminalbench_v4_0": 0.186868686868687,
-            "artificial_analysis_intelligence_index": 39.8
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "high": {
-          "aa_slug": "gpt-6-sol-high",
-          "aa_name": "GPT-6 Sol (High)",
-          "evaluations": {
-            "hle": 0.441,
-            "scicode": 0.549,
-            "lcr": 0.836666666666667,
-            "terminalbench_v4_0": 0.262626262626263,
-            "artificial_analysis_intelligence_index": 42.4
-          },
-          "median_output_tokens_per_second": 0
-        },
-        "xhigh": {
-          "aa_slug": "gpt-6-sol-xhigh",
-          "aa_name": "GPT-6 Sol (Xhigh)",
-          "evaluations": {
-            "hle": 0.463,
-            "scicode": 0.551,
-            "lcr": 0.813333333333333,
-            "terminalbench_v4_0": 0.303030303030303,
-            "artificial_analysis_intelligence_index": 44.2
-          },
-          "median_output_tokens_per_second": 0
+            "lmarena_agent": 0.0621
+          }
         }
       }
     },
-    "gpt-6.1-sol": {
-      "aa_id": "b25ac058-1e33-4c31-bbc9-a20c3ad0717a",
-      "aa_slug": "gpt-6-1-sol",
-      "aa_name": "GPT-6.1 Sol (Max)",
-      "aa_creator": "OpenAI",
-      "release_date": "2026-09-29",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 51.8,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": null,
-        "hle": 0.529,
-        "livecodebench": null,
-        "scicode": 0.542,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.83,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": 0.560606060606061,
-        "tau2": null,
-        "tau_banking": null
+    "gpt-6.2-astra": {
+      "epoch_model": "GPT-6.2 Astra",
+      "lmarena_names": {
+        "text": "GPT-6.2 Astra (Max)",
+        "webdev": "GPT-6.2 Astra (Max)",
+        "agent": "GPT-6.2 Astra (Max)"
       },
-      "median_output_tokens_per_second": 61.842,
-      "median_time_to_first_token_seconds": 170.082,
-      "aa_effort": "max",
+      "creator": "OpenAI",
+      "release_date": "2026-11-17",
+      "effort": "max",
+      "evaluations": {
+        "eci": 170.9,
+        "eci_ci_low": 167.9,
+        "eci_ci_high": 174.29,
+        "gpqa_diamond": 0.9684,
+        "simpleqa_verified": 0.785,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.9263,
+        "frontiermath_tier_4": 1.0,
+        "mirrorcode": 0.6778,
+        "lmarena_text": 1406.0,
+        "lmarena_coding": 1447.7,
+        "lmarena_webdev": 1776.9,
+        "lmarena_agent": 0.1446,
+        "lmarena_vision": null
+      },
+      "effort_variants": {}
+    },
+    "gpt-6.2-sol": {
+      "epoch_model": "GPT-6.2 Sol",
+      "lmarena_names": {
+        "text": "GPT-6.2 Sol (Max)",
+        "webdev": "GPT-6.2 Sol (Max)",
+        "agent": "GPT-6.2 Sol (Max)"
+      },
+      "creator": "OpenAI",
+      "release_date": "2026-11-17",
+      "effort": "max",
+      "evaluations": {
+        "eci": 168.53,
+        "eci_ci_low": 165.66,
+        "eci_ci_high": 171.72,
+        "gpqa_diamond": 0.9621,
+        "simpleqa_verified": 0.708,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.9263,
+        "frontiermath_tier_4": 0.9512,
+        "mirrorcode": 0.7,
+        "lmarena_text": 1413.0,
+        "lmarena_coding": 1449.1,
+        "lmarena_webdev": 1754.8,
+        "lmarena_agent": 0.1178,
+        "lmarena_vision": null
+      },
+      "effort_variants": {}
+    },
+    "gpt-6.3-astra": {
+      "epoch_model": "GPT-6.3 Astra",
+      "lmarena_names": {
+        "text": "GPT-6.3 Astra (Max)",
+        "webdev": "GPT-6.3 Astra (Max)",
+        "agent": "GPT-6.3 Astra (Max)"
+      },
+      "creator": "OpenAI",
+      "release_date": "2026-12-11",
+      "effort": "max",
+      "evaluations": {
+        "eci": 174.7,
+        "eci_ci_low": 171.04,
+        "eci_ci_high": 178.85,
+        "gpqa_diamond": 0.9653,
+        "simpleqa_verified": 0.764,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.9439,
+        "frontiermath_tier_4": 1.0,
+        "mirrorcode": null,
+        "lmarena_text": 1545.2,
+        "lmarena_coding": 1561.7,
+        "lmarena_webdev": 1942.4,
+        "lmarena_agent": 0.2937,
+        "lmarena_vision": null
+      },
       "effort_variants": {
-        "low": {
-          "aa_slug": "gpt-6-1-sol-low",
-          "aa_name": "GPT-6.1 Sol (Low)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 42.1,
-            "hle": 0.474,
-            "scicode": 0.532,
-            "lcr": 0.84,
-            "terminalbench_v4_0": 0.308080808080808
-          },
-          "median_output_tokens_per_second": 52.53
-        },
         "medium": {
-          "aa_slug": "gpt-6-1-sol-medium",
-          "aa_name": "GPT-6.1 Sol (Medium)",
           "evaluations": {
-            "artificial_analysis_intelligence_index": 47.8,
-            "hle": 0.499,
-            "scicode": 0.532,
-            "lcr": 0.833333333333333,
-            "terminalbench_v4_0": 0.47979797979798
-          },
-          "median_output_tokens_per_second": 52.286
-        },
-        "high": {
-          "aa_slug": "gpt-6-1-sol-high",
-          "aa_name": "GPT-6.1 Sol (High)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 50.2,
-            "hle": 0.514,
-            "scicode": 0.558,
-            "lcr": 0.823333333333333,
-            "terminalbench_v4_0": 0.515151515151515
-          },
-          "median_output_tokens_per_second": 54.453
-        },
-        "xhigh": {
-          "aa_slug": "gpt-6-1-sol-xhigh",
-          "aa_name": "GPT-6.1 Sol (Xhigh)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 51,
-            "hle": 0.526,
-            "scicode": 0.557,
-            "lcr": 0.796666666666667,
-            "terminalbench_v4_0": 0.54040404040404
-          },
-          "median_output_tokens_per_second": 56.133
+            "lmarena_agent": 0.2114
+          }
         }
       }
     },
     "gpt-oss-120b": {
-      "aa_id": "f0083258-8646-45b8-8082-7aaf6c2ea82a",
-      "aa_slug": "gpt-oss-120b",
-      "aa_name": "gpt-oss-120b (High)",
-      "aa_creator": "OpenAI",
-      "release_date": "2025-08-05",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 11.6,
-        "artificial_analysis_coding_index": 30.4,
-        "artificial_analysis_math_index": 93.4,
-        "mmlu_pro": 0.808,
-        "gpqa": 0.782,
-        "hle": 0.196,
-        "livecodebench": 0.878,
-        "scicode": 0.34,
-        "math_500": null,
-        "aime": null,
-        "aime_25": 0.934416666666667,
-        "ifbench": 0.689795918367347,
-        "lcr": 0.52,
-        "terminalbench_hard": 0.234848484848485,
-        "terminalbench_v2_1": 0.262172284644195,
-        "terminalbench_v4_0": 0,
-        "tau2": 0.657894736842105,
-        "tau_banking": 0.127835051546392
+      "epoch_model": "gpt-oss-120b",
+      "lmarena_names": {
+        "text": "gpt-oss-120b"
       },
-      "median_output_tokens_per_second": 205.532,
-      "median_time_to_first_token_seconds": 0.522,
-      "aa_effort": "high",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "gpt-oss-120b-low",
-          "aa_name": "gpt-oss-120b (Low)",
-          "evaluations": {
-            "mmlu_pro": 0.775,
-            "gpqa": 0.672,
-            "hle": 0.059,
-            "livecodebench": 0.707,
-            "aime_25": 0.666666666666667,
-            "ifbench": 0.582993197278912,
-            "lcr": 0.46,
-            "terminalbench_hard": 0.053030303030303,
-            "terminalbench_v2_1": 0.138576779026217,
-            "tau2": 0.450292397660819,
-            "tau_banking": 0.0288659793814433,
-            "artificial_analysis_coding_index": 21.2,
-            "artificial_analysis_intelligence_index": 10.2,
-            "artificial_analysis_math_index": 66.7
-          },
-          "median_output_tokens_per_second": 234.01
-        }
-      }
+      "creator": "OpenAI",
+      "release_date": "2025-08-05",
+      "effort": "high",
+      "evaluations": {
+        "eci": 140.32,
+        "eci_ci_low": 138.51,
+        "eci_ci_high": 142.06,
+        "gpqa_diamond": 0.7576,
+        "simpleqa_verified": null,
+        "otis_mock_aime": 0.8889,
+        "frontiermath_tiers_1_3": null,
+        "frontiermath_tier_4": null,
+        "mirrorcode": null,
+        "lmarena_text": 1365.5,
+        "lmarena_coding": 1379.5,
+        "lmarena_webdev": null,
+        "lmarena_agent": null,
+        "lmarena_vision": null
+      },
+      "effort_variants": {}
     },
     "gpt-oss-20b": {
-      "aa_id": "36f73aaf-d38a-4b56-a2b3-d04d17186910",
-      "aa_slug": "gpt-oss-20b",
-      "aa_name": "gpt-oss-20b (High)",
-      "aa_creator": "OpenAI",
+      "epoch_model": "gpt-oss-20b",
+      "lmarena_names": {
+        "text": "gpt-oss-20b"
+      },
+      "creator": "OpenAI",
       "release_date": "2025-08-05",
+      "effort": "high",
       "evaluations": {
-        "artificial_analysis_intelligence_index": 9,
-        "artificial_analysis_coding_index": 20.7,
-        "artificial_analysis_math_index": 89.3,
-        "mmlu_pro": 0.748,
-        "gpqa": 0.688,
-        "hle": 0.11,
-        "livecodebench": 0.777,
-        "scicode": 0.389,
-        "math_500": null,
-        "aime": null,
-        "aime_25": 0.893333333333333,
-        "ifbench": 0.651020408163265,
-        "lcr": 0.346666666666667,
-        "terminalbench_hard": 0.106060606060606,
-        "terminalbench_v2_1": 0.138576779026217,
-        "terminalbench_v4_0": 0,
-        "tau2": 0.60233918128655,
-        "tau_banking": 0.0701030927835052
+        "eci": 135.15,
+        "eci_ci_low": 132.64,
+        "eci_ci_high": 137.52,
+        "gpqa_diamond": 0.4596,
+        "simpleqa_verified": null,
+        "otis_mock_aime": 0.5083,
+        "frontiermath_tiers_1_3": null,
+        "frontiermath_tier_4": null,
+        "mirrorcode": null,
+        "lmarena_text": 1287.5,
+        "lmarena_coding": 1306.2,
+        "lmarena_webdev": null,
+        "lmarena_agent": null,
+        "lmarena_vision": null
       },
-      "median_output_tokens_per_second": 137.722,
-      "median_time_to_first_token_seconds": 0.426,
-      "aa_effort": "high",
       "effort_variants": {
         "low": {
-          "aa_slug": "gpt-oss-20b-low",
-          "aa_name": "gpt-oss-20b (Low)",
           "evaluations": {
-            "mmlu_pro": 0.718,
-            "gpqa": 0.611,
-            "hle": 0.053,
-            "livecodebench": 0.652,
-            "aime_25": 0.623333333333333,
-            "ifbench": 0.578231292517007,
-            "lcr": 0.31,
-            "terminalbench_hard": 0.0454545454545455,
-            "tau2": 0.502923976608187,
-            "artificial_analysis_intelligence_index": 10,
-            "artificial_analysis_math_index": 62.3
-          },
-          "median_output_tokens_per_second": 184.727
-        }
-      }
-    },
-    "grok-4.3": {
-      "aa_id": "948892b5-db03-4118-a4a8-ccd51ed871ea",
-      "aa_slug": "grok-4-3",
-      "aa_name": "Grok 4.3 (High)",
-      "aa_creator": "SpaceXAI",
-      "release_date": "2026-04-30",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 24.9,
-        "artificial_analysis_coding_index": 42.2,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.901,
-        "hle": 0.372,
-        "livecodebench": null,
-        "scicode": 0.483,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.812925170068027,
-        "lcr": 0.73,
-        "terminalbench_hard": 0.378787878787879,
-        "terminalbench_v2_1": 0.397003745318352,
-        "terminalbench_v4_0": 0,
-        "tau2": 0.976608187134503,
-        "tau_banking": 0.123711340206186
-      },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "high",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "grok-4-3-low",
-          "aa_name": "Grok 4.3 (Low)",
-          "evaluations": {
-            "gpqa": 0.843,
-            "hle": 0.184,
-            "ifbench": 0.80952380952381,
-            "lcr": 0.74,
-            "terminalbench_hard": 0.265151515151515,
-            "tau2": 0.888888888888889,
-            "artificial_analysis_intelligence_index": 24.3
-          },
-          "median_output_tokens_per_second": 0
+            "gpqa_diamond": 0.5316,
+            "otis_mock_aime": 0.4028
+          }
         },
         "medium": {
-          "aa_slug": "grok-4-3-medium",
-          "aa_name": "Grok 4.3 (Medium)",
           "evaluations": {
-            "gpqa": 0.89,
-            "hle": 0.3,
-            "ifbench": 0.833333333333333,
-            "lcr": 0.75,
-            "terminalbench_hard": 0.303030303030303,
-            "tau2": 0.912280701754386,
-            "artificial_analysis_intelligence_index": 24.8
-          },
-          "median_output_tokens_per_second": 0
+            "gpqa_diamond": 0.608,
+            "otis_mock_aime": 0.6528
+          }
         }
       }
     },
     "grok-4.7": {
-      "aa_id": "59627802-1546-422c-9a65-65b61c022d36",
-      "aa_slug": "grok-4-7",
-      "aa_name": "Grok 4.7 (Xhigh)",
-      "aa_creator": "SpaceXAI",
-      "release_date": "2026-09-21",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 46.4,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": null,
-        "hle": 0.431,
-        "livecodebench": null,
-        "scicode": 0.574,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.766666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": 0.257575757575758,
-        "tau2": null,
-        "tau_banking": null
+      "epoch_model": "Grok 4.7",
+      "lmarena_names": {
+        "text": "Grok 4.7 (xHigh)",
+        "webdev": "Grok 4.7 (xHigh)",
+        "agent": "Grok 4.7 (xHigh)",
+        "vision": "Grok 4.7 (xHigh)"
       },
-      "median_output_tokens_per_second": 64.442,
-      "median_time_to_first_token_seconds": 15.006,
-      "aa_effort": "xhigh",
-      "effort_variants": {
-        "low": {
-          "aa_slug": "grok-4-7-low",
-          "aa_name": "Grok 4.7 (Low)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 42.2,
-            "hle": 0.392,
-            "scicode": 0.549,
-            "lcr": 0.8,
-            "terminalbench_v4_0": 0.161616161616162
-          },
-          "median_output_tokens_per_second": 57.128
-        },
-        "high": {
-          "aa_slug": "grok-4-7-high",
-          "aa_name": "Grok 4.7 (High)",
-          "evaluations": {
-            "artificial_analysis_intelligence_index": 46.3,
-            "hle": 0.423,
-            "scicode": 0.578,
-            "lcr": 0.77,
-            "terminalbench_v4_0": 0.247474747474747
-          },
-          "median_output_tokens_per_second": 62.701
-        }
-      }
+      "creator": "xAI",
+      "release_date": "2026-09-21",
+      "effort": "xhigh",
+      "evaluations": {
+        "eci": 156.57,
+        "eci_ci_low": 154.76,
+        "eci_ci_high": 158.54,
+        "gpqa_diamond": 0.9274,
+        "simpleqa_verified": 0.56,
+        "otis_mock_aime": 0.9806,
+        "frontiermath_tiers_1_3": 0.5298,
+        "frontiermath_tier_4": 0.1707,
+        "mirrorcode": 0.5444,
+        "lmarena_text": 1398.8,
+        "lmarena_coding": 1424.3,
+        "lmarena_webdev": 1640.5,
+        "lmarena_agent": -0.0006,
+        "lmarena_vision": 1230.3
+      },
+      "effort_variants": {}
     },
     "kimi-k2.7-code": {
-      "aa_id": "8d0cb231-7303-452c-9923-a9620b948475",
-      "aa_slug": "kimi-k2-7-code",
-      "aa_name": "Kimi K2.7 Code",
-      "aa_creator": "Kimi",
-      "release_date": "2026-06-12",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 25.8,
-        "artificial_analysis_coding_index": 60.8,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.896,
-        "hle": 0.35,
-        "livecodebench": null,
-        "scicode": 0.478,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.631292517006803,
-        "lcr": 0.793333333333333,
-        "terminalbench_hard": 0.446969696969697,
-        "terminalbench_v2_1": 0.674157303370786,
-        "terminalbench_v4_0": 0.0101010101010101,
-        "tau2": 0.900584795321637,
-        "tau_banking": 0.202061855670103
+      "epoch_model": "Kimi K2.7 Code",
+      "lmarena_names": {
+        "webdev": "Kimi K2.7 Code"
       },
-      "median_output_tokens_per_second": 44.194,
-      "median_time_to_first_token_seconds": 1.211,
-      "aa_effort": null,
+      "creator": "Moonshot",
+      "release_date": "2026-06-12",
+      "effort": null,
+      "evaluations": {
+        "eci": 151.2,
+        "eci_ci_low": 149.26,
+        "eci_ci_high": 153.24,
+        "gpqa_diamond": 0.8788,
+        "simpleqa_verified": 0.365,
+        "otis_mock_aime": 0.9556,
+        "frontiermath_tiers_1_3": 0.5404,
+        "frontiermath_tier_4": 0.122,
+        "mirrorcode": null,
+        "lmarena_text": null,
+        "lmarena_coding": null,
+        "lmarena_webdev": 1474.7,
+        "lmarena_agent": null,
+        "lmarena_vision": null
+      },
       "effort_variants": {}
     },
     "kimi-k3": {
-      "aa_id": "f7d2fc3e-1f7b-405f-818c-07952a4af78f",
-      "aa_slug": "kimi-k3",
-      "aa_name": "Kimi K3 (Max)",
-      "aa_creator": "Kimi",
-      "release_date": "2026-07-16",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 43.6,
-        "artificial_analysis_coding_index": 76.2,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.935,
-        "hle": 0.469,
-        "livecodebench": null,
-        "scicode": 0.595,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.886666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.850187265917603,
-        "terminalbench_v4_0": 0.126262626262626,
-        "tau2": null,
-        "tau_banking": 0.45979381443299
+      "epoch_model": "Kimi K3",
+      "lmarena_names": {
+        "text": "Kimi K3 (Max)",
+        "webdev": "Kimi K3 (Max)",
+        "agent": "Kimi K3 (Max)"
       },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "max",
+      "creator": "Moonshot",
+      "release_date": "2026-07-16",
+      "effort": "max",
+      "evaluations": {
+        "eci": 158.48,
+        "eci_ci_low": 156.62,
+        "eci_ci_high": 160.51,
+        "gpqa_diamond": 0.9312,
+        "simpleqa_verified": 0.506,
+        "otis_mock_aime": 0.9722,
+        "frontiermath_tiers_1_3": 0.7218,
+        "frontiermath_tier_4": 0.3902,
+        "mirrorcode": null,
+        "lmarena_text": 1475.2,
+        "lmarena_coding": 1505.7,
+        "lmarena_webdev": 1659.6,
+        "lmarena_agent": -0.003,
+        "lmarena_vision": null
+      },
       "effort_variants": {
         "low": {
-          "aa_slug": "kimi-k3-low",
-          "aa_name": "Kimi K3 (Low)",
           "evaluations": {
-            "artificial_analysis_intelligence_index": 30.1,
-            "gpqa": 0.842,
-            "hle": 0.25,
-            "scicode": 0.527,
-            "lcr": 0.793333333333333,
-            "terminalbench_v2_1": 0.823970037453184,
-            "terminalbench_v4_0": 0.126262626262626,
-            "tau_banking": 0.416494845360825,
-            "artificial_analysis_coding_index": 72
-          },
-          "median_output_tokens_per_second": 0
+            "gpqa_diamond": 0.8485,
+            "otis_mock_aime": 0.6889
+          }
+        },
+        "high": {
+          "evaluations": {
+            "gpqa_diamond": 0.9192,
+            "otis_mock_aime": 0.9333
+          }
         }
       }
     },
-    "mistral-medium-3.5": {
-      "aa_id": "dd059b25-d82a-4ead-82a4-4adceaaec48b",
-      "aa_slug": "mistral-medium-3-5",
-      "aa_name": "Mistral Medium 3.5",
-      "aa_creator": "Mistral",
-      "release_date": "2026-04-29",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 14.2,
-        "artificial_analysis_coding_index": 46.9,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.748,
-        "hle": 0.138,
-        "livecodebench": null,
-        "scicode": 0.402,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.687755102040816,
-        "lcr": 0.693333333333333,
-        "terminalbench_hard": 0.333333333333333,
-        "terminalbench_v2_1": 0.50561797752809,
-        "terminalbench_v4_0": 0,
-        "tau2": 0.941520467836257,
-        "tau_banking": 0.150515463917526
+    "mistral-large-4": {
+      "epoch_model": "Mistral Large 4",
+      "lmarena_names": {
+        "text": "Mistral Large 4",
+        "webdev": "Mistral Large 4",
+        "agent": "Mistral Large 4",
+        "vision": "Mistral Large 4"
       },
-      "median_output_tokens_per_second": 168.511,
-      "median_time_to_first_token_seconds": 0.797,
-      "aa_effort": null,
-      "effort_variants": {}
-    },
-    "mistral-small-4": {
-      "aa_id": "3fd96175-4ef1-434c-8795-f873aec2abc1",
-      "aa_slug": "mistral-small-4",
-      "aa_name": "Mistral Small 4 (Reasoning)",
-      "aa_creator": "Mistral",
-      "release_date": "2026-03-16",
+      "creator": "Mistral AI",
+      "release_date": "2026-10-29",
+      "effort": "high",
       "evaluations": {
-        "artificial_analysis_intelligence_index": 11.3,
-        "artificial_analysis_coding_index": 26.6,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.769,
-        "hle": 0.099,
-        "livecodebench": null,
-        "scicode": 0.388,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.481632653061224,
-        "lcr": 0.496666666666667,
-        "terminalbench_hard": 0.174242424242424,
-        "terminalbench_v2_1": 0.209737827715356,
-        "terminalbench_v4_0": 0,
-        "tau2": 0.412280701754386,
-        "tau_banking": 0.0494845360824742
+        "eci": 154.98,
+        "eci_ci_low": 152.5,
+        "eci_ci_high": 157.5,
+        "gpqa_diamond": 0.9015,
+        "simpleqa_verified": 0.224,
+        "otis_mock_aime": 0.9944,
+        "frontiermath_tiers_1_3": null,
+        "frontiermath_tier_4": null,
+        "mirrorcode": null,
+        "lmarena_text": 1413.8,
+        "lmarena_coding": 1463.8,
+        "lmarena_webdev": 1571.4,
+        "lmarena_agent": -0.0857,
+        "lmarena_vision": 1245.4
       },
-      "median_output_tokens_per_second": 161.022,
-      "median_time_to_first_token_seconds": 0.828,
-      "aa_effort": null,
       "effort_variants": {}
     },
     "muse-spark-1.3": {
-      "aa_id": "9999672c-b687-4026-9c15-5cef02ff53bb",
-      "aa_slug": "muse-spark-1-3",
-      "aa_name": "Muse Spark 1.3 (Max)",
-      "aa_creator": "Meta",
-      "release_date": "2026-09-02",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 48.1,
-        "artificial_analysis_coding_index": 75.8,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.935,
-        "hle": 0.487,
-        "livecodebench": null,
-        "scicode": 0.588,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.83,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": 0.842696629213483,
-        "terminalbench_v4_0": 0.333333333333333,
-        "tau2": null,
-        "tau_banking": 0.505154639175258
+      "epoch_model": "Muse Spark 1.3",
+      "lmarena_names": {
+        "text": "Muse Spark 1.3 (Max)",
+        "webdev": "Muse Spark 1.3 (Max)",
+        "agent": "Muse Spark 1.3 (Max)",
+        "vision": "Muse Spark 1.3 (Max)"
       },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "max",
+      "creator": "Meta AI",
+      "release_date": "2026-09-02",
+      "effort": "max",
+      "evaluations": {
+        "eci": 158.33,
+        "eci_ci_low": 156.38,
+        "eci_ci_high": 160.55,
+        "gpqa_diamond": null,
+        "simpleqa_verified": null,
+        "otis_mock_aime": 0.9917,
+        "frontiermath_tiers_1_3": 0.7404,
+        "frontiermath_tier_4": 0.4634,
+        "mirrorcode": 0.5444,
+        "lmarena_text": 1492.4,
+        "lmarena_coding": 1510.2,
+        "lmarena_webdev": 1651.4,
+        "lmarena_agent": 0.0133,
+        "lmarena_vision": 1305.0
+      },
       "effort_variants": {
         "xhigh": {
-          "aa_slug": "muse-spark-1-3-xhigh",
-          "aa_name": "Muse Spark 1.3 (Xhigh)",
           "evaluations": {
-            "gpqa": 0.941,
-            "hle": 0.475,
-            "scicode": 0.597,
-            "lcr": 0.83,
-            "terminalbench_v2_1": 0.853932584269663,
-            "terminalbench_v4_0": 0.166666666666667,
-            "tau_banking": 0.472164948453608,
-            "artificial_analysis_coding_index": 76.5,
-            "artificial_analysis_intelligence_index": 45.1
-          },
-          "median_output_tokens_per_second": 0
+            "frontiermath_tiers_1_3": 0.7439,
+            "frontiermath_tier_4": 0.4146,
+            "lmarena_webdev": 1617.0,
+            "lmarena_vision": 1302.6
+          }
         }
       }
     },
     "muse-wonder": {
-      "aa_id": "ff2f3f3d-783f-4e27-8a39-47237501a313",
-      "aa_slug": "muse-wonder",
-      "aa_name": "Muse Wonder (Max)",
-      "aa_creator": "Meta",
+      "epoch_model": "Muse Wonder",
+      "lmarena_names": {
+        "text": "Muse Wonder (Max)",
+        "webdev": "Muse Wonder (Max)",
+        "agent": "Muse Wonder (Max)"
+      },
+      "creator": "Meta AI",
       "release_date": "2026-10-12",
+      "effort": "max",
       "evaluations": {
-        "artificial_analysis_intelligence_index": 52.4,
-        "artificial_analysis_coding_index": null,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": null,
-        "hle": 0.501,
-        "livecodebench": null,
-        "scicode": 0.603,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": null,
-        "lcr": 0.806666666666667,
-        "terminalbench_hard": null,
-        "terminalbench_v2_1": null,
-        "terminalbench_v4_0": 0.52020202020202,
-        "tau2": null,
-        "tau_banking": null
+        "eci": 161.45,
+        "eci_ci_low": 159.32,
+        "eci_ci_high": 163.87,
+        "gpqa_diamond": null,
+        "simpleqa_verified": null,
+        "otis_mock_aime": 0.9944,
+        "frontiermath_tiers_1_3": 0.8211,
+        "frontiermath_tier_4": 0.7073,
+        "mirrorcode": 0.4556,
+        "lmarena_text": 1504.8,
+        "lmarena_coding": 1524.4,
+        "lmarena_webdev": 1642.5,
+        "lmarena_agent": 0.0158,
+        "lmarena_vision": null
       },
-      "median_output_tokens_per_second": 129.955,
-      "median_time_to_first_token_seconds": 29.392,
-      "aa_effort": "max",
       "effort_variants": {}
     },
-    "sonnet-4.6": {
-      "aa_id": "df8d14e0-3997-4e4d-b4ad-9c047acc9c69",
-      "aa_slug": "claude-sonnet-4-6-adaptive",
-      "aa_name": "Claude Sonnet 4.6 (Max)",
-      "aa_creator": "Anthropic",
-      "release_date": "2026-02-17",
-      "evaluations": {
-        "artificial_analysis_intelligence_index": 30.1,
-        "artificial_analysis_coding_index": 63,
-        "artificial_analysis_math_index": null,
-        "mmlu_pro": null,
-        "gpqa": 0.875,
-        "hle": 0.336,
-        "livecodebench": null,
-        "scicode": 0.501,
-        "math_500": null,
-        "aime": null,
-        "aime_25": null,
-        "ifbench": 0.565986394557823,
-        "lcr": 0.8,
-        "terminalbench_hard": 0.53030303030303,
-        "terminalbench_v2_1": 0.711610486891386,
-        "terminalbench_v4_0": 0.0303030303030303,
-        "tau2": 0.757309941520468,
-        "tau_banking": 0.344329896907216
+    "claude-fable-5": {
+      "epoch_model": "Claude Fable 5",
+      "lmarena_names": {
+        "text": "Claude Fable 5 (High)",
+        "webdev": "Claude Fable 5 (High)",
+        "agent": "Claude Fable 5 (High)",
+        "vision": "Claude Fable 5 (High)"
       },
-      "median_output_tokens_per_second": 0,
-      "median_time_to_first_token_seconds": 0,
-      "aa_effort": "max",
+      "creator": "Anthropic",
+      "release_date": "2026-06-09",
+      "effort": "max",
+      "evaluations": {
+        "eci": 164.02,
+        "eci_ci_low": 161.74,
+        "eci_ci_high": 166.6,
+        "gpqa_diamond": 0.9388,
+        "simpleqa_verified": 0.707,
+        "otis_mock_aime": 0.9972,
+        "frontiermath_tiers_1_3": 0.8702,
+        "frontiermath_tier_4": 0.902,
+        "mirrorcode": 0.7,
+        "lmarena_text": 1491.6,
+        "lmarena_coding": 1518.3,
+        "lmarena_webdev": 1625.5,
+        "lmarena_agent": 0.081,
+        "lmarena_vision": 1325.7
+      },
+      "effort_variants": {
+        "low": {
+          "evaluations": {
+            "gpqa_diamond": 0.7879,
+            "otis_mock_aime": 0.9778
+          }
+        },
+        "high": {
+          "evaluations": {
+            "gpqa_diamond": 0.8333,
+            "otis_mock_aime": 1.0,
+            "mirrorcode": 0.6389
+          }
+        }
+      }
+    },
+    "claude-fable-5.1": {
+      "epoch_model": "Claude Fable 5.1",
+      "lmarena_names": {
+        "text": "Claude Fable 5.1 (Max)",
+        "webdev": "Claude Fable 5.1 (Max)",
+        "agent": "Claude Fable 5.1 (Max)",
+        "vision": "Claude Fable 5.1 (Max)"
+      },
+      "creator": "Anthropic",
+      "release_date": "2026-09-01",
+      "effort": "max",
+      "evaluations": {
+        "eci": 166.36,
+        "eci_ci_low": 163.81,
+        "eci_ci_high": 169.15,
+        "gpqa_diamond": null,
+        "simpleqa_verified": 0.708,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.9018,
+        "frontiermath_tier_4": 0.878,
+        "mirrorcode": 0.9333,
+        "lmarena_text": 1510.7,
+        "lmarena_coding": 1527.6,
+        "lmarena_webdev": 1743.2,
+        "lmarena_agent": 0.1574,
+        "lmarena_vision": 1320.8
+      },
+      "effort_variants": {
+        "high": {
+          "evaluations": {
+            "mirrorcode": 0.733
+          }
+        }
+      }
+    },
+    "claude-opus-5": {
+      "epoch_model": "Claude Opus 5",
+      "lmarena_names": {
+        "text": "Claude Opus 5 (Max)",
+        "webdev": "Claude Opus 5 (Max)",
+        "agent": "Claude Opus 5 (Max)",
+        "vision": "Claude Opus 5 (High)"
+      },
+      "creator": "Anthropic",
+      "release_date": "2026-07-24",
+      "effort": "max",
+      "evaluations": {
+        "eci": 164.4,
+        "eci_ci_low": 162.04,
+        "eci_ci_high": 167.08,
+        "gpqa_diamond": 0.9388,
+        "simpleqa_verified": 0.599,
+        "otis_mock_aime": 0.9889,
+        "frontiermath_tiers_1_3": 0.8561,
+        "frontiermath_tier_4": 0.7317,
+        "mirrorcode": 0.8778,
+        "lmarena_text": 1506.3,
+        "lmarena_coding": 1531.3,
+        "lmarena_webdev": 1692.1,
+        "lmarena_agent": 0.0986,
+        "lmarena_vision": 1317.0
+      },
+      "effort_variants": {
+        "low": {
+          "evaluations": {
+            "gpqa_diamond": 0.8788,
+            "otis_mock_aime": 0.9333
+          }
+        },
+        "high": {
+          "evaluations": {
+            "lmarena_text": 1502.1,
+            "lmarena_coding": 1530.8,
+            "lmarena_webdev": 1656.9
+          }
+        }
+      }
+    },
+    "claude-sonnet-5": {
+      "epoch_model": "Claude Sonnet 5",
+      "lmarena_names": {
+        "text": "Claude Sonnet 5 (High)",
+        "webdev": "Claude Sonnet 5 (High)",
+        "agent": "Claude Sonnet 5 (High)",
+        "vision": "Claude Sonnet 5 (High)"
+      },
+      "creator": "Anthropic",
+      "release_date": "2026-06-30",
+      "effort": "max",
+      "evaluations": {
+        "eci": 156.82,
+        "eci_ci_low": 154.91,
+        "eci_ci_high": 158.91,
+        "gpqa_diamond": 0.803,
+        "simpleqa_verified": 0.337,
+        "otis_mock_aime": 0.8,
+        "frontiermath_tiers_1_3": 0.6561,
+        "frontiermath_tier_4": 0.2927,
+        "mirrorcode": 0.6333,
+        "lmarena_text": 1442.0,
+        "lmarena_coding": 1483.2,
+        "lmarena_webdev": 1540.1,
+        "lmarena_agent": -0.0065,
+        "lmarena_vision": 1271.9
+      },
+      "effort_variants": {
+        "xhigh": {
+          "evaluations": {
+            "gpqa_diamond": 0.9053,
+            "simpleqa_verified": 0.329,
+            "otis_mock_aime": 0.9472
+          }
+        }
+      }
+    },
+    "deepseek-v4-pro": {
+      "epoch_model": "DeepSeek V4 Pro 0813",
+      "lmarena_names": {
+        "text": "DeepSeek-V4-Pro (High, 20260813)",
+        "webdev": "DeepSeek-V4-Pro (High, 20260813)"
+      },
+      "creator": "DeepSeek",
+      "release_date": "2026-08-13",
+      "effort": "max",
+      "evaluations": {
+        "eci": 155.89,
+        "eci_ci_low": 154.14,
+        "eci_ci_high": 157.86,
+        "gpqa_diamond": 0.9167,
+        "simpleqa_verified": 0.5291,
+        "otis_mock_aime": 0.9861,
+        "frontiermath_tiers_1_3": 0.6456,
+        "frontiermath_tier_4": 0.2683,
+        "mirrorcode": 0.3333,
+        "lmarena_text": 1444.8,
+        "lmarena_coding": 1467.1,
+        "lmarena_webdev": 1581.6,
+        "lmarena_agent": null,
+        "lmarena_vision": null
+      },
       "effort_variants": {}
-    }
-  },
-  "held": {
-    "artificial_analysis_coding_index": {
-      "since": "2026-11-04",
-      "measured": 25,
-      "lost": 25
     },
-    "artificial_analysis_intelligence_index": {
-      "since": "2026-10-28",
-      "measured": 41,
-      "lost": 18
+    "gemini-4-argon": {
+      "epoch_model": "Gemini 4 Argon",
+      "lmarena_names": {
+        "text": "Gemini 4 Argon (High)",
+        "webdev": "Gemini 4 Argon (High)",
+        "agent": "Gemini 4 Argon (High)"
+      },
+      "creator": "Google DeepMind",
+      "release_date": "2026-10-13",
+      "effort": "high",
+      "evaluations": {
+        "eci": 166.47,
+        "eci_ci_low": 163.94,
+        "eci_ci_high": 169.34,
+        "gpqa_diamond": 0.964,
+        "simpleqa_verified": 0.76,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.8596,
+        "frontiermath_tier_4": 0.7805,
+        "mirrorcode": 0.5889,
+        "lmarena_text": 1530.9,
+        "lmarena_coding": 1544.2,
+        "lmarena_webdev": 1683.8,
+        "lmarena_agent": 0.1257,
+        "lmarena_vision": null
+      },
+      "effort_variants": {}
     },
-    "artificial_analysis_math_index": {
-      "since": "2026-11-04",
-      "measured": 9,
-      "lost": 9
+    "gpt-5.6-luna": {
+      "epoch_model": "GPT-5.6 Luna",
+      "lmarena_names": {
+        "text": "GPT-5.6 Luna (xHigh)",
+        "webdev": "GPT-5.6 Luna (xHigh, Codex Harness)",
+        "vision": "GPT-5.6 Luna (xHigh)"
+      },
+      "creator": "OpenAI",
+      "release_date": "2026-07-09",
+      "effort": "max",
+      "evaluations": {
+        "eci": 156.85,
+        "eci_ci_low": 155.07,
+        "eci_ci_high": 158.84,
+        "gpqa_diamond": 0.916,
+        "simpleqa_verified": 0.41,
+        "otis_mock_aime": 0.9833,
+        "frontiermath_tiers_1_3": 0.8211,
+        "frontiermath_tier_4": 0.6098,
+        "mirrorcode": 0.2111,
+        "lmarena_text": 1431.2,
+        "lmarena_coding": 1467.6,
+        "lmarena_webdev": 1519.6,
+        "lmarena_agent": null,
+        "lmarena_vision": 1255.9
+      },
+      "effort_variants": {
+        "low": {
+          "evaluations": {
+            "gpqa_diamond": 0.8232,
+            "otis_mock_aime": 0.6667,
+            "frontiermath_tiers_1_3": 0.414
+          }
+        }
+      }
+    },
+    "gpt-5.6-sol": {
+      "epoch_model": "GPT-5.6 Sol",
+      "lmarena_names": {
+        "text": "GPT-5.6 Sol (xHigh)",
+        "webdev": "GPT-5.6 Sol (xHigh, Codex Harness)",
+        "agent": "GPT-5.6 Sol (xHigh)",
+        "vision": "GPT-5.6 Sol (xHigh)"
+      },
+      "creator": "OpenAI",
+      "release_date": "2026-07-09",
+      "effort": "max",
+      "evaluations": {
+        "eci": 163.03,
+        "eci_ci_low": 160.8,
+        "eci_ci_high": 165.58,
+        "gpqa_diamond": 0.935,
+        "simpleqa_verified": 0.697,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.8912,
+        "frontiermath_tier_4": 0.8293,
+        "mirrorcode": 0.5556,
+        "lmarena_text": 1457.4,
+        "lmarena_coding": 1495.0,
+        "lmarena_webdev": 1615.5,
+        "lmarena_agent": 0.0399,
+        "lmarena_vision": 1281.7
+      },
+      "effort_variants": {
+        "low": {
+          "evaluations": {
+            "gpqa_diamond": 0.899,
+            "otis_mock_aime": 0.9556
+          }
+        },
+        "high": {
+          "evaluations": {
+            "mirrorcode": 0.2
+          }
+        }
+      }
+    },
+    "gpt-5.6-terra": {
+      "epoch_model": "GPT-5.6 Terra",
+      "lmarena_names": {
+        "text": "GPT-5.6 Terra (xHigh)",
+        "webdev": "GPT-5.6 Terra (xHigh, Codex Harness)",
+        "agent": "GPT-5.6 Terra (xHigh)",
+        "vision": "GPT-5.6 Terra (xHigh)"
+      },
+      "creator": "OpenAI",
+      "release_date": "2026-07-09",
+      "effort": "max",
+      "evaluations": {
+        "eci": 160.8,
+        "eci_ci_low": 158.74,
+        "eci_ci_high": 163.21,
+        "gpqa_diamond": 0.9331,
+        "simpleqa_verified": 0.432,
+        "otis_mock_aime": 0.9972,
+        "frontiermath_tiers_1_3": 0.8596,
+        "frontiermath_tier_4": 0.7073,
+        "mirrorcode": 0.4111,
+        "lmarena_text": 1448.9,
+        "lmarena_coding": 1484.9,
+        "lmarena_webdev": 1520.6,
+        "lmarena_agent": -0.0352,
+        "lmarena_vision": 1269.3
+      },
+      "effort_variants": {
+        "low": {
+          "evaluations": {
+            "gpqa_diamond": 0.8737,
+            "otis_mock_aime": 0.8889
+          }
+        }
+      }
+    },
+    "gpt-6-astra": {
+      "epoch_model": "GPT-6 Astra",
+      "lmarena_names": {
+        "text": "GPT-6 Astra (Max)",
+        "webdev": "GPT-6 Astra (Max)",
+        "agent": "GPT-6 Astra (Max)",
+        "vision": "GPT-6 Astra (Max)"
+      },
+      "creator": "OpenAI",
+      "release_date": "2026-09-03",
+      "effort": "max",
+      "evaluations": {
+        "eci": 169.14,
+        "eci_ci_low": 166.38,
+        "eci_ci_high": 172.22,
+        "gpqa_diamond": 0.9577,
+        "simpleqa_verified": 0.756,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.9368,
+        "frontiermath_tier_4": 0.976,
+        "mirrorcode": 0.6,
+        "lmarena_text": 1443.6,
+        "lmarena_coding": 1496.6,
+        "lmarena_webdev": 1766.1,
+        "lmarena_agent": 0.1583,
+        "lmarena_vision": 1275.4
+      },
+      "effort_variants": {
+        "low": {
+          "evaluations": {
+            "frontiermath_tier_4": 0.878
+          }
+        },
+        "medium": {
+          "evaluations": {
+            "frontiermath_tier_4": 0.9756
+          }
+        },
+        "high": {
+          "evaluations": {
+            "frontiermath_tier_4": 0.976,
+            "mirrorcode": 0.467
+          }
+        },
+        "xhigh": {
+          "evaluations": {
+            "frontiermath_tier_4": 0.976
+          }
+        }
+      }
+    },
+    "gpt-6-sol": {
+      "epoch_model": "GPT-6 Sol",
+      "lmarena_names": {
+        "text": "GPT-6 Sol (Max)",
+        "webdev": "GPT-6 Sol (Max)",
+        "agent": "GPT-6 Sol (Max)",
+        "vision": "GPT-6 Sol (Max)"
+      },
+      "creator": "OpenAI",
+      "release_date": "2026-09-22",
+      "effort": "max",
+      "evaluations": {
+        "eci": 163.55,
+        "eci_ci_low": 161.26,
+        "eci_ci_high": 166.15,
+        "gpqa_diamond": 0.9432,
+        "simpleqa_verified": 0.607,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.8982,
+        "frontiermath_tier_4": 0.9,
+        "mirrorcode": 0.4889,
+        "lmarena_text": 1399.8,
+        "lmarena_coding": 1451.9,
+        "lmarena_webdev": 1673.4,
+        "lmarena_agent": 0.0766,
+        "lmarena_vision": 1232.1
+      },
+      "effort_variants": {}
+    },
+    "gpt-6.1-sol": {
+      "epoch_model": "GPT-6.1 Sol",
+      "lmarena_names": {
+        "text": "GPT-6.1 Sol (Max)",
+        "webdev": "GPT-6.1 Sol (Max)",
+        "agent": "GPT-6.1 Sol (Max)",
+        "vision": "GPT-6.1 Sol (Max)"
+      },
+      "creator": "OpenAI",
+      "release_date": "2026-09-29",
+      "effort": "max",
+      "evaluations": {
+        "eci": 168.29,
+        "eci_ci_low": 165.57,
+        "eci_ci_high": 171.34,
+        "gpqa_diamond": 0.9539,
+        "simpleqa_verified": 0.739,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": 0.9368,
+        "frontiermath_tier_4": 1.0,
+        "mirrorcode": 0.6111,
+        "lmarena_text": 1446.0,
+        "lmarena_coding": 1491.3,
+        "lmarena_webdev": 1750.7,
+        "lmarena_agent": 0.1309,
+        "lmarena_vision": 1283.3
+      },
+      "effort_variants": {
+        "medium": {
+          "evaluations": {
+            "lmarena_agent": 0.1028
+          }
+        }
+      }
     }
   }
 }

@@ -43,7 +43,7 @@ RANKS: Final[tuple[tuple[str, str], ...]] = (
     ("Runner‑up", "runner_up"),
     ("Backup", "backup"),
 )
-FIELDS: Final[tuple[str, ...]] = ("Model", "Platform", "Level", "AA", "Price")
+FIELDS: Final[tuple[str, ...]] = ("Model", "Platform", "Level", "ECI", "Price")
 RUNS_MARK: Final[str] = "✓"
 STEP_MARK: Final[str] = "↓"
 # A figure estimated from the model's measured levels, not measured at this one.
@@ -386,7 +386,7 @@ def _indented_ladder(
     columns: dict[str, dict[str, Option | None]] = {t: {} for t in TIERS}
     for rank, fields in cells.items():
         key = keys.get(rank.replace("\u2011", "-"))
-        if key is None or not set(fields) <= set(FIELDS) or "Model" not in fields:
+        if key is None or not set(fields) <= set(FIELDS) | {"AA"} or "Model" not in fields:
             return None
         for i, tier in enumerate(TIERS):
             model = fields["Model"][i].strip("*")
@@ -395,7 +395,7 @@ def _indented_ladder(
                 continue
             level = fields.get("Level", [NONE] * len(TIERS))[i]
             price = _PRICE_RE.match(fields.get("Price", [NONE] * len(TIERS))[i])
-            aa = fields.get("AA", [NONE] * len(TIERS))[i]
+            aa = (fields.get("ECI") or fields.get("AA") or [NONE] * len(TIERS))[i]
             columns[tier][key] = Option(
                 model=model,
                 platform=fields.get("Platform", [NONE] * len(TIERS))[i],

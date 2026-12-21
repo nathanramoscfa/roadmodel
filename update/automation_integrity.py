@@ -611,13 +611,35 @@ def costscale(
             raise ValueError("costscale_table_syntax")
 
 
+def _same_lmarena_identity(old_names: Any, new_names: Any) -> bool:
+    if old_names is None and new_names is None:
+        return True
+    if not isinstance(old_names, dict) or not isinstance(new_names, dict):
+        return False
+    known = {v for v in old_names.values() if isinstance(v, str)}
+    for split, name in new_names.items():
+        if not isinstance(split, str) or not isinstance(name, str):
+            return False
+        if split in old_names:
+            if name != old_names[split]:
+                return False
+        elif name not in known:
+            return False
+    return True
+
+
 def benchmarks(base: str, proposed: str) -> dict[str, Any]:
     old, new = json.loads(base), json.loads(proposed)
     before, after = old["models"], new["models"]
     if not isinstance(after, dict) or not after.keys() <= before.keys():
         raise ValueError("benchmark_identity_requires_review")
     for mid, row in after.items():
-        if row.get("aa_name") != before[mid].get("aa_name"):
+        prev = before[mid]
+        if row.get("aa_name") != prev.get("aa_name"):
+            raise ValueError("benchmark_name_requires_review")
+        if row.get("epoch_model") != prev.get("epoch_model"):
+            raise ValueError("benchmark_name_requires_review")
+        if not _same_lmarena_identity(prev.get("lmarena_names"), row.get("lmarena_names")):
             raise ValueError("benchmark_name_requires_review")
         if row.get("release_date") is not None:
             dt.date.fromisoformat(row["release_date"])
@@ -628,7 +650,7 @@ def benchmarks(base: str, proposed: str) -> dict[str, Any]:
             and (
                 type(value) not in (int, float)
                 or not math.isfinite(value)
-                or not 0 <= value <= 1_000_000
+                or not -1_000 <= value <= 1_000_000
             )
             for value in values
         ):

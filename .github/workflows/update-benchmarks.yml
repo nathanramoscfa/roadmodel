@@ -1,11 +1,11 @@
 # .github/workflows/update-benchmarks.yml
-name: Update benchmark layer (Artificial Analysis)
+name: Update benchmark layer (Epoch AI + LMArena)
 
-# Refreshes docs/benchmarks.json — the structured, single-source numbers the
-# /models page shows next to (and instead of mining from) the catalog's prose.
-# One request to the Artificial Analysis Insights API, joined to catalog ids
-# through the editorial map in update/aa-model-map.json. See
-# update/fetch_aa_benchmarks.py.
+# Refreshes docs/benchmarks.json — the structured, open-licensed (CC-BY 4.0)
+# numbers the /models page shows next to (and instead of mining from) the
+# catalog's prose. Fetches Epoch AI's benchmark archive and LMArena's HuggingFace
+# Parquet leaderboards, joined to catalog ids through the editorial map in
+# update/benchmark-model-map.json. See update/fetch_open_benchmarks.py.
 #
 # The output is numbers only (no free text), fully reproducible from the API,
 # so unlike the catalog cron this one auto-merges: nothing here needs the
@@ -75,18 +75,16 @@ jobs:
         run: pip install --require-hashes -r .github/requirements-updater.txt
 
       - name: Refresh docs/benchmarks.json
-        env:
-          AA_API_KEY: ${{ secrets.AA_API_KEY }}
         run: |
           set -euo pipefail
-          python update/fetch_aa_benchmarks.py | tee /tmp/bench.out
-          # Determinism: a second build from the same payload would hit the API
+          python update/fetch_open_benchmarks.py | tee /tmp/bench.out
+          # Determinism: a second build from the same feeds would hit them
           # again; instead assert the file parses and carries rows.
           python - <<'EOF'
           import json
           d = json.load(open("docs/benchmarks.json"))
           assert d["model_count"] > 0, "benchmarks.json has no measured models"
-          print(f"{d['model_count']} measured; unmapped={d['unmapped']}; missing={d['missing_slugs']}; mismatched={d.get('mismatched', [])}")
+          print(f"{d['model_count']} measured; unmapped={d['unmapped']}; missing={d.get('missing_entries', [])}; mismatched={d.get('mismatched', [])}")
           EOF
 
       - name: Re-derive ratings from the refreshed layer
@@ -154,12 +152,12 @@ jobs:
         if: github.event.inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          REFRESH_PATHS: docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/aa-model-map.json
+          REFRESH_PATHS: docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/benchmark-model-map.json
         run: |
           set -euo pipefail
           nl=$'\n'  # joins sections: $( ) strips the trailing newlines of what it captures
-          # A row for a newly catalogued model (and its update/aa-model-map.json
-          # entry) maps an id to an AA model: that waits for review, and the
+          # A row for a newly catalogued model (and its update/benchmark-model-map.json
+          # entry) maps an id to an open-benchmark model: that waits for review, and the
           # numbers for known rows ship (update/split_identity.py).
           base="$RUNNER_TEMP/refresh-base"
           rm -rf "$base" "$RUNNER_TEMP/refresh-hold"
@@ -179,7 +177,7 @@ jobs:
           # two refresh PRs open at once do not conflict on it (#1746).
           python update/keep_build_time.py
           python update/automation_integrity.py
-          if git diff --quiet -- docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/aa-model-map.json service/app/engines.json; then
+          if git diff --quiet -- docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/benchmark-model-map.json service/app/engines.json; then
             echo "No benchmark or rating changes — nothing to commit."
             exit 0
           fi
@@ -199,20 +197,15 @@ jobs:
           notes="$(python - <<'EOF'
           import json, os
           d = json.load(open("docs/benchmarks.json"))
-          lines = [f"- {d['model_count']} catalog models carry Artificial Analysis measurements."]
-          auto = []
-          if os.path.exists("/tmp/bench.out"):
-              auto = [ln.split(" ", 1)[1].strip() for ln in open("/tmp/bench.out") if ln.startswith("AUTO_MAPPED ")]
-          if auto:
-              lines.append("- **Auto-mapped new catalog ids** (exact AA slug match, written to `update/aa-model-map.json`): " + ", ".join(f"`{a}`" for a in auto))
-          if d["unmapped"]:
-              lines.append("- **Unmapped catalog ids** (add to `update/aa-model-map.json`, `--suggest` lists candidates): " + ", ".join(f"`{m}`" for m in d["unmapped"]))
-          if d["missing_slugs"]:
-              lines.append("- **Map points at slugs AA no longer serves**: " + ", ".join(f"`{m}`" for m in d["missing_slugs"]))
+          lines = [f"- {d['model_count']} catalog models carry open-benchmark measurements (Epoch AI + LMArena, CC-BY 4.0)."]
+          if d.get("unmapped"):
+              lines.append("- **Unmapped catalog ids** (add to `update/benchmark-model-map.json`, `--suggest` lists candidates): " + ", ".join(f"`{m}`" for m in d["unmapped"]))
+          if d.get("missing_entries"):
+              lines.append("- **Map points at entries absent from upstream feeds**: " + ", ".join(f"`{m}`" for m in d["missing_entries"]))
           if d.get("mismatched"):
-              lines.append("- **Map joins an id to a differently named AA model** (scores left out, row shows dashes): " + ", ".join(f"`{m}`" for m in d["mismatched"]))
+              lines.append("- **Map joins an id to a differently named upstream model** (scores left out, row shows dashes): " + ", ".join(f"`{m}`" for m in d["mismatched"]))
           for key, h in (d.get("held") or {}).items():
-              lines.append(f"- **Held `{key}`**: {h['lost']} of {h['measured']} measured models came back without it (AA re-scoring in batches), so every model keeps its committed figure, held since {h['since']} until coverage recovers or 14 days pass.")
+              lines.append(f"- **Held `{key}`**: {h['lost']} of {h['measured']} measured models came back without it, so every model keeps its committed figure, held since {h['since']} until coverage recovers or 14 days pass.")
           print("\n".join(lines))
           EOF
           )"
@@ -225,7 +218,7 @@ jobs:
           if ! git diff --quiet -- service/app/engines.json; then
             notes="${notes}${nl}${nl}$(sed 's/^## /### /' "$RUNNER_TEMP/engines.md")"
           fi
-          git add docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/aa-model-map.json service/app/engines.json
+          git add docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/benchmark-model-map.json service/app/engines.json
           git commit -m "Automated benchmark refresh: ${DATE}" -m "${notes}"
           git push -u origin "$BRANCH"
           # Literal Markdown/jq syntax; shell expansion is not intended.
@@ -234,15 +227,15 @@ jobs:
             --base main \
             --head "$BRANCH" \
             --title "Automated benchmark refresh: ${DATE}" \
-            --body "$(printf '## Summary\n\n%s\n\n---\n\nOpened automatically by `.github/workflows/update-benchmarks.yml`: one fetch of the Artificial Analysis Insights API joined to catalog ids via `update/aa-model-map.json`. Numbers, derived rating letters, and the prose update/model_prose.py builds from them (no AI-written text), so the validated refresh merger checks content and all CI results before squash-merging. To stop it: mark the PR as draft.' "$notes")")"
+            --body "$(printf '## Summary\n\n%s\n\n---\n\nOpened automatically by `.github/workflows/update-benchmarks.yml`: fetches Epoch AI and LMArena (CC-BY 4.0) feeds joined to catalog ids via `update/benchmark-model-map.json`. Numbers, derived rating letters, and the prose update/model_prose.py builds from them (no AI-written text), so the validated refresh merger checks content and all CI results before squash-merging. To stop it: mark the PR as draft.' "$notes")")"
           echo "Opened: $PR_URL"
           echo "The validated refresh merger will evaluate $PR_URL."
 
-      - name: Hold new AA rows for review (draft PR)
+      - name: Hold new benchmark rows for review (draft PR)
         if: github.event.inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          REFRESH_PATHS: docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/aa-model-map.json
+          REFRESH_PATHS: docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/benchmark-model-map.json
         run: |
           set -euo pipefail
           # shellcheck disable=SC2086  # one path per word

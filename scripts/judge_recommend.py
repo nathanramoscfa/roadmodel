@@ -490,7 +490,7 @@ def fact_sheet(context: str, unavailable: list[str]) -> str:
             "Frontier points, cheapest first (a model at an effort, priced by that effort): "
             + " < ".join(
                 f"{pt.candidate.model_name} {pt.candidate.evidence_level or ''} "
-                f"(${pt.price_usd:.2f}, AA "
+                f"(${pt.price_usd:.2f}, ECI "
                 f"{ESTIMATE if scoring._unmeasured(bench.get(pt.candidate.model_id)) else ''}"
                 f"{pt.aa_index:g})"
                 for pt in ordered

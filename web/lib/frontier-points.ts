@@ -82,12 +82,13 @@ export function parsePoints(value: unknown): LadderPoint[] | null {
     if (typeof raw !== "object" || raw === null) continue;
     const v = raw as Record<string, unknown>;
     if (typeof v.model_id !== "string" || !v.model_id) continue;
-    if (!finite(v.aa_index) || !finite(v.price_usd_per_1m) || !(v.price_usd_per_1m > 0)) continue;
+    const idx = finite(v.index) ? v.index : finite(v.aa_index) ? v.aa_index : null;
+    if (idx === null || !finite(v.price_usd_per_1m) || !(v.price_usd_per_1m > 0)) continue;
     out.push({
       model_id: v.model_id,
       platform_id: typeof v.platform_id === "string" ? v.platform_id : "",
       effort: typeof v.effort === "string" ? v.effort : null,
-      aa_index: v.aa_index,
+      aa_index: idx,
       margin: finite(v.margin) && v.margin > 0 ? v.margin : 0,
       price_usd_per_1m: v.price_usd_per_1m,
       adequate: v.adequate !== false,
@@ -146,7 +147,10 @@ export function frontierOf(data: PicksData, served: readonly LadderPoint[] | nul
           index: p.index,
           shown: p.index,
           price: p.price,
-          estimated: row.aa_index_source === "estimated" || row.aa_index_source === "inherited",
+          estimated:
+            row.aa_index_source === "estimated" ||
+            row.aa_index_source === "inherited" ||
+            (p.level !== null && row.aa_index_by_effort?.[p.level] === undefined),
           adequate: true,
           frontier: false,
         }),

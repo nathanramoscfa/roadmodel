@@ -108,28 +108,25 @@ LEVEL_ORDER: Final[tuple[str, ...]] = (
 # ``with_composites``.
 CATEGORY_EVIDENCE: Final[dict[str, str | None]] = {
     "coding": "coding_composite",
-    "planning": "artificial_analysis_intelligence_index",
-    "agentic": "terminalbench_v4_0",
+    "planning": "eci",
+    "agentic": "lmarena_agent",
     "multimodal": None,
-    "long-context": "lcr",
-    "knowledge": "hle",
+    "long-context": None,
+    "knowledge": "knowledge_composite",
     "speed": "median_output_tokens_per_second",
 }
 
 # Categories whose evidence enters quality by RANK among the measured catalog
 # (0 = lowest, 100 = highest, ties share their mean rank) instead of min-max.
-# Terminal-Bench 4.0 spreads the field over 0–64% with the leader far above
-# the pack, so min-max would squash most models toward 0; update/
-# derive_ratings.py letters agentic by rank for the same reason (#789).
-RANK_SCALED: Final[frozenset[str]] = frozenset({"coding", "agentic"})
+# Mirrors update/derive_ratings.py RANK_SHARES.
+RANK_SCALED: Final[frozenset[str]] = frozenset({"coding", "agentic", "knowledge"})
 
 # Composite evidence: the mean of a model's mid-rank percentiles (0–1) on each
-# part, among the models measured on every part. Coding pairs SciCode with
-# Terminal-Bench 4.0, the evaluations AA's own Coding Index averaged, on the
-# releases AA runs today (it publishes no Coding Index for new models).
-# Mirrors update/derive_ratings.py COMPOSITES.
+# part, among the models measured on every part. Mirrors update/derive_ratings.py
+# COMPOSITES and web/lib/benchmark-grid.ts COMPOSITE_DERIVATION.
 COMPOSITES: Final[dict[str, tuple[str, ...]]] = {
-    "coding_composite": ("scicode", "terminalbench_v4_0"),
+    "coding_composite": ("lmarena_webdev", "lmarena_agent"),
+    "knowledge_composite": ("gpqa_diamond", "simpleqa_verified"),
 }
 _RANK_SCALED_KEYS: Final[frozenset[str]] = frozenset(
     key for cat in RANK_SCALED if (key := CATEGORY_EVIDENCE[cat]) is not None
@@ -152,7 +149,7 @@ EVIDENCE_WEIGHT: Final[float] = 0.7
 # of index. A model measured there is scored on its evidence alone; its
 # letter stands in only where AA has not measured it.
 DERIVED_LETTER_CATEGORIES: Final[frozenset[str]] = frozenset(
-    {"coding", "planning", "agentic", "long-context", "knowledge"}
+    {"coding", "planning", "agentic", "knowledge"}
 )
 # A letter with no AA measurement behind it is an editorial prior, not
 # evidence: discount it so a measured model wins an otherwise-tied letter.
@@ -170,8 +167,12 @@ SHORTFALL_SLOPE: Final[float] = 1.5
 # higher effort: on its long-context test (LCR) 90% of the 32 such drops fall
 # within 5.6 points (about 3 points of LCR); on the other benchmarks they stay
 # within about 4.
-TIE_BAND: Final[dict[str, float]] = {"long-context": 6.0}
+TIE_BAND: Final[dict[str, float]] = {}
 DEFAULT_TIE_BAND: Final[float] = 4.0
+# Per-effort ECI step when the benchmark layer carries a single headline ECI
+# row per model (calibrated across 7 LMArena agent multi-effort pairs: median
+# 1.11, mean 1.14 ECI points per effort rung).
+EFFORT_STEP_INDEX: Final[float] = 1.2
 # λ: the share of the market's exchange rate K this operator applies to a
 # decade of spend. λ = 1 ranks purely by value (the market-line residual, the
 # same quantity the /models Score shows); λ → 0 ranks purely by quality. It is
@@ -387,16 +388,29 @@ def inherit_unmeasured(bench: dict[str, Any], catalog: dict[str, Any]) -> dict[s
     version and stays unmeasured. The copies are figures for their own model
     only: composites, evidence scales, the market line and effort shifts are
     read over the rows AA measured."""
-    measured = [m for m, row in bench.items() if isinstance(row, dict) and not _unmeasured(row)]
+    measured = [
+        m
+        for m, row in bench.items()
+        if isinstance(row, dict) and not _unmeasured(row) and _headline_index(row) is not None
+    ]
     out = dict(bench)
     for model in catalog.get("models", []):
         mid = str(model.get("id", "")) if isinstance(model, dict) else ""
-        if not mid or mid in bench:
+        if not mid or (mid in bench and _headline_index(bench[mid]) is not None):
             continue
         older = [m for m in measured if _series.is_newer(m, mid)]
         if older:
             source = max(older, key=lambda m: (_series.version(m), m))
-            out[mid] = {**bench[source], "inherited_from": source}
+            copied = {**bench[source], "inherited_from": source}
+            existing = bench.get(mid)
+            if isinstance(existing, dict):
+                own_evals = {
+                    k: v
+                    for k, v in (existing.get("evaluations") or {}).items()
+                    if v is not None and k != FRONTIER_INDEX
+                }
+                copied["evaluations"] = {**(copied.get("evaluations") or {}), **own_evals}
+            out[mid] = copied
     return out
 
 
@@ -424,10 +438,18 @@ def estimate_penalty(band: Any) -> float:
 
 
 def _unmeasured(row: Any) -> bool:
-    """Whether ``row`` is anything but AA's own measurement: a copy of an
-    earlier version's row or an estimate. Every scale and fit over the measured
-    models leaves such rows out."""
+    """Whether ``row`` is anything but a direct frontier-index measurement: a
+    copy of an earlier version's row or an estimate."""
     return _inherited_from(row) is not None or _estimated(row)
+
+
+def _unmeasured_for(row: Any, key: str | None) -> bool:
+    """Whether ``row`` is unmeasured on ``key``: inherited rows are always
+    unmeasured; estimated-ECI rows are unmeasured on ``FRONTIER_INDEX`` while
+    preserving any direct non-ECI evaluations (e.g. launch-day LMArena)."""
+    if _inherited_from(row) is not None:
+        return True
+    return key == FRONTIER_INDEX and _estimated(row)
 
 
 def _load_estimates() -> dict[str, Any]:
@@ -491,16 +513,21 @@ def _estimated_row(
     shift between the two efforts across the models AA measured at both (the
     rule :func:`estimated_aa_index` reads an unmeasured effort by)."""
     top = top_level(model_id, catalog)
-    row: dict[str, Any] = {"evaluations": {FRONTIER_INDEX: round(index, 1)}, "aa_effort": top}
+    row: dict[str, Any] = {"evaluations": {FRONTIER_INDEX: round(index, 1)}, "effort": top}
     if top is None:
         return row
     measured = {m: _aa_by_level(bench, m) for m, r in bench.items() if not _unmeasured(r)}
+    any_multi = any(len(by) > 1 for by in measured.values())
     variants: dict[str, Any] = {}
-    for level in EFFORT_LADDER[: EFFORT_LADDER.index(top)]:
+    top_i = EFFORT_LADDER.index(top)
+    for level in EFFORT_LADDER[:top_i]:
         shifts = [by[level] - by[top] for by in measured.values() if level in by and top in by]
         if shifts:
             moved = round(index + statistics.median(shifts), 1)
             variants[level] = {"evaluations": {FRONTIER_INDEX: moved}}
+        elif not any_multi:
+            step_delta = EFFORT_STEP_INDEX * (EFFORT_LADDER.index(level) - top_i)
+            variants[level] = {"evaluations": {FRONTIER_INDEX: round(index + step_delta, 1)}}
     row["effort_variants"] = variants
     return row
 
@@ -524,15 +551,26 @@ def with_estimates(
         value = e.get("index") if isinstance(e, dict) else None
         if mid not in ids or not isinstance(value, (int, float)) or isinstance(value, bool):
             continue
-        if isinstance(row, dict) and not _inherited_from(row):
-            continue  # AA has measured it: its own figure stands
+        if isinstance(row, dict) and not _inherited_from(row) and _headline_index(row) is not None:
+            continue  # measured on the frontier index: its own figure stands
         penalty = estimate_penalty(e.get("band"))
         ranked = float(value) - penalty
         meta = {"index": float(value), "band": e.get("band"), "penalty": penalty}
         if isinstance(row, dict) and (head := _headline_index(row)) is not None:
             out[mid] = {**_shifted(row, ranked - head), "estimated": meta}
         else:
-            out[mid] = {**_estimated_row(mid, ranked, bench, catalog), "estimated": meta}
+            est_row = _estimated_row(mid, ranked, bench, catalog)
+            if isinstance(row, dict):
+                own_evals = {
+                    k: v
+                    for k, v in (row.get("evaluations") or {}).items()
+                    if v is not None and k != FRONTIER_INDEX
+                }
+                est_row["evaluations"] = {**own_evals, **est_row["evaluations"]}
+                for keep in ("release_date", "median_output_tokens_per_second", "lmarena_names"):
+                    if keep in row and keep not in est_row:
+                        est_row[keep] = row[keep]
+            out[mid] = {**est_row, "estimated": meta}
     return out
 
 
@@ -620,6 +658,23 @@ def settable_levels() -> dict[str, list[str]]:
     }
 
 
+@_data.cached_on("effort-tokens.json")
+def effort_speeds() -> dict[str, float]:
+    """First-party measured effective output throughput (tokens/s) per model
+    from ``docs/effort-tokens.json`` ``speeds``."""
+    raw = _effort_tokens().get("speeds")
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, float] = {}
+    for mid, row in raw.items():
+        if not isinstance(row, dict):
+            continue
+        tps = row.get("median_output_tokens_per_second")
+        if isinstance(tps, (int, float)) and not isinstance(tps, bool) and float(tps) > 0:
+            out[str(mid)] = float(tps)
+    return out
+
+
 def _predecessor_token_multiplier(model_id: str, level: str) -> float | None:
     """The newest same-series predecessor's measured (else derived) output-token
     multiplier at ``level``, or ``None`` when no predecessor has one."""
@@ -701,10 +756,7 @@ def with_composites(bench: dict[str, Any]) -> dict[str, Any]:
     earlier version (:func:`inherit_unmeasured`) is not ranked: it takes that
     version's composites."""
     copies = {mid: source for mid, row in bench.items() if (source := _inherited_from(row))}
-    alone = {mid for mid, row in bench.items() if _estimated(row) and mid not in copies}
-    out = _measured_composites(
-        {m: row for m, row in bench.items() if m not in copies and m not in alone}
-    )
+    out = _measured_composites({m: row for m, row in bench.items() if m not in copies})
     for mid, source in copies.items():
         merged = {**out.get(source, bench[mid]), "inherited_from": source}
         if _estimated(bench[mid]):
@@ -714,8 +766,6 @@ def with_composites(bench: dict[str, Any]) -> dict[str, Any]:
                 merged = _shifted(merged, own - theirs)
             merged["estimated"] = bench[mid]["estimated"]
         out[mid] = merged
-    for mid in alone:
-        out[mid] = bench[mid]
     return out
 
 
@@ -788,7 +838,7 @@ def measured_levels(bench: dict[str, Any], model_id: str) -> dict[str, dict[str,
         out.update(
             {str(k): v for k, v in variants.items() if k in EFFORT_LADDER and isinstance(v, dict)}
         )
-    level = row.get("aa_effort")
+    level = row.get("effort") or row.get("aa_effort")
     if isinstance(level, str) and level in EFFORT_LADDER:
         out[level] = row
     return out
@@ -797,30 +847,28 @@ def measured_levels(bench: dict[str, Any], model_id: str) -> dict[str, dict[str,
 def _evidence(
     bench: dict[str, Any], model_id: str, key: str | None, level: str | None = None
 ) -> float | None:
-    """AA's figure ``key`` for ``model_id``: its headline row's, or with
-    ``level`` its row at that effort (None when AA has not measured it there)."""
+    """The benchmark figure ``key`` for ``model_id``: its headline row's, or
+    with ``level`` its row at that effort (None when unmeasured there)."""
     if key is None:
         return None
     row = bench.get(model_id)
+    if key == "median_output_tokens_per_second":
+        if isinstance(row, dict):
+            v = row.get(key)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v)):
+                if float(v) > 0:
+                    return float(v)
+        return effort_speeds().get(model_id)
     if not isinstance(row, dict):
         return None
     if level is not None:
         row = measured_levels(bench, model_id).get(level)
         if row is None:
             return None
-    if key == "median_output_tokens_per_second":
-        v = row.get(key)
-    else:
-        evals = row.get("evaluations")
-        v = evals.get(key) if isinstance(evals, dict) else None
-    if not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+    evals = row.get("evaluations")
+    v = evals.get(key) if isinstance(evals, dict) else None
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(float(v)):
         return None
-    if key == "median_output_tokens_per_second":
-        # AA reports 0 tokens/s for endpoints it has not throughput-tested:
-        # "not measured", not a speed (mirrors web/lib/catalog-models.ts).
-        return float(v) if float(v) > 0 else None
-    # An evaluation's 0 is a measurement: Terminal-Bench 4.0 scores models at
-    # 0% of its tasks.
     return float(v)
 
 
@@ -856,12 +904,13 @@ def market_exchange_rate(
     if task is None:
         task = Task("planning", "medium")
     bench = with_composites(bench)
+    key = CATEGORY_EVIDENCE[task.category]
     if scale is None:
-        scale = _evidence_scale(catalog, bench, CATEGORY_EVIDENCE[task.category])
+        scale = _evidence_scale(catalog, bench, key)
     xs: list[float] = []
     ys: list[float] = []
     for m in catalog.get("models", []):
-        if not isinstance(m, dict) or _unmeasured(bench.get(str(m.get("id", "")))):
+        if not isinstance(m, dict) or _unmeasured_for(bench.get(str(m.get("id", ""))), key):
             continue
         price = blended_price(m)
         if price <= 0:
@@ -1266,9 +1315,9 @@ def _quality(
     if points is None:
         return max(0.0, letter_q - UNMEASURED_DISCOUNT), "letter", letter
     if task.category in DERIVED_LETTER_CATEGORIES:
-        return points, f"aa:{CATEGORY_EVIDENCE[task.category]}", letter
+        return points, f"bench:{CATEGORY_EVIDENCE[task.category]}", letter
     q = EVIDENCE_WEIGHT * points + (1.0 - EVIDENCE_WEIGHT) * letter_q
-    return q, f"aa:{CATEGORY_EVIDENCE[task.category]}+letter", letter
+    return q, f"bench:{CATEGORY_EVIDENCE[task.category]}+letter", letter
 
 
 def _evidence_points(
@@ -1320,7 +1369,7 @@ def _evidence_scale(
     vals = [
         v
         for m in catalog.get("models", [])
-        if isinstance(m, dict) and not _unmeasured(bench.get(str(m.get("id", ""))))
+        if isinstance(m, dict) and not _unmeasured_for(bench.get(str(m.get("id", ""))), key)
         for v in [_evidence(bench, str(m.get("id", "")), key)]
         if v is not None
     ]
@@ -1460,7 +1509,12 @@ def _platform_key(
 
 
 def _candidate_aa(c: Candidate, bench: dict[str, Any]) -> float | None:
-    return _evidence(bench, c.model_id, FRONTIER_INDEX, c.evidence_level)
+    direct = _evidence(bench, c.model_id, FRONTIER_INDEX, c.evidence_level)
+    if direct is not None or c.evidence_level is None:
+        return direct
+    if _single_effort_frontier(bench):
+        return estimated_aa_index(bench, c.model_id, c.evidence_level)
+    return None
 
 
 def rank(
@@ -1759,7 +1813,7 @@ LADDER_TIERS: Final[tuple[str, ...]] = ("cost", "balanced", "quality")
 # The posture each rung's effort follows (effort_for).
 TIER_BUDGET: Final[dict[str, str]] = {"cost": "cheap", "balanced": "balanced", "quality": "best"}
 # The frontier's quality axis: the figure /models and /recommend plot.
-FRONTIER_INDEX: Final[str] = "artificial_analysis_intelligence_index"
+FRONTIER_INDEX: Final[str] = "eci"
 
 
 @dataclass(frozen=True)
@@ -1846,6 +1900,7 @@ class Ladder:
                 "model_name": c.model_name,
                 "platform_id": c.platform_id,
                 "platform_name": c.platform_name,
+                "index": p.aa_index,
                 "aa_index": p.aa_index,
                 "price_usd": p.price_usd,
                 "list_price_usd": c.blended_price_usd,
@@ -2041,6 +2096,17 @@ def _allowed_levels(c: Candidate, task: Task, headroom: str, catalog: dict[str, 
     return [lv for lv in levels if EFFORT_LADDER.index(lv) <= ceiling]
 
 
+def _single_effort_frontier(bench: dict[str, Any]) -> bool:
+    """True when no measured model in ``bench`` carries multiple effort rows
+    for ``FRONTIER_INDEX`` (the Epoch AI ECI layout: one headline ECI row per
+    model). False in multi-effort benchmark suites and synthetic fixtures."""
+    return not any(
+        len(_aa_by_level(bench, m)) > 1
+        for m, r in bench.items()
+        if isinstance(r, dict) and not _unmeasured(r)
+    )
+
+
 def _at_level(
     c: Candidate,
     level: str | None,
@@ -2052,20 +2118,44 @@ def _at_level(
     k: float,
 ) -> Candidate:
     """``c`` run at ``level`` (None: its headline row, at the posture's
-    effort): quality from AA's row at that effort, and the requirement
-    penalty, effective cost and balanced-posture score that follow from it.
+    effort): quality from the benchmark row at that effort (or scaled from the
+    headline row via ``EFFORT_STEP_INDEX`` when the layer carries one headline
+    index row per model), and the requirement penalty, effective cost and
+    score that follow from it."""
+    single_effort = level is not None and _single_effort_frontier(bench)
+    est_eci = estimated_aa_index(bench, c.model_id, level) if single_effort and level else None
+    head_eci = _evidence(bench, c.model_id, FRONTIER_INDEX) if single_effort else None
+    delta_eci = (est_eci - head_eci) if (est_eci is not None and head_eci is not None) else 0.0
+    eci_span = (
+        max(scales[1].hi - scales[1].lo, 20.0)
+        if scales[1] is not None and scales[1].hi > scales[1].lo
+        else 40.0
+    )
 
-    The complexity's bar applies twice, in the task's category and in general
-    capability (the AA Intelligence Index, the planning measure): a hard task
-    needs a capable model as well as one that does its kind of work. A
-    category benchmark can saturate (on AA's long-context test most current
-    models score 74–85%, and an A-rated model clears the bar for hard work
-    from about 72%), and only the general figure then says a low-effort small
-    model is not up to it.
-    ``scales`` are the category's evidence scale and the planning one."""
     quality, source, letter = _quality(model, task, bench, scales[0], level)
     points = _evidence_points(c.model_id, task, bench, scales[0], level)
+    if single_effort and points is None and task.category != "speed":
+        if task.category == "planning" and est_eci is not None and scales[1] is not None:
+            points = scales[1].points(est_eci)
+            quality = points
+            source = f"bench:{FRONTIER_INDEX}"
+        else:
+            hq, hsrc, _ = _quality(model, task, bench, scales[0], None)
+            hpts = _evidence_points(c.model_id, task, bench, scales[0], None)
+            if hpts is not None:
+                shift = delta_eci * (100.0 / eci_span)
+                points = max(0.0, min(100.0, hpts + shift))
+                quality = max(0.0, min(100.0, hq + shift))
+                source = hsrc
+
     general, _, _ = _quality(model, replace(task, category="planning"), bench, scales[1], level)
+    if (
+        single_effort
+        and est_eci is not None
+        and scales[1] is not None
+        and _evidence(bench, c.model_id, FRONTIER_INDEX, level) is None
+    ):
+        general = scales[1].points(est_eci)
     penalty = SHORTFALL_SLOPE * max(0.0, c.requirement - min(quality, general))
     if level is None:
         # The headline row: only the general bar can change the candidate.
@@ -2128,15 +2218,25 @@ def effort_settings(
             out.append(c)
             continue
         measured = measured_levels(benchmarks, c.model_id)
-        levels: list[str | None] = [
-            lv for lv in _allowed_levels(c, task, headroom, catalog) if lv in measured
-        ]
+        allowed = _allowed_levels(c, task, headroom, catalog)
+        levels: list[str | None] = [lv for lv in allowed if lv in measured]
+        if measured and _single_effort_frontier(benchmarks):
+            head_lv = (benchmarks.get(c.model_id) or {}).get("effort") or (
+                benchmarks.get(c.model_id) or {}
+            ).get("aa_effort")
+            if (
+                isinstance(head_lv, str)
+                and head_lv in EFFORT_LADDER
+                and _evidence(benchmarks, c.model_id, FRONTIER_INDEX) is not None
+            ):
+                head_i = EFFORT_LADDER.index(head_lv)
+                levels = [lv for lv in allowed if EFFORT_LADDER.index(lv) <= head_i]
         if measured and not levels and c.fixed_effort is None:
             # Measured only at efforts this task does not run (Muse Spark 1.3
             # at xhigh and max, on a row capped at medium): nothing says how it
             # does at the ones it would. A plan that fixes the dial at a level
-            # AA has not measured (Grok 4.7 at medium on Plus) runs there
-            # anyway: its headline row stands for it.
+            # not measured (Grok 4.7 at medium on Plus) runs there anyway: its
+            # headline row stands for it.
             continue
         if headroom == "uncapped" and c.scarcity == 0:
             levels = levels[-1:]  # a free path runs at its top effort
@@ -2826,15 +2926,23 @@ def estimated_aa_index(bench: dict[str, Any], model_id: str, level: str) -> floa
         return None  # measured only at levels off the ladder (Gemini's minimal)
     a = max(anchors, key=EFFORT_LADDER.index) if lo else min(anchors, key=EFFORT_LADDER.index)
     shifts = []
+    any_multi = False
     for other in bench:
         if other == model_id or _unmeasured(bench[other]):
             continue
         row = _aa_by_level(bench, other)
+        if len(row) > 1:
+            any_multi = True
         if want in row and a in row:
             shifts.append(row[want] - row[a])
-    if not shifts:
-        return None
-    return round(have[a] + statistics.median(shifts), 1)
+    if shifts:
+        return round(have[a] + statistics.median(shifts), 1)
+    if not any_multi:
+        return round(have[a] + EFFORT_STEP_INDEX * (i - EFFORT_LADDER.index(a)), 1)
+    return None
+
+
+estimated_index = estimated_aa_index
 
 
 def ladder_aa(
@@ -2943,6 +3051,8 @@ def _option(
         "level_cell": (
             _layout.NONE if dial is None else _LEVEL_WORDS.get(normalize_level(level), level)
         ),
+        "index": aa,
+        "index_estimated": aa_estimated,
         "aa_index": aa,
         "aa_estimated": aa_estimated,
         "price_usd_per_1m": None if price is None else price[0],
@@ -3049,6 +3159,7 @@ def ladder_points(lad: Ladder, benchmarks: dict[str, Any]) -> list[dict[str, Any
                 "model_id": c.model_id,
                 "platform_id": c.platform_id,
                 "effort": c.evidence_level,
+                "index": round(aa + c.aa_estimate_penalty, 1),
                 "aa_index": round(aa + c.aa_estimate_penalty, 1),
                 "margin": c.aa_estimate_penalty,
                 "price_usd_per_1m": frontier_price(c),
@@ -3330,10 +3441,10 @@ def render_ladder_table(table: dict[str, Ladder]) -> str:
     lines = [
         "<ladder-table>",
         "This user's cost/quality frontier (the models they can run that score higher on "
-        "the AA Intelligence Index than any they can run for less), cheapest first:",
+        "the Epoch Capabilities Index than any they can run for less), cheapest first:",
         "  "
         + " < ".join(
-            f"{p.candidate.model_name} (AA {aa_text(p)}, ${p.candidate.blended_price_usd:.2f}/1M list)"
+            f"{p.candidate.model_name} (ECI {aa_text(p)}, ${p.candidate.blended_price_usd:.2f}/1M list)"
             for p in any_ladder.frontier
         ),
         "Rows: <category>/<complexity>[/novel]: COST | BALANCED | QUALITY, each "
