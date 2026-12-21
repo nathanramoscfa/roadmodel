@@ -35,7 +35,7 @@ export function RecommendIntro({
     },
     {
       title: yours ? "It reads your frontier" : "It reads the frontier",
-      body: `${modelCount} models, ${measuredCount} of them measured by Artificial Analysis, each at every effort level and priced at the tokens it writes there. ${
+      body: `${modelCount} models, ${measuredCount} of them measured in open benchmarks, each at every effort level and priced at the tokens it writes there. ${
         yours ? "The ones your plans and API keys reach" : "Together they"
       } form the cost/quality frontier below.`,
     },

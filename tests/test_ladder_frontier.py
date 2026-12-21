@@ -111,7 +111,7 @@ CATALOG: dict[str, Any] = {
 }
 
 BENCH: dict[str, Any] = {
-    mid: {"evaluations": {"artificial_analysis_intelligence_index": aa}}
+    mid: {"evaluations": {"eci": aa}}
     for mid, aa in {
         "lite": 20,
         "luna": 40,
@@ -309,7 +309,7 @@ def test_the_table_renders_every_row_and_the_frontier() -> None:
         scoring.ladder_table(BOTH, catalog=CATALOG, benchmarks=BENCH)
     )
     assert text.startswith("<ladder-table>") and text.endswith("</ladder-table>")
-    assert "Lite (AA 20, $0.20/1M list) < Luna" in text
+    assert "Lite (ECI 20, $0.20/1M list) < Luna" in text
     for category, complexity, novel in scoring.table_keys():
         assert f"\n{scoring.table_key(category, complexity, novel)}: COST = " in text
     assert (
@@ -800,7 +800,7 @@ def _with_sol(letter: str = "S") -> tuple[dict[str, Any], dict[str, Any]]:
     catalog = copy.deepcopy(CATALOG)
     catalog["models"].append(_model("sol", "Sol", 1.25, 10.0, letter, "openai"))
     catalog["access_methods"][1]["supports_models"].append("sol")
-    bench = {**BENCH, "sol": {"evaluations": {"artificial_analysis_intelligence_index": 51}}}
+    bench = {**BENCH, "sol": {"evaluations": {"eci": 51}}}
     return catalog, bench
 
 
@@ -1120,7 +1120,7 @@ def _with_per_token_muse() -> dict[str, Any]:
 
 MUSE_BENCH: dict[str, Any] = {
     **BENCH,
-    "muse": {"evaluations": {"artificial_analysis_intelligence_index": 48}},
+    "muse": {"evaluations": {"eci": 48}},
 }
 OPENROUTER_KEY = (
     "\n## Active API keys\n\n| Provider | Key present | Notes |\n| --- | --- | --- |\n"
@@ -1194,7 +1194,7 @@ def test_balanced_prefers_a_prepaid_point_over_a_per_token_one() -> None:
     cat = _with_per_token_muse()
     muse = next(m for m in cat["models"] if m["id"] == "muse")
     muse["input_price_per_1m"], muse["output_price_per_1m"] = 0.3, 1.5
-    bench = {**BENCH, "muse": {"evaluations": {"artificial_analysis_intelligence_index": 54}}}
+    bench = {**BENCH, "muse": {"evaluations": {"eci": 54}}}
     lad = scoring.ladder(
         scoring.Task("planning", "medium"),
         BOTH + OPENROUTER_KEY,
@@ -1224,10 +1224,9 @@ _LUNA_LEVELS = {"low": 20, "medium": 28, "high": 33, "xhigh": 39.5}
 
 def _bench_with_levels(**extra: dict[str, Any]) -> dict[str, Any]:
     bench = copy.deepcopy(BENCH)
-    bench["luna"]["aa_effort"] = "max"
+    bench["luna"]["effort"] = "max"
     bench["luna"]["effort_variants"] = {
-        level: {"evaluations": {"artificial_analysis_intelligence_index": aa}}
-        for level, aa in _LUNA_LEVELS.items()
+        level: {"evaluations": {"eci": aa}} for level, aa in _LUNA_LEVELS.items()
     }
     for mid, fields in extra.items():
         bench[mid].update(fields)
@@ -1274,12 +1273,12 @@ def test_a_model_measured_only_at_efforts_the_task_does_not_run_is_left_out() ->
     # most at xhigh, so nothing says how Sonnet does there. Without it, Sonnet
     # Old (46, planning 68.4) is the best model at its price and stands
     # between COST and QUALITY.
-    sonnet_old = {"evaluations": {"artificial_analysis_intelligence_index": 46}}
+    sonnet_old = {"evaluations": {"eci": 46}}
     lad = scoring.ladder(
         scoring.Task("planning", "medium"),
         BOTH,
         catalog=CATALOG,
-        benchmarks=_bench_with_levels(sonnet={"aa_effort": "max"}, **{"sonnet-old": sonnet_old}),
+        benchmarks=_bench_with_levels(sonnet={"effort": "max"}, **{"sonnet-old": sonnet_old}),
     )
     assert lad is not None
     assert "sonnet" not in {p.candidate.model_id for p in lad.points}
@@ -1307,11 +1306,13 @@ def test_a_hard_task_needs_general_capability_as_well_as_the_category() -> None:
 
 def test_with_composites_scores_each_effort_among_the_headline_rows() -> None:
     bench = {
-        "a": {"evaluations": {"scicode": 10, "terminalbench_v4_0": 10}},
-        "b": {"evaluations": {"scicode": 20, "terminalbench_v4_0": 20}},
+        "a": {"evaluations": {"lmarena_webdev": 10, "lmarena_agent": 10}},
+        "b": {"evaluations": {"lmarena_webdev": 20, "lmarena_agent": 20}},
         "c": {
-            "evaluations": {"scicode": 30, "terminalbench_v4_0": 30},
-            "effort_variants": {"low": {"evaluations": {"scicode": 15, "terminalbench_v4_0": 25}}},
+            "evaluations": {"lmarena_webdev": 30, "lmarena_agent": 30},
+            "effort_variants": {
+                "low": {"evaluations": {"lmarena_webdev": 15, "lmarena_agent": 25}}
+            },
         },
     }
     before = copy.deepcopy(bench)
@@ -1323,9 +1324,9 @@ def test_with_composites_scores_each_effort_among_the_headline_rows() -> None:
     )
     assert bench == before, "the caller's rows are not modified"
     assert scoring.measured_levels(out, "c") == {"low": out["c"]["effort_variants"]["low"]}
-    assert scoring._evidence(out, "c", "scicode", "low") == 15
-    assert scoring._evidence(out, "c", "scicode", "high") is None
-    assert scoring._evidence(out, "c", "scicode") == 30
+    assert scoring._evidence(out, "c", "lmarena_webdev", "low") == 15
+    assert scoring._evidence(out, "c", "lmarena_webdev", "high") is None
+    assert scoring._evidence(out, "c", "lmarena_webdev") == 30
 
 
 def test_a_tie_in_the_category_moves_balanced_one_measured_effort_up() -> None:
@@ -1340,10 +1341,10 @@ def test_a_tie_in_the_category_moves_balanced_one_measured_effort_up() -> None:
             m["tiers"]["multimodal"] = "A"
     bench = _bench_with_levels(
         sonnet={
-            "aa_effort": "max",
+            "effort": "max",
             "effort_variants": {
-                "high": {"evaluations": {"artificial_analysis_intelligence_index": 50}},
-                "xhigh": {"evaluations": {"artificial_analysis_intelligence_index": 53}},
+                "high": {"evaluations": {"eci": 50}},
+                "xhigh": {"evaluations": {"eci": 53}},
             },
         }
     )
@@ -1362,11 +1363,10 @@ def test_a_tie_in_the_category_moves_balanced_one_measured_effort_up() -> None:
 # --------------------------------------------------------------------------- #
 
 
-def _lcr_bench() -> dict[str, Any]:
-    # Long-context figures (scale 0.40..0.85). Opus at medium reads 0.84 on
-    # AA's long-context test and at high 0.83: a gap of 2.2 scaled points,
-    # inside the 6-point noise band, where the AA Index (56.5 vs 57.5) decides.
-    lcr = {
+def _agentic_tie_bench() -> dict[str, Any]:
+    # Agentic figures (scale 0.40..0.85). Opus at medium reads 0.84 and at
+    # high 0.83: a small gap inside the tie band, where ECI (56.5 vs 57.5) decides.
+    agent = {
         "lite": 0.40,
         "luna": 0.80,
         "sonnet": 0.82,
@@ -1375,12 +1375,12 @@ def _lcr_bench() -> dict[str, Any]:
         "astra": 0.80,
     }
     bench = copy.deepcopy(BENCH)
-    for mid, v in lcr.items():
-        bench[mid]["evaluations"]["lcr"] = v
-    bench["opus"]["aa_effort"] = "max"
+    for mid, v in agent.items():
+        bench[mid]["evaluations"]["lmarena_agent"] = v
+    bench["opus"]["effort"] = "max"
     bench["opus"]["effort_variants"] = {
-        "medium": {"evaluations": {"artificial_analysis_intelligence_index": 56.5, "lcr": 0.84}},
-        "high": {"evaluations": {"artificial_analysis_intelligence_index": 57.5, "lcr": 0.83}},
+        "medium": {"evaluations": {"eci": 56.5, "lmarena_agent": 0.84}},
+        "high": {"evaluations": {"eci": 57.5, "lmarena_agent": 0.83}},
     }
     return bench
 
@@ -1390,11 +1390,16 @@ def test_a_gap_within_the_noise_band_goes_to_the_higher_aa_index(
 ) -> None:
     def quality_pick() -> tuple[str, str]:
         lad = scoring.ladder(
-            scoring.Task("long-context", "medium"), BOTH, catalog=CATALOG, benchmarks=_lcr_bench()
+            scoring.Task("agentic", "medium"),
+            BOTH,
+            catalog=CATALOG,
+            benchmarks=_agentic_tie_bench(),
         )
         assert lad is not None
         return _picks(lad)["quality"]
 
+    monkeypatch.setattr(scoring, "_RANK_SCALED_KEYS", frozenset())
+    monkeypatch.setattr(scoring, "TIE_BAND", {"agentic": 10.0})
     assert quality_pick() == ("Opus", "high")
     # Read without the band, the 0.01 edge at medium would decide it.
     monkeypatch.setattr(scoring, "TIE_BAND", {})
@@ -1405,8 +1410,7 @@ def test_a_gap_within_the_noise_band_goes_to_the_higher_aa_index(
 def test_level_with_reads_the_band_on_measured_evidence_and_quality_otherwise() -> None:
     base = _ladder("planning", "medium").rungs["cost"].candidate
     a = replace(base, evidence_points=90.0, quality=80.0)
-    assert scoring._level_with(replace(a, evidence_points=84.5), a, "long-context")
-    assert not scoring._level_with(replace(a, evidence_points=83.5), a, "long-context")
+    assert scoring._level_with(replace(a, evidence_points=86.5), a, "knowledge")
     assert not scoring._level_with(replace(a, evidence_points=85.5), a, "knowledge")
     # Unmeasured in the category: its quality (the letter) decides.
     assert scoring._level_with(replace(a, evidence_points=None), a, "multimodal")
@@ -1560,7 +1564,7 @@ def test_the_header_classifies_high_volume_routine_work_as_speed() -> None:
 
 def test_rank_stands_each_model_at_its_best_measured_effort() -> None:
     task = scoring.Task("planning", "medium")
-    bench = _bench_with_levels(sonnet={"aa_effort": "max"})
+    bench = _bench_with_levels(sonnet={"effort": "max"})
     ranking = scoring.rank(task, BOTH, catalog=CATALOG, benchmarks=bench)
     luna = next(c for c in ranking.candidates if c.model_id == "luna")
     # Of the efforts Luna may run here (up to xhigh), only xhigh clears the

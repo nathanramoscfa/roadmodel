@@ -91,7 +91,7 @@ CATALOG: dict[str, Any] = {
 }
 
 BENCH: dict[str, Any] = {
-    mid: {"evaluations": {"artificial_analysis_intelligence_index": aa}}
+    mid: {"evaluations": {"eci": aa}}
     for mid, aa in {"lite": 20, "luna": 40, "sonnet": 55, "opus": 58, "astra": 52}.items()
 }
 
@@ -135,7 +135,7 @@ def _settings(
 
 
 RANKS = ("Pick", "Runner‑up", "Backup")
-FIELDS = ("Model", "Platform", "Level", "AA", "Price")
+FIELDS = ("Model", "Platform", "Level", "ECI", "Price")
 
 
 def _cells(line: str) -> list[str]:
@@ -170,7 +170,7 @@ def _option_cells(option: dict[str, Any] | None) -> dict[str, str]:
         "Model": f"**{option['model']}**",
         "Platform": option["platform"],
         "Level": option["level_cell"] + (" ↓" if option["stepped_down"] else ""),
-        "AA": scoring._aa_cell(option["aa_index"], option["aa_estimated"]),
+        "ECI": scoring._aa_cell(option["aa_index"], option["aa_estimated"]),
         "Price": "—"
         if price is None
         else ("" if option["price_measured"] else "≈") + f"${price:.2f}/1M",
@@ -451,7 +451,7 @@ def test_the_note_names_the_classification_the_ladder_was_ranked_for() -> None:
 
 
 def _aa(value: float) -> dict[str, Any]:
-    return {"evaluations": {"artificial_analysis_intelligence_index": value}}
+    return {"evaluations": {"eci": value}}
 
 
 def test_every_option_reads_its_models_index_at_its_own_effort() -> None:
@@ -461,7 +461,7 @@ def test_every_option_reads_its_models_index_at_its_own_effort() -> None:
     bench = {
         mid: {
             **_aa(aa),
-            "aa_effort": "max",
+            "effort": "max",
             "effort_variants": {lv: _aa(aa - 4 * (len(levels) - i)) for i, lv in enumerate(levels)},
         }
         for mid, aa in {"lite": 20, "luna": 40, "sonnet": 55, "opus": 58, "astra": 52}.items()
@@ -473,7 +473,7 @@ def test_every_option_reads_its_models_index_at_its_own_effort() -> None:
         # A pick at its dial's lowest level has no level below it to step to.
         for option in (o for o in _options(col) if o is not None):
             measured = scoring.measured_levels(bench, option["model_id"])[option["effort"]]
-            want = measured["evaluations"]["artificial_analysis_intelligence_index"]
+            want = measured["evaluations"]["eci"]
             assert option["aa_index"] == want
             checked += 1
     assert checked >= 7
@@ -481,11 +481,11 @@ def test_every_option_reads_its_models_index_at_its_own_effort() -> None:
     for tier in scoring.LADDER_TIERS:
         for rank, option in zip(RANKS, _options(got["columns"][tier]), strict=True):
             if option is not None:
-                assert cells[tier][rank]["AA"] == f"{option['aa_index']:g}"
+                assert cells[tier][rank]["ECI"] == f"{option['aa_index']:g}"
 
 
 def test_ladder_aa_index_reads_the_effort_or_estimates_it() -> None:
-    per_level = {"m": {**_aa(50), "aa_effort": "max", "effort_variants": {"low": _aa(30)}}}
+    per_level = {"m": {**_aa(50), "effort": "max", "effort_variants": {"low": _aa(30)}}}
     assert scoring.ladder_aa(per_level, "m", "max") == (50, False)
     assert scoring.ladder_aa(per_level, "m", "low") == (30, False)
     # Measured at other efforts only: estimated between them (2026-10-30, the
@@ -513,7 +513,7 @@ def test_an_unlabeled_aa_row_is_not_shown_at_a_level_the_operator_sets() -> None
             if option is not None:
                 assert option["aa_index"] is None
     _, cells = _tabled(got["markdown"])
-    assert {cells[t]["Pick"]["AA"] for t in scoring.LADDER_TIERS} == {"not measured"}
+    assert {cells[t]["Pick"]["ECI"] for t in scoring.LADDER_TIERS} == {"not measured"}
 
 
 def test_each_column_names_its_own_surfaces_dial() -> None:
@@ -708,7 +708,7 @@ def test_relayout_turns_a_ranked_table_into_the_ladder_table() -> None:
         "Model": "**GPT-6.1 Sol**",
         "Platform": "Codex",
         "Level": "High",
-        "AA": "50.2",
+        "ECI": "50.2",
         "Price": _priced("GPT-6.1 Sol", "High"),
     }
     assert cells["balanced"]["Backup"]["Level"] == "XHigh"
@@ -1065,13 +1065,13 @@ def test_relayout_moves_an_indented_ladder_to_the_rank_column_even_when_complete
         "Model": "**Opus**",
         "Platform": "Claude Code",
         "Level": "XHigh",
-        "AA": "not measured",
+        "ECI": "not measured",
         "Price": "$12.80/1M",
     }
     assert cells["balanced"]["Pick"]["Price"] == "≈$8.00/1M"
     assert cells["quality"]["Backup"]["Level"] == "High ↓"
     assert cells["balanced"]["Backup"]["Model"] == "none"
-    assert "AA" not in cells["cost"]["Backup"]
+    assert "ECI" not in cells["cost"]["Backup"]
     flat = " ".join(new.split())
     assert "Ranked for planning, medium complexity. ↓ the Pick" in flat
     assert "\n**Conversation:** Continue\n\n**Runs:** Balanced" in new
@@ -1426,7 +1426,7 @@ def test_a_point_prints_an_estimate_itself_and_says_how_far_below_it_ranks() -> 
         **BENCH,
         # Sonnet stands on roadmodel's estimate of 55, ranked 2 points below it.
         "sonnet": {
-            "evaluations": {"artificial_analysis_intelligence_index": 53.0},
+            "evaluations": {"eci": 53.0},
             "estimated": {"penalty": 2.0},
         },
     }

@@ -199,10 +199,12 @@ def cost_tier_for_price(price: float) -> str:
 # the multiplier of a model with none measured or derived. The same table as
 # roadmodel.scoring EFFORT_TOKEN_MULTIPLIER and web/lib/pick-effort.ts.
 EFFORT_TOKEN_MULTIPLIER = {"low": 0.6, "medium": 0.8, "high": 1.0, "xhigh": 1.6, "max": 2.5}
-_AA_INDEX = "artificial_analysis_intelligence_index"
-# A headline-benchmarks citation of AA's index (web/lib/benchmark-scores.ts
-# extractAaIndex): the phrase, then a figure before the clause ends.
-_CITED_AA_INDEX_RE = re.compile(r"(?:Artificial Analysis|AA) Intelligence Index[^;]*?\d")
+_AA_INDEX = "eci"
+# A headline-benchmarks citation of the index (web/lib/benchmark-scores.ts):
+# the phrase, then a figure before the clause ends.
+_CITED_AA_INDEX_RE = re.compile(
+    r"(?:Epoch Capabilities Index|ECI|(?:Artificial Analysis|AA) Intelligence Index)[^;]*?\d"
+)
 
 
 @dataclass(frozen=True)
@@ -249,8 +251,11 @@ def headline_effort(model_id: str, prose: str, data: PriceData) -> str | None:
     index; else roadmodel's estimate's effort; else none."""
     row = data.benchmarks.get(model_id)
     evaluations = row.get("evaluations") if isinstance(row, dict) else None
-    if isinstance(evaluations, dict) and _number(evaluations.get(_AA_INDEX)):
-        effort = row.get("aa_effort")  # type: ignore[union-attr]
+    if isinstance(evaluations, dict) and (
+        _number(evaluations.get(_AA_INDEX))
+        or _number(evaluations.get("artificial_analysis_intelligence_index"))
+    ):
+        effort = row.get("effort") or row.get("aa_effort")  # type: ignore[union-attr]
         return str(effort) if effort else None
     if _CITED_AA_INDEX_RE.search(prose):
         return None

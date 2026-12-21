@@ -29,7 +29,7 @@ WITH_NOVA["models"].append(_model("gemini-9-nova", "Gemini 9 Nova", 1.0, 5.0, "g
 
 
 def test_an_unmeasured_version_copies_its_newest_previous_version() -> None:
-    bench = {**UNMEASURED, "gpt-5-sol": BENCH["gpt-6-sol"] | {"aa_effort": "high"}}
+    bench = {**UNMEASURED, "gpt-5-sol": BENCH["gpt-6-sol"] | {"effort": "high"}}
     out = scoring.inherit_unmeasured(bench, WITH_NOVA)
     assert out["gpt-6.1-sol"] == {**BENCH["gpt-6-sol"], "inherited_from": "gpt-6-sol"}
     assert "gemini-9-nova" not in out  # a new series has no previous version
@@ -54,7 +54,7 @@ def test_the_loaded_rows_put_the_new_version_on_the_frontier(
     assert "gpt-6.1-sol" in {p.candidate.model_id for p in lad.frontier}
     # The engine's ladder table marks the copied figure as an estimate.
     table = scoring.render_ladder_table({"knowledge/medium": lad})
-    assert "GPT-6.1 Sol (AA ≈" in table
+    assert "GPT-6.1 Sol (ECI ≈" in table
 
 
 def test_without_the_copy_the_series_had_no_frontier_point() -> None:

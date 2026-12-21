@@ -105,9 +105,18 @@ COST = {"low": "low", "medium": "medium", "high": "high", "very-high": "very hig
 # replaces them with the current figures. A vendor-reported figure under the
 # same name ("... (DeepSeek-reported)") is a different claim and stays.
 _OWN_CLAUSE_RE = re.compile(
-    r"^(?:AA Intelligence Index|HLE|SciCode|Terminal-Bench 4\.0|AA-LCR)\s+\d"
+    r"^(?:Epoch Capabilities Index|LMArena WebDev(?:\s+(?:Elo|#\d+))?|LMArena Agent|"
+    r"GPQA Diamond|SimpleQA Verified|"
+    r"AA Intelligence Index|HLE|SciCode|Terminal-Bench 4\.0|AA-LCR|AA-Omniscience)\s+-?\d|"
+    r"^LMArena WebDev\s+(?:Elo|#\d+)"
 )
-_UNMEASURED_RE = re.compile(r"^Artificial Analysis has not measured ")
+_LEGACY_AA_RE = re.compile(
+    r"^(?:AA Intelligence Index|Artificial Analysis|AA-LCR|AA-Omniscience|"
+    r"Terminal-Bench 2\.1|Terminal-Bench Hard|τ²-bench banking|Output Speed)\b|"
+    r"\(AA\)",
+    re.IGNORECASE,
+)
+_UNMEASURED_RE = re.compile(r"^(?:Open benchmarks have|Artificial Analysis has) not measured ")
 
 
 @dataclass(frozen=True)
@@ -154,7 +163,7 @@ def load_models(selector_text: str, benchmarks: dict[str, Any]) -> list[Model]:
                 blended=_blended(m),
                 letters=m["tiers"],
                 bench=bench,
-                index=_num(evals.get("artificial_analysis_intelligence_index")),
+                index=_num(evals.get("eci")),
                 release=(bench or {}).get("release_date") or None,
                 maker=stale_claims.maker_of(m["id"]),
                 superseded_by=m["superseded_by"],
@@ -205,7 +214,7 @@ def _index_sentence(m: Model, catalog: list[Model]) -> str | None:
         return None
     measured = [o for o in catalog if o.index is not None]
     above = [o for o in measured if o.index > m.index]  # type: ignore[operator]
-    figure = f"Its AA Intelligence Index of {m.index:.1f}"
+    figure = f"Its Epoch Capabilities Index of {m.index:.1f}"
     if not above:
         return f"{figure} is the highest in the catalog."
     sentence = f"{figure} ranks {_ordinal(len(above) + 1)} of {len(measured)} measured models"
@@ -278,55 +287,62 @@ def split_clauses(text: str) -> list[str]:
     return [c.strip() for c in clauses if c.strip()]
 
 
-def aa_clauses(bench: dict[str, Any] | None) -> list[str]:
-    """The Artificial Analysis figures, in the catalog's established notation:
-    the composite first, then the benchmark behind each derived letter
-    (knowledge, coding, agentic, long context).
+def benchmark_clauses(bench: dict[str, Any] | None) -> list[str]:
+    """The open-benchmark figures (Epoch AI + LMArena, CC-BY 4.0): the
+    composite ECI first, then the benchmarks behind the derived letters
+    (coding, agentic, knowledge).
 
-    AA's tokens/s stays out: it is measured on the maker's own endpoint, so it
-    contradicts a hosted figure such as gpt-oss on Groq. The speed letter
+    First-party tokens/s stays out: it is measured on the direct API endpoint,
+    so it contradicts a hosted figure such as gpt-oss on Groq. The speed letter
     carries it (derive_ratings.py) and the /models grid shows it in its own
     column."""
     if not bench:
         return []
     ev = bench.get("evaluations") or {}
     out: list[str] = []
-    index = _num(ev.get("artificial_analysis_intelligence_index"))
+    index = _num(ev.get("eci"))
     if index is not None:
-        variant = _VARIANT_RE.search(str(bench.get("aa_name", "")))
-        out.append(
-            f"AA Intelligence Index {index:.1f}"
-            + (f" ({variant.group(1).lower()})" if variant else "")
-        )
-    # (label, key, scale, format): AA stores fractions; the catalog writes
-    # HLE as a percentage, SciCode and Terminal-Bench as points, AA-LCR as is.
+        effort = bench.get("effort")
+        if not isinstance(effort, str) or not effort:
+            variant = _VARIANT_RE.search(str(bench.get("aa_name", "")))
+            effort = variant.group(1).lower() if variant else None
+        out.append(f"Epoch Capabilities Index {index:.1f}" + (f" ({effort})" if effort else ""))
     figures: tuple[tuple[str, str, float, str], ...] = (
-        ("HLE", "hle", 100, "{:.1f}%"),
-        ("SciCode", "scicode", 100, "{:.1f}"),
-        ("Terminal-Bench 4.0", "terminalbench_v4_0", 100, "{:.1f}"),
-        ("AA-LCR", "lcr", 1, "{:.3f}"),
+        ("LMArena WebDev", "lmarena_webdev", 1, "{:.0f}"),
+        ("LMArena Agent", "lmarena_agent", 100, "{:.1f}"),
+        ("GPQA Diamond", "gpqa_diamond", 100, "{:.1f}%"),
+        ("SimpleQA Verified", "simpleqa_verified", 100, "{:.1f}%"),
     )
     for label, key, scale, fmt in figures:
         v = _num(ev.get(key))
         if v is not None:
-            out.append(f"{label} {fmt.format(v * scale)}")
+            scaled = v * scale
+            if abs(scaled) < 0.05:
+                scaled = 0.0
+            out.append(f"{label} {fmt.format(scaled)}")
     return out
 
 
+# Backward-compatible alias for callers and tests.
+aa_clauses = benchmark_clauses
+
+
 def headline(m: Model, current: str, catalog: list[Model], today: dt.date) -> str:
-    """The AA figures, then the field's other claims in order: a claim the data
-    contradicts is dropped, and a stale AA figure in a kept claim is updated."""
-    own = aa_clauses(m.bench)
+    """The open-benchmark figures, then the field's other claims in order: a
+    claim the data contradicts is dropped, and a stale benchmark figure in a
+    kept claim is updated."""
+    own = benchmark_clauses(m.bench)
     kept = [
         stale_claims.refresh_figures(c, m)
         for c in split_clauses(current)
         if not PROCESS_RE.search(c)
         and not _UNMEASURED_RE.match(c)
+        and not (_LEGACY_AA_RE.search(c) and "reported" not in c.lower())
         and not any(f.kind != "figure" for f in stale_claims.claims(c, m, catalog, today))
     ]
     if not own:
         # Commas, not a semicolon: the field's claims are ';'-separated.
-        note = f"Artificial Analysis has not measured {m.name} yet, so its letters are estimates"
+        note = f"Open benchmarks have not measured {m.name} yet, so its letters are estimates"
         return "; ".join([*kept, note])
     kept = [c for c in kept if not (_OWN_CLAUSE_RE.match(c) and "reported" not in c.lower())]
     return "; ".join(own + kept)
@@ -352,12 +368,14 @@ def owned_fields(
             out[field] = "empty"
         elif PROCESS_RE.search(text):
             out[field] = "describes the pipeline"
+        elif "Artificial Analysis" in text or "AA Intelligence Index" in text:
+            out[field] = "cites retired benchmark source"
         elif (
             field == "headline-benchmarks"
             and m.index is not None
-            and "Intelligence Index" not in text
+            and "Epoch Capabilities Index" not in text
         ):
-            out[field] = "cites no Artificial Analysis figure"
+            out[field] = "cites no open benchmark index figure"
         elif found := stale_claims.claims(text, m, catalog, today):
             out[field] = "; ".join(f'"{f.claim}": {f.why}' for f in found)
     return out

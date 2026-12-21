@@ -100,7 +100,7 @@ export function PinnedIndexAxis({
         fontSize={11.5}
         className="fill-brand-slate-500 dark:fill-brand-slate-400"
       >
-        AA Intelligence Index
+        Epoch Capabilities Index (ECI)
       </text>
     </svg>
   );
@@ -433,7 +433,8 @@ export function placeEveryLabel(
         const r = d.m.r;
         const onDot =
           d.m.cx - r < b.x + b.w && b.x < d.m.cx + r && d.m.cy - r < b.y + b.h && b.y < d.m.cy + r;
-        cost += onDot ? 120 : 40;
+        if (onDot) blocked += 4;
+        else cost += 40;
       } else if (through) {
         cost += 10;
       }

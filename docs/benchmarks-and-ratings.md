@@ -26,29 +26,32 @@ genuine best), then A, B, C, D:
 The selection algorithm reads the prompt's complexity to set a **minimum required
 rating** (High → S, Medium → A, Low → B) in the prompt's primary category, then picks
 the highest-rated *available* model that clears the bar, breaking ties by the
-secondary category and finally by cost. Six ratings (coding, planning, agentic,
-long-context, knowledge, speed) are measured wherever Artificial Analysis publishes their
-figure: planning, long-context and knowledge as the model's gap to the category
-leader, agentic as its rank on Terminal-Bench 4.0, coding as its rank on SciCode and
-Terminal-Bench 4.0 averaged, and speed as its output tokens per second on the provider's
-own API (S from 150, A from 100, B from 50, C from 25, else D). Planning reads the AA
-Intelligence Index, AA's composite of its whole evaluation suite, since no benchmark tests
-planning alone. Until a model is measured, roadmodel letters it by the same rules on an
-estimate: its launch benchmarks placed on the same scale and, for speed, the measured speed
-of the version it follows. A category with neither keeps the letter the daily catalog
-automation gave it, at most A. Multimodal is always an estimate, set from the public
-benchmarks below (plus model cards and first-party reports) and refreshed as new results
-land. A model an outside host serves (gpt-oss on Groq) is lettered for that host's speed.
+secondary category and finally by cost. Five ratings (coding, planning, agentic,
+knowledge, speed) are measured from open-licensed (CC-BY 4.0) Epoch AI and LMArena
+feeds plus first-party API throughput: planning as the model's gap to the category
+leader on the Epoch Capabilities Index (ECI), coding as its rank on LMArena WebDev and
+LMArena Agent averaged, agentic as its rank on LMArena Agent, knowledge as its rank on
+Epoch AI's first-party GPQA Diamond and SimpleQA Verified runs averaged, and speed as
+its first-party measured output tokens per second (S from 150, A from 100, B from 50,
+C from 25, else D). Planning reads ECI, Epoch AI's continuous cross-benchmark index,
+since no single benchmark tests planning alone. Until a model is measured, roadmodel
+letters it by the same rules on an estimate: its launch benchmarks placed on the same
+scale and, for speed, the measured speed of the version it follows. A category with
+neither keeps the letter the daily catalog automation gave it, at most A. Multimodal
+and long-context are curated from context-window specs and public benchmarks (plus
+model cards and first-party reports) and refreshed as new results land. A model an
+outside host serves (gpt-oss on Groq) is lettered for that host's speed.
 
 ## Benchmarks
 
-The recommender grounds its rationale in these leaderboards. Links verified
-2026-06-15.
+The recommender grounds its rationale in these leaderboards.
 
 | Benchmark | What it measures | Source |
 |-----------|------------------|--------|
-| LMArena | Human-preference Elo across general chat | <https://lmarena.ai/> |
-| Artificial Analysis Intelligence Index | Composite of 10 evaluations (v4.3: Humanity's Last Exam, SciCode, Terminal-Bench 4.0, AA-Omniscience, AutomationBench-AA, …); scores are not comparable across index versions | <https://artificialanalysis.ai/> |
+| Epoch Capabilities Index | Epoch AI's continuous cross-benchmark capability index linking evaluations onto one scale (CC-BY 4.0) | <https://epoch.ai/benchmarks> |
+| LMArena | Blind human-preference Elo and agent leaderboards across Text, WebDev, Agent, and Vision (CC-BY 4.0) | <https://lmarena.ai/> |
+| SimpleQA Verified | Short factual recall questions testing calibrated knowledge without web access | <https://epoch.ai/benchmarks> |
+| FrontierMath | Research-grade unpublished mathematics benchmark run first-party by Epoch AI | <https://epoch.ai/benchmarks> |
 | Aider polyglot | Coding across C++, Go, Java, JavaScript, Python, Rust | <https://aider.chat/docs/leaderboards/> |
 | SWE-bench Verified | Real GitHub issues (500-instance human-filtered subset) — the gold standard for software-engineering capability | <https://www.swebench.com/> |
 | LiveCodeBench | Contamination-free coding with rolling problems from LeetCode / AtCoder / Codeforces | <https://livecodebench.github.io/> |

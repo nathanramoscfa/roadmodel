@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Write docs/index-estimates.json: a day-one AA Index estimate for each catalog
-model Artificial Analysis has not measured, from its launch table (or, when
-that table is too thin, from later launch tables that list it).
+"""Write docs/index-estimates.json: a day-one Epoch Capabilities Index (ECI)
+estimate for each catalog model Epoch AI has not measured, from its launch
+table (or, when that table is too thin, from later launch tables that list it).
 
 Inputs: update/launch-tables.json (each vendor's launch-day benchmark table,
 columns as model ids) and docs/benchmarks.json (the anchors' measured index).
@@ -49,10 +49,10 @@ def build(tables_raw: bytes, bench: dict[str, Any], catalog: dict[str, Any]) -> 
     return {
         "schema_version": 1,
         "about": (
-            "roadmodel's estimate of each unmeasured catalog model's AA Intelligence Index, "
+            "roadmodel's estimate of each unmeasured catalog model's Epoch Capabilities Index (ECI), "
             "from its launch table, or from later launch tables that list it when its own is "
             "too thin (src/roadmodel/estimate.py). Shown ≈ on /models until "
-            "Artificial Analysis measures the model. Regenerate with "
+            "Epoch AI measures the model. Regenerate with "
             "update/build_index_estimates.py."
         ),
         "launch_tables_sha256": hashlib.sha256(tables_raw).hexdigest(),

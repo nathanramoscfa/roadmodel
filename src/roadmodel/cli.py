@@ -674,7 +674,7 @@ def ladder_command(
 
     The Cost / Balanced / Quality picks /recommend shows, each ranked three
     deep (pick, runner-up, and a backup from another maker) with each option's
-    effort and AA Index, read with every usage pool at headroom: a pool's state
+    effort and Epoch Capabilities Index (ECI), read with every usage pool at headroom: a pool's state
     never steers it. It names no column to run; the operator picks the option.
     """
     text = _scoring_user_context(user_context_path)
@@ -685,7 +685,7 @@ def ladder_command(
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
     if settings is None:
-        raise click.ClickException("no model in this user-context's pool carries an AA Index")
+        raise click.ClickException("no model in this user-context's pool carries an ECI score")
     if output.lower() == "json":
         click.echo(json.dumps(settings, indent=2, ensure_ascii=False))
         return

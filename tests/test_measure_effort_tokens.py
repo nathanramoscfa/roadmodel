@@ -530,12 +530,10 @@ def _aa_bench(**levels: dict[str, float]) -> dict[str, Any]:
     for mid, by in levels.items():
         top = max(by, key=scoring.EFFORT_LADDER.index)
         out[mid] = {
-            "aa_effort": top,
-            "evaluations": {"artificial_analysis_intelligence_index": by[top]},
+            "effort": top,
+            "evaluations": {"eci": by[top]},
             "effort_variants": {
-                lv: {"evaluations": {"artificial_analysis_intelligence_index": v}}
-                for lv, v in by.items()
-                if lv != top
+                lv: {"evaluations": {"eci": v}} for lv, v in by.items() if lv != top
             },
         }
     return out
@@ -556,9 +554,17 @@ def test_an_unmeasured_aa_effort_is_estimated_from_the_measured_ones() -> None:
     # Between two measured efforts: read between them.
     assert est(bench, "gap", "medium") == 32.5
     assert est(bench, "gap", "xhigh") == 37.5
-    # Nothing measured, or nobody measured at both: no estimate.
+    # Nothing measured returns None; single-effort-only benchmark layer uses
+    # the calibrated EFFORT_STEP_INDEX fallback, while a multi-effort layer
+    # missing the requested pair returns None.
     assert est(bench, "missing", "high") is None
-    assert est(_aa_bench(solo={"high": 50.0}), "solo", "max") is None
+    assert est(_aa_bench(solo={"high": 50.0}), "solo", "max") == round(
+        50.0 + 2 * scoring.EFFORT_STEP_INDEX, 1
+    )
+    assert (
+        est(_aa_bench(solo={"high": 50.0}, pair={"low": 20.0, "medium": 25.0}), "solo", "max")
+        is None
+    )
 
 
 def test_with_nothing_new_to_measure_the_top_ups_still_run(

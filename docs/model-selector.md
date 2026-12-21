@@ -781,11 +781,12 @@ Authoritative LLM leaderboards the AI may cite when justifying a model
 recommendation. When reasoning about a model's strength in a task
 category, ground the rationale in one of these sources by name.
 
-- LMArena — human-preference Elo across general chat (chatbot-arena.com)
-- Artificial Analysis Intelligence Index — composite of 10 evaluations
-  (v4.3: Humanity's Last Exam, SciCode, Terminal-Bench 4.0,
-  AA-Omniscience, AA-LCR, AA-Briefcase, GDPval-AA, AutomationBench-AA,
-  GDP.pdf, CritPt); scores are NOT comparable across index versions
+- Epoch Capabilities Index (ECI) — Epoch AI's cross-benchmark capability
+  index (epoch.ai/benchmarks, CC-BY 4.0), alongside Epoch AI's first-party
+  runs on GPQA Diamond, SimpleQA Verified, FrontierMath Tiers 1–3, and
+  OTIS Mock AIME
+- LMArena — human-preference Elo and agent leaderboards across Text,
+  WebDev, Agent, and Vision (lmarena.ai, CC-BY 4.0)
 - Aider polyglot — coding across C++, Go, Java, JavaScript, Python, Rust
 - SWE-bench Verified — real GitHub issues, 500-instance human-filtered
   subset; gold standard for software-engineering capability
@@ -857,52 +858,26 @@ Tier ratings:
 #### Fable 5.2 — `claude-fable-5.2`
 
 - **Pricing:** Input $8.00/M · Output $40.00/M
-- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **S** · Long-context **S** · Knowledge **S** · Speed **B**
-- **Headline benchmarks:** Artificial Analysis has not measured Fable 5.2 yet, so its letters are estimates
+- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **S** · Long-context **S** · Knowledge **S** · Speed **A**
+- **Headline benchmarks:** Epoch Capabilities Index 172.5 (max); LMArena WebDev 1818; LMArena Agent 34.6; GPQA Diamond 96.0%; SimpleQA Verified 94.0%
 - **Pricing notes:** Provider-direct Anthropic API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge at a very high price.
+- **Best for:** Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge, with fast output, at a very high price. Its Epoch Capabilities Index of 172.5 ranks 2nd of 25 measured models.
 
 #### GPT-6.2 Astra — `gpt-6.2-astra`
 
 - **Pricing:** Input $8.00/M · Output $40.00/M
-- **Tier ratings:** Coding **A** · Planning **S** · Agentic **S** · Multimodal **B** · Long-context **S** · Knowledge **A** · Speed **B**
-- **Headline benchmarks:** Artificial Analysis has not measured GPT-6.2 Astra yet, so its letters are estimates
+- **Tier ratings:** Coding **A** · Planning **S** · Agentic **A** · Multimodal **B** · Long-context **S** · Knowledge **S** · Speed **B**
+- **Headline benchmarks:** Epoch Capabilities Index 170.9 (max); LMArena WebDev 1777; LMArena Agent 14.5; GPQA Diamond 96.8%; SimpleQA Verified 78.5%
 - **Pricing notes:** Provider-direct OpenAI API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class planning, agentic work and long context, plus strong coding and knowledge, at a very high price.
+- **Best for:** Frontier-class planning, long context and knowledge, plus strong coding and agentic work, at a very high price. Its Epoch Capabilities Index of 170.9 ranks 3rd of 25 measured models. Superseded by GPT-6.3 Astra.
 
 #### Opus 5.5 — `claude-opus-5-5`
 
 - **Pricing:** Input $4.00/M · Output $20.00/M
-- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **S** · Knowledge **S** · Speed **B**
-- **Headline benchmarks:** AA Intelligence Index 57.6 (max); HLE 61.4% (max); SciCode 66.9 (max); AA-LCR 0.847
+- **Tier ratings:** Coding **S** · Planning **A** · Agentic **S** · Multimodal **A** · Long-context **S** · Knowledge **A** · Speed **A**
+- **Headline benchmarks:** Epoch Capabilities Index 168.2 (max); LMArena WebDev 1819; LMArena Agent 27.6; GPQA Diamond 94.1%; SimpleQA Verified 72.2%
 - **Pricing notes:** Requires Max Mode on legacy request-based plans; Fast mode (`claude-opus-5-5-fast`) requires Max Mode on legacy request-based plans; 20% cheaper than Claude Opus 5 on input and output; Prompt-cache reads are $0.20/M (0.05x input), down from 0.10x input on Claude Opus 5; Regional and US-only endpoints are priced 10% higher ($4.40/M input, $22/M output); Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)
-- **Best for:** Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, at a very high price. Its AA Intelligence Index of 57.6 is the highest in the catalog.
-
-#### GPT-6.3 Astra — `gpt-6.3-astra`
-
-- **Pricing:** Input $8.00/M · Output $40.00/M
-- **Tier ratings:** Coding **A** · Planning **S** · Agentic **S** · Multimodal **B** · Long-context **S** · Knowledge **A** · Speed **B**
-- **Headline benchmarks:** Artificial Analysis has not measured GPT-6.3 Astra yet, so its letters are estimates
-- **Pricing notes:** Provider-direct OpenAI API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class planning, agentic work and long context, plus strong coding and knowledge, at a very high price.
-
-### High Cost Tier
-
-#### Gemini Neon — `gemini-4-neon`
-
-- **Pricing:** Input $3.00/M · Output $15.00/M
-- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **S** · Speed **B**
-- **Headline benchmarks:** Artificial Analysis has not measured Gemini Neon yet, so its letters are estimates
-- **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class coding, planning, agentic work and knowledge, plus strong multimodal input and long context, at a high price. It is the cheapest model in the catalog rated S for knowledge.
-
-#### Gemini Carbon — `gemini-4-carbon`
-
-- **Pricing:** Input $4.00/M · Output $20.00/M
-- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **S** · Long-context **S** · Knowledge **S** · Speed **B**
-- **Headline benchmarks:** Artificial Analysis has not measured Gemini Carbon yet, so its letters are estimates
-- **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class coding, planning, agentic work, multimodal input, long context and knowledge at a high price.
+- **Best for:** Frontier-class coding, agentic work and long context, plus strong planning, multimodal input and knowledge, with fast output, at a very high price. Its Epoch Capabilities Index of 168.2 ranks 7th of 25 measured models.
 
 #### Fable 5 — `claude-fable-5`
 
@@ -911,6 +886,24 @@ Tier ratings:
 - **Headline benchmarks:** AA Intelligence Index 49.6 (max); HLE 55.5% (max); Terminal-Bench Hard 62.9 (top-tier); τ²-bench retail pass_1 98.5%
 - **Pricing notes:** Hidden by default; Requires data retention approval for Enterprise customers, Teams and individual customers with Privacy Mode enabled; Anthropic stores agent input and output data for harm-prevention processes; this data is not used to train or improve Anthropic models or products; Requests that trip a security guardrail are automatically routed to Claude Opus; About 2x the cost of Claude Opus 5; Requires Max Mode on legacy request-based plans
 - **Best for:** Frontier-class coding, agentic work and multimodal input, plus strong planning, long context and knowledge, at a very high price. Its AA Intelligence Index of 49.6 ranks 9th of 59 measured models. Weakest at speed (D). Superseded by Fable 5.1.
+
+### High Cost Tier
+
+#### Gemini Neon — `gemini-4-neon`
+
+- **Pricing:** Input $3.00/M · Output $15.00/M
+- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
+- **Headline benchmarks:** Epoch Capabilities Index 170.5 (xhigh); LMArena WebDev 1759; LMArena Agent 24.0; GPQA Diamond 96.3%; SimpleQA Verified 75.2%
+- **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
+- **Best for:** Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.5 ranks 4th of 25 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for coding, planning and agentic work.
+
+#### Gemini Carbon — `gemini-4-carbon`
+
+- **Pricing:** Input $4.00/M · Output $20.00/M
+- **Tier ratings:** Coding **A** · Planning **A** · Agentic **S** · Multimodal **S** · Long-context **S** · Knowledge **S** · Speed **A**
+- **Headline benchmarks:** Epoch Capabilities Index 169.1 (high); LMArena WebDev 1757; LMArena Agent 21.2; GPQA Diamond 96.5%; SimpleQA Verified 77.7%
+- **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
+- **Best for:** Frontier-class agentic work, multimodal input, long context and knowledge, plus strong coding and planning, with fast output, at a high price. Its Epoch Capabilities Index of 169.1 ranks 5th of 25 measured models. It is the cheapest model in the catalog rated S for knowledge.
 
 #### GPT-6 Astra — `gpt-6-astra`
 
@@ -949,10 +942,10 @@ Tier ratings:
 #### Gemini Hydrogen — `gemini-4-hydrogen`
 
 - **Pricing:** Input $1.50/M · Output $7.50/M
-- **Tier ratings:** Coding **A** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
-- **Headline benchmarks:** Artificial Analysis has not measured Gemini Hydrogen yet, so its letters are estimates
+- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **S**
+- **Headline benchmarks:** Epoch Capabilities Index 165.8 (xhigh); LMArena WebDev 1698; LMArena Agent 16.3; GPQA Diamond 96.8%; SimpleQA Verified 70.9%
 - **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a medium price.
+- **Best for:** Strong coding, planning, agentic work, multimodal input, long context and knowledge, with very fast output, at a medium price. Its Epoch Capabilities Index of 165.8 ranks 10th of 25 measured models.
 
 #### GPT-5.5 — `gpt-5.5`
 
@@ -973,10 +966,10 @@ Tier ratings:
 #### Muse Wonder — `muse-wonder`
 
 - **Pricing:** Input $4.00/M · Output $20.00/M
-- **Tier ratings:** Coding **S** · Planning **A** · Agentic **S** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **A**
-- **Headline benchmarks:** AA Intelligence Index 52.4 (max); HLE 50.1%; SciCode 60.3; Terminal-Bench 4.0 52.0; AA-LCR 0.807; 1M-token context in Cursor Max Mode
+- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **S**
+- **Headline benchmarks:** Epoch Capabilities Index 161.4 (max); LMArena WebDev 1642; LMArena Agent 1.6; 1M-token context in Cursor Max Mode
 - **Pricing notes:** Up to 1M tokens in Max Mode at the same per-token rates (no long-context surcharge); Cached input is billed at $0.20 per million tokens with no separate cache-write charge
-- **Best for:** Frontier-class coding and agentic work, plus strong planning, long context and knowledge, with fast output, at a medium price. Its AA Intelligence Index of 52.4 ranks 3rd of 17 measured models.
+- **Best for:** Strong coding, planning, agentic work, long context and knowledge, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.4 ranks 11th of 25 measured models.
 
 #### Opus 4.7 — `opus-4.7`
 
@@ -994,13 +987,13 @@ Tier ratings:
 - **Pricing notes:** Hidden by default; Requires Max Mode on legacy request-based plans; Fast mode (`claude-opus-4-8-fast`) requires Max Mode on legacy request-based plans; Fast mode is 3x lower per-token pricing than Opus 4.7 fast mode; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)
 - **Best for:** Strong coding, planning, agentic work, multimodal input, long context and knowledge at a very high price. Its AA Intelligence Index of 41.8 ranks 19th of 59 measured models. Weakest at speed (D). Superseded by Opus 5.5.
 
-#### Sonnet 4.6 — `sonnet-4.6`
+#### GPT-6.3 Astra — `gpt-6.3-astra`
 
-- **Pricing:** Input $3.00/M · Output $15.00/M
-- **Tier ratings:** Coding **B** · Planning **B** · Agentic **B** · Multimodal **A** · Long-context **A** · Knowledge **B** · Speed **B**
-- **Headline benchmarks:** AA Intelligence Index 30.1 (max); HLE 33.6%; SciCode 50.1; Terminal-Bench 4.0 3.0; AA-LCR 0.800; LMArena Text Elo 1457.8 (#41); AA-Omniscience 12.4
-- **Pricing notes:** Hidden by default; Requires Max Mode on legacy request-based plans; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)
-- **Best for:** Strong multimodal input and long context at a high price. Its AA Intelligence Index of 30.1 ranks 25th of 41 measured models. Superseded by Sonnet 5.5.
+- **Pricing:** Input $8.00/M · Output $40.00/M
+- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **B** · Long-context **S** · Knowledge **S** · Speed **C**
+- **Headline benchmarks:** Epoch Capabilities Index 174.7 (max); LMArena WebDev 1942; LMArena Agent 29.4; GPQA Diamond 96.5%; SimpleQA Verified 76.4%
+- **Pricing notes:** Provider-direct OpenAI API per-token pricing (not via the Cursor pool)
+- **Best for:** Frontier-class coding, planning, agentic work, long context and knowledge at a medium price. Its Epoch Capabilities Index of 174.7 is the highest in the catalog. Weakest at speed (C).
 
 ### Low Cost Tier
 
@@ -1039,10 +1032,10 @@ Tier ratings:
 #### Gemini 3.8 Flash — `gemini-3.8-flash`
 
 - **Pricing:** Input $0.75/M · Output $3.75/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **S** · Long-context **A** · Knowledge **A** · Speed **A**
-- **Headline benchmarks:** AA Intelligence Index 40.9 (high); HLE 47.8%; SciCode 56.6; Terminal-Bench 4.0 19.7; AA-LCR 0.813; Terminal-Bench 2.1 87.6; Output Speed 122.1 tokens/s
+- **Tier ratings:** Coding **B** · Planning **B** · Agentic **B** · Multimodal **S** · Long-context **A** · Knowledge **A** · Speed **S**
+- **Headline benchmarks:** Epoch Capabilities Index 158.9 (high); LMArena WebDev 1584; LMArena Agent 0.5; GPQA Diamond 95.4%; SimpleQA Verified 69.7%
 - **Pricing notes:** -
-- **Best for:** Frontier-class multimodal input, plus strong coding, planning, agentic work, long context and knowledge, with fast output, at a low price. Its AA Intelligence Index of 40.9 ranks 10th of 17 measured models. It is the cheapest model in the catalog rated S for multimodal input.
+- **Best for:** Frontier-class multimodal input, plus strong long context and knowledge, with very fast output, at a low price. Its Epoch Capabilities Index of 158.9 ranks 14th of 25 measured models. It is the cheapest model in the catalog rated S for multimodal input.
 
 #### GPT-5.6 Luna — `gpt-5.6-luna`
 
@@ -1055,10 +1048,10 @@ Tier ratings:
 #### Grok 4.7 — `grok-4.7`
 
 - **Pricing:** Input $2.00/M · Output $6.00/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **B**
-- **Headline benchmarks:** AA Intelligence Index 46.4 (xhigh) / 46.3 (high); HLE 43.1% (xhigh); SciCode 57.4; AA-LCR 0.767
+- **Tier ratings:** Coding **B** · Planning **B** · Agentic **B** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **B**
+- **Headline benchmarks:** Epoch Capabilities Index 156.6 (xhigh); LMArena WebDev 1640; LMArena Agent -0.1; GPQA Diamond 92.7%; SimpleQA Verified 56.0%
 - **Pricing notes:** Jointly trained by Cursor and SpaceXAI; Long context (>256k input tokens) is billed at 2x standard rates, up to 500k; Fast mode is available at 2x pricing; Fast mode for long context (>256k) is billed at 3x standard rates
-- **Best for:** Strong coding, planning, agentic work, long context and knowledge at a low price. Its AA Intelligence Index of 46.4 ranks 5th of 17 measured models.
+- **Best for:** Strong long context and knowledge at a low price. Its Epoch Capabilities Index of 156.6 ranks 19th of 25 measured models.
 
 #### Haiku 4.5 — `claude-4.5-haiku`
 
@@ -1071,18 +1064,18 @@ Tier ratings:
 #### Haiku 5.5 — `claude-haiku-5-5`
 
 - **Pricing:** Input $0.10/M · Output $0.50/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **S**
-- **Headline benchmarks:** AA Intelligence Index 43.4 (max); HLE 44.4%; SciCode 55.0; Terminal-Bench 4.0 32.8; AA-LCR 0.827; 1M-token context; 128K max output
+- **Tier ratings:** Coding **B** · Planning **A** · Agentic **B** · Multimodal **B** · Long-context **A** · Knowledge **D** · Speed **S**
+- **Headline benchmarks:** Epoch Capabilities Index 160.2 (max); LMArena WebDev 1595; LMArena Agent 0.0; GPQA Diamond 89.6%; SimpleQA Verified 23.8%; 1M-token context; 128K max output
 - **Pricing notes:** Requires Max Mode on legacy request-based plans; Requests above 100k input tokens bill at 5x the standard rates ($0.50/M input, $0.625/M cache write, $0.05/M cache read, $2.50/M output); 90% cheaper than Claude 4.5 Haiku on input and output for requests up to 100k input tokens
-- **Best for:** Strong coding, planning, agentic work, long context and knowledge, with very fast output, at a low price. Its AA Intelligence Index of 43.4 ranks 8th of 17 measured models, the highest of any model at its price or lower.
+- **Best for:** Strong planning and long context, with very fast output, at a low price. Its Epoch Capabilities Index of 160.2 ranks 12th of 25 measured models, the highest of any model at its price or lower. Weakest at knowledge (D).
 
 #### Muse Spark 1.3 — `muse-spark-1.3`
 
 - **Pricing:** Input $1.25/M · Output $4.25/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **B**
-- **Headline benchmarks:** AA Intelligence Index 48.1 (max); HLE 48.7%; SciCode 58.8; Terminal-Bench 4.0 33.3; AA-LCR 0.830
+- **Tier ratings:** Coding **A** · Planning **B** · Agentic **A** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **S**
+- **Headline benchmarks:** Epoch Capabilities Index 158.3 (max); LMArena WebDev 1651; LMArena Agent 1.3
 - **Pricing notes:** Requires Max Mode on legacy request-based plans; Up to 1M tokens in Max Mode at the same per-token rates (no long-context surcharge); Cached input is billed at $0.15 per million tokens with no separate cache-write charge
-- **Best for:** Strong coding, planning, agentic work, long context and knowledge at a low price. Its AA Intelligence Index of 48.1 ranks 4th of 17 measured models, the highest of any model at its price or lower.
+- **Best for:** Strong coding, agentic work, long context and knowledge, with very fast output, at a low price. Its Epoch Capabilities Index of 158.3 ranks 16th of 25 measured models.
 
 #### GPT-5.4 Mini — `gpt-5.4-mini`
 
@@ -1095,10 +1088,10 @@ Tier ratings:
 #### Kimi K2.7 Code — `kimi-k2.7-code`
 
 - **Pricing:** Input $0.95/M · Output $4.00/M
-- **Tier ratings:** Coding **B** · Planning **B** · Agentic **B** · Multimodal **D** · Long-context **A** · Knowledge **B** · Speed **C**
-- **Headline benchmarks:** AA Intelligence Index 25.8; τ²-bench retail pass_1 90.1%; LMArena WebDev Elo 1471
+- **Tier ratings:** Coding **B** · Planning **B** · Agentic **B** · Multimodal **D** · Long-context **A** · Knowledge **D** · Speed **A**
+- **Headline benchmarks:** Epoch Capabilities Index 151.2; LMArena WebDev 1475; GPQA Diamond 87.9%; SimpleQA Verified 36.5%; τ²-bench retail pass_1 90.1%
 - **Pricing notes:** Hidden by default
-- **Best for:** Strong long context at a low price. Its AA Intelligence Index of 25.8 ranks 13th of 17 measured models. Weakest at multimodal input (D), then speed (C).
+- **Best for:** Strong long context, with fast output, at a low price. Its Epoch Capabilities Index of 151.2 ranks 22nd of 25 measured models. Weakest at multimodal input and knowledge (D).
 
 #### Gemini 3 Flash — `gemini-3-flash`
 
@@ -1112,7 +1105,7 @@ Tier ratings:
 
 - **Pricing:** Input $0.50/M · Output $2.50/M
 - **Tier ratings:** Coding **A** · Planning **B** · Agentic **A** · Multimodal **D** · Long-context **B** · Knowledge **B** · Speed **A**
-- **Headline benchmarks:** Composer 2 family successor at the same output price ($2.50/M); Cursor's release notes claim substantial intelligence + behavior improvements over Composer 2 trained on ~25x more synthetic tasks; Artificial Analysis has not measured Composer 2.5 yet, so its letters are estimates
+- **Headline benchmarks:** Composer 2 family successor at the same output price ($2.50/M); Cursor's release notes claim substantial intelligence + behavior improvements over Composer 2 trained on ~25x more synthetic tasks; Open benchmarks have not measured Composer 2.5 yet, so its letters are estimates
 - **Pricing notes:** -
 - **Best for:** Strong coding and agentic work, with fast output, at a low price. Weakest at multimodal input (D).
 
@@ -1128,9 +1121,9 @@ Tier ratings:
 
 - **Pricing:** Input $0.30/M · Output $2.50/M
 - **Tier ratings:** Coding **B** · Planning **C** · Agentic **B** · Multimodal **B** · Long-context **A** · Knowledge **C** · Speed **S**
-- **Headline benchmarks:** AA Intelligence Index 22.2; HLE 18.8%; SciCode 41.3; Terminal-Bench 4.0 1.0; AA-LCR 0.760
+- **Headline benchmarks:** Epoch Capabilities Index 145.4 (high); LMArena WebDev 1435; GPQA Diamond 83.3%
 - **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
-- **Best for:** Strong long context, with very fast output, at a low price. Its AA Intelligence Index of 22.2 ranks 14th of 17 measured models. Weakest at planning and knowledge (C).
+- **Best for:** Strong long context, with very fast output, at a low price. Its Epoch Capabilities Index of 145.4 ranks 23rd of 25 measured models. Weakest at planning and knowledge (C).
 
 #### Gemini 3.1 Flash-Lite — `gemini-3.1-flash-lite`
 
@@ -1167,10 +1160,10 @@ Tier ratings:
 #### GPT-6 Luna — `gpt-6-luna`
 
 - **Pricing:** Input $0.10/M · Output $0.50/M
-- **Tier ratings:** Coding **B** · Planning **A** · Agentic **B** · Multimodal **B** · Long-context **A** · Knowledge **B** · Speed **A**
-- **Headline benchmarks:** AA Intelligence Index 38.1 (max); HLE 38.5%; SciCode 54.6; Terminal-Bench 4.0 12.6; AA-LCR 0.833; LMArena WebDev #32 (Elo 1578.7)
+- **Tier ratings:** Coding **D** · Planning **B** · Agentic **D** · Multimodal **B** · Long-context **A** · Knowledge **B** · Speed **A**
+- **Headline benchmarks:** Epoch Capabilities Index 156.7 (max); LMArena WebDev 1580; LMArena Agent -1.1; GPQA Diamond 90.5%; SimpleQA Verified 41.4%
 - **Pricing notes:** Provider-direct OpenAI API per-token pricing (not via the Cursor pool)
-- **Best for:** Strong planning and long context, with fast output, at a low price. Its AA Intelligence Index of 38.1 ranks 12th of 17 measured models.
+- **Best for:** Strong long context, with fast output, at a low price. Its Epoch Capabilities Index of 156.7 ranks 18th of 25 measured models. Weakest at coding and agentic work (D).
 
 #### DeepSeek-V4-Pro — `deepseek-v4-pro`
 
@@ -1183,18 +1176,18 @@ Tier ratings:
 #### DeepSeek-V4.1-Flash — `deepseek-flash`
 
 - **Pricing:** Input $0.15/M · Output $0.60/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **C** · Long-context **S** · Knowledge **B** · Speed **A**
-- **Headline benchmarks:** AA Intelligence Index 39.5 (max) — independently measured by Artificial Analysis (v4.3; the retired V4-Flash-0731 scored 34.3 and V4-Pro 36.0 on the same index); ~229 tokens/s median output (AA); Terminal-Bench 2.1 90.6, Terminal-Bench 4.0 31.2, DeepSWE v1.1 74.2, HLE 36.8%, GPQA Diamond 90.9, Codeforces 3471, MMMU-Pro 56.5 (all DeepSeek-reported, max effort); 1M-token context; image input supported (V4-Flash-Vision-Exp folded in)
+- **Tier ratings:** Coding **A** · Planning **B** · Agentic **A** · Multimodal **C** · Long-context **S** · Knowledge **B** · Speed **S**
+- **Headline benchmarks:** Epoch Capabilities Index 159.0 (max); LMArena WebDev 1710; LMArena Agent 5.3; GPQA Diamond 93.2%; SimpleQA Verified 42.5%; Terminal-Bench 2.1 90.6, Terminal-Bench 4.0 31.2, DeepSWE v1.1 74.2, HLE 36.8%, GPQA Diamond 90.9, Codeforces 3471, MMMU-Pro 56.5 (all DeepSeek-reported, max effort); 1M-token context; image input supported (V4-Flash-Vision-Exp folded in)
 - **Pricing notes:** Provider-direct DeepSeek API per-token pricing (not via the Cursor pool). Listed price is DeepSeek's OFF-PEAK rate (all hours except 01:00–04:00 and 06:00–10:00 UTC Mon–Fri, i.e. ~79% of the week incl. all US/EU working hours); peak is 2×: $0.30 input / $1.20 output per 1M — aggregators such as OpenRouter list the peak rate. Cache-hit input $0.003/M off-peak ($0.006/M peak). The legacy model names deepseek-v4-flash and deepseek-v4-flash-vision-exp are still accepted by the API but are served by this model at this price.
-- **Best for:** Frontier-class long context, plus strong coding, planning and agentic work, with fast output, at a low price. Its AA Intelligence Index of 39.5 ranks 11th of 17 measured models. It is the cheapest model in the catalog rated S for long context. Weakest at multimodal input (C).
+- **Best for:** Frontier-class long context, plus strong coding and agentic work, with very fast output, at a low price. Its Epoch Capabilities Index of 159.0 ranks 13th of 25 measured models. It is the cheapest model in the catalog rated S for long context. Weakest at multimodal input (C).
 
 #### Mistral Small 4 — `mistral-small-4`
 
 - **Pricing:** Input $0.15/M · Output $0.60/M
 - **Tier ratings:** Coding **D** · Planning **C** · Agentic **D** · Multimodal **B** · Long-context **C** · Knowledge **D** · Speed **S**
-- **Headline benchmarks:** AA Intelligence Index 11.3 (independently measured by Artificial Analysis); compact Mixture-of-Experts unifying the former Small / Magistral / Pixtral / Devstral lines; adjustable reasoning_effort; multimodal (text + image)
+- **Headline benchmarks:** compact Mixture-of-Experts unifying the former Small / Magistral / Pixtral / Devstral lines; adjustable reasoning_effort; multimodal (text + image); Open benchmarks have not measured Mistral Small 4 yet, so its letters are estimates
 - **Pricing notes:** Provider-direct Mistral API per-token pricing (not via the Cursor pool); eu-jurisdiction
-- **Best for:** Competent multimodal input, with very fast output, at a low price. Its AA Intelligence Index of 11.3 ranks 16th of 17 measured models. Weakest at coding, agentic work and knowledge (D), then planning and long context (C).
+- **Best for:** Competent multimodal input, with very fast output, at a low price. Weakest at coding, agentic work and knowledge (D), then planning and long context (C).
 
 #### Mistral Large 3 — `mistral-large-3`
 
@@ -1223,18 +1216,18 @@ Tier ratings:
 #### GLM-5.3 — `glm-5.3`
 
 - **Pricing:** Input $1.40/M · Output $4.40/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **S** · Multimodal **D** · Long-context **A** · Knowledge **A** · Speed **B**
-- **Headline benchmarks:** AA Intelligence Index 44.8 (max); HLE 42.3%; SciCode 59.0; Terminal-Bench 4.0 41.9; AA-LCR 0.797; LMArena Text Elo 1471.4 (#26); LMArena Text coding Elo 1496.7 (#27); LMArena WebDev Elo 1623.0 (#20)
+- **Tier ratings:** Coding **C** · Planning **B** · Agentic **C** · Multimodal **D** · Long-context **A** · Knowledge **B** · Speed **S**
+- **Headline benchmarks:** Epoch Capabilities Index 157.1 (max); LMArena WebDev 1622; LMArena Agent -0.4; GPQA Diamond 90.9%; SimpleQA Verified 41.0%; LMArena Text Elo 1471.4 (#26); LMArena Text coding Elo 1496.7 (#27)
 - **Pricing notes:** Hidden by default; Same per-token rates as GLM 5.2
-- **Best for:** Frontier-class agentic work, plus strong coding, planning, long context and knowledge, at a low price. Its AA Intelligence Index of 44.8 ranks 6th of 17 measured models. It is the cheapest model in the catalog rated S for agentic work. Weakest at multimodal input (D).
+- **Best for:** Strong long context, with very fast output, at a low price. Its Epoch Capabilities Index of 157.1 ranks 17th of 25 measured models. Weakest at multimodal input (D), then coding and agentic work (C).
 
 #### GLM-5.3-Flash — `glm-5.3-flash`
 
 - **Pricing:** Input $0.15/M · Output $0.50/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **B** · Long-context **A** · Knowledge **B** · Speed **B**
-- **Headline benchmarks:** AA Intelligence Index 41.8; HLE 39.9%; SciCode 51.6; Terminal-Bench 4.0 32.8; AA-LCR 0.800; LMArena Text Elo 1469.6 (#30); LMArena Text coding Elo 1506.3 (#18); LMArena WebDev Elo 1615.6 (#25)
+- **Tier ratings:** Coding **D** · Planning **B** · Agentic **D** · Multimodal **B** · Long-context **A** · Knowledge **B** · Speed **A**
+- **Headline benchmarks:** Epoch Capabilities Index 153.7 (max); LMArena WebDev 1612; LMArena Agent -3.9; GPQA Diamond 90.1%; LMArena Text Elo 1469.6 (#30); LMArena Text coding Elo 1506.3 (#18)
 - **Pricing notes:** Hidden by default
-- **Best for:** Strong coding, planning, agentic work and long context at a low price. Its AA Intelligence Index of 41.8 ranks 9th of 17 measured models.
+- **Best for:** Strong long context, with fast output, at a low price. Its Epoch Capabilities Index of 153.7 ranks 21st of 25 measured models. Weakest at coding and agentic work (D).
 
 #### GLM-4.6 — `glm-4.6`
 
@@ -1256,15 +1249,15 @@ Tier ratings:
 
 - **Pricing:** Input $0.15/M · Output $0.60/M
 - **Tier ratings:** Coding **D** · Planning **C** · Agentic **D** · Multimodal **D** · Long-context **C** · Knowledge **C** · Speed **A**
-- **Headline benchmarks:** AA Intelligence Index 11.6 (high); HLE 19.6%; SciCode 34.0; Terminal-Bench 4.0 0.0; AA-LCR 0.520; OpenAI gpt-oss-120b — open-weight (Apache-2.0) Mixture-of-Experts reasoning model (~117B total / ~5B active) with configurable reasoning effort; OpenAI positions it near o4-mini on reasoning; 128K context; hosted by Groq (~500 tokens/s); us-jurisdiction
+- **Headline benchmarks:** Epoch Capabilities Index 140.3 (high); GPQA Diamond 75.8%; OpenAI gpt-oss-120b — open-weight (Apache-2.0) Mixture-of-Experts reasoning model (~117B total / ~5B active) with configurable reasoning effort; OpenAI positions it near o4-mini on reasoning; 128K context; hosted by Groq (~500 tokens/s); us-jurisdiction
 - **Pricing notes:** Provider-direct Groq-hosted pricing for OpenAI's open-weight gpt-oss (Apache-2.0); us-jurisdiction; prices manually maintained from groq.com/pricing
 - **Best for:** OpenAI's open-weight gpt-oss-120b (Apache-2.0) hosted by Groq — a very low-cost ($0.60/M output), fast (~500 tokens/s), us-jurisdiction reasoning model with an adjustable reasoning dial, for cost / throughput-sensitive reasoning and coding where an open-weight, self-hostable model (data-sovereignty, on-prem portability) is preferred. OpenAI positions it near o4-mini; 128K context; text-only. Reached via the `groq-api` method (provider-direct per-token) with a groq-api-key, or via the `ollama` method when docs/user-context.md declares it pulled locally (Apache-2.0 weights; ~65 GB at MXFP4) — recommendable whenever EITHER host is declared.
 
 #### gpt-oss-20b — `gpt-oss-20b`
 
 - **Pricing:** Input $0.075/M · Output $0.30/M
-- **Tier ratings:** Coding **C** · Planning **C** · Agentic **D** · Multimodal **D** · Long-context **D** · Knowledge **D** · Speed **S**
-- **Headline benchmarks:** AA Intelligence Index 9.0 (high); HLE 11.0%; SciCode 38.9; Terminal-Bench 4.0 0.0; AA-LCR 0.347; OpenAI gpt-oss-20b — smaller open-weight (Apache-2.0) Mixture-of-Experts reasoning model (~21B total / ~3.6B active); OpenAI positions it near o3-mini; 128K context; very fast on Groq (~1000 tokens/s); us-jurisdiction
+- **Tier ratings:** Coding **C** · Planning **D** · Agentic **D** · Multimodal **D** · Long-context **D** · Knowledge **D** · Speed **S**
+- **Headline benchmarks:** Epoch Capabilities Index 135.2 (high); GPQA Diamond 46.0%; OpenAI gpt-oss-20b — smaller open-weight (Apache-2.0) Mixture-of-Experts reasoning model (~21B total / ~3.6B active); OpenAI positions it near o3-mini; 128K context; very fast on Groq (~1000 tokens/s); us-jurisdiction
 - **Pricing notes:** Provider-direct Groq-hosted pricing for OpenAI's open-weight gpt-oss (Apache-2.0); us-jurisdiction; prices manually maintained from groq.com/pricing
 - **Best for:** OpenAI's smaller open-weight gpt-oss-20b (Apache-2.0) hosted by Groq — the cheapest gpt-oss ($0.30/M output) and extremely fast (~1000 tokens/s), for high-throughput / latency-sensitive light reasoning, classification, and simple code under the us jurisdiction, or as an on-device / self-hostable open-weight option. OpenAI positions it near o3-mini; 128K context; text-only. Reached via the `groq-api` method (provider-direct per-token) with a groq-api-key, or via the `ollama` method when docs/user-context.md declares it pulled locally (Apache-2.0 weights; ~13 GB at MXFP4, fits 16 GB unified memory) — recommendable whenever EITHER host is declared. Prefer gpt-oss-120b when reasoning quality matters more than raw speed / cost.
 
@@ -1287,26 +1280,26 @@ Tier ratings:
 #### GPT-6.1 Terra — `gpt-6.1-terra`
 
 - **Pricing:** Input $1.00/M · Output $5.00/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
-- **Headline benchmarks:** Artificial Analysis has not measured GPT-6.1 Terra yet, so its letters are estimates
+- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **B**
+- **Headline benchmarks:** Epoch Capabilities Index 167.1 (max); LMArena WebDev 1692; LMArena Agent 13.2; GPQA Diamond 94.3%; SimpleQA Verified 57.3%
 - **Pricing notes:** Provider-direct OpenAI API per-token pricing (not via the Cursor pool)
-- **Best for:** Strong coding, planning, agentic work, multimodal input, long context and knowledge, with fast output, at a low price.
+- **Best for:** Strong coding, planning, agentic work, multimodal input, long context and knowledge at a low price. Its Epoch Capabilities Index of 167.1 ranks 8th of 25 measured models, the highest of any model at its price or lower.
 
 #### Mistral Large 4 — `mistral-large-4`
 
 - **Pricing:** Input $0.70/M · Output $2.10/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **D** · Long-context **S** · Knowledge **B** · Speed **A**
-- **Headline benchmarks:** Artificial Analysis has not measured Mistral Large 4 yet, so its letters are estimates
+- **Tier ratings:** Coding **D** · Planning **B** · Agentic **D** · Multimodal **D** · Long-context **S** · Knowledge **D** · Speed **A**
+- **Headline benchmarks:** Epoch Capabilities Index 155.0 (high); LMArena WebDev 1571; LMArena Agent -8.6; GPQA Diamond 90.1%; SimpleQA Verified 22.4%
 - **Pricing notes:** Provider-direct Mistral API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class long context, plus strong coding, planning and agentic work, with fast output, at a low price. Weakest at multimodal input (D).
+- **Best for:** Frontier-class long context, with fast output, at a low price. Its Epoch Capabilities Index of 155.0 ranks 20th of 25 measured models. Weakest at coding, agentic work, multimodal input and knowledge (D).
 
 #### Sonnet 5.5 — `claude-sonnet-5-5`
 
 - **Pricing:** Input $2.00/M · Output $10.00/M
-- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
-- **Headline benchmarks:** AA Intelligence Index 56.0 (max); HLE 55.0% (max); SciCode 61.0 (max); AA-LCR 0.827
+- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **S**
+- **Headline benchmarks:** Epoch Capabilities Index 166.0 (max); LMArena WebDev 1771; LMArena Agent 18.6; GPQA Diamond 95.6%; SimpleQA Verified 46.5%
 - **Pricing notes:** Requires Max Mode on legacy request-based plans; Same per-token rates as Claude Sonnet 5; US-only endpoints are priced 10% higher ($2.20/M input, $11/M output); Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)
-- **Best for:** Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a low price. Its AA Intelligence Index of 56.0 ranks 2nd of 17 measured models, the highest of any model at its price or lower.
+- **Best for:** Strong coding, planning, agentic work, multimodal input, long context and knowledge, with very fast output, at a low price. Its Epoch Capabilities Index of 166.0 ranks 9th of 25 measured models.
 
 #### Gemini 3 Pro — `gemini-3-pro`
 
@@ -1407,26 +1400,34 @@ Tier ratings:
 #### GPT-6.2 Sol — `gpt-6.2-sol`
 
 - **Pricing:** Input $2.00/M · Output $10.00/M
-- **Tier ratings:** Coding **A** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **B**
-- **Headline benchmarks:** Artificial Analysis has not measured GPT-6.2 Sol yet, so its letters are estimates
+- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **B**
+- **Headline benchmarks:** Epoch Capabilities Index 168.5 (max); LMArena WebDev 1755; LMArena Agent 11.8; GPQA Diamond 96.2%; SimpleQA Verified 70.8%
 - **Pricing notes:** Provider-direct OpenAI API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, at a low price.
+- **Best for:** Strong coding, planning, agentic work, multimodal input, long context and knowledge at a low price. Its Epoch Capabilities Index of 168.5 ranks 6th of 25 measured models, the highest of any model at its price or lower.
 
 #### Kimi K3 — `kimi-k3`
 
 - **Pricing:** Input $3.00/M · Output $15.00/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **B** · Multimodal **D** · Long-context **S** · Knowledge **A** · Speed **C**
-- **Headline benchmarks:** AA Intelligence Index 43.6 (max); HLE 46.9% (max); Terminal-Bench 2.1 85.0; τ²-bench banking pass_1 46.0%
+- **Tier ratings:** Coding **A** · Planning **B** · Agentic **B** · Multimodal **D** · Long-context **S** · Knowledge **A** · Speed **A**
+- **Headline benchmarks:** Epoch Capabilities Index 158.5 (max); LMArena WebDev 1660; LMArena Agent -0.3; GPQA Diamond 93.1%; SimpleQA Verified 50.6%
 - **Pricing notes:** Hidden by default; Requires Max Mode on legacy request-based plans; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge); No separate cache-write fee
-- **Best for:** Moonshot's Kimi K3 flagship at high-tier pricing ($3/$15) — a strong near-frontier reasoning + coding model with 1M extended-context support at flat per-token rates and AA Intelligence Index 43.6 (max), competitive with GPT-5.6 Sol and Opus 5 on knowledge/coding indices; text-only (no multimodal) and notably slow (~38 tokens/s). Routed via Cursor's pool only; cn-jurisdiction excluded by the default allowed-jurisdictions list unless the user opts into cn.
+- **Best for:** Frontier-class long context, plus strong coding and knowledge, with fast output, at a low price. Its Epoch Capabilities Index of 158.5 ranks 15th of 25 measured models. Weakest at multimodal input (D).
 
 #### Gemini Helium — `gemini-helium`
 
 - **Pricing:** Input $1.50/M · Output $7.50/M
-- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **A**
-- **Headline benchmarks:** Artificial Analysis has not measured Gemini Helium yet, so its letters are estimates
+- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **S**
+- **Headline benchmarks:** LMArena WebDev 1755; LMArena Agent 18.3
 - **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class coding, planning and agentic work, plus strong long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for coding.
+- **Best for:** Strong coding, planning, agentic work, long context and knowledge, with very fast output, at a low price.
+
+#### Sonnet 4.6 — `sonnet-4.6`
+
+- **Pricing:** Input $3.00/M · Output $15.00/M
+- **Tier ratings:** Coding **B** · Planning **B** · Agentic **B** · Multimodal **A** · Long-context **A** · Knowledge **B** · Speed **B**
+- **Headline benchmarks:** AA Intelligence Index 30.1 (max); HLE 33.6%; SciCode 50.1; Terminal-Bench 4.0 3.0; AA-LCR 0.800; LMArena Text Elo 1457.8 (#41); AA-Omniscience 12.4
+- **Pricing notes:** Hidden by default; Requires Max Mode on legacy request-based plans; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)
+- **Best for:** Strong multimodal input and long context at a high price. Its AA Intelligence Index of 30.1 ranks 25th of 41 measured models. Superseded by Sonnet 5.5.
 
 ## Access Methods
 
@@ -1762,8 +1763,8 @@ Guardrails:
     context (opus-4.7 1M, opus-4.8 1M, claude-opus-5 1M, claude-opus-5-5 1M, gemini-3.1-pro 1M, gemini-3.5-flash-lite 1M) over forcing
     a smaller-context model into Max Mode truncation.
   - For PRIMARY = `coding` at S-tier requirement, the candidate set is
-    gemini-helium, claude-sonnet-5-5, gemini-4-neon, claude-opus-5-5, gemini-4-carbon, muse-wonder, claude-fable-5.2; cost tie-breaker favors
-    gemini-helium when the ratings are equivalent for the prompt.
+    gemini-4-neon, claude-opus-5-5, claude-fable-5.2, gpt-6.3-astra; cost tie-breaker favors
+    gemini-4-neon when the ratings are equivalent for the prompt.
   - Default to composer-2.5 for routine multi-file implementation when a
     coding-A rating suffices; escalate only on a concrete capability
     gap.

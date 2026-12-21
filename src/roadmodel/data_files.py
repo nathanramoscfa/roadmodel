@@ -47,7 +47,7 @@ CATALOG_SCHEMAS: Final[frozenset[str]] = frozenset({"5"})
 OUTPUT_CONTRACTS: Final[frozenset[int]] = frozenset({2})
 # The other versioned files and the schemas this package reads of each.
 FILE_SCHEMAS: Final[dict[str, frozenset[int]]] = {
-    "benchmarks.json": frozenset({2}),  # update/fetch_aa_benchmarks.py
+    "benchmarks.json": frozenset({3}),  # update/fetch_open_benchmarks.py
     "effort-tokens.json": frozenset({1}),  # update/measure_effort_tokens.py
     "index-estimates.json": frozenset({1}),  # update/build_index_estimates.py
 }

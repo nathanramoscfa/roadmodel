@@ -74,7 +74,7 @@ POLICIES: dict[str, tuple[str, set[str]]] = {
             "docs/benchmarks.json",
             "docs/effort-ratings.json",
             "docs/index-estimates.json",
-            "update/aa-model-map.json",
+            "update/benchmark-model-map.json",
             "update/launch-tables.json",
             ENGINES,
         },

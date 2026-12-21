@@ -87,17 +87,18 @@ CATALOG: dict[str, Any] = {
 }
 
 
-def _row(hle: float, aa: float, medium: tuple[float, float] | None = None) -> dict[str, Any]:
+def _row(know: float, eci: float, medium: tuple[float, float] | None = None) -> dict[str, Any]:
     row: dict[str, Any] = {
-        "aa_effort": "max",
-        "evaluations": {"hle": hle, "artificial_analysis_intelligence_index": aa},
+        "effort": "max",
+        "evaluations": {"gpqa_diamond": know, "simpleqa_verified": know, "eci": eci},
     }
     if medium is not None:
         row["effort_variants"] = {
             "medium": {
                 "evaluations": {
-                    "hle": medium[0],
-                    "artificial_analysis_intelligence_index": medium[1],
+                    "gpqa_diamond": medium[0],
+                    "simpleqa_verified": medium[0],
+                    "eci": medium[1],
                 }
             }
         }
@@ -107,8 +108,8 @@ def _row(hle: float, aa: float, medium: tuple[float, float] | None = None) -> di
 BENCH: dict[str, Any] = {
     "gpt-6-sol": _row(0.60, 47.6, (0.41, 39.8)),
     "gpt-6.1-sol": _row(0.50, 51.8, (0.50, 47.8)),
-    "gpt-6-luna": {"evaluations": {"hle": 0.20, "artificial_analysis_intelligence_index": 30.0}},
-    "opus": {"evaluations": {"hle": 0.61, "artificial_analysis_intelligence_index": 57.6}},
+    "gpt-6-luna": {"evaluations": {"gpqa_diamond": 0.20, "simpleqa_verified": 0.20, "eci": 30.0}},
+    "opus": {"evaluations": {"gpqa_diamond": 0.61, "simpleqa_verified": 0.61, "eci": 57.6}},
 }
 
 CONTEXT = """# User Context

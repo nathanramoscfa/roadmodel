@@ -366,7 +366,7 @@ def test_the_benchmark_refresh_commits_the_estimates_it_rebuilt() -> None:
     lines = [line.strip() for line in step.splitlines()]
     for start in ("REFRESH_PATHS:", "if git diff --quiet --", "git add docs/"):
         assert "docs/index-estimates.json" in next(ln for ln in lines if ln.startswith(start))
-    held = _workflow_step("update-benchmarks.yml", "Hold new AA rows for review (draft PR)")
+    held = _workflow_step("update-benchmarks.yml", "Hold new benchmark rows for review (draft PR)")
     assert "docs/index-estimates.json" in held
     scripts = str(REPO_ROOT / "scripts")
     if scripts not in sys.path:

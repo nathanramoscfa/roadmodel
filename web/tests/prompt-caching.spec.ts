@@ -176,17 +176,17 @@ test("pickFreeEngine returns Gemini 3.8 Flash for planning-B on current catalog"
   expect(resolved.use_frontier).toBe(false);
 });
 
-test("FAIL escalation: minTier='A' picks Gemini 3.8 Flash on current catalog", () => {
-  // Gemini 3.7 Flash ties it on price and comes first in the catalog, but
-  // 3.8 Flash supersedes it: a superseded model never wins.
+test("FAIL escalation: minTier='A' picks Gemini 4 Hydrogen on current catalog", () => {
+  // On the open-benchmark catalog Gemini 3.8 Flash sits at planning B, so
+  // minTier='A' escalates to the cheapest live US Google A-tier model: Gemini 4 Hydrogen.
   const resolved = pickFreeEngine({
     surface: "roadmap",
     minTier: "A",
     allowedJurisdictions: ["us"],
   });
-  expect(resolved.engine).toBe("gemini-3.8-flash");
+  expect(resolved.engine).toBe("gemini-4-hydrogen");
   expect(resolved.provider).toBe("google");
-  expect(resolved.force_provider).toBe("google-gemini-3.8-flash");
+  expect(resolved.force_provider).toBe("google-gemini-4-hydrogen");
 });
 
 test("a superseded model never wins the free engine, even at the lowest price", () => {

@@ -107,7 +107,9 @@ EFFORT_RATINGS_PATH = derive_ratings.EFFORT_RATINGS_PATH
 
 RATING_RANK = {"S": 5, "A": 4, "B": 3, "C": 2, "D": 1}
 _OPTIONS_RE = re.compile(r"<model-options>(.*?)</model-options>", re.DOTALL)
-_CITED_AA_RE = re.compile(r"AA Intelligence Index\s+(\d+(?:\.\d+)?)")
+_CITED_AA_RE = re.compile(
+    r"(?:Epoch Capabilities Index|ECI|(?:Artificial Analysis|AA) Intelligence Index)\s+(\d+(?:\.\d+)?)"
+)
 _TAG_ATTR_RE = re.compile(r'\s+(?:superseded-by|superseded-on|shutdown-on|retired-on)="[^"]*"')
 
 # Resellers of other makers' models: a successor need not reach them first.
@@ -186,8 +188,10 @@ def _aa_index(mid: str, attrs: dict[str, str], benchmarks: dict[str, Any]) -> fl
     """The AA snapshot's figure, else the one the catalog cites (the same
     order the /models page uses)."""
     evals = (benchmarks.get("models", {}).get(mid) or {}).get("evaluations") or {}
-    measured = evals.get("artificial_analysis_intelligence_index")
-    if isinstance(measured, (int, float)):
+    measured = evals.get("eci")
+    if measured is None:
+        measured = evals.get("artificial_analysis_intelligence_index")
+    if isinstance(measured, (int, float)) and not isinstance(measured, bool):
         return float(measured)
     m = _CITED_AA_RE.search(attrs.get("headline-benchmarks", ""))
     return float(m.group(1)) if m else None

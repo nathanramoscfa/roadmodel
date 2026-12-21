@@ -55,7 +55,7 @@ def load() -> list[dict[str, Any]]:
         row = bench.get(m["id"])
         idx = None
         if row:
-            v = row.get("evaluations", {}).get("artificial_analysis_intelligence_index")
+            v = row.get("evaluations", {}).get("eci")
             if isinstance(v, (int, float)) and float(v) > 0:
                 idx = float(v)
         if idx is None:

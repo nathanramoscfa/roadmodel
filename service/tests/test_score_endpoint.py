@@ -374,4 +374,4 @@ def test_the_rationale_says_when_the_index_is_roadmodels_estimate() -> None:
         platform_name="Google AI Studio API",
     )
     why = score._why(candidate, scoring.Task("planning", "medium"))
-    assert "roadmodel's estimate of its Artificial Analysis Intelligence Index" in why.quality
+    assert "roadmodel's estimate of its Epoch Capabilities Index (ECI)" in why.quality

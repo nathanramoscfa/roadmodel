@@ -569,7 +569,7 @@ _SAAS_LADDER_TABLE_HEADER: Final = (
     "cross-provider rule and names a model this user can reach.\n"
     "- Each RATIONALE is three labelled segments (TASK: / PICK: / EFFORT:), one crisp "
     "sentence each. PICK says why the row's model fits its tier in the table's terms "
-    "(where it sits on the user's frontier, its AA Index); EFFORT says why the setting "
+    "(where it sits on the user's frontier, its Epoch Capabilities Index); EFFORT says why the setting "
     "lines the block emits fit the task, never funding or how to run it.\n"
     "- NEVER describe the model you return (MODEL or BACKUP) as unavailable or outside "
     "the user's access: every row is built from models the user can run.\n"
@@ -1552,7 +1552,7 @@ def _rung_pick_sentence(row: scoring.Ladder, tier: str) -> str:
     r = row.rungs[tier]
     c = r.candidate
     aa = scoring.aa_text(r.point)
-    facts = f"AA Index {aa}, ${c.blended_price_usd:.2f} per 1M tokens at list price"
+    facts = f"ECI {aa}, ${c.blended_price_usd:.2f} per 1M tokens at list price"
     if r.specialist:
         return (
             f"{c.model_name} is the strongest model you can run for {row.task.category} work: "

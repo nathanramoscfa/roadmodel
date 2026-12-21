@@ -143,7 +143,7 @@ def _file(name: str, text: str) -> Callable[[Path], None]:
         pytest.param(lambda d: (d / "catalog.json").unlink(), id="no-catalog"),
         pytest.param(_file("catalog.json", "{truncated"), id="catalog-not-json"),
         pytest.param(
-            lambda d: _edit_json(d / "benchmarks.json", lambda doc: doc.update(schema_version=3)),
+            lambda d: _edit_json(d / "benchmarks.json", lambda doc: doc.update(schema_version=4)),
             id="newer-benchmarks-schema",
         ),
         pytest.param(

@@ -97,12 +97,12 @@ export function CatalogLegend({ id }: { id?: string }) {
               Cost/quality frontier: the top score at every price
             </p>
             <p className="mt-1">
-              A green ring marks a model that <strong>scores higher on the AA Index than every
+              A green ring marks a model that <strong>scores higher on ECI than every
               other model at its price or less</strong> (blended price). Lined up from cheapest to
               priciest, the ringed models trace the frontier: the top score each budget buys,
               drawn as a line in the frontier chart. The ring compares every model outright; the Score
               measures where each model sits against today’s continuous market price line (0–100%). Hover any
-              AA Index for the top score at its price.
+              ECI value for the top score at its price.
             </p>
           </div>
           <div
@@ -114,7 +114,7 @@ export function CatalogLegend({ id }: { id?: string }) {
             </p>
             <p className="mt-1">
               <strong>One price per model</strong>: what 1M tokens cost when three of every four
-              are input, the standard mix Artificial Analysis prices with ($5 input and $25 output
+              are input, a standard 3:1 prompt-to-completion mix ($5 input and $25 output
               blend to $10). Cost tiers, the Score, the charts, and the frontier scale output by
               the model&rsquo;s token multiplier at its headline Effort, (3 &times; input +{" "}
               <em>m</em> &times; output) &divide; 4: the Adj. price column.
@@ -140,8 +140,8 @@ export function CatalogLegend({ id }: { id?: string }) {
           <p className="mt-3 text-xs text-brand-slate-500 dark:text-brand-slate-400">
             A rating is a class several models can share. A filled letter{" "}
             <span className={BADGE + " " + RATING_COLORS.A}>A</span> is <em>measured</em>: the{" "}
-            <strong>{DERIVED_NAMES}</strong> letters are derived from one Artificial Analysis
-            benchmark each ({DERIVED_EVIDENCE}) and refresh with the data: {GAP_NAMES} as the
+            <strong>{DERIVED_NAMES}</strong> letters are derived from open-licensed (CC-BY 4.0)
+            benchmarks and first-party speed ({DERIVED_EVIDENCE}) and refresh with the data: {GAP_NAMES} as the
             gap to the category leader &mdash; {BAND_RULE} points, else D; {RANK_RULES}; speed is
             the measured output speed ({SPEED_RULE}). A
             dashed-outline letter{" "}
@@ -153,24 +153,24 @@ export function CatalogLegend({ id }: { id?: string }) {
             from that benchmark as the model&rsquo;s launch benchmarks place it (speed, as the
             version it follows ran), by the same rule,
             and where they do not place it the estimate stops at {ESTIMATE_CEILING}. A <strong>New</strong>{" "}
-            tag marks a model released in the last {NEW_RELEASE_DAYS} days (or, before Artificial
-            Analysis lists it, added to this catalog in that time) and clears on its own.
-            The <strong>AA Index</strong> column is the one published composite; hover it for the
-            Artificial Analysis model it was measured as and that model&rsquo;s own benchmarks,
+            tag marks a model released in the last {NEW_RELEASE_DAYS} days (or, before open
+            benchmarks list it, added to this catalog in that time) and clears on its own.
+            The <strong>ECI</strong> column is Epoch AI&rsquo;s cross-benchmark capability index; hover it for the
+            upstream model name and that model&rsquo;s own benchmarks,
             ranked in this catalog, with a check that they bear the index out;{" "}
             <strong>Effort</strong> shows the headline reasoning setting (hover for scores and
             token multipliers by level).{" "}
             <strong>Score</strong> is the cost-adjusted figure on a 0&ndash;100% scale: a
-            Huber-robust, vintage-controlled fit of AA Index on log&nbsp;price and release age sets
+            Huber-robust, vintage-controlled fit of ECI on log&nbsp;price and release age sets
             today&rsquo;s continuous market line, then scales each model&rsquo;s gap by the local
             price-tier spread (±σ, narrower at high prices) into a market percentile &mdash; 50%
             sits right on today&rsquo;s line. Table colours mark quartiles: <strong>75%+ (green)</strong>{" "}
             is the top quartile above today&rsquo;s line, <strong>26&ndash;74% (neutral)</strong> sits
             near the line, and <strong>25% or below (muted)</strong> is the bottom quartile or an
             older generation &mdash; independent of the green frontier ring beside{" "}
-            <strong>AA Index</strong>.
+            <strong>ECI</strong>.
             It is the <strong>default sort</strong> inside every group, highest first. The table
-            opens grouped by <strong>Quality</strong>: {QUALITY_BAND_WIDTH}-point AA Index bands,
+            opens grouped by <strong>Quality</strong>: {QUALITY_BAND_WIDTH}-point ECI bands,
             best first: the best buy at each level. <strong>Group by &rarr; Cost tier</strong>{" "}
             regroups it by Adj. price band, priciest first, so you can compare models in each
             budget tier. The header shows the fit&rsquo;s n, R&sup2;, price slope, and local ±σ
@@ -261,7 +261,7 @@ export function CatalogLegend({ id }: { id?: string }) {
             ))}
           </dl>
           <p className="mt-3 text-xs text-brand-slate-500 dark:text-brand-slate-400">
-            The &ldquo;Benchmark scores&rdquo; view is the full Artificial Analysis grid, one
+            The &ldquo;Benchmark scores&rdquo; view is the open-licensed (CC-BY 4.0) Epoch AI and LMArena grid, one
             column per evaluation, each cell colored by its quintile within that column on the
             same palette as the letters (green = top 20%, blue, grey, amber, rose = bottom 20%).
             Expand a row for the (mixed-source) figures the curation cited when it set the

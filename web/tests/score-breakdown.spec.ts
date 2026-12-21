@@ -51,7 +51,7 @@ const benchmarks = JSON.parse(
 ) as {
   models: Record<
     string,
-    { aa_effort?: string | null; release_date?: string | null; evaluations: Record<string, number | null> }
+    { effort?: string | null; aa_effort?: string | null; release_date?: string | null; evaluations: Record<string, number | null> }
   >;
 };
 const effortTokens = JSON.parse(
@@ -63,15 +63,15 @@ const indexEstimates = JSON.parse(
 
 // Same source order as the page: the AA snapshot, else the catalog's citation.
 function aaIndexFor(m: CatalogModel): number | null {
-  const measured = benchmarks.models[m.id]?.evaluations.artificial_analysis_intelligence_index;
+  const measured = benchmarks.models[m.id]?.evaluations.eci;
   if (typeof measured === "number") return measured;
   return extractAaIndex(m.headline_benchmarks ?? "");
 }
 
 function priceOf(m: CatalogModel): number {
   const b = benchmarks.models[m.id];
-  const measured = b?.evaluations.artificial_analysis_intelligence_index;
-  const eff = typeof measured === "number" ? (b?.aa_effort ?? null) : (indexEstimates.models?.[m.id]?.effort ?? null);
+  const measured = b?.evaluations.eci;
+  const eff = typeof measured === "number" ? (b?.effort ?? b?.aa_effort ?? null) : (indexEstimates.models?.[m.id]?.effort ?? null);
   return headlinePrice({
     input_price_per_1m: m.input_price_per_1m,
     output_price_per_1m: m.output_price_per_1m,
@@ -273,10 +273,12 @@ test("quality bands are fixed ten-point ranges labelled by what they hold", () =
   expect(formatQualityBand(60)).toBe("60–69.9");
   expect(qualityBand(87.5)).toBe(80);
   expect(formatQualityBand(80)).toBe("80–89.9");
-  // The index tops out at 100, which joins the 90s rather than a band of one.
+  // ECI is open-ended, so bands continue past 100 without clamping.
   expect(qualityBand(99.9)).toBe(90);
-  expect(qualityBand(100)).toBe(90);
-  expect(formatQualityBand(90)).toBe("90–100");
+  expect(formatQualityBand(90)).toBe("90–99.9");
+  expect(qualityBand(100)).toBe(100);
+  expect(qualityBand(174.7)).toBe(170);
+  expect(formatQualityBand(170)).toBe("170–179.9");
 });
 
 test("on the catalog, every model's frontier leader is itself on the frontier", () => {
@@ -312,27 +314,27 @@ test("the index agrees with its own benchmarks when their ranks sit together, an
   const cols = columnsOf();
   // Top index, top benchmarks: agrees.
   const top = indexEvidence(
-    benchOf({ artificial_analysis_intelligence_index: 10, hle: 10, scicode: 9, lcr: 10 }),
+    benchOf({ eci: 10, gpqa_diamond: 10, lmarena_webdev: 9, simpleqa_verified: 10 }),
     cols,
   )!;
   expect(top.verdict).toBe("agrees");
   expect(top.index).toMatchObject({ rank: 1, of: 10 });
   // Best standing first; speed never counts as evidence.
-  expect(top.items.map((i) => i.key)).toEqual(["hle", "lcr", "scicode"]);
+  expect(top.items.map((i) => i.key)).toEqual(["gpqa_diamond", "simpleqa_verified", "lmarena_webdev"]);
   // Top index over bottom benchmarks: the index leans above them.
   expect(
-    indexEvidence(benchOf({ artificial_analysis_intelligence_index: 10, hle: 2, scicode: 3, lcr: 1 }), cols)!
+    indexEvidence(benchOf({ eci: 10, gpqa_diamond: 2, lmarena_webdev: 3, simpleqa_verified: 1 }), cols)!
       .verdict,
   ).toBe("above");
   // Bottom index over top benchmarks: below.
   expect(
-    indexEvidence(benchOf({ artificial_analysis_intelligence_index: 1, hle: 9, scicode: 10 }), cols)!.verdict,
+    indexEvidence(benchOf({ eci: 1, gpqa_diamond: 9, lmarena_webdev: 10 }), cols)!.verdict,
   ).toBe("below");
   // One benchmark makes no verdict; no index, no evidence.
-  const lone = indexEvidence(benchOf({ artificial_analysis_intelligence_index: 5, hle: 5 }), cols)!;
+  const lone = indexEvidence(benchOf({ eci: 5, gpqa_diamond: 5 }), cols)!;
   expect(lone.items).toHaveLength(1);
   expect(lone.verdict).toBeNull();
-  expect(indexEvidence(benchOf({ hle: 5 }), cols)).toBeNull();
+  expect(indexEvidence(benchOf({ gpqa_diamond: 5 }), cols)).toBeNull();
   expect(indexEvidence(null, cols)).toBeNull();
 });
 

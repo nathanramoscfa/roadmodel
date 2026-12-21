@@ -203,19 +203,19 @@ export function LadderResult({
                 The figures
               </h3>
               <p>
-                <b className="text-brand-slate-800 dark:text-brand-slate-100">AA Index</b> is the Artificial
-                Analysis Intelligence Index at the level shown.{" "}
+                <b className="text-brand-slate-800 dark:text-brand-slate-100">ECI</b> is the Epoch
+                Capabilities Index at the level shown.{" "}
                 <b className="text-brand-slate-800 dark:text-brand-slate-100">Price</b> is the list price per 1M
                 tokens at that level&rsquo;s token use.{" "}
                 <b className="text-brand-slate-800 dark:text-brand-slate-100">Score</b> is the option&rsquo;s
                 0&ndash;100% price-adjusted market percentile against today&rsquo;s price line (50% = on the line). Hover a figure for how it is read.
-                Leave Thinking on wherever a platform has that switch: every AA Index and price here is read with
+                Leave Thinking on wherever a platform has that switch: every ECI and price here is read with
                 it on.
               </p>
               <p>
                 The letters are the catalog&rsquo;s S&rarr;D ratings in coding, planning, agentic, multimodal,
-                long-context, knowledge and speed. A filled letter is measured from an Artificial Analysis
-                benchmark; a dashed one is estimated. The{" "}
+                long-context, knowledge and speed. A filled letter is measured from open-licensed
+                benchmarks (or first-party speed); a dashed one is estimated or curated. The{" "}
                 <Link href="/#how-to-read" className="font-medium text-brand-accent hover:underline">
                   catalog key
                 </Link>{" "}

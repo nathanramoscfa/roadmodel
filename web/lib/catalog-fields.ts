@@ -284,25 +284,25 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
     url: "/docs",
   },
   aa_index: {
-    label: "AA Index",
-    fullName: "Artificial Analysis Intelligence Index",
+    label: "ECI",
+    fullName: "Epoch Capabilities Index",
     definition:
-      "Artificial Analysis's overall score for a model: one 0–100 number over its whole evaluation suite, measured independently. Use it to separate models that share a letter.",
-    url: "https://artificialanalysis.ai/",
+      "Epoch AI's continuous cross-benchmark capability score, linking evaluations onto one common scale (CC-BY 4.0). Use it to separate models that share a letter.",
+    url: "https://epoch.ai/benchmarks",
   },
   effort: {
     label: "Effort",
     fullName: "Reasoning effort level",
     definition:
-      "The reasoning setting behind this row's AA Index and category figures. A higher setting thinks longer: it spends more tokens and time on a deeper answer.",
+      "The reasoning setting behind this row's ECI and category figures. A higher setting thinks longer: it spends more tokens and time on a deeper answer.",
     url: "/docs",
   },
   value: {
     label: "Score",
     fullName: "Score (cost-adjusted market percentile)",
     definition:
-      "How far a model's AA Index sits above or below today's market for its Adj. price, as a 0–100% percentile. 50% is right on today's market line.",
-    url: "https://artificialanalysis.ai/",
+      "How far a model's ECI sits above or below today's market for its Adj. price, as a 0–100% percentile. 50% is right on today's market line.",
+    url: "https://epoch.ai/benchmarks",
   },
   benchmarks: {
     label: "Benchmarks cited",

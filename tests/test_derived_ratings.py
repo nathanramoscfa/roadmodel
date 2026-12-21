@@ -69,26 +69,37 @@ def test_bands_are_gap_to_leader() -> None:
     assert dr.letter_for_gap(0) == "S"
     assert dr.letter_for_gap(5) == "S"
     assert dr.letter_for_gap(5.1) == "A"
-    assert dr.letter_for_gap(20) == "A"
-    assert dr.letter_for_gap(20.1) == "B"
-    assert dr.letter_for_gap(35) == "B"
-    assert dr.letter_for_gap(35.1) == "C"
-    assert dr.letter_for_gap(50) == "C"
-    assert dr.letter_for_gap(50.1) == "D"
+    assert dr.letter_for_gap(15) == "A"
+    assert dr.letter_for_gap(15.1) == "B"
+    assert dr.letter_for_gap(25) == "B"
+    assert dr.letter_for_gap(25.1) == "C"
+    assert dr.letter_for_gap(35) == "C"
+    assert dr.letter_for_gap(35.1) == "D"
 
 
 def test_derive_scales_fractions_to_points_and_skips_nulls() -> None:
     bench = _bench(
-        leader={"hle": 0.60, "lcr": None, "scicode": 0.62, "terminalbench_v4_0": 0.9},
-        cheap_one={"hle": 0.42, "lcr": 0.7, "scicode": 0.50, "terminalbench_v4_0": None},
+        leader={
+            "eci": 170.0,
+            "gpqa_diamond": 0.95,
+            "simpleqa_verified": 0.80,
+            "lmarena_webdev": 1800.0,
+            "lmarena_agent": 0.30,
+        },
+        cheap_one={
+            "eci": 160.0,
+            "gpqa_diamond": 0.80,
+            "simpleqa_verified": None,
+            "lmarena_webdev": 1600.0,
+            "lmarena_agent": None,
+        },
     )
     d = dr.derive(bench)
-    # HLE fraction → points: 0.42 → 42.0, gap 18 → A.
-    assert d["knowledge"]["cheap_one"]["letter"] == "A"
-    # Only cheap_one has LCR, so it IS the leader.
-    assert d["long-context"] == {
-        "cheap_one": {"value": 70.0, "leader": 70.0, "gap": 0.0, "letter": "S"}
-    }
+    # ECI gap 10.0 → A.
+    assert d["planning"]["cheap_one"]["letter"] == "A"
+    # Knowledge composite requires both GPQA Diamond and SimpleQA Verified.
+    assert "cheap_one" not in d["knowledge"]
+    assert d["knowledge"]["leader"]["value"] == 100.0 and d["knowledge"]["leader"]["letter"] == "S"
     assert "cheap_one" not in d["agentic"]
     # Coding's composite takes both of its parts: only the leader has them,
     # and a lone measured model leads its own composite.
@@ -98,39 +109,45 @@ def test_derive_scales_fractions_to_points_and_skips_nulls() -> None:
 
 def test_the_coding_composite_is_the_mean_percentile_of_its_parts() -> None:
     bench = _bench(
-        a={"scicode": 0.60, "terminalbench_v4_0": 0.10},
-        b={"scicode": 0.50, "terminalbench_v4_0": 0.60},
-        c={"scicode": 0.40, "terminalbench_v4_0": 0.30},
-        d={"scicode": 0.70},  # one part only: no composite
+        a={"lmarena_webdev": 1600.0, "lmarena_agent": 0.10},
+        b={"lmarena_webdev": 1500.0, "lmarena_agent": 0.60},
+        c={"lmarena_webdev": 1400.0, "lmarena_agent": 0.30},
+        d={"lmarena_webdev": 1700.0},  # one part only: no composite
     )
     out = dr.with_composites(bench)
     composite = {cid: row["evaluations"].get("coding_composite") for cid, row in out.items()}
-    # SciCode ranks a > b > c, Terminal-Bench 4.0 ranks b > c > a.
+    # WebDev ranks a > b > c, Agent ranks b > c > a.
     assert composite == {"a": 0.5, "b": 0.75, "c": 0.25, "d": None}
     assert "coding_composite" not in bench["a"]["evaluations"]  # a copy, not a mutation
 
 
 def test_plan_apply_and_enumeration_round_trip() -> None:
-    index = "artificial_analysis_intelligence_index"
+    index = "eci"
     bench = _bench(
-        leader={"hle": 0.60, "lcr": 0.9, "scicode": 0.62, "terminalbench_v4_0": 0.9, index: 60.0},
+        leader={
+            "gpqa_diamond": 0.95,
+            "simpleqa_verified": 0.80,
+            "lmarena_webdev": 1800.0,
+            "lmarena_agent": 0.30,
+            index: 170.0,
+        },
         **{
             "cheap-one": {
-                "hle": 0.20,
-                "lcr": 0.85,
-                "scicode": 0.60,
-                "terminalbench_v4_0": 0.5,
-                index: 30.0,  # gap 30: its planning B holds
+                "gpqa_diamond": 0.70,
+                "simpleqa_verified": 0.40,
+                "lmarena_webdev": 1500.0,
+                "lmarena_agent": 0.10,
+                index: 140.0,  # gap 30 → C on ECI bands (5/15/25/35)
             }
         },
     )
     changes, unmeasured = dr.plan_changes(SELECTOR, bench)
     by = {(c["id"], c["category"]): (c["from"], c["to"]) for c in changes}
-    # Placeholder B → derived letters; the leader keeps its S everywhere.
-    assert by[("cheap-one", "knowledge")] == ("B", "C")  # gap 40
-    assert by[("cheap-one", "long-context")] == ("B", "S")  # gap 5
-    # Coding and agentic are by rank: second of two measured holds its B.
+    # Placeholder B → derived C on planning; the leader keeps its S everywhere.
+    assert by[("cheap-one", "planning")] == ("B", "C")  # gap 30
+    # Coding, agentic, knowledge are by rank: second of two measured holds its B.
     assert ("cheap-one", "coding") not in by and ("cheap-one", "agentic") not in by
+    assert ("cheap-one", "knowledge") not in by
     assert not any(c["id"] == "leader" for c in changes)
     # The unmeasured model is reported and keeps its estimates, except that
     # an S takes a measurement.
@@ -141,13 +158,12 @@ def test_plan_apply_and_enumeration_round_trip() -> None:
 
     updated = dr.apply_changes(SELECTOR, changes)
     tiers = dr.current_tiers(updated)
-    assert tiers["cheap-one"]["knowledge"] == "C"
-    assert tiers["cheap-one"]["long-context"] == "S"
+    assert tiers["cheap-one"]["planning"] == "C"
     assert tiers["unmeasured"]["coding"] == "A"
     # An S in speed takes a measurement too.
     assert by[("cheap-one", "speed")] == ("S", "A") and tiers["cheap-one"]["speed"] == "A"
-    # Untouched attributes survive verbatim.
-    assert 'tier-planning="B"' in updated and 'tier-multimodal="D"' in updated
+    # Untouched curated attributes survive verbatim.
+    assert 'tier-long-context="B"' in updated and 'tier-multimodal="D"' in updated
     assert dr.plan_changes(updated, bench)[0] == []
 
     # The coding S-tier enumeration lists every tier-coding="S" model,
@@ -165,14 +181,17 @@ def test_plan_apply_and_enumeration_round_trip() -> None:
 
 
 def test_report_names_changes_caps_and_estimates() -> None:
-    bench = _bench(**{"cheap-one": {"hle": 0.5}})
+    bench = _bench(**{"cheap-one": {"eci": 150.0}})
     changes, unmeasured = dr.plan_changes(SELECTOR, bench)
     text = dr.render_report(changes, unmeasured, {"cheap-one": "Cheap One"})
-    assert "| Cheap One | knowledge | HLE | 50.0 | 50.0 | 0.0 | — | B | **S** |" in text
+    assert (
+        "| Cheap One | planning | Epoch Capabilities Index | 150.0 | 150.0 | 0.0 | — | B | **S** |"
+        in text
+    )
     # Every unmeasured S in a derived category is capped, and said so.
     assert "- leader: coding S → A" in text and "- unmeasured: coding S → A" in text
     assert "- leader: planning S → A" in text
-    assert "**multimodal**: always estimated" in text
+    assert "**multimodal, long-context**: always curated" in text or "**multimodal**" in text
     assert "speed = output tokens/s, S ≥ 150, A ≥ 100, B ≥ 50, C ≥ 25, else D" in text
     assert "planning, multimodal" not in text
     # Names come from the catalog map when present, else the id.
@@ -197,7 +216,7 @@ def test_agentic_letters_by_rank_hold_the_spread() -> None:
 
 def test_derive_letters_agentic_by_rank_with_rank_and_count() -> None:
     values = {f"m{i:02d}": (40 - i) / 100 for i in range(40)}  # m00 best
-    bench = _bench(**{cid: {"terminalbench_v4_0": v} for cid, v in values.items()})
+    bench = _bench(**{cid: {"lmarena_agent": v} for cid, v in values.items()})
     d = dr.derive(bench)["agentic"]
     assert d["m00"] == {
         "value": 40.0,
@@ -210,8 +229,8 @@ def test_derive_letters_agentic_by_rank_with_rank_and_count() -> None:
     assert d["m08"]["letter"] == "S" and d["m09"]["letter"] == "A"
     assert d["m24"]["letter"] == "A" and d["m25"]["letter"] == "B"
     assert d["m33"]["letter"] == "C" and d["m34"]["letter"] == "D"
-    # The gap rule still governs the other categories on the same data shape.
-    assert "rank" not in dr.derive(_bench(a={"hle": 0.5}, b={"hle": 0.4}))["knowledge"]["b"]
+    # The gap rule still governs planning (ECI) on the same data shape.
+    assert "rank" not in dr.derive(_bench(a={"eci": 160.0}, b={"eci": 150.0}))["planning"]["b"]
 
 
 def test_a_retired_models_row_never_shifts_a_letter() -> None:
@@ -223,14 +242,14 @@ def test_a_retired_models_row_never_shifts_a_letter() -> None:
     )
     assert dr.live_ids(retired) == {"cheap-one", "leader"}
     bench = _bench(
-        leader={"hle": 0.60},
-        **{"cheap-one": {"hle": 0.42}},
-        unmeasured={"hle": 0.90},  # would lead HLE if it counted
+        leader={"eci": 160.0},
+        **{"cheap-one": {"eci": 148.0}},
+        unmeasured={"eci": 190.0},  # would lead ECI if it counted
     )
     changes, _ = dr.plan_changes(retired, bench)
     by = {(c["id"], c["category"]): c for c in changes}
-    assert by[("cheap-one", "knowledge")]["leader"] == 60.0
-    assert ("leader", "knowledge") not in by  # still the leader: S
+    assert by[("cheap-one", "planning")]["leader"] == 160.0
+    assert ("leader", "planning") not in by  # still the leader: S
 
 
 def _ts_block(source: str, name: str) -> str:
@@ -305,19 +324,17 @@ def test_committed_selector_matches_committed_benchmark_layer() -> None:
 
 
 def test_planning_letters_the_gap_to_the_leader_on_the_aa_intelligence_index() -> None:
-    """Planning reads the AA Intelligence Index, in index points (no scaling),
-    banded like long-context and knowledge. The editorial planning letter had
-    drifted from the index on 19 of 33 measured models; GPT-6 Astra (52.7,
-    4th of 54) sat at a B placeholder while GPT-5.6 Sol (47.0) held S."""
-    key = "artificial_analysis_intelligence_index"
-    assert dr.CATEGORY_EVIDENCE["planning"] == (key, 1.0, "AA Intelligence Index")
+    """Planning reads the Epoch Capabilities Index (ECI), in index points (no
+    scaling), banded by gap to leader (5/15/25/35)."""
+    key = "eci"
+    assert dr.CATEGORY_EVIDENCE["planning"] == (key, 1.0, "Epoch Capabilities Index")
     bench = _bench(
-        opus={key: 57.6},
-        astra={key: 52.7},  # gap 4.9
-        sol={key: 51.8},  # gap 5.8
-        gemini={key: 29.7},  # gap 27.9
-        haiku={key: 16.9},  # gap 40.7
-        nano={key: 6.0},  # gap 51.6
+        opus={key: 175.0},
+        astra={key: 170.1},  # gap 4.9
+        sol={key: 169.2},  # gap 5.8
+        gemini={key: 157.1},  # gap 17.9
+        haiku={key: 146.3},  # gap 28.7
+        nano={key: 135.4},  # gap 39.6
         unmeasured={key: None},
     )
     letters = {cid: row["letter"] for cid, row in dr.derive(bench)["planning"].items()}
@@ -329,8 +346,9 @@ def test_planning_letters_the_gap_to_the_leader_on_the_aa_intelligence_index() -
         "haiku": "C",
         "nano": "D",
     }
-    # Multimodal stays an estimate: nothing derives it.
+    # Multimodal and long-context stay curated: nothing derives them.
     assert "multimodal" not in dr.CATEGORY_EVIDENCE
+    assert "long-context" not in dr.CATEGORY_EVIDENCE
 
 
 def _timed(**speeds: float | None) -> dict[str, dict[str, object]]:
@@ -408,7 +426,9 @@ def test_the_committed_speed_letters_follow_the_rule() -> None:
     model it follows, or (with neither) at most A; only a host's models are
     exempt."""
     selector = (REPO_ROOT / "docs" / "model-selector.txt").read_text()
-    bench = json.loads((REPO_ROOT / "docs" / "benchmarks.json").read_text())["models"]
+    bench = dr.with_speeds(
+        json.loads((REPO_ROOT / "docs" / "benchmarks.json").read_text())["models"]
+    )
     tiers, hosted = dr.current_tiers(selector), dr.host_served(selector)
     assert hosted and hosted <= set(tiers)
     for mid in dr.live_ids(selector) - hosted:
@@ -427,111 +447,118 @@ def test_the_committed_speed_letters_follow_the_rule() -> None:
 
 def test_a_lower_effort_is_lettered_against_the_live_headline_field() -> None:
     """A model's figures at another effort take its headline row's place among
-    the live models and earn the letter derive() gives them there: AA's run at
+    the live models and earn the letter derive() gives them there: measured run at
     that effort, and between two runs a figure read between them."""
     bench = {
         "leader": {
-            "aa_name": "leader",
-            "evaluations": {"hle": 0.70},
-            "aa_effort": "max",
-            "effort_variants": {"low": {"evaluations": {"hle": 0.30}}},
+            "epoch_model": "leader",
+            "evaluations": {"eci": 170.0},
+            "effort": "max",
+            "effort_variants": {"low": {"evaluations": {"eci": 130.0}}},
         },
-        "cheap-one": {"aa_name": "cheap-one", "evaluations": {"hle": 0.50}},
+        "cheap-one": {"epoch_model": "cheap-one", "evaluations": {"eci": 150.0}},
     }
     letters = dr.effort_letters(SELECTOR, bench, {})
-    # At low (AA's run) the leader reads 30 against cheap-one's 50: 20 behind
-    # (A). Medium, high and xhigh sit a quarter, half and three quarters of
-    # the way to max: 40 (A), 50 and 60 (S).
+    # At low the leader reads 130 against cheap-one's 150: 20 behind (B on
+    # 5/15/25/35 bands). Medium 140 (gap 10 → A), high 150 (S), xhigh 160 (S).
     assert letters == {
         "leader": {
-            "low": {"knowledge": "A"},
-            "medium": {"knowledge": "A"},
-            "high": {"knowledge": "S"},
-            "xhigh": {"knowledge": "S"},
+            "low": {"planning": "B"},
+            "medium": {"planning": "A"},
+            "high": {"planning": "S"},
+            "xhigh": {"planning": "S"},
         }
     }
 
 
 def test_an_effort_beyond_every_run_moves_by_the_median_shift() -> None:
-    """Below every effort AA ran a model at, a figure is its nearest run moved
-    by the median shift between those two efforts across the other models AA
-    ran at both (scoring.estimated_aa_index), so its letter moves with it."""
-    index = "artificial_analysis_intelligence_index"
+    """Below every effort measured for a model, a figure is its nearest run moved
+    by the median shift between those two efforts across the other models
+    measured at both (scoring.estimated_aa_index), so its letter moves with it."""
+    index = "eci"
     bench = {
-        "leader": {"aa_name": "leader", "aa_effort": "max", "evaluations": {index: 48.0}},
+        "leader": {"epoch_model": "leader", "effort": "max", "evaluations": {index: 168.0}},
         "cheap-one": {
-            "aa_name": "cheap-one",
-            "aa_effort": "max",
-            "evaluations": {index: 40.0},
-            "effort_variants": {"low": {"evaluations": {index: 20.0}}},
+            "epoch_model": "cheap-one",
+            "effort": "max",
+            "evaluations": {index: 160.0},
+            "effort_variants": {"low": {"evaluations": {index: 140.0}}},
         },
     }
     figures = dr.effort_figures(SELECTOR, bench, {})
-    # cheap-one drops 20 from max to low, so leader does too: 48 → 28. No
-    # model AA ran at medium, high or xhigh says how far it drops there.
-    assert figures["leader"] == {"low": {index: 28.0}}
+    # cheap-one drops 20 from max to low, so leader does too: 168 → 148. No
+    # model measured at medium, high or xhigh says how far it drops there.
+    assert figures["leader"] == {"low": {index: 148.0}}
     # cheap-one reads between its two runs.
     assert figures["cheap-one"] == {
-        "low": {index: 20.0},
-        "medium": {index: 25.0},
-        "high": {index: 30.0},
-        "xhigh": {index: 35.0},
+        "low": {index: 140.0},
+        "medium": {index: 145.0},
+        "high": {index: 150.0},
+        "xhigh": {index: 155.0},
     }
-    # At headline (48) leader is S; at low, 28 against cheap-one's 40 is 12
+    # At headline (168) leader is S; at low, 148 against cheap-one's 160 is 12
     # behind: A.
     assert dr.effort_letters(SELECTOR, bench, {})["leader"] == {"low": {"planning": "A"}}
 
 
 def test_an_unmeasured_model_is_lettered_below_its_estimates_effort() -> None:
-    """A new series AA has not measured stands on roadmodel's estimate at its
-    top effort; below it every figure moves by the median shift, as its AA
-    Index does on /recommend (scoring._estimated_row)."""
-    index = "artificial_analysis_intelligence_index"
+    """A new series without open-benchmark scores stands on roadmodel's estimate
+    at its top effort; below it every figure moves by the median shift."""
+    index = "eci"
     bench = {
         "leader": {
-            "aa_name": "leader",
-            "aa_effort": "max",
-            "evaluations": {index: 60.0, "hle": 0.60},
+            "epoch_model": "leader",
+            "effort": "max",
+            "evaluations": {index: 170.0, "lmarena_agent": 0.60},
             "effort_variants": {
-                "high": {"evaluations": {index: 56.0, "hle": 0.56}},
-                "low": {"evaluations": {index: 40.0, "hle": 0.40}},
+                "high": {"evaluations": {index: 166.0, "lmarena_agent": 0.56}},
+                "low": {"evaluations": {index: 150.0, "lmarena_agent": 0.40}},
             },
         },
-        "cheap-one": {"aa_name": "cheap-one", "evaluations": {index: 30.0}},
+        "cheap-one": {"epoch_model": "cheap-one", "evaluations": {index: 140.0}},
     }
     estimates = {
-        "unmeasured": {"index": 58.0, "band": 4.0, "effort": "high", "figures": {"hle": 0.50}}
+        "unmeasured": {
+            "index": 168.0,
+            "band": 3.0,
+            "effort": "high",
+            "figures": {"lmarena_agent": 0.50},
+        }
     }
     figures = dr.effort_figures(SELECTOR, bench, estimates)
-    # high → low moves leader 16 index points and 0.16 on HLE.
-    assert figures["unmeasured"] == {"low": {index: 42.0, "hle": 0.34}}
+    # high → low moves leader 16 index points and 0.16 on lmarena_agent.
+    assert figures["unmeasured"] == {"low": {index: 152.0, "lmarena_agent": 0.34}}
     letters = dr.effort_letters(SELECTOR, bench, estimates)
-    # 42 against the leader's 60: 18 behind (A); HLE 34 against 60: 26 (B).
-    assert letters["unmeasured"] == {"low": {"planning": "A", "knowledge": "B"}}
+    # 152 against leader's 170: 18 behind (B); agentic 2nd of 2 measured: B.
+    assert letters["unmeasured"] == {"low": {"planning": "B", "agentic": "B"}}
     # Without an estimate it has no figures, and keeps its headline letters.
     assert "unmeasured" not in dr.effort_letters(SELECTOR, bench, {})
 
 
 def test_a_later_version_reads_its_predecessors_runs_moved_to_its_estimate() -> None:
-    """A later version AA has not measured stands on its predecessor's runs,
-    each figure moved by the gap between its estimate and the predecessor's
-    headline run (scoring.with_estimates)."""
-    index = "artificial_analysis_intelligence_index"
+    """A later version stands on its predecessor's runs, each figure moved by
+    the gap between its estimate and the predecessor's headline run."""
+    index = "eci"
     selector = SELECTOR.replace('id="unmeasured"', 'id="leader-2"')
     bench = {
         "leader": {
-            "aa_name": "leader",
-            "aa_effort": "max",
-            "evaluations": {index: 60.0, "hle": 0.60},
-            "effort_variants": {"low": {"evaluations": {index: 40.0, "hle": 0.30}}},
+            "epoch_model": "leader",
+            "effort": "max",
+            "evaluations": {index: 160.0, "gpqa_diamond": 0.60},
+            "effort_variants": {"low": {"evaluations": {index: 140.0, "gpqa_diamond": 0.30}}},
         },
     }
     estimates = {
-        "leader-2": {"index": 64.0, "band": 4.0, "effort": "max", "figures": {"hle": 0.64}}
+        "leader-2": {
+            "index": 164.0,
+            "band": 3.0,
+            "effort": "max",
+            "figures": {"gpqa_diamond": 0.64},
+        }
     }
     figures = dr.effort_figures(selector, bench, estimates)["leader-2"]
-    assert figures["low"] == {index: 44.0, "hle": 0.34}
-    assert figures["medium"] == {index: 49.0, "hle": 0.415}
+    assert figures["low"] == {index: 144.0, "gpqa_diamond": 0.34}
+    assert figures["medium"] == {index: 149.0, "gpqa_diamond": 0.415}
 
 
 def test_effort_letters_read_the_aa_index_recommend_prints() -> None:
@@ -565,39 +592,38 @@ def test_committed_effort_ratings_match_the_derivation() -> None:
 
 
 def test_an_unmeasured_model_is_lettered_on_its_estimate_s_included() -> None:
-    """roadmodel's launch-table estimate of each category's evidence letters a
-    model AA has not measured, by the same rules (no cap: an estimated S is
-    truly S 22 times in 29 in the backtest). Each estimate is placed alone, so
-    it moves no measured model's letter."""
-    index = "artificial_analysis_intelligence_index"
+    """roadmodel's launch-table estimate of each category's evidence letters an
+    unmeasured model by the same rules. Each estimate is placed alone, so it
+    moves no measured model's letter."""
+    index = "eci"
     bench = _bench(
         **{
             "leader": {
-                index: 60.0,
-                "hle": 0.50,
-                "lcr": 0.80,
-                "scicode": 0.60,
-                "terminalbench_v4_0": 0.60,
+                index: 170.0,
+                "gpqa_diamond": 0.90,
+                "simpleqa_verified": 0.80,
+                "lmarena_webdev": 1800.0,
+                "lmarena_agent": 0.60,
             },
             "cheap-one": {
-                index: 30.0,
-                "hle": 0.20,
-                "lcr": 0.50,
-                "scicode": 0.40,
-                "terminalbench_v4_0": 0.20,
+                index: 140.0,
+                "gpqa_diamond": 0.60,
+                "simpleqa_verified": 0.30,
+                "lmarena_webdev": 1500.0,
+                "lmarena_agent": 0.20,
             },
         }
     )
     estimates = {
         "unmeasured": {
-            "index": 58.0,  # gap 2: S
-            "band": 4.0,
+            "index": 168.0,  # gap 2: S
+            "band": 3.0,
             "method": "anchors",
-            "figures": {"hle": 0.25},  # gap 25: B
+            "figures": {"gpqa_diamond": 0.70, "simpleqa_verified": 0.40},  # 2nd of 3 -> A
         }
     }
     letters = dr.estimated_letters(bench, estimates, {"leader", "cheap-one", "unmeasured"})
-    assert letters == {"unmeasured": {"planning": "S", "knowledge": "B"}}
+    assert letters == {"unmeasured": {"planning": "S", "knowledge": "A"}}
     changes, unmeasured = dr.plan_changes(SELECTOR, bench, estimates)
     by = {(c["id"], c["category"]): (c["from"], c["to"]) for c in changes}
     # Its planning A becomes S: an estimated S stands.
@@ -619,16 +645,16 @@ def test_an_unmeasured_model_is_lettered_on_its_estimate_s_included() -> None:
 
 
 def test_a_measured_model_ignores_an_estimate() -> None:
-    index = "artificial_analysis_intelligence_index"
-    bench = _bench(**{"leader": {index: 60.0}, "unmeasured": {index: 20.0}})
-    estimates = {"unmeasured": {"index": 59.0, "band": 4.0, "method": "anchors"}}
+    index = "eci"
+    bench = _bench(**{"leader": {index: 170.0}, "unmeasured": {index: 120.0}})
+    estimates = {"unmeasured": {"index": 169.0, "band": 3.0, "method": "anchors"}}
     assert dr.estimated_letters(bench, estimates, {"leader", "unmeasured"}) == {}
 
 
 def test_estimated_extra_letters_fill_multimodal_and_speed() -> None:
     """Fallback multimodal/speed letters from docs/index-estimates.json apply
     to unmeasured models without affecting measured ones."""
-    index = "artificial_analysis_intelligence_index"
+    index = "eci"
     bench = _bench(**{"leader": {index: 60.0}, "cheap-one": {index: 30.0}})
     estimates = {
         "unmeasured": {

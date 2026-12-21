@@ -26,8 +26,27 @@ from typing import Any
 
 # The index components a launch-table row may be tagged with, and the figures
 # an estimate may carry (benchmarks.json keys, as fractions).
-COMPONENTS = ("hle", "terminalbench_v4_0", "scicode", "terminalbench_v2_1", "gpqa")
-FIGURES = ("hle", "lcr", "scicode", "terminalbench_v4_0")
+COMPONENTS = (
+    "gpqa_diamond",
+    "gpqa",
+    "simpleqa_verified",
+    "lmarena_agent",
+    "frontiermath_tiers_1_3",
+    "otis_mock_aime",
+    "hle",
+    "terminalbench_v4_0",
+    "scicode",
+    "terminalbench_v2_1",
+)
+FIGURES = (
+    "gpqa_diamond",
+    "simpleqa_verified",
+    "lmarena_agent",
+    "hle",
+    "lcr",
+    "scicode",
+    "terminalbench_v4_0",
+)
 METHODS = frozenset(
     {
         "anchors",
@@ -176,7 +195,7 @@ def check_index_estimates(doc: Any, roster: set[str], catalog_ids: set[str]) -> 
         if not isinstance(e, dict) or not {"index", "band", "method"} <= set(e) <= _ESTIMATE_KEYS:
             raise ValueError("index_estimates_entry")
         index, band = _number(e["index"]), _number(e["band"])
-        if index is None or not 0 <= index <= 100 or band is None or not 0 < band <= 20:
+        if index is None or not 0 <= index <= 300 or band is None or not 0 < band <= 20:
             raise ValueError("index_estimates_value")
         if e["method"] not in METHODS:
             raise ValueError("index_estimates_entry")
@@ -195,8 +214,9 @@ def check_index_estimates(doc: Any, roster: set[str], catalog_ids: set[str]) -> 
         figures = e.get("figures", {})
         if not isinstance(figures, dict) or not set(figures) <= set(FIGURES):
             raise ValueError("index_estimates_entry")
-        for v in figures.values():
-            if (n := _number(v)) is None or not 0 <= n <= 1:
+        for k, v in figures.items():
+            lo = -0.5 if k == "lmarena_agent" else 0.0
+            if (n := _number(v)) is None or not lo <= n <= 1:
                 raise ValueError("index_estimates_value")
         letters = e.get("letters", {})
         if not isinstance(letters, dict) or not set(letters) <= _LETTER_CATS:

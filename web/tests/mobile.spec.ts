@@ -253,7 +253,7 @@ test("portaled GlossaryTerm opens on mobile tap with close button and source lin
   await page.goto("/");
 
   const aaInfo = page.getByRole("link", {
-    name: "Artificial Analysis Intelligence Index definition",
+    name: "Epoch Capabilities Index definition",
   });
   await aaInfo.scrollIntoViewIfNeeded();
   await aaInfo.tap();

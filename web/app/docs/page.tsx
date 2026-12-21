@@ -49,7 +49,7 @@ export default function DocsPage() {
             <p>
               The picks are read from your <strong>cost/quality frontier</strong>: the
               models you can run, each at every effort level, placed by its price there
-              and its Artificial Analysis Intelligence Index there. A model is on the
+              and its Epoch Capabilities Index (ECI) there. A model is on the
               frontier when it scores higher than every other at its price or less. Your
               task&rsquo;s category and complexity set the bar a pick must meet, from each
               model&rsquo;s <strong>per-category rating</strong> (below) and the public

@@ -119,13 +119,26 @@ const PATTERNS: BenchmarkPattern[] = [
     name: /GPQA(?:\s+Diamond)?/,
     short: "GPQA",
     unit: "",
-    url: "https://github.com/idavidrein/gpqa",
+    url: "https://epoch.ai/benchmarks",
+  },
+  {
+    term: "SimpleQA Verified",
+    name: /SimpleQA(?:\s+Verified)?/,
+    short: "SimpleQA",
+    unit: "",
+    url: "https://epoch.ai/benchmarks",
+  },
+  {
+    term: "FrontierMath",
+    name: /FrontierMath(?:\s+Tiers?\s*1[–-]3)?/,
+    short: "FMath",
+    unit: "",
+    url: "https://epoch.ai/benchmarks",
   },
   {
     term: "LMArena",
-    // The Elo may follow the subset directly ("LMArena Text Elo 1478.9") or sit
-    // after a rank in parentheses ("LMArena Text #5 (Elo 1481.7)").
-    name: /LMArena(?:\s+(Text|WebDev|Search))?(?:\s+#\d+)?(?:\s*\()?\s*Elo/,
+    // Matches "LMArena WebDev 1818", "LMArena Text Elo 1478.9", or "LMArena Text #5 (Elo 1481.7)".
+    name: /LMArena(?:\s+(Text|WebDev|Search))?(?:\s+#\d+)?(?:\s*\()?(?:\s*Elo)?/,
     // `display` already ends in "Elo"; only a non-default arena needs naming.
     short: (v) => (v && v !== "Text" ? v : ""),
     unit: "Elo",
@@ -149,7 +162,7 @@ const PATTERNS: BenchmarkPattern[] = [
 
 // The composite the "AA Index" column shows — the closest thing to a single
 // number, and the densest figure in the catalog. Not a per-category benchmark.
-const AA_INDEX = /(?:Artificial Analysis|AA) Intelligence Index/;
+const AA_INDEX = /(?:Epoch Capabilities Index|ECI|(?:Artificial Analysis|AA) Intelligence Index)/;
 
 // Output throughput, written as "Output Speed 151.4 tokens/s" or "~500 tokens/s".
 const SPEED_RE = /(~?)(\d+(?:\.\d+)?)\s*tokens\/s/;
@@ -254,7 +267,7 @@ export function extractScores(prose: string): BenchmarkScore[] {
         value,
         unit: "tok/s",
         display: format(value, "tok/s", speed[1] === "~"),
-        url: "https://artificialanalysis.ai/",
+        url: "/docs#ratings",
       },
     });
   }

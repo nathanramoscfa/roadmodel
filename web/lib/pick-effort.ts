@@ -46,6 +46,7 @@ export function effortPrice(row: SlimRow, level: EffortLevel): number {
 
 export interface EffortTokensDoc {
   models?: Record<string, { levels?: Record<string, { multiplier?: number }> }>;
+  speeds?: Record<string, { median_output_tokens_per_second?: number | null }>;
   derived?: Record<string, Record<string, number>>;
 }
 
@@ -178,8 +179,14 @@ export interface EffortPoint {
 // A model's points on the frontier: one per effort AA measured, at its price
 // there (effortPrice), or its headline figure at list price.
 export function effortPoints(row: SlimRow): EffortPoint[] {
-  const by = row.aa_index_by_effort ?? {};
-  const levels = Object.keys(by).filter((l): l is EffortLevel => l in EFFORT_TOKEN_MULTIPLIER);
+  if (row.aa_index === null) return [];
+  const by: Record<string, number> = {
+    ...(row.aa_index_by_effort_estimated ?? {}),
+    ...(row.aa_index_by_effort ?? {}),
+  };
+  const levels = (Object.keys(EFFORT_TOKEN_MULTIPLIER) as EffortLevel[]).filter(
+    (l) => typeof by[l] === "number" && Number.isFinite(by[l]),
+  );
   if (levels.length === 0) {
     if (row.aa_index === null) return [];
     const headLevel =
@@ -238,7 +245,8 @@ export function pickAtEffort(
   facts: OptionFacts = {},
 ): PickAtEffort {
   const measured = level ? row.aa_index_by_effort?.[level] : undefined;
-  const index = level ? (measured ?? facts.index ?? undefined) : undefined;
+  const estimated = level ? row.aa_index_by_effort_estimated?.[level] : undefined;
+  const index = level ? (measured ?? facts.index ?? estimated ?? undefined) : undefined;
   if (!level || index === undefined) {
     const leader = row.value_beaten_by ? (data.rows[row.value_beaten_by] ?? null) : null;
     return { row, leader, level: null, tokenShare: null };

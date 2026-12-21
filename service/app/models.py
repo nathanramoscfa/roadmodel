@@ -69,8 +69,8 @@ class RankedOption(BaseModel):
     # The level as the ladder table words it (`XHigh`); `—` where the surface
     # has no reasoning dial.
     level: str
-    # The AA Intelligence Index at that level: AA's own row there, else
-    # roadmodel's estimate from the levels AA did measure (`aa_estimated`).
+    # The Epoch Capabilities Index (ECI) at that level: measured row, else
+    # roadmodel's estimate (`aa_estimated`).
     aa_index: float | None = None
     aa_estimated: bool = False
     # USD per 1M blended tokens at that level's token use; `price_measured`
@@ -118,16 +118,17 @@ class LadderPoint(BaseModel):
     # The scorer's level; None for a model AA names no effort for, at its
     # headline figure.
     effort: str | None = None
-    # The AA Intelligence Index there, as a ladder prints it, and how far
+    # The Epoch Capabilities Index (ECI) there, as a ladder prints it, and how far
     # below it the scorer ranks it (an estimate's uncertainty; 0 for AA's own
     # measurement): the frontier stands on `aa_index - margin`.
+    index: float | None = None
     aa_index: float
     margin: float = 0.0
     # USD per 1M blended tokens at that effort's token use.
     price_usd_per_1m: float
     # Meets the task's bar: Cost is the cheapest setting that does.
     adequate: bool = True
-    # The index is roadmodel's estimate (AA has not measured the model).
+    # The index is roadmodel's estimate (Epoch AI has not measured the model).
     estimated: bool = False
 
     model_config = ConfigDict(extra="forbid")

@@ -47,7 +47,7 @@ def test_a_later_version_moves_its_copied_row_to_the_estimate() -> None:
     # Every effort moves with it: GPT-6 Sol's medium sits 7.8 below its max.
     assert row["effort_variants"]["medium"]["evaluations"][INDEX] == round(55.0 - P - 7.8, 1)
     # Its other figures stay the previous version's, as before.
-    assert row["evaluations"]["hle"] == BENCH["gpt-6-sol"]["evaluations"]["hle"]
+    assert row["evaluations"]["gpqa_diamond"] == BENCH["gpt-6-sol"]["evaluations"]["gpqa_diamond"]
     assert row["inherited_from"] == "gpt-6-sol"
     assert row["estimated"] == {"index": 55.0, "band": 3.5, "penalty": P}
 
@@ -56,7 +56,7 @@ def test_a_new_series_gets_the_index_at_its_top_effort_and_below_it() -> None:
     out = _rows({"gemini-9-nova": {"index": 40.0, "band": 3.5}})
     row = out["gemini-9-nova"]
     # Codex's dial tops at ultra, which the scorer reads as max.
-    assert row["aa_effort"] == "max"
+    assert row["effort"] == "max"
     assert row["evaluations"] == {INDEX: 40.0 - P}
     # Medium: the median max→medium shift of the measured models at both
     # (GPT-6 Sol −7.8, and GPT-6.1 Sol is unmeasured here, so −7.8 alone).
@@ -115,7 +115,7 @@ def test_printed_figures_are_the_estimate_marked_as_one() -> None:
     nova = next(p for p in lad.frontier if p.candidate.model_id == "gemini-9-nova")
     assert nova.candidate.aa_estimated and nova.aa_index == 60.0 - P
     assert scoring.aa_text(nova) == "≈60"
-    assert "Gemini 9 Nova (AA ≈60" in scoring.render_ladder_table({"planning/medium": lad})
+    assert "Gemini 9 Nova (ECI ≈60" in scoring.render_ladder_table({"planning/medium": lad})
 
 
 def test_the_scorer_reads_the_bundled_estimates_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -142,7 +142,15 @@ def test_the_estimates_change_no_statistic_over_the_measured_models() -> None:
     }
     plain = scoring.with_composites(bench)
     with_both = scoring.with_composites(both)
-    assert {k: with_both[k] for k in plain} == plain
+    # Every model measured on the frontier index is unchanged; partial rows
+    # (e.g. launch-day LMArena without ECI) keep identical non-ECI composites.
+    assert {k: with_both[k] for k in plain if scoring._headline_index(plain[k]) is not None} == {
+        k: v for k, v in plain.items() if scoring._headline_index(v) is not None
+    }
+    for k in plain:
+        if scoring._headline_index(plain[k]) is None:
+            for comp in scoring.COMPOSITES:
+                assert with_both[k]["evaluations"].get(comp) == plain[k]["evaluations"].get(comp)
     for task in (scoring.Task("coding", "high"), PLANNING, scoring.Task("agentic", "high")):
         key = scoring.CATEGORY_EVIDENCE[task.category]
         assert scoring._evidence_scale(catalog, with_both, key) == scoring._evidence_scale(

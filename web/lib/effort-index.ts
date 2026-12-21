@@ -14,6 +14,9 @@
 // The scorer's effort levels, lowest first (scoring.EFFORT_LADDER). Gemini's
 // "minimal" sits below them and is never estimated.
 export const EFFORT_LADDER = ["low", "medium", "high", "xhigh", "max"] as const;
+// Per-rung ECI step when the benchmark layer has single-effort headline runs only
+// (mirrors EFFORT_STEP_INDEX in src/roadmodel/scoring.py).
+export const EFFORT_STEP_INDEX = 1.2;
 export type LadderLevel = (typeof EFFORT_LADDER)[number];
 
 export function isLadderLevel(level: string): level is LadderLevel {
@@ -69,6 +72,12 @@ export function estimatedAaIndex(
   const shifts = others.flatMap((row) =>
     typeof row[level] === "number" && typeof row[a] === "number" ? [row[level] - row[a]] : [],
   );
-  if (shifts.length === 0) return null;
+  if (shifts.length === 0) {
+    const anyMulti = others.some((row) => Object.keys(row).filter(isLadderLevel).length >= 2);
+    if (!anyMulti) {
+      return round1(have[a] + (i - rank(a)) * EFFORT_STEP_INDEX);
+    }
+    return null;
+  }
   return round1(have[a] + median(shifts));
 }

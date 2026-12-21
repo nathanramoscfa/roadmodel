@@ -1,13 +1,11 @@
 // web/lib/benchmark-grid.ts
 //
-// The UNIFORM benchmark layer for /models: column definitions over the
-// Artificial Analysis dataset in data/benchmarks.json (built by
-// update/fetch_aa_benchmarks.py). One lab, one methodology, one scale per
-// column — so every number in a column is comparable with every other, and a
-// blank means "AA has not measured this model on this test", never "we did
-// not look". This is what replaced the per-row prose mining in
-// lib/benchmark-scores.ts, which could only show whatever each row's cron
-// text happened to cite, on whatever scale the citation used.
+// The UNIFORM open-licensed (CC-BY 4.0) benchmark layer for /models: column
+// definitions over Epoch AI + LMArena in data/benchmarks.json (built by
+// update/fetch_open_benchmarks.py) and first-party output speed in
+// data/effort-tokens.json. One methodology and one scale per column — so every
+// number in a column is comparable with every other, and a blank means "not
+// measured on this test", never "we did not look".
 //
 // PURE DATA — no JSON import here, so the client table can import it. The
 // server page reads data/benchmarks.json, projects each model to a BenchRow
@@ -15,22 +13,22 @@
 
 import type { Category, Rating } from "@/lib/catalog-fields";
 
-// Keys as the AA Insights API names them (evaluations.<key>), plus the two
-// performance fields promoted to columns.
+// Keys in data/benchmarks.json (evaluations.<key>), plus first-party speed
+// from data/effort-tokens.json.
 export type BenchKey =
-  | "artificial_analysis_intelligence_index"
-  | "artificial_analysis_coding_index"
-  | "hle"
-  | "gpqa"
-  | "scicode"
-  | "terminalbench_v2_1"
-  | "terminalbench_v4_0"
-  | "tau_banking"
-  | "ifbench"
-  | "lcr"
+  | "eci"
+  | "lmarena_webdev"
+  | "lmarena_agent"
+  | "lmarena_text"
+  | "lmarena_coding"
+  | "lmarena_vision"
+  | "gpqa_diamond"
+  | "simpleqa_verified"
+  | "frontiermath_tiers_1_3"
+  | "otis_mock_aime"
   | "median_output_tokens_per_second";
 
-export type BenchUnit = "index" | "fraction" | "tok/s";
+export type BenchUnit = "index" | "elo" | "fraction" | "tok/s";
 
 export interface BenchColumn {
   key: BenchKey;
@@ -43,6 +41,8 @@ export interface BenchColumn {
   figure: string;
   // Anything else a reader needs to read the figure right.
   note?: string;
+  // Attribution label for the tooltip ("Epoch AI (CC-BY 4.0)").
+  source: string;
   unit: BenchUnit;
   // Source leaderboard / methodology page for the tooltip link.
   url: string;
@@ -51,130 +51,140 @@ export interface BenchColumn {
   category?: Category;
 }
 
-export const AA_HOME = "https://artificialanalysis.ai/";
+export const EPOCH_HOME = "https://epoch.ai/benchmarks";
+export const LMARENA_HOME = "https://lmarena.ai/";
 
-// Display order for the "Benchmark scores" grid. Composites first, then the
-// individual evaluations grouped roughly by what they measure, speed last.
+// Display order for the "Benchmark scores" grid. Overall composite first, then
+// LMArena arenas, Epoch AI first-party evaluations, and first-party speed last.
 export const GRID_COLUMNS: BenchColumn[] = [
   {
-    key: "artificial_analysis_intelligence_index",
-    short: "AA Index",
-    label: "Artificial Analysis Intelligence Index",
+    key: "eci",
+    short: "ECI",
+    label: "Epoch Capabilities Index",
     definition:
-      "Artificial Analysis's composite over its whole evaluation suite: the one published overall number.",
-    figure: "Index, 0–100",
-    note: "Compare scores within one index version.",
+      "Epoch AI's continuous cross-benchmark capability index, linking evaluations onto one common scale.",
+    figure: "Index score (open-ended scale)",
+    note: "Licensed CC-BY 4.0 by Epoch AI.",
+    source: "Epoch AI (CC-BY 4.0)",
     unit: "index",
-    url: "https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index",
+    url: "https://epoch.ai/benchmarks",
     category: "planning",
   },
   {
-    key: "artificial_analysis_coding_index",
-    short: "Coding Idx",
-    label: "Artificial Analysis Coding Index",
+    key: "lmarena_webdev",
+    short: "WebDev",
+    label: "LMArena WebDev",
     definition:
-      "Artificial Analysis's composite of two coding evaluations, Terminal-Bench Hard and SciCode.",
-    figure: "Index, 0–100",
-    note: "Published before AA moved to newer evaluation releases. The Coding letter pairs SciCode with the current Terminal-Bench release.",
-    unit: "index",
-    url: "https://artificialanalysis.ai/evaluations/artificial-analysis-coding-index",
+      "Blind head-to-head human preference ratings on building interactive web apps and UI code.",
+    figure: "Arena Elo rating",
+    note: "Paired with LMArena Agent for the Coding letter.",
+    source: "LMArena (CC-BY 4.0)",
+    unit: "elo",
+    url: "https://lmarena.ai/",
   },
   {
-    key: "hle",
-    short: "HLE",
-    label: "Humanity's Last Exam",
+    key: "lmarena_agent",
+    short: "Agent",
+    label: "LMArena Agent",
     definition:
-      "A frontier-difficulty exam across academic disciplines: the hardest general-knowledge test in wide use.",
-    figure: "Percent of questions correct",
+      "Head-to-head agentic coding and multi-step execution performance on LMArena.",
+    figure: "Normalized agent score (%)",
+    note: "Can be negative for weaker models; sets the Agentic letter by rank.",
+    source: "LMArena (CC-BY 4.0)",
     unit: "fraction",
-    url: "https://agi.safe.ai/",
-    category: "knowledge",
-  },
-  {
-    key: "gpqa",
-    short: "GPQA",
-    label: "GPQA Diamond",
-    definition:
-      "Graduate-level science questions written to be Google-proof.",
-    figure: "Percent of questions correct",
-    unit: "fraction",
-    url: "https://github.com/idavidrein/gpqa",
-  },
-  {
-    key: "scicode",
-    short: "SciCode",
-    label: "SciCode",
-    definition:
-      "Coding problems drawn from real scientific research workflows.",
-    figure: "Percent of sub-problems solved",
-    unit: "fraction",
-    url: "https://scicode-bench.github.io/",
-  },
-  {
-    key: "terminalbench_v2_1",
-    short: "TB 2.1",
-    label: "Terminal-Bench 2.1",
-    definition:
-      "Autonomous multi-step tasks in a real terminal, from the previous Terminal-Bench release.",
-    figure: "Percent of tasks completed",
-    note: "Covers models released before the current Terminal-Bench release took over.",
-    unit: "fraction",
-    url: "https://www.tbench.ai/",
-  },
-  {
-    key: "terminalbench_v4_0",
-    short: "TB 4.0",
-    label: "Terminal-Bench 4.0",
-    definition:
-      "Harder autonomous multi-step tasks in a real terminal, from the current Terminal-Bench release.",
-    figure: "Percent of tasks completed",
-    note: "The release AA runs on newly released models.",
-    unit: "fraction",
-    url: "https://www.tbench.ai/",
+    url: "https://lmarena.ai/",
     category: "agentic",
   },
   {
-    key: "tau_banking",
-    short: "τ² Bank",
-    label: "τ²-bench (banking)",
+    key: "lmarena_text",
+    short: "Text Elo",
+    label: "LMArena Text",
     definition:
-      "Using tools while helping a simulated banking customer.",
-    figure: "Pass^1: percent of tasks solved in one try",
-    note: "Tests conversation plus tools; Terminal-Bench tests solo terminal work.",
-    unit: "fraction",
-    url: "https://github.com/sierra-research/tau2-bench",
+      "Blind pairwise human preference ratings across general chat prompts.",
+    figure: "Arena Elo rating",
+    source: "LMArena (CC-BY 4.0)",
+    unit: "elo",
+    url: "https://lmarena.ai/",
   },
   {
-    key: "ifbench",
-    short: "IFBench",
-    label: "IFBench",
+    key: "lmarena_coding",
+    short: "Code Elo",
+    label: "LMArena Coding",
     definition:
-      "Following precise instructions under unusual, verifiable constraints.",
-    figure: "Percent of constraints satisfied",
-    unit: "fraction",
-    url: "https://github.com/allenai/IFBench",
+      "Coding slice of the LMArena Text leaderboard from blind human comparisons.",
+    figure: "Arena Elo rating",
+    source: "LMArena (CC-BY 4.0)",
+    unit: "elo",
+    url: "https://lmarena.ai/",
   },
   {
-    key: "lcr",
-    short: "AA-LCR",
-    label: "AA Long Context Reasoning",
+    key: "lmarena_vision",
+    short: "Vision",
+    label: "LMArena Vision",
     definition:
-      "Reasoning over documents of about 100k tokens, with questions that span several documents.",
+      "Blind pairwise human preference ratings on image-grounded multimodal prompts.",
+    figure: "Arena Elo rating",
+    source: "LMArena (CC-BY 4.0)",
+    unit: "elo",
+    url: "https://lmarena.ai/",
+  },
+  {
+    key: "gpqa_diamond",
+    short: "GPQA",
+    label: "GPQA Diamond",
+    definition:
+      "Graduate-level science questions written to resist web search, run first-party by Epoch AI.",
     figure: "Percent of questions correct",
+    note: "Paired with SimpleQA Verified for the Knowledge letter.",
+    source: "Epoch AI (CC-BY 4.0)",
     unit: "fraction",
-    url: "https://artificialanalysis.ai/evaluations/artificial-analysis-long-context-reasoning",
-    category: "long-context",
+    url: "https://epoch.ai/benchmarks",
+  },
+  {
+    key: "simpleqa_verified",
+    short: "SimpleQA",
+    label: "SimpleQA Verified",
+    definition:
+      "Short factual recall questions testing calibrated knowledge without web access, run first-party by Epoch AI.",
+    figure: "Percent of questions correct",
+    note: "Paired with GPQA Diamond for the Knowledge letter.",
+    source: "Epoch AI (CC-BY 4.0)",
+    unit: "fraction",
+    url: "https://epoch.ai/benchmarks",
+  },
+  {
+    key: "frontiermath_tiers_1_3",
+    short: "FMath T1–3",
+    label: "FrontierMath Tiers 1–3",
+    definition:
+      "Research-grade unpublished mathematics problems run first-party by Epoch AI.",
+    figure: "Percent of problems solved",
+    source: "Epoch AI (CC-BY 4.0)",
+    unit: "fraction",
+    url: "https://epoch.ai/benchmarks",
+  },
+  {
+    key: "otis_mock_aime",
+    short: "Mock AIME",
+    label: "OTIS Mock AIME",
+    definition:
+      "Competition-level olympiad mathematics problems run first-party by Epoch AI.",
+    figure: "Percent of problems solved",
+    source: "Epoch AI (CC-BY 4.0)",
+    unit: "fraction",
+    url: "https://epoch.ai/benchmarks",
   },
   {
     key: "median_output_tokens_per_second",
     short: "Speed",
     label: "Output speed (tokens/s)",
     definition:
-      "How fast the model writes on its provider's first-party API.",
-    figure: "Median output tokens per second",
-    note: "Blank until AA measures the endpoint's throughput.",
+      "End-to-end effective output throughput measured directly on the model's API.",
+    figure: "Output tokens per second",
+    note: "Measured first-party by roadmodel's probe runner.",
+    source: "roadmodel (first-party API timing)",
     unit: "tok/s",
-    url: "https://artificialanalysis.ai/",
+    url: "/docs#ratings",
     category: "speed",
   },
 ];
@@ -199,15 +209,14 @@ export const DERIVED_CATEGORIES: ReadonlySet<Category> = new Set<Category>([
   "coding",
   "planning",
   "agentic",
-  "long-context",
   "knowledge",
   "speed",
 ]);
 export const DERIVATION_BANDS: readonly { max: number; letter: string }[] = [
   { max: 5, letter: "S" },
-  { max: 20, letter: "A" },
-  { max: 35, letter: "B" },
-  { max: 50, letter: "C" },
+  { max: 15, letter: "A" },
+  { max: 25, letter: "B" },
+  { max: 35, letter: "C" },
 ];
 
 // Output tokens/s → speed letter: the least each letter takes, D below the
@@ -244,17 +253,22 @@ export const RANK_DERIVATION: Partial<Record<Category, RankShares>> = {
     { letter: "B", count: 7 },
     { letter: "C", count: 2 },
   ],
+  knowledge: [
+    { letter: "S", count: 8 },
+    { letter: "A", count: 19 },
+    { letter: "B", count: 6 },
+    { letter: "C", count: 2 },
+  ],
 };
 
 // Categories whose evidence is a COMPOSITE: the mean of the model's mid-rank
 // percentiles (0–1) on each part, among the models measured on every part.
-// Coding pairs SciCode with Terminal-Bench 4.0, the evaluations AA's own
-// Coding Index averaged, on the releases AA runs today. Mirrors
-// update/derive_ratings.py COMPOSITES.
+// Mirrors update/derive_ratings.py COMPOSITES.
 export const COMPOSITE_DERIVATION: Partial<
   Record<Category, { label: string; parts: readonly BenchKey[] }>
 > = {
-  coding: { label: "SciCode + Terminal-Bench 4.0", parts: ["scicode", "terminalbench_v4_0"] },
+  coding: { label: "LMArena WebDev + Agent", parts: ["lmarena_webdev", "lmarena_agent"] },
+  knowledge: { label: "GPQA Diamond + SimpleQA", parts: ["gpqa_diamond", "simpleqa_verified"] },
 };
 
 // The highest letter an unmeasured model holds in a derived category when
@@ -402,17 +416,14 @@ export function frontierLeaders<T extends { price: number; index: number | null 
 // 90s band ("90–100") rather than opening a band of one value. An unmeasured
 // model has no band.
 export const QUALITY_BAND_WIDTH = 10;
-const QUALITY_TOP_BAND = 100 - QUALITY_BAND_WIDTH;
 
 export function qualityBand(index: number | null): number | null {
   if (index === null || !Number.isFinite(index)) return null;
-  return Math.min(QUALITY_TOP_BAND, Math.floor(index / QUALITY_BAND_WIDTH) * QUALITY_BAND_WIDTH);
+  return Math.floor(index / QUALITY_BAND_WIDTH) * QUALITY_BAND_WIDTH;
 }
 
-// "40–49.9" (the AA Index is published to one decimal); the top band, which
-// also holds 100, reads "90–100".
+// "170–179.9" (ECI is open-ended and published to one decimal).
 export function formatQualityBand(lo: number): string {
-  if (lo >= QUALITY_TOP_BAND) return `${lo}–100`;
   return `${lo}–${(lo + QUALITY_BAND_WIDTH - 0.1).toFixed(1)}`;
 }
 
@@ -444,7 +455,7 @@ export function formatQualityBand(lo: number): string {
 //      models remain distinguishable near the bottom.
 export const VALUE_HIGH = 75;
 export const VALUE_LOW = 25;
-export const VALUE_MEAS_FLOOR = 3;
+export const VALUE_MEAS_FLOOR = 1.5;
 export const VALUE_T_DF = 5;
 
 const HUBER_K = 1.345;
@@ -858,6 +869,7 @@ export function formatBench(value: number | null, unit: BenchUnit): string {
   switch (unit) {
     case "fraction":
       return `${(value * 100).toFixed(1)}%`;
+    case "elo":
     case "tok/s":
       return `${Math.round(value)}`;
     default:
@@ -920,7 +932,7 @@ export interface IndexEvidence {
   verdict: EvidenceVerdict | null;
 }
 
-const INDEX_KEY: BenchKey = "artificial_analysis_intelligence_index";
+const INDEX_KEY: BenchKey = "eci";
 
 export function indexEvidence(
   bench: BenchRow | null,

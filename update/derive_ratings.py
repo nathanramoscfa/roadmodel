@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 """Derive the measurable S→D ratings from the uniform benchmark layer.
 
-Six of the seven per-model ratings in docs/model-selector.txt have a
-single-source, same-scale measurement behind them in docs/benchmarks.json
-(Artificial Analysis, see update/fetch_aa_benchmarks.py):
+Five of the seven per-model ratings in docs/model-selector.txt have a
+uniform, open-licensed measurement behind them in docs/benchmarks.json
+(Epoch AI + LMArena, CC-BY 4.0, see update/fetch_open_benchmarks.py) and
+docs/effort-tokens.json (first-party output throughput):
 
-    tier-coding        ← scicode + terminalbench_v4_0       (mean rank, by rank)
-    tier-planning      ← artificial_analysis_intelligence_index  (index points)
-    tier-agentic       ← terminalbench_v4_0                  (% of tasks, by rank)
-    tier-long-context  ← lcr  (AA Long Context Reasoning)    (% correct)
-    tier-knowledge     ← hle  (Humanity's Last Exam)         (% correct)
-    tier-speed         ← median_output_tokens_per_second     (tokens/s)
+    tier-coding        ← lmarena_webdev + lmarena_agent     (mean rank, by rank)
+    tier-planning      ← eci (Epoch Capabilities Index)     (index points)
+    tier-agentic       ← lmarena_agent                      (score, by rank)
+    tier-knowledge     ← gpqa_diamond + simpleqa_verified   (mean rank, by rank)
+    tier-speed         ← median_output_tokens_per_second    (tokens/s, first-party)
 
-This script makes those six letters a FUNCTION of the data instead of an
-editorial judgment. Planning, long-context and knowledge letter the model's
-gap to the category leader, in points on that benchmark's scale, banded as
+This script makes those five letters a FUNCTION of the data instead of an
+editorial judgment (multimodal and long-context remain curated). Planning
+letters the model's gap to the category leader, in ECI points, banded as
 
     S  ≤ 5      frontier-class — the rule the daily cron already applies to S
-    A  ≤ 20     strong, near-frontier
-    B  ≤ 35     competent
-    C  ≤ 50     limited
-    D  > 50     far from the frontier
+    A  ≤ 15     strong, near-frontier
+    B  ≤ 25     competent
+    C  ≤ 35     limited
+    D  > 35     far from the frontier
 
 (Equal 15-point widths below S. Narrower middle bands read wrong on HLE,
 whose leader is 59 with most of the field at 35–50: a 15-point A band
@@ -117,25 +117,27 @@ SELECTOR_PATH = REPO_ROOT / "docs" / "model-selector.txt"
 BENCHMARKS_PATH = REPO_ROOT / "docs" / "benchmarks.json"
 REPORT_PATH = REPO_ROOT / "update" / ".last-ratings-report.md"
 EFFORT_RATINGS_PATH = REPO_ROOT / "docs" / "effort-ratings.json"
+EFFORT_TOKENS_PATH = REPO_ROOT / "docs" / "effort-tokens.json"
 ESTIMATES_PATH = REPO_ROOT / "docs" / "index-estimates.json"
-INDEX_KEY = "artificial_analysis_intelligence_index"
-# Throughput sits beside a row's evaluations, not among them; 0 is AA's "not
-# measured" (src/roadmodel/scoring.py reads it the same way).
+INDEX_KEY = "eci"
+# Throughput sits beside a row's evaluations (loaded from docs/effort-tokens.json
+# speeds when absent on the row); 0 is "not measured".
 SPEED_KEY = "median_output_tokens_per_second"
+# Per-rung index step when the benchmark layer has headline runs only (mirrors scoring.py).
+EFFORT_STEP_INDEX = 1.2
 
 # category → (benchmarks.json evaluations key, multiplier to points, label);
 # a COMPOSITES key is computed by with_composites() before deriving.
 CATEGORY_EVIDENCE: dict[str, tuple[str, float, str]] = {
-    "coding": ("coding_composite", 100.0, "SciCode + Terminal-Bench 4.0"),
-    "planning": ("artificial_analysis_intelligence_index", 1.0, "AA Intelligence Index"),
-    "agentic": ("terminalbench_v4_0", 100.0, "Terminal-Bench 4.0"),
-    "long-context": ("lcr", 100.0, "AA-LCR"),
-    "knowledge": ("hle", 100.0, "HLE"),
+    "coding": ("coding_composite", 100.0, "LMArena WebDev + Agent"),
+    "planning": ("eci", 1.0, "Epoch Capabilities Index"),
+    "agentic": ("lmarena_agent", 100.0, "LMArena Agent"),
+    "knowledge": ("knowledge_composite", 100.0, "GPQA Diamond + SimpleQA"),
     "speed": (SPEED_KEY, 1.0, "Output tokens/s"),
 }
 
-# Gap to the category leader (points) → letter. Checked in order.
-BANDS: list[tuple[float, str]] = [(5.0, "S"), (20.0, "A"), (35.0, "B"), (50.0, "C")]
+# Gap to the category leader (ECI points) → letter. Checked in order.
+BANDS: list[tuple[float, str]] = [(5.0, "S"), (15.0, "A"), (25.0, "B"), (35.0, "C")]
 FLOOR_LETTER = "D"
 
 # Output tokens/s → speed letter: the least each letter takes, in order,
@@ -148,21 +150,20 @@ HOST_METHODS: tuple[str, ...] = ("groq-api",)
 
 # Categories lettered by RANK on their evidence instead of by gap: of every
 # RANK_OUT_OF measured models, the first `count` of each letter in order, D
-# for the rest. Agentic's counts are the spread its 40 Terminal-Bench 4.0
-# models carried under Terminal-Bench 2.1 when the evidence moved (#789).
-# Mirrored in web/lib/benchmark-grid.ts (RANK_DERIVATION).
+# for the rest. Mirrored in web/lib/benchmark-grid.ts (RANK_DERIVATION).
 RANK_OUT_OF = 40
 RANK_SHARES: dict[str, list[tuple[str, int]]] = {
     "coding": [("S", 8), ("A", 19), ("B", 6), ("C", 2)],
     "agentic": [("S", 9), ("A", 16), ("B", 7), ("C", 2)],
+    "knowledge": [("S", 8), ("A", 19), ("B", 6), ("C", 2)],
 }
 
 # Composite evidence: the mean of a model's mid-rank percentiles (0–1) on each
-# part, among the models measured on every part. Coding's counts above are the
-# spread its 40 composite-measured models carried under the retired Coding
-# Index. Mirrored in src/roadmodel/scoring.py and web/lib/benchmark-grid.ts.
+# part, among the models measured on every part.
+# Mirrored in src/roadmodel/scoring.py and web/lib/benchmark-grid.ts.
 COMPOSITES: dict[str, tuple[str, ...]] = {
-    "coding_composite": ("scicode", "terminalbench_v4_0"),
+    "coding_composite": ("lmarena_webdev", "lmarena_agent"),
+    "knowledge_composite": ("gpqa_diamond", "simpleqa_verified"),
 }
 
 # The highest letter an unmeasured model may hold in a derived category where
@@ -291,7 +292,13 @@ def derive(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str, dict[st
 # EFFORT_LADDER), and the benchmarks.json figures the derived letters read
 # (CATEGORY_EVIDENCE's keys and COMPOSITES' parts).
 EFFORT_LADDER: tuple[str, ...] = ("low", "medium", "high", "xhigh", "max")
-LETTER_FIGURES: tuple[str, ...] = (INDEX_KEY, "scicode", "terminalbench_v4_0", "lcr", "hle")
+LETTER_FIGURES: tuple[str, ...] = (
+    INDEX_KEY,
+    "lmarena_webdev",
+    "lmarena_agent",
+    "gpqa_diamond",
+    "simpleqa_verified",
+)
 
 
 def _letter_figures(evaluations: Any) -> dict[str, float]:
@@ -311,7 +318,7 @@ def _runs(row: Any) -> dict[str, dict[str, float]]:
     for level, variant in variants.items() if isinstance(variants, dict) else []:
         if level in EFFORT_LADDER and isinstance(variant, dict):
             out[level] = _letter_figures(variant.get("evaluations"))
-    level = row.get("aa_effort")
+    level = row.get("effort") or row.get("aa_effort")
     if isinstance(level, str) and level in EFFORT_LADDER:
         out[level] = _letter_figures(row.get("evaluations"))
     return out
@@ -353,6 +360,11 @@ def _figure_at(
         if other != mid and key in runs.get(want, {}) and key in runs.get(a, {})
     ]
     if not shifts:
+        if key == INDEX_KEY and not any(
+            sum(1 for figs in runs.values() if key in figs) >= 2 for runs in field_runs.values()
+        ):
+            step = EFFORT_LADDER.index(want) - EFFORT_LADDER.index(a)
+            return _round(key, have[a] + step * EFFORT_STEP_INDEX)
         return None
     return _round(key, have[a] + statistics.median(shifts))
 
@@ -427,7 +439,8 @@ def effort_figures(
     out: dict[str, dict[str, dict[str, float]]] = {}
     for mid in sorted(live_ids(selector)):
         if mid in benchmarks:
-            runs, head = field_runs[mid], benchmarks[mid].get("aa_effort")
+            runs = field_runs[mid]
+            head = benchmarks[mid].get("effort") or benchmarks[mid].get("aa_effort")
         else:
             e = estimates.get(mid) or {}
             guess = {
@@ -443,7 +456,11 @@ def effort_figures(
             if INDEX_KEY not in guess:
                 continue
             source = _predecessor(mid, benchmarks)
-            src_head = benchmarks[source].get("aa_effort") if source else None
+            src_head = (
+                (benchmarks[source].get("effort") or benchmarks[source].get("aa_effort"))
+                if source
+                else None
+            )
             if source and src_head in field_runs[source]:
                 anchor = field_runs[source][src_head]
                 runs = {
@@ -501,9 +518,8 @@ def render_effort_ratings(letters: dict[str, dict[str, dict[str, str]]]) -> str:
     doc = {
         "_comment": (
             "Generated by update/derive_ratings.py --write: the derived S-D letters each "
-            "model earns at each effort below its headline one, at AA's run there or "
-            "its figures read from its other efforts, among the live models' headline "
-            "runs. Do not edit."
+            "model earns at each effort below its headline one, among the live models' "
+            "headline runs. Do not edit."
         ),
         "models": letters,
     }
@@ -560,6 +576,44 @@ def load_estimates(path: Path = ESTIMATES_PATH) -> dict[str, dict[str, Any]]:
     return {str(k): v for k, v in models.items() if isinstance(v, dict)}
 
 
+def load_speeds(path: Path = EFFORT_TOKENS_PATH) -> dict[str, float]:
+    """First-party measured effective output throughput (tokens/s) per model
+    from docs/effort-tokens.json ``speeds``."""
+    try:
+        doc = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    raw = doc.get("speeds") if isinstance(doc, dict) else None
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, float] = {}
+    for mid, row in raw.items():
+        if not isinstance(row, dict):
+            continue
+        tps = _figure(row.get(SPEED_KEY))
+        if tps is not None and tps > 0:
+            out[str(mid)] = tps
+    return out
+
+
+def with_speeds(
+    benchmarks: dict[str, dict[str, Any]], speeds: dict[str, float] | None = None
+) -> dict[str, dict[str, Any]]:
+    """Copy of ``benchmarks`` with first-party ``speeds`` attached to any model
+    that does not already carry ``SPEED_KEY`` directly on its row."""
+    speed_map = load_speeds() if speeds is None else speeds
+    if not speed_map:
+        return benchmarks
+    out = {cid: dict(row) for cid, row in benchmarks.items()}
+    for mid, tps in speed_map.items():
+        if mid in out:
+            if SPEED_KEY not in out[mid]:
+                out[mid][SPEED_KEY] = tps
+        else:
+            out[mid] = {"evaluations": {}, SPEED_KEY: tps}
+    return out
+
+
 def _figure(value: Any) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
@@ -599,15 +653,17 @@ def plan_changes(
     selector: str,
     benchmarks: dict[str, dict[str, Any]],
     estimates: dict[str, dict[str, Any]] | None = None,
+    speeds: dict[str, float] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, list[str]]]:
     """Return (changes, unmeasured_by_category). Leaders and ranks are taken
     over the catalog's live models only — the population /models ranks — so a
     retired model's lingering benchmark row never shifts a letter. A category
-    AA has not measured takes roadmodel's estimated letter (``estimates``,
+    with no benchmark measurement takes roadmodel's estimated letter (``estimates``,
     docs/index-estimates.json by default), or in speed the letter of the model
     it follows (:func:`speed_source`); ``unmeasured`` lists the ones with
     neither, whose letters stay, capped at ESTIMATE_CEILING. The speed letter
     of a retired or host-served model is left as it is."""
+    benchmarks = with_speeds(benchmarks, speeds)
     live = live_ids(selector)
     derived = derive({cid: row for cid, row in benchmarks.items() if cid in live})
     estimates_map = load_estimates() if estimates is None else estimates
@@ -752,7 +808,7 @@ def regenerate_multimodal_enumeration(selector: str) -> str:
 def render_report(
     changes: list[dict[str, Any]], unmeasured: dict[str, list[str]], names: dict[str, str]
 ) -> str:
-    lines = ["## Derived ratings (Artificial Analysis layer)", ""]
+    lines = ["## Derived ratings (open benchmark layer)", ""]
     capped = [c for c in changes if c.get("capped")]
     estimated = [c for c in changes if c.get("estimated")]
     changes = [c for c in changes if not c.get("capped") and not c.get("estimated")]
@@ -760,8 +816,8 @@ def render_report(
         lines.append("No rating changes — the selector already matches the derivation.")
     else:
         lines += [
-            f"{len(changes)} rating(s) change. Letter = gap to the category leader, in points: "
-            "S ≤ 5, A ≤ 20, B ≤ 35, C ≤ 50, else D"
+            f"{len(changes)} rating(s) change. Letter = gap to the category leader, in ECI points: "
+            "S ≤ 5, A ≤ 15, B ≤ 25, C ≤ 35, else D"
             + "".join(
                 f"; {cat} = rank, of every {RANK_OUT_OF} measured models "
                 + ", ".join(f"{count} {letter}" for letter, count in shares)
@@ -787,7 +843,7 @@ def render_report(
         lines += [
             "",
             "Estimated from launch benchmarks (roadmodel's estimate of the category's evidence; "
-            "in speed, the tokens/s of the model it follows), until Artificial Analysis measures "
+            "in speed, the tokens/s of the model it follows), until open benchmarks measure "
             "the model:",
             "",
             *(
@@ -807,13 +863,14 @@ def render_report(
         ]
     lines += [
         "",
-        f"Kept as they are, at most {ESTIMATE_CEILING} (no AA measurement and no estimate):",
+        f"Kept as they are, at most {ESTIMATE_CEILING} (no benchmark measurement and no estimate):",
         "",
     ]
     for cat, ids in unmeasured.items():
         if ids:
             lines.append(f"- **{cat}**: " + ", ".join(names.get(i, i) for i in ids))
-    lines.append("- **multimodal**: always estimated (AA runs no multimodal evaluation).")
+    lines.append("- **multimodal**: curated (no single uniform multimodal feed).")
+    lines.append("- **long-context**: curated from context window and vendor launch-table results.")
     return "\n".join(lines) + "\n"
 
 
@@ -827,7 +884,9 @@ def main() -> int:
 
     selector = SELECTOR_PATH.read_text()
     benchmarks = json.loads(BENCHMARKS_PATH.read_text())["models"]
-    names = {cid: row.get("aa_name") or cid for cid, row in benchmarks.items()}
+    names = {
+        cid: row.get("epoch_model") or row.get("aa_name") or cid for cid, row in benchmarks.items()
+    }
     catalog_path = REPO_ROOT / "docs" / "catalog.json"
     if catalog_path.exists():
         names.update({m["id"]: m["name"] for m in json.loads(catalog_path.read_text())["models"]})
