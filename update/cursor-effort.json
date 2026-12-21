@@ -14,6 +14,20 @@
     "max"
   ],
   "per_model_effort": {
+    "Claude Opus 5.6": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "Claude Sonnet 5.6": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
     "Fable 5.2": [
       "low",
       "medium",
@@ -162,6 +176,8 @@
     ]
   },
   "default_effort": {
+    "Claude Opus 5.6": "medium",
+    "Claude Sonnet 5.6": "medium",
     "GLM-5.3": "high",
     "GLM-5.3-Flash": "high",
     "GPT-6 Astra": "medium",
