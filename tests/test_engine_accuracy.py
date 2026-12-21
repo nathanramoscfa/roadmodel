@@ -179,6 +179,10 @@ def _run(
 def _summary(path: pathlib.Path, **extra: Any) -> dict[str, Any]:
     summary = json.loads((ROOT / "docs/engine-eval.json").read_text(encoding="utf-8"))
     summary["accuracy"] = {}
+    # The live records carry real spend, dated the day the job ran them: date them out of
+    # any budget window, so a test's day and month budgets count only what it spent.
+    for record in summary["engines"].values():
+        record["evaluated_on"] = "2000-01-01"
     summary.update(extra)
     path.write_text(json.dumps(summary))
     return dict(summary)
