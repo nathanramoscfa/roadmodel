@@ -1,0 +1,160 @@
+{
+  "_comment": "Catalog model id -> open benchmark identities for update/fetch_open_benchmarks.py. Each entry maps a catalog id to {\"epoch\": <Epoch AI model_group or null>, \"lmarena\": <LMArena base model name or null>} (or null when neither source lists it). Live catalog ids missing from this map are auto-mapped on exact match or reported under unmapped (run --suggest). Retired models stay mapped while launch tables reference them.",
+  "claude-fable-5": {
+    "epoch": "Claude Fable 5",
+    "lmarena": "Claude Fable 5"
+  },
+  "claude-fable-5.1": {
+    "epoch": "Claude Fable 5.1",
+    "lmarena": "Claude Fable 5.1"
+  },
+  "claude-fable-5.2": {
+    "epoch": "Claude Fable 5.2",
+    "lmarena": "Claude Fable 5.2"
+  },
+  "claude-haiku-5-5": {
+    "epoch": "Claude Haiku 5.5",
+    "lmarena": "Claude Haiku 5.5"
+  },
+  "claude-opus-5": {
+    "epoch": "Claude Opus 5",
+    "lmarena": "Claude Opus 5"
+  },
+  "claude-opus-5-5": {
+    "epoch": "Claude Opus 5.5",
+    "lmarena": "Claude Opus 5.5"
+  },
+  "claude-sonnet-5": {
+    "epoch": "Claude Sonnet 5",
+    "lmarena": "Claude Sonnet 5"
+  },
+  "claude-sonnet-5-5": {
+    "epoch": "Claude Sonnet 5.5",
+    "lmarena": "Claude Sonnet 5.5"
+  },
+  "composer-2.5": null,
+  "deepseek-flash": {
+    "epoch": "DeepSeek V4.1 Flash 1017",
+    "lmarena": "DeepSeek-V4.1-Flash"
+  },
+  "deepseek-v4-pro": {
+    "epoch": "DeepSeek V4 Pro 0813",
+    "lmarena": "DeepSeek-V4-Pro"
+  },
+  "gemini-3.5-flash-lite": {
+    "epoch": "Gemini 3.5 Flash-Lite",
+    "lmarena": "Gemini 3.5 Flash-Lite"
+  },
+  "gemini-3.8-flash": {
+    "epoch": "Gemini 3.8 Flash",
+    "lmarena": "Gemini 3.8 Flash"
+  },
+  "gemini-4-argon": {
+    "epoch": "Gemini 4 Argon",
+    "lmarena": "Gemini 4 Argon"
+  },
+  "gemini-4-carbon": {
+    "epoch": "Gemini 4 Carbon",
+    "lmarena": "Gemini 4 Carbon"
+  },
+  "gemini-4-hydrogen": {
+    "epoch": "Gemini 4 Hydrogen",
+    "lmarena": "Gemini 4 Hydrogen"
+  },
+  "gemini-4-neon": {
+    "epoch": "Gemini 4 Neon",
+    "lmarena": "Gemini 4 Neon"
+  },
+  "gemini-helium": {
+    "epoch": "Gemini Helium",
+    "lmarena": "Gemini Helium"
+  },
+  "glm-5.3": {
+    "epoch": "GLM-5.3",
+    "lmarena": "GLM-5.3"
+  },
+  "glm-5.3-flash": {
+    "epoch": "GLM-5.3-Flash",
+    "lmarena": "GLM-5.3-Flash"
+  },
+  "gpt-5.6-luna": {
+    "epoch": "GPT-5.6 Luna",
+    "lmarena": "GPT-5.6 Luna"
+  },
+  "gpt-5.6-sol": {
+    "epoch": "GPT-5.6 Sol",
+    "lmarena": "GPT-5.6 Sol"
+  },
+  "gpt-5.6-terra": {
+    "epoch": "GPT-5.6 Terra",
+    "lmarena": "GPT-5.6 Terra"
+  },
+  "gpt-6-astra": {
+    "epoch": "GPT-6 Astra",
+    "lmarena": "GPT-6 Astra"
+  },
+  "gpt-6-luna": {
+    "epoch": "GPT-6 Luna",
+    "lmarena": "GPT-6 Luna"
+  },
+  "gpt-6-sol": {
+    "epoch": "GPT-6 Sol",
+    "lmarena": "GPT-6 Sol"
+  },
+  "gpt-6.1-sol": {
+    "epoch": "GPT-6.1 Sol",
+    "lmarena": "GPT-6.1 Sol"
+  },
+  "gpt-6.1-terra": {
+    "epoch": "GPT-6.1 Terra",
+    "lmarena": "GPT-6.1 Terra"
+  },
+  "gpt-6.2-astra": {
+    "epoch": "GPT-6.2 Astra",
+    "lmarena": "GPT-6.2 Astra"
+  },
+  "gpt-6.2-sol": {
+    "epoch": "GPT-6.2 Sol",
+    "lmarena": "GPT-6.2 Sol"
+  },
+  "gpt-6.3-astra": {
+    "epoch": "GPT-6.3 Astra",
+    "lmarena": "GPT-6.3 Astra"
+  },
+  "gpt-oss-120b": {
+    "epoch": "gpt-oss-120b",
+    "lmarena": "gpt-oss-120b"
+  },
+  "gpt-oss-20b": {
+    "epoch": "gpt-oss-20b",
+    "lmarena": "gpt-oss-20b"
+  },
+  "grok-4.7": {
+    "epoch": "Grok 4.7",
+    "lmarena": "Grok 4.7"
+  },
+  "kimi-k2.7-code": {
+    "epoch": "Kimi K2.7 Code",
+    "lmarena": "Kimi K2.7 Code"
+  },
+  "kimi-k3": {
+    "epoch": "Kimi K3",
+    "lmarena": "Kimi K3"
+  },
+  "mistral-large-4": {
+    "epoch": "Mistral Large 4",
+    "lmarena": "Mistral Large 4"
+  },
+  "mistral-small-4": {
+    "epoch": "Mistral Small 4",
+    "lmarena": "Mistral Small 4"
+  },
+  "muse-spark-1.3": {
+    "epoch": "Muse Spark 1.3",
+    "lmarena": "Muse Spark 1.3"
+  },
+  "muse-wonder": {
+    "epoch": "Muse Wonder",
+    "lmarena": "Muse Wonder"
+  }
+}
