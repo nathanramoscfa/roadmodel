@@ -156,6 +156,18 @@
       "temperature": 0.0,
       "menu": "founder",
       "notes": "Added 2026-12-19 by scripts/engine_candidates.py (current low-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
+    },
+    {
+      "hint": "openai-gpt-6.3-astra",
+      "catalog_id": "gpt-6.3-astra",
+      "provider": "openai",
+      "model": "gpt-6.3-astra",
+      "thinking_budget": 0,
+      "max_output_tokens": 2048,
+      "ladder_max_output_tokens": 6144,
+      "temperature": null,
+      "menu": null,
+      "notes": "Added 2026-12-21 by scripts/engine_candidates.py (current medium-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
     }
   ]
 }
