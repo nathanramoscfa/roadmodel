@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-21T16:46:49Z",
+  "generated_at_utc": "2026-12-21T19:01:44Z",
   "source": "Measured by update/measure_effort_tokens.py: output tokens (reasoning included) per probe on a fixed set of short tasks, at every ladder effort the model's lane can set.",
   "probe_set_sha256": "db1a808e774b2c1afd25f380c9641b83ccacae87f1ead88fc7307f2c539aa4a0",
   "probes": 8,
@@ -1878,6 +1878,12 @@
       "high",
       "xhigh"
     ],
+    "gemini-helium": [
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+    ],
     "glm-5.3": [
       "low",
       "high",
@@ -1960,36 +1966,8 @@
     "max": 2.036
   },
   "derived": {
-    "composer-2.5": {
-      "low": 0.58,
-      "medium": 0.787,
-      "high": 1.0,
-      "xhigh": 1.405,
-      "max": 2.036
-    },
-    "gemini-helium": {
-      "max": 5.738
-    },
-    "kimi-k2.7-code": {
-      "low": 0.58,
-      "medium": 0.787,
-      "high": 1.0,
-      "xhigh": 1.405,
-      "max": 2.036
-    },
     "mistral-large-4": {
-      "low": 0.58,
-      "medium": 0.787,
-      "high": 1.0,
-      "xhigh": 1.405,
-      "max": 2.036
-    },
-    "mistral-small-4": {
-      "low": 0.58,
-      "medium": 0.787,
-      "high": 1.0,
-      "xhigh": 1.405,
-      "max": 2.036
+      "high": 1.0
     }
   },
   "unmeasured": {
@@ -2004,6 +1982,7 @@
     "gemini-4-carbon@xhigh": "OpenRouter cannot set this effort",
     "gemini-4-hydrogen@max": "OpenRouter cannot set this effort",
     "gemini-4-neon@max": "OpenRouter cannot set this effort",
+    "gemini-helium@max": "OpenRouter cannot set this effort",
     "glm-5.3-flash@medium": "OpenRouter cannot set this effort",
     "glm-5.3-flash@xhigh": "OpenRouter cannot set this effort",
     "glm-5.3@medium": "OpenRouter cannot set this effort",

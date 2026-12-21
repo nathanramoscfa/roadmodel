@@ -1440,6 +1440,48 @@ def _keychain(name: str) -> str | None:
     return proc.stdout.strip() or None
 
 
+def catalog_dial_levels(catalog: dict[str, Any], model_id: str) -> list[str]:
+    """Union of documented ladder levels across catalog access methods that
+    explicitly carry a dial for ``model_id``."""
+    found: set[str] = set()
+    for method in catalog.get("access_methods", []):
+        supported = method.get("supports_models") or []
+        if model_id not in supported:
+            continue
+        mid = method.get("id")
+        if isinstance(mid, str):
+            found.update(dial_levels(catalog, mid, model_id))
+    return [lv for lv in LEVELS if lv in found]
+
+
+def derive_targets_for(
+    catalog: dict[str, Any],
+    bench: dict[str, Any],
+    estimates: dict[str, Any] | None,
+    settable: dict[str, list[str]],
+    skipped: dict[str, str],
+) -> dict[str, list[str]]:
+    """Per-model ladder levels to fill in ``derived`` when not directly measured.
+
+    Uses the measurement lane's settable levels when known. When a model's lane
+    explicitly reports fewer than two settable efforts (no multi-level dial),
+    only its headline effort (if any) is derived rather than fabricating all five
+    levels. Otherwise falls back to documented catalog dials plus headline effort.
+    """
+    needed = headline_efforts(catalog, bench, estimates)
+    all_ladder = ladder_models(catalog, bench, estimates)
+    out: dict[str, list[str]] = {}
+    for m in sorted(set(all_ladder) | set(needed)):
+        levels: set[str] = set(needed.get(m, set()))
+        if m in settable:
+            levels.update(settable[m])
+        elif not str(skipped.get(m) or "").startswith("its lane sets "):
+            levels.update(catalog_dial_levels(catalog, m))
+        if levels:
+            out[m] = sorted(levels, key=LEVELS.index)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--plan", action="store_true", help="print the runs and exit")
@@ -1574,13 +1616,8 @@ def main(argv: list[str] | None = None) -> int:
         mid: [lv for lv in LEVELS if any(j.model_id == mid and j.level == lv for j in every)]
         for mid in sorted({j.model_id for j in every if not j.calibration})
     }
-    needed = headline_efforts(catalog, bench, estimates)
     all_ladder = ladder_models(catalog, bench, estimates)
-    derive_targets = sorted(set(all_ladder) | set(needed))
-    derive_for = {
-        m: sorted(set(settable.get(m, list(LEVELS))) | needed.get(m, set()), key=LEVELS.index)
-        for m in derive_targets
-    }
+    derive_for = derive_targets_for(catalog, bench, estimates, settable, reasons)
 
     def write_doc() -> dict[str, Any]:
         return summarize(

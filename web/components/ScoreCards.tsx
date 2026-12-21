@@ -46,7 +46,9 @@ import {
   CATEGORY_DEFS,
   COST_TIER_DEFS,
   COST_TIER_DOT,
+  costTierForPrice,
   ESTIMATED_BADGE,
+  formatPrice,
   RATING_COLORS,
   RATING_OUTLINE_COLORS,
   type Category,
@@ -1152,6 +1154,127 @@ export function RatingCard({
 // each effort it offers, with its AA Index there (≈ where roadmodel estimates
 // it), the output tokens it draws and the Adj. price and cost tier they set
 // (lib/effort-ladder.ts); and per-surface vendor defaults.
+// The Adj. price cell's hover card: the effort-adjusted blended price, the
+// 3:1 formula with input/output list prices and token multiplier, how that
+// compares with the unscaled list blended price, and the cost tier it sets.
+export function AdjPriceCard({
+  model: m,
+  effort = null,
+}: {
+  model: ModelRow;
+  // When opened from an expanded EffortRow, show that effort's own price and tier.
+  effort?: { level: string; tokens: number; price: number; tier: CostTier } | null;
+}) {
+  const level = effort ? effort.level : (m.aa_index_effort ?? null);
+  const share = effort ? effort.tokens : headlineTokenShare(m);
+  const price = effort ? effort.price : headlinePrice(m);
+  const tier = effort ? effort.tier : m.tier_cost;
+  const listPrice = blendedPrice(m.input_price_per_1m, m.output_price_per_1m);
+  const listTier = costTierForPrice(listPrice);
+  const effLabel = level ? effortWord(level) : null;
+  const outFactor = share ?? 1;
+  const ratio = listPrice > 0 ? price / listPrice : null;
+  const diff = price - listPrice;
+  const scaled = effLabel !== null && share !== null && ratio !== null && Math.abs(diff) >= 0.005;
+  const factorText = effLabel && share !== null ? formatTokens(outFactor) : "1×";
+
+  return (
+    <div className="w-[21rem] max-w-full" data-testid="adj-price-card-body">
+      <CardHeader name={m.name} tier={tier} />
+      <div className="mt-2">
+        <Row
+          label={
+            <span className={"font-semibold " + STRONG}>
+              {effLabel ? `Adj. price at ${effLabel}` : "Blended price (3 : 1)"}
+            </span>
+          }
+          value={`${usd(price)} per 1M`}
+          valueClass={"text-sm font-bold " + STRONG}
+          testId="adj-price-card-total"
+        />
+        <p className={"mt-1 text-xs leading-[1.125rem] " + MUTED}>
+          {effLabel && share !== null
+            ? `Effective 3 input : 1 output price per 1M tokens, scaling output by the tokens drawn at ${effLabel}.`
+            : "Standard 3 input : 1 output price per 1M tokens. No reasoning effort dial is reported, so output is not scaled."}
+        </p>
+      </div>
+
+      <div
+        className="mt-2.5 rounded-md bg-brand-slate-50 px-3 py-2 text-xs leading-[1.125rem] dark:bg-brand-slate-900/70"
+        data-testid="adj-price-breakdown"
+      >
+        <p className={"mb-1 text-[11px] font-semibold uppercase tracking-wide " + MUTED}>
+          Price breakdown
+        </p>
+        <Row
+          label="Input list (× 3)"
+          value={`${formatPrice(m.input_price_per_1m)} / 1M`}
+          valueClass={STRONG}
+        />
+        <Row
+          label={`Output list (× ${factorText})`}
+          value={`${formatPrice(m.output_price_per_1m)} / 1M`}
+          valueClass={STRONG}
+        />
+        <p
+          className={"mt-1 text-right text-[11px] tabular-nums " + MUTED}
+          data-testid="adj-price-formula"
+        >
+          (3 × {formatPrice(m.input_price_per_1m)} + {factorText} ×{" "}
+          {formatPrice(m.output_price_per_1m)}) ÷ 4 = {usd(price)}
+        </p>
+        <div className={"my-1.5 border-t " + RULE} />
+        <Row
+          label="List blended (3 : 1)"
+          value={`${usd(listPrice)} / 1M`}
+          valueClass={STRONG}
+          testId="adj-price-list-blended"
+        />
+        {scaled && ratio !== null && (
+          <Row
+            label="Effort scaling"
+            value={`${ratio.toFixed(2)}× list (${diff > 0 ? "+" : "−"}${usd(Math.abs(diff))})`}
+            valueClass={
+              diff > 0
+                ? "font-medium text-amber-700 dark:text-amber-300"
+                : "font-medium text-emerald-700 dark:text-emerald-300"
+            }
+            testId="adj-price-delta"
+          />
+        )}
+        {m.cache_read_per_1m !== null && (
+          <Row
+            label="Cache read"
+            value={`${formatPrice(m.cache_read_per_1m)} / 1M`}
+            valueClass={MUTED}
+          />
+        )}
+      </div>
+
+      <div className={"mt-2.5 space-y-1 border-t pt-2 text-xs leading-[1.125rem] " + RULE + " " + MUTED}>
+        <p data-testid="adj-price-tier-note">
+          Sets the <span className={"font-semibold " + STRONG}>{COST_TIER_DEFS[tier].label} cost</span>{" "}
+          tier ({COST_TIER_DEFS[tier].definition.replace(/\.$/, "")}), which drives Score, charts,
+          and the frontier.
+          {tier !== listTier && (
+            <>
+              {" "}
+              Token draw moves it from {COST_TIER_DEFS[listTier].label} (list) to{" "}
+              {COST_TIER_DEFS[tier].label} cost.
+            </>
+          )}
+        </p>
+        {effLabel && share !== null && (
+          <p data-testid="adj-price-tokens-note">
+            At {effLabel}, {m.name} draws {share.toFixed(2)}× the output tokens of a typical model
+            at High.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function EffortCard({ model: m }: { model: ModelRow }) {
   const steps = effortLadder(m);
   if (!m.aa_index_effort && steps.length === 0 && !(m.default_efforts?.length)) return null;

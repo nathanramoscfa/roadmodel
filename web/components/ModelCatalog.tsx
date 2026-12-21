@@ -110,6 +110,7 @@ import { HoverCard } from "./FloatingCard";
 import { GlossaryTerm } from "./GlossaryTerm";
 import { InfoCard } from "./InfoCard";
 import {
+  AdjPriceCard,
   BenchCellCard,
   EffortCard,
   IndexCard,
@@ -869,6 +870,18 @@ export function ModelCatalog({
                     }
                   />
                 );
+                // Inside the Adj. price HoverCard, omit the native browser title so
+                // it never covers the rich hover card.
+                const tierDotPlain = (
+                  <span
+                    data-testid="cost-tier-dot"
+                    data-tier={m.tier_cost}
+                    className={
+                      "mr-1.5 inline-block h-2 w-2 rounded-full align-middle " +
+                      COST_TIER_DOT[m.tier_cost]
+                    }
+                  />
+                );
                 // Grouped (by cost tier or by quality), a header row opens each group.
                 const key = grouping ? groupKey(m, grouping) : null;
                 const groupStart =
@@ -989,15 +1002,18 @@ export function ModelCatalog({
                       {view === "ratings" && (
                         <td
                           data-testid="effort-price"
-                          title={
-                            m.aa_index_effort && headlineTokenShare(m) !== null
-                              ? `(3 × input + ${headlineTokenShare(m)!.toFixed(2)} × output) ÷ 4: output scaled by the tokens drawn at ${effortWord(m.aa_index_effort)}`
-                              : "(3 × input + 1 × output) ÷ 4: no measured effort, so output is not scaled"
-                          }
                           className="whitespace-nowrap px-2 py-2 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200"
                         >
-                          {tierDot}
-                          {formatBlended(headlinePrice(m))}
+                          <HoverCard
+                            label={`${m.name}: Adj. price ${formatBlended(headlinePrice(m))}. Show how it is computed`}
+                            card={<AdjPriceCard model={m} />}
+                            triggerTestId="effort-price-trigger"
+                            cardTestId="effort-price-card"
+                            className="tabular-nums"
+                          >
+                            {tierDotPlain}
+                            {formatBlended(headlinePrice(m))}
+                          </HoverCard>
                         </td>
                       )}
                       <td
@@ -1102,7 +1118,7 @@ export function ModelCatalog({
                                   No Score for {m.name}.
                                 </span>{" "}
                                 Epoch AI has not measured its ECI yet, and
-                                The Score is that index measured against today’s price line.
+                                the Score is that index measured against today’s price line.
                               </p>
                             }
                             className="text-brand-slate-400 dark:text-brand-slate-500"
@@ -1460,7 +1476,6 @@ function EffortRows({ model: m, padX }: { model: ModelRow; padX: string }) {
 
 function EffortRow({ model: m, step: s, padX }: { model: ModelRow; step: EffortStep; padX: string }) {
   const level = effortWord(s.level);
-  const tier = COST_TIER_DEFS[s.tier];
   const letters = m.tiers_by_effort?.[s.level] ?? {};
   const measuredLetters = m.tiers_by_effort_measured?.[s.level] ?? [];
   const indexTitle =
@@ -1494,16 +1509,22 @@ function EffortRow({ model: m, step: s, padX }: { model: ModelRow; step: EffortS
       <td />
       <td
         data-testid="effort-row-price"
-        title={`(3 × input + ${s.tokens.toFixed(2)} × output) ÷ 4: output scaled by the tokens drawn at ${level}`}
         className="whitespace-nowrap px-2 py-1 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200"
       >
-        <span
-          data-testid="effort-row-tier"
-          data-tier={s.tier}
-          title={`${tier.label} cost tier — ${tier.definition}`}
-          className={"mr-1.5 inline-block h-2 w-2 rounded-full align-middle " + COST_TIER_DOT[s.tier]}
-        />
-        {formatAdjPrice(s.price)}
+        <HoverCard
+          label={`${m.name} at ${level}: Adj. price ${formatAdjPrice(s.price)}. Show how it is computed`}
+          card={<AdjPriceCard model={m} effort={s} />}
+          triggerTestId="effort-row-price-trigger"
+          cardTestId="effort-row-price-card"
+          className="tabular-nums"
+        >
+          <span
+            data-testid="effort-row-tier"
+            data-tier={s.tier}
+            className={"mr-1.5 inline-block h-2 w-2 rounded-full align-middle " + COST_TIER_DOT[s.tier]}
+          />
+          {formatAdjPrice(s.price)}
+        </HoverCard>
       </td>
       <td
         data-testid="effort-row-index"
