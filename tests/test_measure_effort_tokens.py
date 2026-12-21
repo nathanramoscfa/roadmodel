@@ -719,3 +719,181 @@ def test_measure_weekly_script_fetches_tags_and_enforces_weekly_cap() -> None:
     assert "git fetch -q --tags --force origin" in script
     assert "--max-weekly-usd" in script
     assert "--auto" in script
+
+
+def test_speed_metrics_are_aggregated_per_level_and_model() -> None:
+    runs = [
+        {**_run("a", "low", p, 100), "output_tokens_per_second": 120.0, "ttft_s": 0.4}
+        for p, _ in met.PROBES
+    ] + [
+        {**_run("a", "high", p, 200), "output_tokens_per_second": 100.0, "ttft_s": 0.8}
+        for p, _ in met.PROBES
+    ]
+    doc = _summary(runs)
+    row = doc["models"]["a"]
+    assert row["median_output_tokens_per_second"] == 110.0
+    assert row["speed_runs"] == 2 * len(met.PROBES)
+    assert row["levels"]["low"]["median_output_tokens_per_second"] == 120.0
+    assert row["levels"]["low"]["median_ttft_seconds"] == 0.4
+    assert row["levels"]["high"]["median_output_tokens_per_second"] == 100.0
+    assert row["levels"]["high"]["median_ttft_seconds"] == 0.8
+
+
+def test_untimed_runs_omit_speed_fields_for_backwards_compatibility() -> None:
+    runs = _all_probes("a", "low", 100) + _all_probes("a", "high", 200)
+    doc = _summary(runs)
+    assert "median_output_tokens_per_second" not in doc["models"]["a"]
+    assert "median_output_tokens_per_second" not in doc["models"]["a"]["levels"]["high"]
+
+
+def test_run_openrouter_streams_sse_and_computes_generation_speed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FakeResp:
+        status_code = 200
+        headers = {"content-type": "text/event-stream; charset=utf-8"}
+
+        def iter_lines(self, decode_unicode: bool = True) -> list[str]:
+            return [
+                ": OPENROUTER PROCESSING",
+                'data: {"choices":[{"delta":{"reasoning":"think"}}]}',
+                'data: {"choices":[{"delta":{"content":"answer"},"finish_reason":"stop"}]}',
+                'data: {"choices":[],"usage":{"completion_tokens":200,"cost":0.002}}',
+                "data: [DONE]",
+            ]
+
+    # Burst-buffered or hidden-reasoning providers emit the first visible chunk
+    # late (t_first = 10.5), then finish at t_end = 12.5: speed divides all
+    # completion tokens (reasoning included) by end-to-end duration (2.5s).
+    ticks = iter([10.0, 10.5, 12.5])
+    monkeypatch.setattr("time.monotonic", lambda: next(ticks))
+    monkeypatch.setattr("requests.post", lambda *a, **k: FakeResp())
+    res = met.run_openrouter(met.Job("m", "high", "openrouter", "p/m", "dice", 0), "k")
+    assert res.error is None
+    assert res.output_tokens == 200
+    assert res.cost_usd == pytest.approx(0.002)
+    assert res.ttft_s == pytest.approx(0.5)
+    assert res.duration_s == pytest.approx(2.5)
+    assert res.output_tokens_per_second == pytest.approx(80.0)
+
+
+def test_run_claude_code_uses_duration_api_ms_for_speed(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = json.dumps(
+        {
+            "is_error": False,
+            "stop_reason": "end_turn",
+            "duration_api_ms": 2500,
+            "modelUsage": {"claude-opus-5-5": {"outputTokens": 250}},
+        }
+    )
+
+    class FakeProc:
+        returncode = 0
+        stdout = payload
+        stderr = ""
+
+    monkeypatch.setattr("subprocess.run", lambda *a, **k: FakeProc())
+    res = met.run_claude_code(
+        met.Job("claude-opus-5-5", "high", "claude-code", "claude-opus-5-5", "dice", 0), "claude"
+    )
+    assert res.output_tokens == 250
+    assert res.duration_s == pytest.approx(2.5)
+    assert res.output_tokens_per_second == pytest.approx(100.0)
+
+
+def test_schema_v3_benchmarks_plan_and_speed_plan() -> None:
+    bench_v3: dict[str, Any] = {
+        "schema_version": 3,
+        "models": {
+            "claude-fable-5.1": {
+                "creator": "Anthropic",
+                "effort": "max",
+                "evaluations": {"eci": 166.36},
+                "effort_variants": {"high": {"evaluations": {"lmarena_agent": 0.2}}},
+            },
+            "grok-4.7": {
+                "creator": "xAI",
+                "effort": "xhigh",
+                "evaluations": {"eci": 156.57},
+                "effort_variants": {},
+            },
+        },
+    }
+    routes = {"grok-4.7": ("x-ai/grok-4.7", ["low", "high", "xhigh"])}
+    assert met.measured_levels(bench_v3["models"]["claude-fable-5.1"]) == ["high", "max"]
+    assert met.ladder_models(_ladder_catalog(), bench_v3) == ["claude-fable-5.1", "grok-4.7"]
+    # Existing untimed runs don't count as timed speed runs; speed_plan picks next sample index.
+    prior = [
+        _run("grok-4.7", "xhigh", met.PROBES[0][0], 300, lane="openrouter", sample=0),
+        _run("grok-4.7", "xhigh", met.PROBES[0][0], 310, lane="openrouter", sample=1),
+    ]
+    sjobs = met.speed_plan(
+        prior, bench_v3, _ladder_catalog(), sha=SHA, routes=routes, probes_per_model=2
+    )
+    grok_jobs = [j for j in sjobs if j.model_id == "grok-4.7"]
+    assert len(grok_jobs) == 2
+    assert all(j.level == "xhigh" for j in grok_jobs)
+    assert grok_jobs[0].sample == 2  # skips samples 0 & 1
+
+
+def test_burst_buffered_runs_use_token_weighted_end_to_end_throughput() -> None:
+    """Historical or burst-buffered runs where output_tokens_per_second spiked
+    still yield true end-to-end throughput from output_tokens / duration_s."""
+    runs = _all_probes("a", "low", 100) + _all_probes("a", "high", 200)
+    runs += [
+        {
+            **_run("muse", "max", "zeros", 500, lane="openrouter"),
+            "duration_s": 3.0,
+            "ttft_s": 2.8,
+            "output_tokens_per_second": 2500.0,
+        },
+        {
+            **_run("muse", "max", "dice", 4500, lane="openrouter"),
+            "duration_s": 17.0,
+            "ttft_s": 16.8,
+            "output_tokens_per_second": 22500.0,
+        },
+    ]
+    doc = _summary(runs)
+    # (500 + 4500) / (3.0 + 17.0) = 250.0 tok/s, unaffected by burst tps
+    assert doc["speeds"]["muse"]["median_output_tokens_per_second"] == 250.0
+    assert doc["speeds"]["muse"]["runs"] == 2
+    assert doc["speeds"]["muse"]["lane"] == "openrouter"
+
+
+def test_speed_plan_times_codex_models_on_openrouter_without_skewing_tokens() -> None:
+    bench_v3: dict[str, Any] = {
+        "schema_version": 3,
+        "models": {
+            "gpt-6-luna": {"creator": "OpenAI", "effort": "max", "evaluations": {"eci": 157.0}},
+        },
+    }
+    routes = {"gpt-6-luna": ("openai/gpt-6-luna", ["low", "medium", "high", "max"])}
+    # Existing Codex timed runs do NOT satisfy the API-lane speed plan when OpenRouter routes it.
+    prior = _all_probes("gpt-6-luna", "low", 100, lane="codex") + _all_probes(
+        "gpt-6-luna", "high", 200, lane="codex"
+    )
+    prior[0] = {**prior[0], "duration_s": 2.5, "output_tokens_per_second": 40.0}
+    sjobs = met.speed_plan(
+        prior, bench_v3, _ladder_catalog(), sha=SHA, routes=routes, probes_per_model=2
+    )
+    assert len(sjobs) == 2
+    assert all(j.lane == "openrouter" and j.speed_only for j in sjobs)
+    assert all(j.key.endswith("|speed") for j in sjobs)
+
+    # Adding OpenRouter speed_only runs updates doc["speeds"] to API throughput
+    # without altering doc["models"]["gpt-6-luna"] effort-token counts or calibration.
+    or_speed = [
+        {
+            **_run("gpt-6-luna", "high", "dice", 1600, lane="openrouter"),
+            "key": "gpt-6-luna|high|dice|0|speed",
+            "speed_only": True,
+            "duration_s": 10.0,
+            "output_tokens_per_second": 160.0,
+        }
+    ]
+    doc = _summary(prior + or_speed)
+    assert doc["speeds"]["gpt-6-luna"]["median_output_tokens_per_second"] == 160.0
+    assert doc["speeds"]["gpt-6-luna"]["lane"] == "openrouter"
+    assert doc["models"]["gpt-6-luna"]["levels"]["high"]["mean_output_tokens"] == 200.0
+    assert doc["lanes"]["openrouter"]["pairs"] == 0

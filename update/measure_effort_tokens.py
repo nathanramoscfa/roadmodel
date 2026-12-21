@@ -71,11 +71,12 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from collections.abc import Callable, Iterable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 import requests
 
@@ -265,11 +266,75 @@ class Job:
     sample: int
     # A run of a subscription-lane model on OpenRouter, measuring the lane.
     calibration: bool = False
+    # A run scheduled purely for API output-speed timing (e.g. a Codex model
+    # timed on OpenRouter's API lane so it never shifts Codex effort-token counts).
+    speed_only: bool = False
 
     @property
     def key(self) -> str:
         base = f"{self.model_id}|{self.level}|{self.probe}|{self.sample}"
+        if self.speed_only:
+            return f"{base}|speed"
         return f"{base}|calibration" if self.calibration else base
+
+
+MIN_SPEED_TOKENS = 10
+MIN_SPEED_SECONDS = 0.1
+# Lanes that hit a model's API endpoint directly rather than a consumer coding
+# harness; preferred for output-speed aggregation when present.
+API_SPEED_LANES: frozenset[str] = frozenset({"openrouter", "claude-code"})
+
+
+def _calc_tps(tokens: int | None, elapsed_s: float | None) -> float | None:
+    if tokens is None or elapsed_s is None:
+        return None
+    if tokens < MIN_SPEED_TOKENS or elapsed_s < MIN_SPEED_SECONDS:
+        return None
+    return round(tokens / elapsed_s, 1)
+
+
+def _is_valid_number(value: Any) -> TypeGuard[int | float]:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _effective_tps(rows: Iterable[dict[str, Any]]) -> tuple[float | None, int]:
+    """Effective end-to-end output throughput (tokens/s) across successful timed
+    runs.
+
+    Uses total ``output_tokens / duration_s`` whenever both fields are recorded
+    so providers that hide or buffer reasoning tokens until a short final SSE
+    burst are measured on the same footing as streaming providers, and short
+    prefill-dominated probes do not outweigh long generation probes. Falls back
+    to the median of ``output_tokens_per_second`` for legacy rows without
+    ``duration_s``.
+    """
+    tot_toks = 0
+    tot_dur = 0.0
+    dur_runs = 0
+    fallback_tps: list[float] = []
+    for r in rows:
+        if r.get("error") is not None:
+            continue
+        toks = r.get("output_tokens")
+        dur = r.get("duration_s")
+        if (
+            _is_valid_number(toks)
+            and _is_valid_number(dur)
+            and int(toks) >= MIN_SPEED_TOKENS
+            and float(dur) >= MIN_SPEED_SECONDS
+        ):
+            tot_toks += int(toks)
+            tot_dur += float(dur)
+            dur_runs += 1
+            continue
+        tps = r.get("output_tokens_per_second")
+        if _is_valid_number(tps) and float(tps) > 0:
+            fallback_tps.append(float(tps))
+    if dur_runs and tot_dur >= MIN_SPEED_SECONDS:
+        return round(tot_toks / tot_dur, 1), dur_runs
+    if fallback_tps:
+        return round(statistics.median(fallback_tps), 1), len(fallback_tps)
+    return None, 0
 
 
 @dataclass(frozen=True)
@@ -278,6 +343,9 @@ class RunResult:
     cost_usd: float = 0.0
     error: str | None = None
     truncated: bool = False
+    duration_s: float | None = None
+    ttft_s: float | None = None
+    output_tokens_per_second: float | None = None
 
 
 # --- planning -----------------------------------------------------------------
@@ -288,8 +356,9 @@ def measured_levels(row: dict[str, Any]) -> list[str]:
     each ``effort_variants`` level, lowest first. Empty when AA names one or
     no effort (nothing to compare a multiplier across)."""
     levels = set(row.get("effort_variants") or {})
-    if row.get("aa_effort"):
-        levels.add(str(row["aa_effort"]))
+    headline_lv = row.get("effort") or row.get("aa_effort")
+    if headline_lv:
+        levels.add(str(headline_lv))
     out = [lv for lv in LEVELS if lv in levels]
     return out if len(out) > 1 else []
 
@@ -321,10 +390,15 @@ def ladder_models(
         if m.get("superseded_by") or m.get("retires_on"):
             continue
         evals = (rows.get(mid) or {}).get("evaluations") or {}
-        has_aa = isinstance(evals.get("artificial_analysis_intelligence_index"), int | float)
+        has_index = isinstance(
+            evals.get("eci")
+            if "eci" in evals
+            else evals.get("artificial_analysis_intelligence_index"),
+            int | float,
+        )
         est = est_rows.get(mid) or {}
         has_est = isinstance(est.get("index"), int | float)
-        if has_aa or has_est:
+        if has_index or has_est:
             out.append(mid)
     return sorted(out)
 
@@ -345,8 +419,9 @@ def headline_efforts(
             continue
         levels: set[str] = set()
         b = rows.get(mid) or {}
-        if b.get("aa_effort") in LEVELS:
-            levels.add(str(b["aa_effort"]))
+        b_effort = b.get("effort") or b.get("aa_effort")
+        if b_effort in LEVELS:
+            levels.add(str(b_effort))
         for lv in b.get("effort_variants") or {}:
             if lv in LEVELS:
                 levels.add(str(lv))
@@ -422,7 +497,8 @@ def plan(
     for mid in ladder_models(catalog, bench, estimates):
         if models is not None and mid not in models:
             continue
-        lane = lane_for(mid, str((rows.get(mid) or {}).get("aa_creator") or ""), catalog)
+        row_m = rows.get(mid) or {}
+        lane = lane_for(mid, str(row_m.get("creator") or row_m.get("aa_creator") or ""), catalog)
         target = mid
         if lane == "openrouter":
             if mid not in routes:
@@ -469,6 +545,7 @@ def _prompt(probe: str, lane: str = "") -> str:
 
 
 def run_claude_code(job: Job, claude_bin: str) -> RunResult:
+    t_start = time.monotonic()
     with tempfile.TemporaryDirectory() as cwd:
         proc = subprocess.run(  # noqa: S603 - fixed argv, no shell
             [
@@ -515,12 +592,32 @@ def run_claude_code(job: Job, claude_bin: str) -> RunResult:
         )
     if not isinstance(usage, dict):
         return RunResult(None, error=f"no usage for {job.target}")
-    return RunResult(int(usage["outputTokens"]), truncated=data.get("stop_reason") == "max_tokens")
+    wall_s = time.monotonic() - t_start
+    api_ms = data.get("duration_api_ms")
+    dur_s = (
+        round(float(api_ms) / 1000.0, 3)
+        if isinstance(api_ms, (int, float)) and api_ms > 0
+        else round(wall_s, 3)
+    )
+    out_toks = int(usage["outputTokens"])
+    return RunResult(
+        out_toks,
+        truncated=data.get("stop_reason") == "max_tokens",
+        duration_s=dur_s,
+        output_tokens_per_second=_calc_tps(out_toks, dur_s),
+    )
 
 
 def run_codex(job: Job, codex_bin: str) -> RunResult:
+    total = 0
+    turns = 0
+    error = None
+    t_start = time.monotonic()
+    t_turn_start: float | None = None
+    t_first_item: float | None = None
+    t_turn_end: float | None = None
     with tempfile.TemporaryDirectory() as cwd:
-        proc = subprocess.run(  # noqa: S603 - fixed argv, no shell
+        proc = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
             [
                 codex_bin,
                 "exec",
@@ -534,32 +631,68 @@ def run_codex(job: Job, codex_bin: str) -> RunResult:
                 f"model_reasoning_effort={job.level}",
                 _prompt(job.probe, "codex"),
             ],
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             cwd=cwd,
-            timeout=CALL_TIMEOUT_S,
-            check=False,
         )
-    total = 0
-    turns = 0
-    error = None
-    for ln in proc.stdout.splitlines():
+        timer = threading.Timer(CALL_TIMEOUT_S, proc.kill)
+        timer.start()
         try:
-            event = json.loads(ln)
-        except json.JSONDecodeError:
-            continue
-        if event.get("type") == "turn.completed":
-            # output_tokens already includes reasoning_output_tokens.
-            total += int(event["usage"]["output_tokens"])
-            turns += 1
-        elif event.get("type") in ("turn.failed", "error"):
-            error = str(event.get("error") or event.get("message"))[:200]
+            if proc.stdout is not None:
+                for ln in proc.stdout:
+                    now = time.monotonic()
+                    try:
+                        event = json.loads(ln)
+                    except json.JSONDecodeError:
+                        continue
+                    etype = event.get("type")
+                    if etype == "turn.started" and t_turn_start is None:
+                        t_turn_start = now
+                    elif (
+                        etype in ("item.started", "item.updated", "item.completed")
+                        and t_first_item is None
+                    ):
+                        t_first_item = now
+                    elif etype == "turn.completed":
+                        # output_tokens already includes reasoning_output_tokens.
+                        total += int(event["usage"]["output_tokens"])
+                        turns += 1
+                        t_turn_end = now
+                    elif etype in ("turn.failed", "error"):
+                        error = str(event.get("error") or event.get("message"))[:200]
+            proc.wait(timeout=10)
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
     if turns == 0:
         return RunResult(None, error=error or f"exit {proc.returncode}")
-    return RunResult(total)
+    t0 = t_turn_start if t_turn_start is not None else t_start
+    t1 = t_turn_end if t_turn_end is not None else time.monotonic()
+    dur_s = round(max(0.0, t1 - t0), 3)
+    ttft_s = (
+        round(max(0.0, t_first_item - t0), 3)
+        if t_first_item is not None and t_first_item >= t0
+        else None
+    )
+    return RunResult(
+        total,
+        duration_s=dur_s,
+        ttft_s=ttft_s,
+        output_tokens_per_second=_calc_tps(total, dur_s),
+    )
+
+
+def _delta_has_output(delta: dict[str, Any]) -> bool:
+    return any(
+        delta.get(k) for k in ("content", "reasoning", "reasoning_content", "reasoning_details")
+    )
 
 
 def run_openrouter(job: Job, key: str) -> RunResult:
+    t_start = time.monotonic()
     response = requests.post(
         OR_CHAT_URL,
         headers={
@@ -570,20 +703,76 @@ def run_openrouter(job: Job, key: str) -> RunResult:
         json={
             "model": job.target,
             "messages": [{"role": "user", "content": _prompt(job.probe)}],
-            "reasoning": {"effort": job.level},
+            **({"reasoning": {"effort": job.level}} if job.level in LEVELS else {}),
             "usage": {"include": True},
+            "stream": True,
+            "stream_options": {"include_usage": True},
         },
         timeout=CALL_TIMEOUT_S,
+        stream=True,
     )
-    data = response.json()
-    if response.status_code != 200 or "error" in data:
-        return RunResult(None, error=str(data.get("error") or response.status_code)[:200])
-    usage = data.get("usage") or {}
-    choice = (data.get("choices") or [{}])[0]
+    content_type = (response.headers.get("content-type") or "").lower()
+    if response.status_code != 200 or "event-stream" not in content_type:
+        data = response.json()
+        t_end = time.monotonic()
+        if response.status_code != 200 or "error" in data:
+            return RunResult(None, error=str(data.get("error") or response.status_code)[:200])
+        usage = data.get("usage") or {}
+        choice = (data.get("choices") or [{}])[0]
+        toks = int(usage["completion_tokens"])
+        dur_s = round(max(0.0, t_end - t_start), 3)
+        return RunResult(
+            toks,
+            cost_usd=float(usage.get("cost") or 0.0),
+            truncated=choice.get("finish_reason") == "length",
+            duration_s=dur_s,
+            output_tokens_per_second=_calc_tps(toks, dur_s),
+        )
+
+    t_first: float | None = None
+    usage_out: dict[str, Any] = {}
+    finish_reason: str | None = None
+    for raw_line in response.iter_lines(decode_unicode=True):
+        line_str = (
+            raw_line.decode("utf-8", "replace") if isinstance(raw_line, bytes) else str(raw_line)
+        )
+        if not line_str or not line_str.startswith("data:"):
+            continue
+        payload = line_str[5:].strip()
+        if not payload or payload == "[DONE]":
+            continue
+        try:
+            chunk = json.loads(payload)
+        except json.JSONDecodeError:
+            continue
+        if "error" in chunk:
+            return RunResult(None, error=str(chunk["error"])[:200])
+        if isinstance(chunk.get("usage"), dict) and "completion_tokens" in chunk["usage"]:
+            usage_out = chunk["usage"]
+        choices = chunk.get("choices") or []
+        if choices:
+            ch = choices[0] or {}
+            if ch.get("finish_reason"):
+                finish_reason = str(ch["finish_reason"])
+            delta = ch.get("delta") or {}
+            if isinstance(delta, dict) and _delta_has_output(delta) and t_first is None:
+                t_first = time.monotonic()
+    t_end = time.monotonic()
+    if "completion_tokens" not in usage_out:
+        return RunResult(None, error="stream ended without usage")
+    toks = int(usage_out["completion_tokens"])
+    dur_s = round(max(0.0, t_end - t_start), 3)
+    ttft_s = round(max(0.0, t_first - t_start), 3) if t_first is not None else None
+    # Use end-to-end duration (not t_last - t_first): usage.completion_tokens
+    # includes hidden reasoning tokens generated before the first visible SSE
+    # chunk, and some providers buffer completions before flushing in <0.25s.
     return RunResult(
-        int(usage["completion_tokens"]),
-        cost_usd=float(usage.get("cost") or 0.0),
-        truncated=choice.get("finish_reason") == "length",
+        toks,
+        cost_usd=float(usage_out.get("cost") or 0.0),
+        truncated=finish_reason == "length",
+        duration_s=dur_s,
+        ttft_s=ttft_s,
+        output_tokens_per_second=_calc_tps(toks, dur_s),
     )
 
 
@@ -641,6 +830,14 @@ def execute(
             "probe_set_sha256": sha,
             "at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
+        if job.speed_only:
+            record["speed_only"] = True
+        if res.duration_s is not None:
+            record["duration_s"] = res.duration_s
+        if res.ttft_s is not None:
+            record["ttft_s"] = res.ttft_s
+        if res.output_tokens_per_second is not None:
+            record["output_tokens_per_second"] = res.output_tokens_per_second
         with lock:
             spent[0] += res.cost_usd
             with runs_path.open("a") as fh:
@@ -674,6 +871,54 @@ def ci90(per_probe: dict[str, list[int]]) -> float | None:
     return Z90 * math.sqrt(var) / mean
 
 
+def _model_speeds(rows: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Per-model effective output tokens/s across successful timed runs.
+
+    Prefers direct API lanes (``openrouter``, ``claude-code``) over the Codex
+    CLI consumer backend when a model has API-lane timed runs.
+    """
+    by_model: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        if r.get("error") is not None:
+            continue
+        has_dur = (
+            _is_valid_number(r.get("output_tokens"))
+            and _is_valid_number(r.get("duration_s"))
+            and int(r["output_tokens"]) >= MIN_SPEED_TOKENS
+            and float(r["duration_s"]) >= MIN_SPEED_SECONDS
+        )
+        has_tps = (
+            _is_valid_number(r.get("output_tokens_per_second"))
+            and float(r["output_tokens_per_second"]) > 0
+        )
+        if has_dur or has_tps:
+            by_model.setdefault(str(r["model_id"]), []).append(r)
+
+    out: dict[str, dict[str, Any]] = {}
+    for mid, mrows in sorted(by_model.items()):
+        api_rows = [r for r in mrows if r.get("lane") in API_SPEED_LANES]
+        chosen = api_rows if api_rows else mrows
+        tps, n_runs = _effective_tps(chosen)
+        if tps is None:
+            continue
+        ttfts = [
+            float(r["ttft_s"])
+            for r in chosen
+            if _is_valid_number(r.get("ttft_s")) and float(r["ttft_s"]) >= 0
+        ]
+        lanes = sorted({str(r.get("lane") or "") for r in chosen if r.get("lane")})
+        entry: dict[str, Any] = {
+            "median_output_tokens_per_second": tps,
+            "runs": n_runs,
+        }
+        if len(lanes) == 1:
+            entry["lane"] = lanes[0]
+        if ttfts:
+            entry["median_ttft_seconds"] = round(statistics.median(ttfts), 2)
+        out[mid] = entry
+    return out
+
+
 def _level_means(rows: Iterable[dict[str, Any]]) -> dict[tuple[str, str], dict[str, Any]]:
     """Per (model, effort): the mean output tokens per probe, each probe
     weighing the same whatever its sample count, and its :func:`ci90`; an
@@ -690,6 +935,12 @@ def _level_means(rows: Iterable[dict[str, Any]]) -> dict[tuple[str, str], dict[s
             per_probe.setdefault(r["probe"], []).append(int(r["output_tokens"]))
         if len(per_probe) < MIN_SUCCESS_SHARE * len(PROBES):
             continue
+        tps, _ = _effective_tps(ok)
+        ttft_vals = [
+            float(r["ttft_s"])
+            for r in ok
+            if _is_valid_number(r.get("ttft_s")) and float(r["ttft_s"]) >= 0
+        ]
         out[key] = {
             "mean_output_tokens": statistics.fmean(statistics.fmean(v) for v in per_probe.values()),
             "ci90": ci90(per_probe),
@@ -698,6 +949,20 @@ def _level_means(rows: Iterable[dict[str, Any]]) -> dict[tuple[str, str], dict[s
             "truncated": sum(1 for r in ok if r.get("truncated")),
             "lane": str(group[0]["lane"]),
             "target": str(group[-1].get("target") or key[0]),
+            "timed_runs": [
+                r
+                for r in ok
+                if (
+                    _is_valid_number(r.get("duration_s"))
+                    and float(r["duration_s"]) >= MIN_SPEED_SECONDS
+                )
+                or (
+                    _is_valid_number(r.get("output_tokens_per_second"))
+                    and float(r["output_tokens_per_second"]) > 0
+                )
+            ],
+            "median_output_tokens_per_second": tps,
+            "median_ttft_seconds": round(statistics.median(ttft_vals), 2) if ttft_vals else None,
         }
     return out
 
@@ -729,7 +994,11 @@ def topup(
     prices = {str(m.get("id")): m for m in catalog.get("models", [])}
     latest: dict[str, dict[str, Any]] = {}
     for r in runs:
-        if r.get("probe_set_sha256") == sha and not r.get("calibration"):
+        if (
+            r.get("probe_set_sha256") == sha
+            and not r.get("calibration")
+            and not r.get("speed_only")
+        ):
             latest[r["key"]] = r
     cells = _level_means(latest.values())
     jobs: list[Job] = []
@@ -747,6 +1016,89 @@ def topup(
             for s in range(k, min(max_samples, max(want, k + 1))):
                 jobs.append(Job(mid, lv, str(cell["lane"]), str(cell["target"]), probe, s))
     jobs.sort(key=lambda j: j.sample)
+    return jobs
+
+
+def speed_plan(
+    runs: Iterable[dict[str, Any]],
+    bench: dict[str, Any],
+    catalog: dict[str, Any],
+    *,
+    sha: str,
+    routes: dict[str, tuple[str, list[str]]],
+    estimates: dict[str, Any] | None = None,
+    models: set[str] | None = None,
+    probes_per_model: int = 2,
+) -> list[Job]:
+    """Schedule a lightweight timed sample for every ladder model that has
+    fewer than ``probes_per_model`` timed runs on its preferred speed lane
+    under the current probe set, picking each model's headline effort so output
+    speed is measured without discarding existing token runs.
+
+    Codex-lane models available on OpenRouter are timed on OpenRouter with
+    ``speed_only=True`` so throughput reflects OpenAI's API rather than the
+    Codex CLI harness without altering Codex effort-token counts.
+    """
+    timed_by_lane: dict[tuple[str, str], int] = {}
+    max_sample: dict[tuple[str, str, str, bool], int] = {}
+    for r in runs:
+        if r.get("probe_set_sha256") != sha or r.get("calibration") or r.get("error"):
+            continue
+        mid = str(r.get("model_id") or "")
+        lv = str(r.get("level") or "")
+        pr = str(r.get("probe") or "")
+        s = int(r.get("sample") or 0)
+        so = bool(r.get("speed_only"))
+        k = (mid, lv, pr, so)
+        max_sample[k] = max(max_sample.get(k, -1), s)
+        has_speed = (
+            _is_valid_number(r.get("duration_s")) and float(r["duration_s"]) >= MIN_SPEED_SECONDS
+        ) or (
+            _is_valid_number(r.get("output_tokens_per_second"))
+            and float(r["output_tokens_per_second"]) > 0
+        )
+        if has_speed:
+            lk = (mid, str(r.get("lane") or ""))
+            timed_by_lane[lk] = timed_by_lane.get(lk, 0) + 1
+
+    rows = bench.get("models") or {}
+    est_rows = (estimates or {}).get("models") or {}
+    jobs: list[Job] = []
+    chosen_probes = [name for name, _ in PROBES[: max(1, probes_per_model)]]
+    for mid in ladder_models(catalog, bench, estimates):
+        if models is not None and mid not in models:
+            continue
+        row_m = rows.get(mid) or {}
+        lane = lane_for(mid, str(row_m.get("creator") or row_m.get("aa_creator") or ""), catalog)
+        target = mid
+        speed_only = False
+        if lane == "codex" and mid in routes:
+            lane = "openrouter"
+            speed_only = True
+        if lane == "openrouter":
+            if mid not in routes:
+                continue
+            target, accepted = routes[mid]
+            lvls = [lv for lv in LEVELS if lv in accepted] or ["default"]
+        else:
+            if lane == "claude-code":
+                target = claude_code_id(mid)
+            lvls = dial_levels(catalog, LANE_DIALS[lane], mid)
+        if not lvls:
+            continue
+        need = probes_per_model - timed_by_lane.get((mid, lane), 0)
+        if need <= 0:
+            continue
+        preferred = str(
+            row_m.get("effort")
+            or row_m.get("aa_effort")
+            or (est_rows.get(mid) or {}).get("effort")
+            or REFERENCE_LEVEL
+        )
+        level = preferred if preferred in lvls else lvls[-1]
+        for probe in chosen_probes[:need]:
+            next_sample = max_sample.get((mid, level, probe, speed_only), -1) + 1
+            jobs.append(Job(mid, level, lane, target, probe, next_sample, speed_only=speed_only))
     return jobs
 
 
@@ -874,8 +1226,12 @@ def summarize(
     latest: dict[str, dict[str, Any]] = {}
     for r in current:
         latest[r["key"]] = r
-    primary = _level_means(r for r in latest.values() if not r.get("calibration"))
-    calibration = _level_means(r for r in latest.values() if r.get("calibration"))
+    primary = _level_means(
+        r for r in latest.values() if not r.get("calibration") and not r.get("speed_only")
+    )
+    calibration = _level_means(
+        r for r in latest.values() if r.get("calibration") and not r.get("speed_only")
+    )
     ratios = [
         primary[key]["mean_output_tokens"] / v["mean_output_tokens"]
         for key, v in calibration.items()
@@ -889,7 +1245,8 @@ def summarize(
 
     by_model: dict[str, dict[str, dict[str, Any]]] = {}
     for (mid, lv), v in primary.items():
-        by_model.setdefault(mid, {})[lv] = v
+        if lv in LEVELS:
+            by_model.setdefault(mid, {})[lv] = v
     # A model needs two measured efforts for a ratio across them to mean anything.
     by_model = {mid: lv for mid, lv in by_model.items() if len(lv) > 1}
     fitted: dict[str, dict[str, float]] = {}
@@ -906,19 +1263,31 @@ def summarize(
     models: dict[str, Any] = {}
     for mid in sorted(by_model):
         rows = sorted(by_model[mid].items(), key=lambda kv: LEVELS.index(kv[0]))
-        models[mid] = {
+        level_rows: dict[str, Any] = {}
+        all_timed: list[dict[str, Any]] = []
+        for lv, v in rows:
+            cell: dict[str, Any] = {
+                "mean_output_tokens": round(v["mean_output_tokens"], 1),
+                "runs": v["runs"],
+                "truncated": v["truncated"],
+                "ci90": None if v["ci90"] is None else round(v["ci90"], 3),
+                "multiplier": round(fitted[mid][lv] / ref_tokens, 3),
+            }
+            if v.get("median_output_tokens_per_second") is not None:
+                cell["median_output_tokens_per_second"] = v["median_output_tokens_per_second"]
+                all_timed.extend(v.get("timed_runs") or [])
+            if v.get("median_ttft_seconds") is not None:
+                cell["median_ttft_seconds"] = v["median_ttft_seconds"]
+            level_rows[lv] = cell
+        model_entry: dict[str, Any] = {
             "lane": rows[0][1]["lane"],
-            "levels": {
-                lv: {
-                    "mean_output_tokens": round(v["mean_output_tokens"], 1),
-                    "runs": v["runs"],
-                    "truncated": v["truncated"],
-                    "ci90": None if v["ci90"] is None else round(v["ci90"], 3),
-                    "multiplier": round(fitted[mid][lv] / ref_tokens, 3),
-                }
-                for lv, v in rows
-            },
+            "levels": level_rows,
         }
+        model_tps, model_speed_runs = _effective_tps(all_timed)
+        if model_tps is not None:
+            model_entry["median_output_tokens_per_second"] = model_tps
+            model_entry["speed_runs"] = model_speed_runs
+        models[mid] = model_entry
     derived, typical = derive(
         {
             mid: {lv: v["multiplier"] for lv, v in row["levels"].items()}
@@ -944,6 +1313,7 @@ def summarize(
         },
         "lanes": {"openrouter": {"factor": round(factor, 3), "pairs": len(ratios)}},
         "models": models,
+        "speeds": _model_speeds(latest.values()),
         "settable": dict(sorted((settable or {}).items())),
         "typical": typical,
         "derived": derived,
@@ -956,7 +1326,7 @@ def _failed(runs: Iterable[dict[str, Any]], measured: set[str]) -> dict[str, str
     common error (an account gate, a retired endpoint), else too few probes."""
     errors: dict[str, list[str]] = {}
     for r in runs:
-        if r.get("calibration") or r["model_id"] in measured:
+        if r.get("calibration") or r.get("speed_only") or r["model_id"] in measured:
             continue
         errors.setdefault(r["model_id"], []).append(str(r.get("error") or ""))
     out = {}
@@ -991,7 +1361,8 @@ def unmeasured(
         reason = known.get(mid)
         if isinstance(reason, str) and not reason.startswith(("runs failed:", "too few probes")):
             continue
-        lane = lane_for(mid, str((rows.get(mid) or {}).get("aa_creator") or ""), catalog)
+        row_m = rows.get(mid) or {}
+        lane = lane_for(mid, str(row_m.get("creator") or row_m.get("aa_creator") or ""), catalog)
         dial = list(LEVELS) if lane == "openrouter" else dial_levels(catalog, LANE_DIALS[lane], mid)
         have = (measured.get(mid) or {}).get("levels") or {}
         missing = [lv for lv in dial if lv not in have and f"{mid}@{lv}" not in known]
@@ -1098,6 +1469,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--max-samples", type=int, default=12, help="samples per probe, at most")
     parser.add_argument("--rounds", type=int, default=3, help="top-up rounds (0: none)")
+    parser.add_argument(
+        "--measure-speed",
+        action="store_true",
+        help="run lightweight timed probes for ladder models lacking speed measurements",
+    )
+    parser.add_argument(
+        "--speed-probes",
+        type=int,
+        default=2,
+        help="timed probes per model under --measure-speed (default: 2)",
+    )
     parser.add_argument("--runs", type=Path, default=RUNS_PATH)
     parser.add_argument("--out", type=Path, default=OUT_PATH)
     parser.add_argument("--claude-bin", default=shutil.which("claude") or "claude")
@@ -1147,6 +1529,18 @@ def main(argv: list[str] | None = None) -> int:
             key=lambda j: (j.sample, j.model_id in seen),
         )
 
+    if args.measure_speed:
+        jobs = speed_plan(
+            saved,
+            bench,
+            catalog,
+            sha=sha,
+            routes=routes,
+            estimates=estimates,
+            models=only,
+            probes_per_model=args.speed_probes,
+        )
+        args.rounds = 0
     todo = pending(jobs)
     by_lane: dict[str, int] = {}
     for j in todo:
