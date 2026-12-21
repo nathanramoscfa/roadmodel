@@ -299,6 +299,9 @@ LETTER_FIGURES: tuple[str, ...] = (
     "gpqa_diamond",
     "simpleqa_verified",
 )
+# Benchmarks bounded strictly in [0, 1] (accuracy fractions); lmarena_agent is
+# a normalized score that can legitimately be negative.
+UNIT_FRACTION_FIGURES: frozenset[str] = frozenset({"gpqa_diamond", "simpleqa_verified"})
 
 
 def _letter_figures(evaluations: Any) -> dict[str, float]:
@@ -330,6 +333,27 @@ def _round(key: str, value: float) -> float:
     return round(value, 1) if key == INDEX_KEY else round(value, 4)
 
 
+def _clamp_figure(key: str, value: float) -> float:
+    if key in UNIT_FRACTION_FIGURES:
+        return min(1.0, max(0.0, value))
+    return value
+
+
+def _monotone_non_decreasing(values: list[float]) -> list[float]:
+    """Pool-adjacent-violators (equal weights): closest non-decreasing sequence."""
+    blocks: list[list[float]] = []
+    for v in values:
+        blocks.append([v, 1.0])
+        while len(blocks) > 1 and blocks[-2][0] / blocks[-2][1] > blocks[-1][0] / blocks[-1][1]:
+            total, n = blocks.pop()
+            blocks[-1][0] += total
+            blocks[-1][1] += n
+    out: list[float] = []
+    for total, n in blocks:
+        out.extend([total / n] * int(n))
+    return out
+
+
 def _figure_at(
     mid: str,
     have: dict[str, float],
@@ -341,7 +365,9 @@ def _figure_at(
     the rule scoring.estimated_aa_index reads the AA Index at an effort AA did
     not run: between two efforts, read between them; above or below them all,
     the nearest one moved by the median shift between those two efforts across
-    every model AA measured at both. None when nothing says how they differ."""
+    every model AA measured at both (clamped so an unmeasured lower effort
+    never outscores a higher one, and accuracy fractions stay within [0, 1]).
+    None when nothing says how they differ."""
     if want in have:
         return have[want]
     i = EFFORT_LADDER.index(want)
@@ -350,7 +376,7 @@ def _figure_at(
     if lo and hi:
         a, b = max(lo, key=EFFORT_LADDER.index), min(hi, key=EFFORT_LADDER.index)
         t = (i - EFFORT_LADDER.index(a)) / (EFFORT_LADDER.index(b) - EFFORT_LADDER.index(a))
-        return _round(key, have[a] + t * (have[b] - have[a]))
+        return _round(key, _clamp_figure(key, have[a] + t * (have[b] - have[a])))
     if not lo and not hi:
         return None
     a = max(lo, key=EFFORT_LADDER.index) if lo else min(hi, key=EFFORT_LADDER.index)
@@ -364,9 +390,14 @@ def _figure_at(
             sum(1 for figs in runs.values() if key in figs) >= 2 for runs in field_runs.values()
         ):
             step = EFFORT_LADDER.index(want) - EFFORT_LADDER.index(a)
-            return _round(key, have[a] + step * EFFORT_STEP_INDEX)
+            return _round(key, _clamp_figure(key, have[a] + step * EFFORT_STEP_INDEX))
         return None
-    return _round(key, have[a] + statistics.median(shifts))
+    shift = statistics.median(shifts)
+    if i < EFFORT_LADDER.index(a):
+        shift = min(0.0, shift)
+    elif i > EFFORT_LADDER.index(a):
+        shift = max(0.0, shift)
+    return _round(key, _clamp_figure(key, have[a] + shift))
 
 
 def _newest_earlier(mid: str, among: list[str]) -> str | None:
@@ -477,14 +508,33 @@ def effort_figures(
                 runs = {head: guess} if head in EFFORT_LADDER else {}
         if head not in EFFORT_LADDER:
             continue
-        for level in EFFORT_LADDER[: EFFORT_LADDER.index(head)]:
-            figures = {}
-            for key in LETTER_FIGURES:
-                have = {lv: figs[key] for lv, figs in runs.items() if key in figs}
-                if have and (v := _figure_at(mid, have, key, level, field_runs)) is not None:
-                    figures[key] = v
-            if figures:
-                out.setdefault(mid, {})[level] = figures
+        sub_levels = list(EFFORT_LADDER[: EFFORT_LADDER.index(head)])
+        per_level: dict[str, dict[str, float]] = {}
+        for key in LETTER_FIGURES:
+            have = {lv: figs[key] for lv, figs in runs.items() if key in figs}
+            if not have:
+                continue
+            est_levels: list[str] = []
+            est_vals: list[float] = []
+            for level in sub_levels:
+                v = _figure_at(mid, have, key, level, field_runs)
+                if v is None:
+                    continue
+                if level in have:
+                    per_level.setdefault(level, {})[key] = v
+                else:
+                    est_levels.append(level)
+                    est_vals.append(v)
+            if est_vals:
+                smoothed = _monotone_non_decreasing(est_vals)
+                head_val = have.get(head)
+                for level, val in zip(est_levels, smoothed, strict=True):
+                    if head_val is not None:
+                        val = min(val, head_val)
+                    per_level.setdefault(level, {})[key] = _round(key, _clamp_figure(key, val))
+        for level in sub_levels:
+            if level in per_level:
+                out.setdefault(mid, {})[level] = per_level[level]
     return out
 
 

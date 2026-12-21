@@ -678,3 +678,88 @@ def test_estimated_extra_letters_fill_multimodal_and_speed() -> None:
     assert by[("unmeasured", "speed")] == ("B", "A", True)
     assert ("leader", "multimodal") not in by
     assert ("leader", "speed") not in by
+
+
+def test_effort_figures_clamp_fractions_and_keep_sub_efforts_monotone() -> None:
+    """An inverted single-model variant (xhigh > max) must never push estimated
+    accuracy fractions above 1.0 or raise a lower effort above its headline, and
+    cross-level shifts must stay non-decreasing across low..max."""
+    bench = {
+        "leader": {
+            "epoch_model": "leader",
+            "effort": "max",
+            "evaluations": {
+                "eci": 170.0,
+                "gpqa_diamond": 0.95,
+                "simpleqa_verified": 0.80,
+                "lmarena_agent": 0.30,
+            },
+        },
+        "cheap-one": {
+            "epoch_model": "cheap-one",
+            "effort": "max",
+            "evaluations": {
+                "eci": 160.0,
+                "gpqa_diamond": 0.88,
+                "simpleqa_verified": 0.30,
+                "lmarena_agent": 0.10,
+            },
+        },
+        # Retired/outlier model whose xhigh GPQA exceeded max by +10%
+        "inverted-ref": {
+            "epoch_model": "inverted-ref",
+            "effort": "max",
+            "evaluations": {"gpqa_diamond": 0.80, "simpleqa_verified": 0.34},
+            "effort_variants": {
+                "xhigh": {"evaluations": {"gpqa_diamond": 0.91, "simpleqa_verified": 0.33}},
+            },
+        },
+        # Two models with cross-level lmarena_agent inversion: medium - max (-0.05) > high - max (-0.10)
+        "med-ref": {
+            "epoch_model": "med-ref",
+            "effort": "max",
+            "evaluations": {"lmarena_agent": 0.25},
+            "effort_variants": {"medium": {"evaluations": {"lmarena_agent": 0.20}}},
+        },
+        "high-ref": {
+            "epoch_model": "high-ref",
+            "effort": "max",
+            "evaluations": {"lmarena_agent": 0.25},
+            "effort_variants": {"high": {"evaluations": {"lmarena_agent": 0.15}}},
+        },
+    }
+    figs = dr.effort_figures(SELECTOR, bench, {})
+    # GPQA at xhigh is clamped <= max (never 1.06 or 0.99), and never > 1.0.
+    assert figs["leader"]["xhigh"]["gpqa_diamond"] <= 0.95
+    assert figs["cheap-one"]["xhigh"]["gpqa_diamond"] <= 0.88
+    # Cross-level lmarena_agent is non-decreasing: medium <= high <= max.
+    assert (
+        figs["cheap-one"]["medium"]["lmarena_agent"] <= figs["cheap-one"]["high"]["lmarena_agent"]
+    )
+    assert figs["cheap-one"]["high"]["lmarena_agent"] <= 0.10
+
+
+def test_committed_effort_ratings_never_invert_above_headline_or_higher_effort() -> None:
+    """In docs/effort-ratings.json, no live model earns a better letter at a
+    lower effort than at its headline or a higher sub-effort."""
+    selector = (REPO_ROOT / "docs" / "model-selector.txt").read_text()
+    tiers = dr.current_tiers(selector)
+    er = json.loads((REPO_ROOT / "docs" / "effort-ratings.json").read_text())["models"]
+    rank = {ch: i for i, ch in enumerate("SABCD")}
+    for mid, by_lv in er.items():
+        if mid not in tiers:
+            continue
+        levels = [lv for lv in dr.EFFORT_LADDER if lv in by_lv]
+        for cat in ("coding", "planning", "agentic", "knowledge"):
+            head_letter = tiers[mid].get(cat)
+            prev_rank: int | None = None
+            for lv in levels:
+                letter = by_lv[lv].get(cat)
+                if letter is None:
+                    continue
+                r = rank[letter]
+                if head_letter:
+                    assert r >= rank[head_letter], (mid, lv, cat, letter, head_letter)
+                if prev_rank is not None:
+                    assert r <= prev_rank, (mid, lv, cat, letter)
+                prev_rank = r

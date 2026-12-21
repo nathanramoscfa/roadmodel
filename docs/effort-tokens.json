@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-21T19:01:44Z",
+  "generated_at_utc": "2026-12-21T23:02:07Z",
   "source": "Measured by update/measure_effort_tokens.py: output tokens (reasoning included) per probe on a fixed set of short tasks, at every ladder effort the model's lane can set.",
   "probe_set_sha256": "db1a808e774b2c1afd25f380c9641b83ccacae87f1ead88fc7307f2c539aa4a0",
   "probes": 8,
-  "samples_per_probe": 2,
+  "samples_per_probe": 8,
   "reference": {
     "level": "high",
     "mean_output_tokens": 673.0,
@@ -89,16 +89,16 @@
           "multiplier": 1.181
         },
         "max": {
-          "mean_output_tokens": 2033.8,
-          "runs": 18,
+          "mean_output_tokens": 1925.2,
+          "runs": 22,
           "truncated": 0,
-          "ci90": 0.078,
-          "multiplier": 3.022,
-          "median_output_tokens_per_second": 115.8
+          "ci90": 0.116,
+          "multiplier": 2.861,
+          "median_output_tokens_per_second": 104.2
         }
       },
-      "median_output_tokens_per_second": 115.8,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 104.2,
+      "speed_runs": 6
     },
     "claude-haiku-5-5": {
       "lane": "claude-code",
@@ -132,16 +132,16 @@
           "multiplier": 3.157
         },
         "max": {
-          "mean_output_tokens": 9994.2,
-          "runs": 194,
+          "mean_output_tokens": 9976.4,
+          "runs": 198,
           "truncated": 0,
-          "ci90": 0.109,
-          "multiplier": 14.85,
-          "median_output_tokens_per_second": 271.8
+          "ci90": 0.105,
+          "multiplier": 14.824,
+          "median_output_tokens_per_second": 235.1
         }
       },
-      "median_output_tokens_per_second": 271.8,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 235.1,
+      "speed_runs": 6
     },
     "claude-opus-5": {
       "lane": "claude-code",
@@ -215,16 +215,16 @@
           "multiplier": 1.058
         },
         "max": {
-          "mean_output_tokens": 4982.9,
-          "runs": 89,
+          "mean_output_tokens": 4856.4,
+          "runs": 93,
           "truncated": 0,
-          "ci90": 0.089,
-          "multiplier": 7.404,
-          "median_output_tokens_per_second": 116.1
+          "ci90": 0.091,
+          "multiplier": 7.216,
+          "median_output_tokens_per_second": 106.0
         }
       },
-      "median_output_tokens_per_second": 116.1,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 106.0,
+      "speed_runs": 6
     },
     "claude-sonnet-5": {
       "lane": "claude-code",
@@ -298,16 +298,16 @@
           "multiplier": 0.889
         },
         "max": {
-          "mean_output_tokens": 1780.7,
-          "runs": 18,
+          "mean_output_tokens": 1713.6,
+          "runs": 22,
           "truncated": 0,
-          "ci90": 0.06,
-          "multiplier": 2.646,
-          "median_output_tokens_per_second": 159.9
+          "ci90": 0.094,
+          "multiplier": 2.546,
+          "median_output_tokens_per_second": 146.9
         }
       },
-      "median_output_tokens_per_second": 159.9,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 146.9,
+      "speed_runs": 6
     },
     "deepseek-flash": {
       "lane": "openrouter",
@@ -327,17 +327,17 @@
           "multiplier": 2.453
         },
         "max": {
-          "mean_output_tokens": 3302.7,
-          "runs": 66,
+          "mean_output_tokens": 3216.6,
+          "runs": 70,
           "truncated": 0,
-          "ci90": 0.105,
-          "multiplier": 3.842,
-          "median_output_tokens_per_second": 258.8,
-          "median_ttft_seconds": 0.83
+          "ci90": 0.103,
+          "multiplier": 3.742,
+          "median_output_tokens_per_second": 224.1,
+          "median_ttft_seconds": 0.62
         }
       },
-      "median_output_tokens_per_second": 258.8,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 224.1,
+      "speed_runs": 6
     },
     "gemini-3-flash": {
       "lane": "openrouter",
@@ -428,17 +428,17 @@
           "multiplier": 1.98
         },
         "high": {
-          "mean_output_tokens": 3107.8,
-          "runs": 34,
+          "mean_output_tokens": 3119.9,
+          "runs": 38,
           "truncated": 0,
-          "ci90": 0.14,
-          "multiplier": 3.615,
-          "median_output_tokens_per_second": 358.3,
-          "median_ttft_seconds": 1.38
+          "ci90": 0.139,
+          "multiplier": 3.629,
+          "median_output_tokens_per_second": 345.9,
+          "median_ttft_seconds": 1.15
         }
       },
-      "median_output_tokens_per_second": 358.3,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 345.9,
+      "speed_runs": 6
     },
     "gemini-3.7-flash": {
       "lane": "openrouter",
@@ -484,17 +484,17 @@
           "multiplier": 1.525
         },
         "high": {
-          "mean_output_tokens": 2396.6,
-          "runs": 74,
+          "mean_output_tokens": 2367.7,
+          "runs": 78,
           "truncated": 0,
-          "ci90": 0.098,
-          "multiplier": 2.788,
-          "median_output_tokens_per_second": 152.9,
-          "median_ttft_seconds": 2.17
+          "ci90": 0.092,
+          "multiplier": 2.754,
+          "median_output_tokens_per_second": 133.9,
+          "median_ttft_seconds": 2.21
         }
       },
-      "median_output_tokens_per_second": 152.9,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 133.9,
+      "speed_runs": 6
     },
     "gemini-4-argon": {
       "lane": "openrouter",
@@ -540,17 +540,17 @@
           "multiplier": 1.317
         },
         "high": {
-          "mean_output_tokens": 3403.1,
-          "runs": 18,
+          "mean_output_tokens": 3364.6,
+          "runs": 22,
           "truncated": 0,
-          "ci90": 0.063,
-          "multiplier": 3.959,
-          "median_output_tokens_per_second": 121.4,
-          "median_ttft_seconds": 9.17
+          "ci90": 0.061,
+          "multiplier": 3.914,
+          "median_output_tokens_per_second": 83.9,
+          "median_ttft_seconds": 4.57
         }
       },
-      "median_output_tokens_per_second": 121.4,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 83.9,
+      "speed_runs": 6
     },
     "gemini-4-hydrogen": {
       "lane": "openrouter",
@@ -577,17 +577,17 @@
           "multiplier": 1.646
         },
         "xhigh": {
-          "mean_output_tokens": 4330.5,
-          "runs": 18,
+          "mean_output_tokens": 4367.2,
+          "runs": 22,
           "truncated": 0,
-          "ci90": 0.078,
-          "multiplier": 5.038,
-          "median_output_tokens_per_second": 167.1,
-          "median_ttft_seconds": 4.29
+          "ci90": 0.064,
+          "multiplier": 5.08,
+          "median_output_tokens_per_second": 173.8,
+          "median_ttft_seconds": 2.05
         }
       },
-      "median_output_tokens_per_second": 167.1,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 173.8,
+      "speed_runs": 6
     },
     "gemini-4-neon": {
       "lane": "openrouter",
@@ -614,17 +614,17 @@
           "multiplier": 2.145
         },
         "xhigh": {
-          "mean_output_tokens": 4102.2,
-          "runs": 18,
+          "mean_output_tokens": 4079.6,
+          "runs": 22,
           "truncated": 0,
-          "ci90": 0.032,
-          "multiplier": 4.772,
-          "median_output_tokens_per_second": 113.9,
-          "median_ttft_seconds": 2.63
+          "ci90": 0.035,
+          "multiplier": 4.746,
+          "median_output_tokens_per_second": 111.2,
+          "median_ttft_seconds": 2.6
         }
       },
-      "median_output_tokens_per_second": 113.9,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 111.2,
+      "speed_runs": 6
     },
     "gemini-helium": {
       "lane": "openrouter",
@@ -651,17 +651,17 @@
           "multiplier": 2.015
         },
         "xhigh": {
-          "mean_output_tokens": 3062.4,
-          "runs": 18,
+          "mean_output_tokens": 3051.9,
+          "runs": 22,
           "truncated": 0,
-          "ci90": 0.035,
-          "multiplier": 3.562,
-          "median_output_tokens_per_second": 179.6,
-          "median_ttft_seconds": 2.5
+          "ci90": 0.031,
+          "multiplier": 3.55,
+          "median_output_tokens_per_second": 174.5,
+          "median_ttft_seconds": 1.78
         }
       },
-      "median_output_tokens_per_second": 179.6,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 174.5,
+      "speed_runs": 6
     },
     "glm-5.2": {
       "lane": "openrouter",
@@ -686,31 +686,33 @@
       "lane": "openrouter",
       "levels": {
         "low": {
-          "mean_output_tokens": 2288.8,
-          "runs": 16,
-          "truncated": 0,
-          "ci90": 0.056,
-          "multiplier": 2.306
+          "mean_output_tokens": 3264.5,
+          "runs": 64,
+          "truncated": 1,
+          "ci90": 1.012,
+          "multiplier": 2.873,
+          "median_output_tokens_per_second": 131.4,
+          "median_ttft_seconds": 0.62
         },
         "high": {
           "mean_output_tokens": 1675.2,
           "runs": 191,
           "truncated": 0,
           "ci90": 0.172,
-          "multiplier": 2.306
+          "multiplier": 2.873
         },
         "max": {
-          "mean_output_tokens": 2772.9,
-          "runs": 109,
+          "mean_output_tokens": 2779.6,
+          "runs": 113,
           "truncated": 0,
-          "ci90": 0.122,
-          "multiplier": 3.226,
-          "median_output_tokens_per_second": 163.4,
-          "median_ttft_seconds": 0.59
+          "ci90": 0.121,
+          "multiplier": 3.234,
+          "median_output_tokens_per_second": 148.6,
+          "median_ttft_seconds": 0.8
         }
       },
-      "median_output_tokens_per_second": 163.4,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 132.6,
+      "speed_runs": 54
     },
     "glm-5.3-flash": {
       "lane": "openrouter",
@@ -732,15 +734,17 @@
           "median_ttft_seconds": 0.59
         },
         "max": {
-          "mean_output_tokens": 2447.1,
-          "runs": 16,
+          "mean_output_tokens": 2355.0,
+          "runs": 20,
           "truncated": 0,
-          "ci90": 0.126,
-          "multiplier": 2.847
+          "ci90": 0.09,
+          "multiplier": 2.739,
+          "median_output_tokens_per_second": 117.2,
+          "median_ttft_seconds": 0.73
         }
       },
-      "median_output_tokens_per_second": 147.3,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 140.3,
+      "speed_runs": 6
     },
     "gpt-5": {
       "lane": "openrouter",
@@ -1400,17 +1404,17 @@
           "multiplier": 0.898
         },
         "high": {
-          "mean_output_tokens": 2877.0,
-          "runs": 182,
+          "mean_output_tokens": 2880.0,
+          "runs": 186,
           "truncated": 0,
           "ci90": 0.105,
-          "multiplier": 3.347,
-          "median_output_tokens_per_second": 259.7,
-          "median_ttft_seconds": 0.57
+          "multiplier": 3.35,
+          "median_output_tokens_per_second": 234.4,
+          "median_ttft_seconds": 0.52
         }
       },
-      "median_output_tokens_per_second": 259.7,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 234.4,
+      "speed_runs": 6
     },
     "gpt-oss-20b": {
       "lane": "openrouter",
@@ -1430,17 +1434,17 @@
           "multiplier": 1.193
         },
         "high": {
-          "mean_output_tokens": 5326.6,
-          "runs": 194,
+          "mean_output_tokens": 5342.7,
+          "runs": 198,
           "truncated": 7,
-          "ci90": 0.19,
-          "multiplier": 6.196,
-          "median_output_tokens_per_second": 389.1,
-          "median_ttft_seconds": 0.79
+          "ci90": 0.189,
+          "multiplier": 6.215,
+          "median_output_tokens_per_second": 348.3,
+          "median_ttft_seconds": 0.33
         }
       },
-      "median_output_tokens_per_second": 389.1,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 348.3,
+      "speed_runs": 6
     },
     "grok-4.3": {
       "lane": "openrouter",
@@ -1526,17 +1530,17 @@
           "multiplier": 3.424
         },
         "xhigh": {
-          "mean_output_tokens": 3365.3,
-          "runs": 18,
+          "mean_output_tokens": 3335.5,
+          "runs": 22,
           "truncated": 0,
           "ci90": 0.068,
-          "multiplier": 3.915,
-          "median_output_tokens_per_second": 53.1,
-          "median_ttft_seconds": 1.42
+          "multiplier": 3.88,
+          "median_output_tokens_per_second": 53.6,
+          "median_ttft_seconds": 1.11
         }
       },
-      "median_output_tokens_per_second": 53.1,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 53.6,
+      "speed_runs": 6
     },
     "kimi-k3": {
       "lane": "openrouter",
@@ -1556,17 +1560,17 @@
           "multiplier": 0.955
         },
         "max": {
-          "mean_output_tokens": 1230.8,
-          "runs": 90,
+          "mean_output_tokens": 1227.8,
+          "runs": 94,
           "truncated": 0,
           "ci90": 0.135,
-          "multiplier": 1.432,
-          "median_output_tokens_per_second": 105.8,
-          "median_ttft_seconds": 0.7
+          "multiplier": 1.428,
+          "median_output_tokens_per_second": 97.5,
+          "median_ttft_seconds": 0.56
         }
       },
-      "median_output_tokens_per_second": 105.8,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 97.5,
+      "speed_runs": 6
     },
     "muse-spark-1.3": {
       "lane": "openrouter",
@@ -1597,20 +1601,20 @@
           "runs": 16,
           "truncated": 0,
           "ci90": 0.091,
-          "multiplier": 2.503
+          "multiplier": 2.489
         },
         "max": {
-          "mean_output_tokens": 2155.0,
-          "runs": 26,
+          "mean_output_tokens": 2127.2,
+          "runs": 30,
           "truncated": 0,
-          "ci90": 0.116,
-          "multiplier": 2.507,
-          "median_output_tokens_per_second": 271.8,
-          "median_ttft_seconds": 10.6
+          "ci90": 0.101,
+          "multiplier": 2.489,
+          "median_output_tokens_per_second": 169.2,
+          "median_ttft_seconds": 5.94
         }
       },
-      "median_output_tokens_per_second": 271.8,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 169.2,
+      "speed_runs": 6
     },
     "muse-wonder": {
       "lane": "openrouter",
@@ -1644,105 +1648,105 @@
           "multiplier": 1.538
         },
         "max": {
-          "mean_output_tokens": 1526.7,
-          "runs": 18,
+          "mean_output_tokens": 1489.4,
+          "runs": 22,
           "truncated": 0,
-          "ci90": 0.071,
-          "multiplier": 1.776,
-          "median_output_tokens_per_second": 231.0,
-          "median_ttft_seconds": 8.7
+          "ci90": 0.07,
+          "multiplier": 1.733,
+          "median_output_tokens_per_second": 160.5,
+          "median_ttft_seconds": 5.05
         }
       },
-      "median_output_tokens_per_second": 231.0,
-      "speed_runs": 2
+      "median_output_tokens_per_second": 160.5,
+      "speed_runs": 6
     }
   },
   "speeds": {
     "claude-fable-5.2": {
-      "median_output_tokens_per_second": 115.8,
-      "runs": 2,
+      "median_output_tokens_per_second": 104.2,
+      "runs": 6,
       "lane": "claude-code"
     },
     "claude-haiku-5-5": {
-      "median_output_tokens_per_second": 271.8,
-      "runs": 2,
+      "median_output_tokens_per_second": 235.1,
+      "runs": 6,
       "lane": "claude-code"
     },
     "claude-opus-5-5": {
-      "median_output_tokens_per_second": 116.1,
-      "runs": 2,
+      "median_output_tokens_per_second": 106.0,
+      "runs": 6,
       "lane": "claude-code"
     },
     "claude-sonnet-5-5": {
-      "median_output_tokens_per_second": 159.9,
-      "runs": 2,
+      "median_output_tokens_per_second": 146.9,
+      "runs": 6,
       "lane": "claude-code"
     },
     "deepseek-flash": {
-      "median_output_tokens_per_second": 258.8,
-      "runs": 2,
+      "median_output_tokens_per_second": 224.1,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 0.83
+      "median_ttft_seconds": 0.62
     },
     "gemini-3.5-flash-lite": {
-      "median_output_tokens_per_second": 358.3,
-      "runs": 2,
+      "median_output_tokens_per_second": 345.9,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 1.38
+      "median_ttft_seconds": 1.15
     },
     "gemini-3.8-flash": {
-      "median_output_tokens_per_second": 152.9,
-      "runs": 2,
+      "median_output_tokens_per_second": 133.9,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 2.17
+      "median_ttft_seconds": 2.21
     },
     "gemini-4-carbon": {
-      "median_output_tokens_per_second": 121.4,
-      "runs": 2,
+      "median_output_tokens_per_second": 83.9,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 9.17
+      "median_ttft_seconds": 4.57
     },
     "gemini-4-hydrogen": {
-      "median_output_tokens_per_second": 167.1,
-      "runs": 2,
+      "median_output_tokens_per_second": 173.8,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 4.29
+      "median_ttft_seconds": 2.05
     },
     "gemini-4-neon": {
-      "median_output_tokens_per_second": 113.9,
-      "runs": 2,
+      "median_output_tokens_per_second": 111.2,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 2.63
+      "median_ttft_seconds": 2.6
     },
     "gemini-helium": {
-      "median_output_tokens_per_second": 179.6,
-      "runs": 2,
+      "median_output_tokens_per_second": 174.5,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 2.5
+      "median_ttft_seconds": 1.78
     },
     "glm-5.3": {
-      "median_output_tokens_per_second": 163.4,
-      "runs": 2,
+      "median_output_tokens_per_second": 132.6,
+      "runs": 54,
       "lane": "openrouter",
-      "median_ttft_seconds": 0.59
+      "median_ttft_seconds": 0.62
     },
     "glm-5.3-flash": {
-      "median_output_tokens_per_second": 147.3,
-      "runs": 2,
+      "median_output_tokens_per_second": 140.3,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 0.59
+      "median_ttft_seconds": 0.7
     },
     "gpt-6-luna": {
-      "median_output_tokens_per_second": 135.5,
-      "runs": 2,
+      "median_output_tokens_per_second": 129.4,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 3.24
+      "median_ttft_seconds": 3.29
     },
     "gpt-6.1-terra": {
-      "median_output_tokens_per_second": 75.2,
-      "runs": 2,
+      "median_output_tokens_per_second": 57.1,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 5.74
+      "median_ttft_seconds": 7.87
     },
     "gpt-6.2-astra": {
       "median_output_tokens_per_second": 71.3,
@@ -1751,70 +1755,70 @@
       "median_ttft_seconds": 5.25
     },
     "gpt-6.2-sol": {
-      "median_output_tokens_per_second": 70.6,
-      "runs": 2,
+      "median_output_tokens_per_second": 70.3,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 6.24
+      "median_ttft_seconds": 7.54
     },
     "gpt-6.3-astra": {
-      "median_output_tokens_per_second": 46.8,
-      "runs": 2,
+      "median_output_tokens_per_second": 48.0,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 7.46
+      "median_ttft_seconds": 8.79
     },
     "gpt-oss-120b": {
-      "median_output_tokens_per_second": 259.7,
-      "runs": 2,
+      "median_output_tokens_per_second": 234.4,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 0.57
+      "median_ttft_seconds": 0.52
     },
     "gpt-oss-20b": {
-      "median_output_tokens_per_second": 389.1,
-      "runs": 2,
+      "median_output_tokens_per_second": 348.3,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 0.79
+      "median_ttft_seconds": 0.33
     },
     "grok-4.7": {
-      "median_output_tokens_per_second": 53.1,
-      "runs": 2,
+      "median_output_tokens_per_second": 53.6,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 1.42
+      "median_ttft_seconds": 1.11
     },
     "kimi-k2.7-code": {
-      "median_output_tokens_per_second": 118.0,
-      "runs": 2,
+      "median_output_tokens_per_second": 89.0,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 0.71
+      "median_ttft_seconds": 0.46
     },
     "kimi-k3": {
-      "median_output_tokens_per_second": 105.8,
-      "runs": 2,
+      "median_output_tokens_per_second": 97.5,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 0.7
+      "median_ttft_seconds": 0.56
     },
     "mistral-large-4": {
-      "median_output_tokens_per_second": 108.1,
-      "runs": 2,
+      "median_output_tokens_per_second": 114.8,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 1.21
+      "median_ttft_seconds": 0.91
     },
     "mistral-small-4": {
-      "median_output_tokens_per_second": 190.4,
-      "runs": 2,
+      "median_output_tokens_per_second": 184.5,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 0.77
+      "median_ttft_seconds": 0.6
     },
     "muse-spark-1.3": {
-      "median_output_tokens_per_second": 271.8,
-      "runs": 2,
+      "median_output_tokens_per_second": 169.2,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 10.6
+      "median_ttft_seconds": 5.94
     },
     "muse-wonder": {
-      "median_output_tokens_per_second": 231.0,
-      "runs": 2,
+      "median_output_tokens_per_second": 160.5,
+      "runs": 6,
       "lane": "openrouter",
-      "median_ttft_seconds": 8.7
+      "median_ttft_seconds": 5.05
     }
   },
   "settable": {
@@ -1963,7 +1967,7 @@
     "low": 0.58,
     "medium": 0.787,
     "xhigh": 1.405,
-    "max": 2.036
+    "max": 2.002
   },
   "derived": {
     "mistral-large-4": {

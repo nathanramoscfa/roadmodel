@@ -958,3 +958,26 @@ def test_derive_targets_for_never_fabricates_levels_beyond_real_dials() -> None:
     assert "max" not in doc.get("derived", {}).get("gemini-helium", {})
     assert set(doc.get("derived", {}).get("mistral-large-4", {})) <= {"high"}
     assert "mistral-small-4" not in doc.get("derived", {})
+
+
+def test_speed_plan_prefers_untimed_probes_when_expanding_sample() -> None:
+    bench_v3: dict[str, Any] = {
+        "schema_version": 3,
+        "models": {
+            "grok-4.7": {"creator": "xAI", "effort": "xhigh", "evaluations": {"eci": 156.57}},
+        },
+    }
+    routes = {"grok-4.7": ("x-ai/grok-4.7", ["low", "high", "xhigh"])}
+    first_two = [p for p, _ in met.PROBES[:2]]
+    prior = [
+        {
+            **_run("grok-4.7", "xhigh", pr, 400, lane="openrouter", sample=0),
+            "duration_s": 4.0,
+            "output_tokens_per_second": 100.0,
+        }
+        for pr in first_two
+    ]
+    sjobs = met.speed_plan(
+        prior, bench_v3, _ladder_catalog(), sha=SHA, routes=routes, probes_per_model=6
+    )
+    assert [j.probe for j in sjobs] == [p for p, _ in met.PROBES[2:6]]

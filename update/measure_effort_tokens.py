@@ -1040,6 +1040,7 @@ def speed_plan(
     Codex CLI harness without altering Codex effort-token counts.
     """
     timed_by_lane: dict[tuple[str, str], int] = {}
+    timed_by_probe: dict[tuple[str, str, str], int] = {}
     max_sample: dict[tuple[str, str, str, bool], int] = {}
     for r in runs:
         if r.get("probe_set_sha256") != sha or r.get("calibration") or r.get("error"):
@@ -1058,8 +1059,11 @@ def speed_plan(
             and float(r["output_tokens_per_second"]) > 0
         )
         if has_speed:
-            lk = (mid, str(r.get("lane") or ""))
+            lane_s = str(r.get("lane") or "")
+            lk = (mid, lane_s)
             timed_by_lane[lk] = timed_by_lane.get(lk, 0) + 1
+            pk = (mid, lane_s, pr)
+            timed_by_probe[pk] = timed_by_probe.get(pk, 0) + 1
 
     rows = bench.get("models") or {}
     est_rows = (estimates or {}).get("models") or {}
@@ -1096,7 +1100,10 @@ def speed_plan(
             or REFERENCE_LEVEL
         )
         level = preferred if preferred in lvls else lvls[-1]
-        for probe in chosen_probes[:need]:
+        # Prefer untimed (or least-timed) probes first so expanding probes_per_model
+        # spreads timing across distinct tasks rather than repeating the first two.
+        ranked = sorted(chosen_probes, key=lambda pr: timed_by_probe.get((mid, lane, pr), 0))
+        for probe in ranked[:need]:
             next_sample = max_sample.get((mid, level, probe, speed_only), -1) + 1
             jobs.append(Job(mid, level, lane, target, probe, next_sample, speed_only=speed_only))
     return jobs
