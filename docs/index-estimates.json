@@ -6,7 +6,7 @@
       "anchors": [],
       "band": 6.0,
       "effort": null,
-      "index": 157.7,
+      "index": 157.9,
       "letters": {
         "speed": "A"
       },
@@ -26,7 +26,7 @@
         "lmarena_agent": 0.1544,
         "simpleqa_verified": 0.6896
       },
-      "index": 166.1,
+      "index": 166.5,
       "method": "anchors",
       "rows": 7
     },
@@ -34,7 +34,7 @@
       "anchors": [],
       "band": 6.0,
       "effort": null,
-      "index": 144.9,
+      "index": 145.2,
       "method": "prior",
       "rows": 0
     }
