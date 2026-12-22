@@ -1,12 +1,8 @@
 {
   "incomplete": {
-    "claude-sonnet-5-5": "invalid",
-    "deepseek-flash": "length",
     "glm-5.3": "length",
-    "glm-5.3-flash": "length",
-    "gpt-oss-20b": "length",
     "kimi-k2.7-code": "length",
-    "mistral-large-4": "unavailable"
+    "mistral-large-4": "length"
   },
   "models": {
     "claude-fable-5.2": {
@@ -136,6 +132,102 @@
           "target": 32768,
           "task": "latest",
           "tokens": 42860
+        }
+      ]
+    },
+    "claude-sonnet-5-5": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "anthropic/claude-sonnet-5.5",
+      "runs": [
+        {
+          "correct": 8,
+          "output_limit": 4096,
+          "retry": true,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 5342
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 5289
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 5365
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 42714
+        },
+        {
+          "correct": 7,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 42844
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 42860
+        }
+      ]
+    },
+    "deepseek-flash": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4099
+        },
+        {
+          "correct": 8,
+          "output_limit": 12288,
+          "retry": true,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4114
+        },
+        {
+          "correct": 8,
+          "output_limit": 32768,
+          "retry": true,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4124
+        },
+        {
+          "correct": 8,
+          "output_limit": 32768,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 33048
+        },
+        {
+          "correct": 8,
+          "output_limit": 32768,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 33034
+        },
+        {
+          "correct": 8,
+          "output_limit": 65536,
+          "retry": true,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 33026
         }
       ]
     },
@@ -398,6 +490,51 @@
         }
       ]
     },
+    "glm-5.3-flash": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "z-ai/glm-5.3-flash",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4057
+        },
+        {
+          "correct": 8,
+          "output_limit": 12288,
+          "retry": true,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4070
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4073
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32776
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32779
+        },
+        {
+          "correct": 6,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32774
+        }
+      ]
+    },
     "gpt-6-luna": {
       "date": "2026-12-22",
       "effort": "low",
@@ -608,6 +745,54 @@
         {
           "correct": 1,
           "retry": true,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32796
+        }
+      ]
+    },
+    "gpt-oss-20b": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "openai/gpt-oss-20b",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4106
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4118
+        },
+        {
+          "correct": 7,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4122
+        },
+        {
+          "correct": 4,
+          "output_limit": 12288,
+          "retry": true,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32780
+        },
+        {
+          "correct": 0,
+          "output_limit": 32768,
+          "retry": true,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32792
+        },
+        {
+          "correct": 1,
+          "output_limit": 32768,
           "target": 32768,
           "task": "latest",
           "tokens": 32796
@@ -832,6 +1017,68 @@
         }
       ]
     }
+  },
+  "partial": {
+    "glm-5.3": [
+      {
+        "correct": 8,
+        "target": 4096,
+        "task": "lookup",
+        "tokens": 4057
+      },
+      {
+        "correct": 8,
+        "target": 4096,
+        "task": "trace",
+        "tokens": 4070
+      },
+      {
+        "correct": 7,
+        "target": 4096,
+        "task": "latest",
+        "tokens": 4073
+      },
+      {
+        "correct": 8,
+        "target": 32768,
+        "task": "lookup",
+        "tokens": 32776
+      },
+      {
+        "correct": 8,
+        "target": 32768,
+        "task": "trace",
+        "tokens": 32779
+      }
+    ],
+    "kimi-k2.7-code": [
+      {
+        "correct": 8,
+        "target": 4096,
+        "task": "lookup",
+        "tokens": 4053
+      },
+      {
+        "correct": 8,
+        "target": 4096,
+        "task": "trace",
+        "tokens": 4066
+      }
+    ],
+    "mistral-large-4": [
+      {
+        "correct": 8,
+        "target": 4096,
+        "task": "lookup",
+        "tokens": 4094
+      },
+      {
+        "correct": 8,
+        "target": 4096,
+        "task": "trace",
+        "tokens": 4105
+      }
+    ]
   },
   "protocol": "records-v1"
 }

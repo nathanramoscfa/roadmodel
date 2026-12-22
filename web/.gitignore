@@ -17,5 +17,6 @@ data/keyless-eval.json
 data/effort-tokens.json
 data/context-windows.json
 data/long-context.json
+data/vision.json
 data/effort-ratings.json
 data/index-estimates.json

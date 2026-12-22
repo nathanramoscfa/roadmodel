@@ -146,9 +146,9 @@ export function CatalogLegend({ id }: { id?: string }) {
             dashed-outline letter{" "}
             <span className={BADGE + " " + ESTIMATED_BADGE + " " + RATING_OUTLINE_COLORS.A}>A</span>{" "}
             is <em>estimated</em> from launch results or earlier versions. Where these give
-            no result the estimate stops at {ESTIMATE_CEILING}. Vision uses Arena’s image rankings.
-            Long ctx measures accuracy on synthetic logs. Window lists capacity in tokens.
-            <strong> Unmeasured</strong> means there is no complete result. Hover a cell to see the evidence. A <strong>New</strong>{" "}
+            no result the estimate stops at {ESTIMATE_CEILING}. Vision tests charts, tables and shapes.
+            Long ctx tests accuracy on synthetic logs. <strong>N/A</strong> marks text-only routes.
+            A dash means the model has no complete test. Hover a cell to see the evidence. A <strong>New</strong>{" "}
             tag marks a model released in the last {NEW_RELEASE_DAYS} days (or, before open
             benchmarks list it, added to this catalog in that time) and clears on its own.
             The <strong>ECI</strong> column is Epoch AI&rsquo;s cross-benchmark capability index; hover it for the

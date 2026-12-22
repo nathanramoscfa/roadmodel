@@ -143,7 +143,6 @@ type SortKey =
   | "output_price_per_1m"
   | "effort_price"
   | "aa_index"
-  | "context_window"
   | "effort"
   | "value"
   | Category
@@ -212,8 +211,6 @@ function valueFor(row: ModelRow, key: SortKey): number | string {
       return headlinePrice(row);
     case "aa_index":
       return row.aa_index ?? -1;
-    case "context_window":
-      return row.context_window ?? Number.NaN;
     case "effort":
       return effortRank(row) ?? -1;
     case "value":
@@ -450,7 +447,7 @@ export function ModelCatalog({
     savePrefs({ view: v });
     // A sort on a column the other view does not show would be invisible;
     // fall back to the shared default.
-    const hiddenInGrid = ["provider", "jurisdiction", "input_price_per_1m", "effort_price", "effort", "context_window"].includes(sortKey);
+    const hiddenInGrid = ["provider", "jurisdiction", "input_price_per_1m", "effort_price", "effort"].includes(sortKey);
     if ((v === "benchmarks" && (isCategory(sortKey) || hiddenInGrid)) || (v === "ratings" && isBenchKey(sortKey))) {
       setSortKey("aa_index");
       setSortDir("desc");
@@ -467,14 +464,14 @@ export function ModelCatalog({
   }
 
   // Ratings: chevron + model + provider + juris + input + output + Adj. price +
-  // ECI + Score + effort + seven categories + window. Grid: provider/juris/input step aside (they are filters,
+  // ECI + Score + effort + seven categories. Grid: provider/juris/input step aside (they are filters,
   // and pricing is the ratings view's job) so the evaluation columns fit.
   // The ratings view stacks each header's info icon under its label (SortHeader).
   const stacked = view === "ratings";
 
   const colSpan =
     view === "ratings"
-      ? 11 + CATEGORY_ORDER.length
+      ? 10 + CATEGORY_ORDER.length
       : 5 + GRID_COLUMNS.length - 1;
 
   return (
@@ -795,10 +792,6 @@ export function ModelCatalog({
                       onSort={toggleSort}
                     />
                   ))}
-              {view === "ratings" && (
-                <SortHeader field="context_window" sortKey={sortKey} dir={sortDir}
-                  onSort={toggleSort} stacked align="right" />
-              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-brand-slate-100 dark:divide-brand-slate-800">
@@ -1157,11 +1150,6 @@ export function ModelCatalog({
                               </td>
                             );
                           })}
-                      {view === "ratings" && (
-                        <td data-testid="context-window" className="whitespace-nowrap px-1 py-2 text-right text-xs tabular-nums">
-                          {m.context_window?.toLocaleString("en-US") ?? "—"}
-                        </td>
-                      )}
                     </tr>
                     {isOpen && view === "ratings" && <EffortRows model={m} padX={padX} market={market} />}
                     {isOpen && (
@@ -1328,9 +1316,10 @@ function Grade({ model: m, cat, market, level }: {
   const rating = level ? m.tiers_by_effort?.[level]?.[cat] : m.tiers[cat];
   if (rating === undefined) return null;
   const basis = gradeBasis(m, cat, level);
+  const placeholder = cat === "multimodal" && m.text_only ? "Text only" : "No complete test";
   return (
     <HoverCard
-      label={`${m.name}${level ? " at " + effortWord(level) : ""} ${CATEGORY_DEFS[cat].label}: ${rating ? rating + " (" + basis + ")" : "Unmeasured"}`}
+      label={`${m.name}${level ? " at " + effortWord(level) : ""} ${CATEGORY_DEFS[cat].label}: ${rating ? rating + " (" + basis + ")" : placeholder}`}
       card={<RatingCard model={m} category={cat} rating={rating} level={level} market={market} />}
       triggerTestId="rating-trigger"
       cardTestId="rating-card"
@@ -1341,9 +1330,9 @@ function Grade({ model: m, cat, market, level }: {
         data-basis={basis}
         data-category={cat}
         className={rating ? BADGE_CLASS + " " + ratingBadge(rating, basis)
-          : "text-[10px] font-medium text-brand-slate-500 dark:text-brand-slate-400"}
+          : "inline-flex min-w-8 justify-center text-xs text-brand-slate-500 dark:text-brand-slate-400"}
       >
-        {rating ?? "Unmeasured"}
+        {rating ?? (m.text_only && cat === "multimodal" ? "N/A" : "—")}
       </span>
     </HoverCard>
   );
@@ -1438,7 +1427,6 @@ function EffortRow({ model: m, step: s, padX, market }: EffortRowProps & { step:
           <Grade model={m} level={s.level} cat={cat} market={market} />
         </td>
       ))}
-      <td />
     </tr>
   );
 }

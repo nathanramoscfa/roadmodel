@@ -141,3 +141,85 @@ def test_request_limits_and_transport_failure(monkeypatch: pytest.MonkeyPatch) -
 
     monkeypatch.setattr(logs.requests, "post", timeout)
     assert logs.request_case({}, ROUTE, case, 0.5, logs.OUTPUT) == {"usd": 0.5, "error": "Timeout"}
+
+
+def test_wrapped_and_numbered_lists_are_scored_once() -> None:
+    case = logs.probe("lookup", 4096)
+    encoded = json.dumps(case.answers)
+    assert logs.score("The answers are " + encoded + " exactly.", case.answers) == 8
+    numbered = "\n".join(f"{i}. {answer}" for i, answer in enumerate(case.answers, 1))
+    assert logs.score(numbered, case.answers) == 8
+    for invalid in (
+        encoded + encoded,
+        numbered + "\n9. extra",
+        "[bad]",
+        "[] followed by " + encoded,
+    ):
+        with pytest.raises(ValueError):
+            logs.score(invalid, case.answers)
+
+
+def test_visual_sheet_scoring_and_image_transport() -> None:
+    case = logs.visual_sheet()
+    route = logs.Route(ROUTE.model, "low", 1, 5, image_input=True)
+    with pytest.raises(ValueError):
+        logs.payload(ROUTE, case)
+    payload = logs.payload(route, case)
+    assert payload["provider"]["max_price"]["image"] == logs.IMAGE_PRICE_LIMIT
+    text, picture = payload["messages"][0]["content"]
+    assert text["type"] == "text"
+    assert picture["image_url"]["url"].startswith("data:image/png;base64,")
+    # The order follows the chart labels, requested cell coordinates, then
+    # four shape totals and four color totals on the stimulus.
+    bars = [7, 3, 8, 5, 2, 9, 4, 6]
+    table = [72, 23, 44, 32, 28, 59, 97, 49]
+    shapes = [5, 5, 7, 7, 7, 6, 7, 4]
+    data = response(case)
+    data["usage"]["prompt_tokens"] = 1000
+    data["choices"][0]["message"]["content"] = json.dumps(bars + table + shapes)
+    assert logs.result(data, route, case) == {"bars": 8, "table": 8, "shapes": 8}
+    assert logs.vision_scores(json.dumps([bars, table, [-1] * 8]), case.answers)["shapes"] == 0
+    for invalid in ([bars, table], [True] * 24, [5] * 23, [5] * 25):
+        with pytest.raises(ValueError):
+            logs.vision_scores(json.dumps(invalid), case.answers)
+    with pytest.raises(ValueError):
+        logs.vision_scores(json.dumps(bars + table + shapes) * 2, case.answers)
+
+
+def test_public_vision_results_cover_only_image_routes() -> None:
+    doc = json.loads(logs.VISION_DOC.read_text())
+    assert doc["protocol"] == logs.VISION_VERSION
+    assert not set(doc["text_only"]) & doc["models"].keys()
+    for model in doc["models"].values():
+        (sample,) = model["runs"]
+        for key in ("bars", "table", "shapes"):
+            assert type(sample[key]) is int and 0 <= sample[key] <= 8
+
+
+def test_attempt_never_rolls_a_finished_case_again() -> None:
+    flags = dict(retry=False, recover=False, extended=True)
+    state: dict[str, Any] = {}
+    assert logs.attempt(state, "one", 1024, **flags) == ("one/extended", 32768, False)
+    state["one"] = {"finish": "length"}
+    assert logs.attempt(state, "one", 1024, **flags) == ("one/extended", 32768, True)
+    state["one/extended"] = {"result": {"correct": 0}}
+    assert (
+        logs.attempt(state, "one", 1024, retry=True, recover=False, extended=False)[0]
+        == "one/extended"
+    )
+    state["two"] = {"finish": "length"}
+    state["two/retry"] = {"finish": "length"}
+    assert logs.attempt(state, "two", 1024, retry=False, recover=True, extended=False) == (
+        "two/retry/recovery",
+        12288,
+        True,
+    )
+    state["two/retry/recovery"] = {"finish": "length"}
+    state["two/retry/recovery/extended"] = {"finish": "length"}
+    assert logs.attempt(state, "two", 1024, **flags) == (
+        "two/retry/recovery/extended/64k",
+        65536,
+        True,
+    )
+    state["three"] = {"finish": "stop", "error": "invalid"}
+    assert logs.attempt(state, "three", 1024, **flags)[0] == "three"

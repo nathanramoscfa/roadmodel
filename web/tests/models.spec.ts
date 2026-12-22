@@ -782,7 +782,7 @@ test("measured letters show the bands and missing results never get a Vision or 
   await page.goto("/models");
 
   // Column order: chevron, model, provider, juris, input, output, Adj. price, AA index,
-  // value, effort, then coding, planning, agentic, vision, long-context, knowledge, speed, window.
+  // value, effort, then coding, planning, agentic, vision, long-context, knowledge, speed.
   const marketById = new Map(getModelRows().map((m) => [m.id, m]));
   const CODING_TD = 10;
   const KNOWLEDGE_TD = 10 + 5;
@@ -845,7 +845,7 @@ test("measured letters show the bands and missing results never get a Vision or 
       const cell = r.locator("td").nth(CODING_TD + offset).getByTestId("rating-cell");
       const expected = marketById.get(model.id)!.tiers[cat];
       await expect(cell).toHaveAttribute("data-basis", expected ? "measured" : "unmeasured");
-      await expect(cell).toHaveText(expected ?? "Unmeasured");
+      await expect(cell).toHaveText(expected ?? (cat === "multimodal" && marketById.get(model.id)!.text_only ? "N/A" : "—"));
       await expect(cell).not.toHaveAttribute("title");
     }
   }
@@ -894,12 +894,17 @@ test("measured letters show the bands and missing results never get a Vision or 
     if (!model) continue;
     const card = page.getByTestId("rating-card");
     await rowOf(model.id).locator("td").nth(CODING_TD + 3).getByTestId("rating-trigger").hover();
-    await expect(card).toContainText(vision(model) == null ? "No Vision Elo" : `${vision(model)} Elo`);
+    const sheet = marketById.get(model.id)!.vision_run?.runs[0];
+    if (sheet) {
+      await expect(card).toContainText("Roadmodel visual test");
+      await expect(card).toContainText(`(${sheet.bars} + ${sheet.table} + ${sheet.shapes}) ÷ 24`);
+    }
+    if (vision(model) != null) await expect(card).toContainText(`${vision(model)} Elo`);
     await clearRatingCard();
     await rowOf(model.id).locator("td").nth(CODING_TD + 4).getByTestId("rating-trigger").hover();
     const run = marketById.get(model.id)!.long_run;
     await expect(card).toContainText(run ? "Roadmodel Records v1" : "No complete Records");
-    await expect(rowOf(model.id).getByTestId("context-window")).toHaveText(windows[model.id]?.toLocaleString("en-US") ?? "—");
+    if (windows[model.id]) await expect(card).toContainText(windows[model.id].toLocaleString("en-US"));
     if (run) {
       for (const sample of run.runs) await expect(card).toContainText(sample.tokens.toLocaleString("en-US"));
       const hits = run.runs.reduce((a, s) => a + s.correct, 0);

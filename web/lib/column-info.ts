@@ -9,7 +9,7 @@
 // Artificial Analysis snapshot, the Score fit) is built here from the same
 // constants the table uses, or passed in by the header as a live section;
 // tests/test_web_definitions_fresh.py refuses a typed-in figure.
-import { LONG_RULE } from "./long-context";
+import { ACCURACY_RULE } from "./test-grades";
 import {
   CATEGORY_FIGURE,
   COMPOSITE_DERIVATION,
@@ -70,12 +70,6 @@ const TIER_ITEMS: InfoItem[] = (["low", "medium", "high", "very-high"] as const)
 }));
 
 const FIELD_SECTIONS: Partial<Record<FieldKey, InfoSection[]>> = {
-  context_window: [
-    { items: [
-      { term: "Source", text: "OpenRouter lists the largest supported window. Your platform may offer less. A dash means no size is listed." },
-      { term: "Accuracy", text: "See Long ctx for the answers a model got right on fixed samples of text. The window size has no weight in that grade." },
-    ] },
-  ],
   name: [
     {
       items: [
@@ -318,23 +312,25 @@ export function categoryInfo(cat: Category): ColumnInfo {
   } else {
     const vision = cat === "multimodal";
     sections = [
-      vision ? letterRule(cat) : { heading: "Share of 48 answers correct", items: [{ text: LONG_RULE }] },
+      { heading: vision ? "Share of 24 answers correct" : "Share of 48 answers correct", items: [{ text: ACCURACY_RULE }] },
       { items: [
-        { term: vision ? "Vision Elo" : "Records v1",
-          text: vision ? "Higher Elo ranks first across measured models in the full catalog. Ties share a midpoint."
-            : "Eight answers for each of three tasks at two input lengths. Hover a grade for the actual token counts. Window size is separate." },
-        { term: "Unmeasured", text: "We show a letter only with a complete result for this model." },
+        { term: vision ? "Visual test" : "Records v1",
+          text: vision ? "Eight bar heights, eight table lookups and eight counts. Each correct answer earns one point."
+            : "Eight answers for each of three tasks at two input lengths. Hover a grade for actual token counts and window capacity." },
+        { term: vision ? "N/A" : "Dash", text: vision
+          ? "The listed route accepts text only. If an image model lacks a complete visual test, its card can use Arena Vision rank."
+          : "No complete test is available. Hover for the reason." },
       ] },
     ];
   }
-  return { title: def.fullName, lead: def.definition, sections, url: figure ? figure.url : def.url };
+  return { title: def.fullName, lead: def.definition, sections, url: cat === "multimodal" ? def.url : figure?.url ?? def.url };
 }
 
 export function benchInfo(col: BenchColumn): ColumnInfo {
   // The derived letters this column is evidence for, alone or in a composite.
   const letters = CATEGORY_ORDER.filter(
     (cat) =>
-      (DERIVED_CATEGORIES.has(cat) || cat === "multimodal") &&
+      DERIVED_CATEGORIES.has(cat) &&
       (COMPOSITE_DERIVATION[cat]?.parts.includes(col.key) ?? CATEGORY_FIGURE[cat] === col.key),
   ).map((cat) => CATEGORY_DEFS[cat].label);
   const items: InfoItem[] = [{ term: "Figure", text: col.figure }];
@@ -344,6 +340,7 @@ export function benchInfo(col: BenchColumn): ColumnInfo {
       text: `The ${letters.join(" and ")} ${letters.length > 1 ? "letters" : "letter"} in the Ratings view.`,
     });
   }
+  if (col.key === "lmarena_vision") items.push({ term: "Vision grade", text: "The visual test sets the letter where available. Arena rank is the fallback." });
   if (col.note) items.push({ term: "Note", text: col.note });
   items.push({ term: "Measured by", text: col.source });
   return { title: col.label, lead: col.definition, sections: [{ items }], url: col.url };

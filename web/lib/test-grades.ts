@@ -6,11 +6,35 @@ export const LOG_LENGTHS = [4096, 32768] as const;
 export const TASK_LABELS = { lookup: "Look up a value", trace: "Follow two links", latest: "Find the last update" };
 export const LOG_TASKS = Object.keys(TASK_LABELS) as (keyof typeof TASK_LABELS)[];
 export const CHECKS = 8;
-export const LONG_BANDS = [
+export const ACCURACY_BANDS = [
   { letter: "S", least: 95 }, { letter: "A", least: 85 },
   { letter: "B", least: 70 }, { letter: "C", least: 50 },
 ] as const;
-export const LONG_RULE = LONG_BANDS.map(({ letter, least }) => letter + " from " + least + "%").join(", ") + ", else D";
+export const ACCURACY_RULE = ACCURACY_BANDS.map(({ letter, least }) => letter + " from " + least + "%").join(", ") + ", else D";
+
+function accuracyLetter(correct: number, total: number): Rating {
+  return ACCURACY_BANDS.find((b) => correct * 100 >= b.least * total)?.letter ?? "D";
+}
+
+export interface VisionRun {
+  model: string;
+  date: string;
+  effort: string;
+  runs: { bars: number; table: number; shapes: number; retry?: boolean }[];
+}
+
+export function visionEvidence(run?: VisionRun) {
+  if (!run?.model || !run.date || !run.effort || !Array.isArray(run.runs) ||
+      run.runs.length !== 1 || !run.runs[0]) return null;
+  const { bars, table, shapes, retry } = run.runs[0];
+  if (![bars, table, shapes].every((n) => Number.isInteger(n) && n >= 0 && n <= CHECKS)) return null;
+  const correct = bars + table + shapes;
+  const total = 3 * CHECKS;
+  return {
+    kind: "vision" as const, date: run.date, effort: run.effort, retry,
+    bars, table, shapes, correct, total, letter: accuracyLetter(correct, total),
+  };
+}
 
 interface Sample {
   target: number;
@@ -45,7 +69,7 @@ export function longEvidence(run?: LongRun) {
     }
     groups.push({ target, samples });
   }
-  const letter: Rating = LONG_BANDS.find((b) => correct * 100 >= b.least * total)?.letter ?? "D";
+  const letter = accuracyLetter(correct, total);
   const retries = run.runs.filter((s) => s.retry).length;
   return { kind: "long" as const, retries, groups, correct, total, letter, date: run.date, effort: run.effort };
 }

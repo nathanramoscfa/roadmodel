@@ -201,12 +201,14 @@ async function main() {
     throw new Error("Invalid context-window sizes");
   }
   await writeFile(path.join(DEST_DIR, "context-windows.json"), windows, "utf8");
-  const logs = await readFile(path.join(repoRoot, "docs", "long-context.json"), "utf8");
-  const snapshot = JSON.parse(logs);
-  if (snapshot.protocol !== "records-v1" || !snapshot.models || typeof snapshot.models !== "object" || Array.isArray(snapshot.models)) {
-    throw new Error("Invalid long-context measurements");
+  for (const [file, protocol] of [["long-context.json", "records-v1"], ["vision.json", "visual-sheet-v1"]]) {
+    const raw = await readFile(path.join(repoRoot, "docs", file), "utf8");
+    const snapshot = JSON.parse(raw);
+    if (snapshot.protocol !== protocol || !snapshot.models || typeof snapshot.models !== "object" || Array.isArray(snapshot.models)) {
+      throw new Error(`Invalid measurements in ${file}`);
+    }
+    await writeFile(path.join(DEST_DIR, file), raw, "utf8");
   }
-  await writeFile(path.join(DEST_DIR, "long-context.json"), logs, "utf8");
 
   let tokensRaw;
   try {
