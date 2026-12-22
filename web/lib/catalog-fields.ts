@@ -35,7 +35,11 @@ export interface ModelRow {
   output_price_per_1m: number;
   cache_read_per_1m: number | null;
   tier_cost: CostTier;
-  tiers: Record<Category, Rating>;
+  tiers: Record<Exclude<Category, "multimodal" | "long-context">, Rating> &
+    Record<"multimodal" | "long-context", Rating | null>;
+  long_run?: import("./long-context").LongRun;
+  long_incomplete?: string;
+  vision_source?: { date?: string; name?: string };
   // The derived letters the model earns at each effort below its headline one
   // (docs/effort-ratings.json, update/derive_ratings.py), keyed by level: at
   // AA's run there, else its figures read from its other efforts as its AA
@@ -166,7 +170,7 @@ export interface FieldDef {
   url?: string;
 }
 
-// The seven quality categories, in display order. Each is rated S→D per model.
+// Display S through D when the category has enough evidence for a letter.
 export const CATEGORY_ORDER: Category[] = [
   "coding",
   "planning",
@@ -197,17 +201,16 @@ export const CATEGORY_DEFS: Record<Category, FieldDef> = {
     url: "/docs#ratings",
   },
   multimodal: {
-    label: "Multimodal",
-    short: "Multi-modal",
-    fullName: "Multimodal",
-    definition: "Understanding non-text input such as images and diagrams.",
+    label: "Vision",
+    fullName: "Vision",
+    definition: "How often people prefer this model’s answers to prompts with images in LMArena’s blind comparisons. Audio and video are outside this test.",
     url: "/docs#ratings",
   },
   "long-context": {
     label: "Long-context",
     short: "Long ctx",
     fullName: "Long-context",
-    definition: "Working accurately over very large inputs (long files, big repos).",
+    definition: "Accuracy on six synthetic logs. We check retrieval, two-step links and the most recent updates across short and long inputs.",
     url: "/docs#ratings",
   },
   knowledge: {
@@ -235,6 +238,7 @@ export type FieldKey =
   | "cache_read_per_1m"
   | "tier_cost"
   | "aa_index"
+  | "context_window"
   | "effort"
   | "value"
   | "benchmarks";
@@ -297,11 +301,16 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
       "Epoch AI's continuous cross-benchmark capability score, linking evaluations onto one common scale (CC-BY 4.0). Use it to separate models that share a letter.",
     url: "https://epoch.ai/benchmarks",
   },
+  context_window: {
+    label: "Window",
+    fullName: "Context window in tokens",
+    definition: "How many tokens the model can hold in context at once.",
+  },
   effort: {
     label: "Effort",
     fullName: "Reasoning effort level",
     definition:
-      "The reasoning setting behind this row's ECI and category figures. A higher setting thinks longer: it spends more tokens and time on a deeper answer.",
+      "The reasoning setting behind this row’s ECI. Higher settings usually spend more time and tokens. Vision and Long ctx report their own test settings.",
     url: "/docs",
   },
   value: {
@@ -402,17 +411,16 @@ export const RATING_OUTLINE_COLORS: Record<Rating, string> = {
 };
 export const ESTIMATED_BADGE = "outline-dashed outline-1 -outline-offset-1";
 
-export type RatingBasis = "measured" | "estimated" | "curated";
+export type RatingBasis = "measured" | "estimated" | "unmeasured";
 
 export function ratingBasis(category: Category, measured: boolean): RatingBasis {
   if (measured) return "measured";
-  return category === "multimodal" || category === "long-context" ? "curated" : "estimated";
+  return category === "multimodal" || category === "long-context" ? "unmeasured" : "estimated";
 }
 
 export function ratingBadge(rating: Rating, basis: RatingBasis): string {
   if (basis === "measured") return RATING_COLORS[rating];
-  const outline = basis === "curated" ? "outline outline-1 -outline-offset-1" : ESTIMATED_BADGE;
-  return `${outline} ${RATING_OUTLINE_COLORS[rating]}`;
+  return `${ESTIMATED_BADGE} ${RATING_OUTLINE_COLORS[rating]}`;
 }
 
 export const COST_TIER_RANK: Record<CostTier, number> = {

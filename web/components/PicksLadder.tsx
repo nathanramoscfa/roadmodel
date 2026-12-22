@@ -54,7 +54,7 @@ const CATEGORY_INITIAL: Record<Category, string> = {
   coding: "C",
   planning: "P",
   agentic: "A",
-  multimodal: "M",
+  multimodal: "V",
   "long-context": "L",
   knowledge: "K",
   speed: "S",
@@ -303,12 +303,12 @@ function Ratings({ column }: { column: ColumnView }) {
             <span
               className={
                 "inline-flex h-5 w-5 items-center justify-center rounded text-[11px] font-bold " +
-                ratingBadge(r, basis)
+                (r ? ratingBadge(r, basis) : FAINT)
               }
-              title={`${CATEGORY_DEFS[cat].fullName}: ${r}${at} (${basis})`}
+              title={`${CATEGORY_DEFS[cat].fullName} · ${r ? r + at + " (" + basis + ")" : "Unmeasured"}`}
               data-basis={basis}
             >
-              {r}
+              {r ?? "—"}
             </span>
           </span>
         );

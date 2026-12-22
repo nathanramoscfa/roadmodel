@@ -12,16 +12,9 @@
 // with the web, so a name can briefly differ in spelling ("Claude 4.5 Haiku"
 // vs "Haiku 4.5"). nameKey makes both spellings meet.
 
-import {
-  CATEGORY_FIGURE,
-  COMPOSITE_DERIVATION,
-  DERIVED_CATEGORIES,
-  benchSortValue,
-  blendedPrice,
-  compositeScores,
-  type ScoreFit,
-} from "./benchmark-grid";
+import { blendedPrice, type ScoreFit } from "./benchmark-grid";
 import { CATEGORY_ORDER, type Category, type ModelRow } from "./catalog-fields";
+import { gradeBasis } from "./grade-evidence";
 import { currentModelIds, withFrontier } from "./catalog-filter";
 
 // Sorted word tokens without the maker prefix: "Claude Haiku 4.5", "Haiku 4.5"
@@ -35,27 +28,9 @@ export function nameKey(name: string): string {
     .join(" ");
 }
 
-// Per category, whether a model's letter was MEASURED (derived from an
-// Artificial Analysis figure) or estimated by the catalog automation: the
-// same rule as the /models ratings cells.
+// Both views use the same test for measured evidence.
 export function measuredCategories(models: readonly ModelRow[]): Map<string, Category[]> {
-  const out = new Map<string, Category[]>(models.map((m) => [m.id, []]));
-  for (const cat of CATEGORY_ORDER) {
-    if (!DERIVED_CATEGORIES.has(cat)) continue;
-    const composite = COMPOSITE_DERIVATION[cat];
-    if (composite) {
-      const scores = compositeScores(models, composite.parts);
-      for (const m of models) if (scores.has(m.id)) out.get(m.id)?.push(cat);
-      continue;
-    }
-    const key = CATEGORY_FIGURE[cat];
-    if (!key) continue;
-    for (const m of models) {
-      if (cat === "speed" && m.speed_from_host) continue;
-      if (benchSortValue(m.bench, key) !== null) out.get(m.id)?.push(cat);
-    }
-  }
-  return out;
+  return new Map(models.map((m) => [m.id, CATEGORY_ORDER.filter((c) => gradeBasis(m, c) === "measured")]));
 }
 
 // A catalog row without its long prose fields: enough for the hover cards

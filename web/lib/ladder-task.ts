@@ -30,6 +30,7 @@ export function parseLadderTask(value: unknown): LadderTask | null {
 }
 
 export function categoryLabel(category: string): string {
+  if (category === "multimodal") return "Multimodal";
   return CATEGORY_DEFS[category as Category]?.label ?? category;
 }
 
