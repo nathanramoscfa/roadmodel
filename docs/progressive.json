@@ -7,10 +7,8 @@
         "incomplete": {
           "deepseek-flash": "length",
           "glm-5.3-flash": "invalid",
-          "gpt-6.3-astra": "budget",
           "grok-4.7": "invalid",
-          "mistral-large-4": "length",
-          "muse-spark-1.3": "length"
+          "mistral-large-4": "length"
         },
         "models": {
           "claude-fable-5.2": {
@@ -732,6 +730,61 @@
               }
             ]
           },
+          "gpt-6.3-astra": {
+            "date": "2026-12-22",
+            "effort": "low",
+            "model": "openai/gpt-6.3-astra",
+            "runs": [
+              {
+                "correct": 8,
+                "form": 1,
+                "output_limit": 4096,
+                "parts": [
+                  4,
+                  4
+                ],
+                "target": 4096,
+                "task": "chains",
+                "tokens": 4032
+              },
+              {
+                "correct": 8,
+                "form": 1,
+                "output_limit": 4096,
+                "parts": [
+                  4,
+                  4
+                ],
+                "target": 32768,
+                "task": "chains",
+                "tokens": 32706
+              },
+              {
+                "correct": 8,
+                "form": 2,
+                "output_limit": 4096,
+                "parts": [
+                  4,
+                  4
+                ],
+                "target": 4096,
+                "task": "chains",
+                "tokens": 4032
+              },
+              {
+                "correct": 8,
+                "form": 2,
+                "output_limit": 4096,
+                "parts": [
+                  4,
+                  4
+                ],
+                "target": 32768,
+                "task": "chains",
+                "tokens": 32706
+              }
+            ]
+          },
           "gpt-oss-120b": {
             "date": "2026-12-22",
             "effort": "low",
@@ -955,6 +1008,63 @@
               }
             ]
           },
+          "muse-spark-1.3": {
+            "date": "2026-12-22",
+            "effort": "low",
+            "model": "meta/muse-spark-1.3",
+            "runs": [
+              {
+                "correct": 8,
+                "form": 1,
+                "output_limit": 32768,
+                "parts": [
+                  4,
+                  4
+                ],
+                "retry": true,
+                "target": 4096,
+                "task": "chains",
+                "tokens": 4041
+              },
+              {
+                "correct": 7,
+                "form": 1,
+                "output_limit": 32768,
+                "parts": [
+                  4,
+                  3
+                ],
+                "retry": true,
+                "target": 32768,
+                "task": "chains",
+                "tokens": 32744
+              },
+              {
+                "correct": 8,
+                "form": 2,
+                "output_limit": 4096,
+                "parts": [
+                  4,
+                  4
+                ],
+                "target": 4096,
+                "task": "chains",
+                "tokens": 4042
+              },
+              {
+                "correct": 8,
+                "form": 2,
+                "output_limit": 4096,
+                "parts": [
+                  4,
+                  4
+                ],
+                "target": 32768,
+                "task": "chains",
+                "tokens": 32756
+              }
+            ]
+          },
           "muse-wonder": {
             "date": "2026-12-22",
             "effort": "low",
@@ -1060,30 +1170,6 @@
               "tokens": 32760
             }
           ],
-          "gpt-6.3-astra": [
-            {
-              "correct": 8,
-              "form": 1,
-              "parts": [
-                4,
-                4
-              ],
-              "target": 4096,
-              "task": "chains",
-              "tokens": 4032
-            },
-            {
-              "correct": 8,
-              "form": 2,
-              "parts": [
-                4,
-                4
-              ],
-              "target": 4096,
-              "task": "chains",
-              "tokens": 4032
-            }
-          ],
           "grok-4.7": [
             {
               "correct": 8,
@@ -1120,41 +1206,6 @@
               "task": "chains",
               "tokens": 4079
             }
-          ],
-          "muse-spark-1.3": [
-            {
-              "correct": 8,
-              "form": 1,
-              "parts": [
-                4,
-                4
-              ],
-              "target": 4096,
-              "task": "chains",
-              "tokens": 4041
-            },
-            {
-              "correct": 8,
-              "form": 2,
-              "parts": [
-                4,
-                4
-              ],
-              "target": 4096,
-              "task": "chains",
-              "tokens": 4042
-            },
-            {
-              "correct": 8,
-              "form": 2,
-              "parts": [
-                4,
-                4
-              ],
-              "target": 32768,
-              "task": "chains",
-              "tokens": 32756
-            }
           ]
         }
       }
@@ -1162,7 +1213,7 @@
   },
   "protocol": "progressive-v1",
   "vision": {
-    "active": 1,
+    "active": 2,
     "levels": {
       "1": {
         "digest": "a7229eb121f05bd0b00e74ee77348ff79f1633d55d5ee9364ad3ee340e819a60",
@@ -1928,9 +1979,7 @@
       },
       "2": {
         "digest": "9ad4edf675d52d5887659b5fe893eabdafa77b5d972d2727c0311bc1297ac833",
-        "incomplete": {
-          "deepseek-flash": "length"
-        },
+        "incomplete": {},
         "models": {
           "claude-fable-5.2": {
             "date": "2026-12-22",
@@ -2053,6 +2102,41 @@
                 "target": 0,
                 "task": "board",
                 "tokens": 2874
+              }
+            ]
+          },
+          "deepseek-flash": {
+            "date": "2026-12-22",
+            "effort": "low",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "runs": [
+              {
+                "correct": 11,
+                "form": 1,
+                "output_limit": 12288,
+                "parts": [
+                  3,
+                  4,
+                  4
+                ],
+                "retry": true,
+                "target": 0,
+                "task": "board",
+                "tokens": 1362
+              },
+              {
+                "correct": 9,
+                "form": 2,
+                "output_limit": 32768,
+                "parts": [
+                  1,
+                  4,
+                  4
+                ],
+                "retry": true,
+                "target": 0,
+                "task": "board",
+                "tokens": 1362
               }
             ]
           },
@@ -2633,21 +2717,34 @@
             ]
           }
         },
-        "partial": {
-          "deepseek-flash": [
-            {
-              "correct": 11,
-              "form": 1,
-              "parts": [
-                3,
-                4,
-                4
-              ],
-              "target": 0,
-              "task": "board",
-              "tokens": 1362
-            }
-          ]
+        "partial": {},
+        "promotion": {
+          "models": [
+            "claude-fable-5.2",
+            "claude-haiku-5-5",
+            "claude-opus-5-5",
+            "claude-sonnet-5-5",
+            "deepseek-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3.8-flash",
+            "gemini-4-carbon",
+            "gemini-4-hydrogen",
+            "gemini-4-neon",
+            "gemini-helium",
+            "glm-5.3-flash",
+            "gpt-6-luna",
+            "gpt-6.1-terra",
+            "gpt-6.2-sol",
+            "gpt-6.3-astra",
+            "grok-4.7",
+            "kimi-k2.7-code",
+            "kimi-k3",
+            "mistral-large-4",
+            "mistral-small-4",
+            "muse-spark-1.3",
+            "muse-wonder"
+          ],
+          "previous": 1
         }
       }
     }
