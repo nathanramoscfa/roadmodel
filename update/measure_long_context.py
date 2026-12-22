@@ -33,7 +33,9 @@ COUNT = 8
 OUTPUT = 1024
 RETRY_OUTPUT = 4096
 RECOVERY_OUTPUT = 12288
-RESERVE = 6.00
+# Leave room for the account's automatic refill below $5. A refill never
+# increases the cumulative grant or the opening ceiling for a running job.
+RESERVE = 4.00
 MAX_USD = 6.74
 WORDS = """air apple arm art baby bag ball bank bar base bear bird blue boat book box boy
 bread bus car card cat chair city cloud club code cold cup day desk dog door east egg end
@@ -206,9 +208,12 @@ class Route:
     prompt: float
     output: float
     image_input: bool | None = None
+    minimum_output_hold: int = 0
 
     def cost(self, tokens: int, output: int = OUTPUT) -> float:
-        return (tokens * self.prompt + output * self.output) / 1_000_000
+        return (
+            tokens * self.prompt + max(output, self.minimum_output_hold) * self.output
+        ) / 1_000_000
 
 
 def current_ids() -> set[str]:
@@ -239,7 +244,10 @@ def routes() -> dict[str, Route]:
         if mid == "mistral-large-4" and effort == "none":
             effort = None
         inputs = (entry.get("architecture") or {}).get("input_modalities")
-        out[mid] = Route(model, effort, p, c, "image" in inputs if inputs else None)
+        # Grok has reported more billed output tokens than requested. Keep
+        # the request and scoring limits, but reserve its entire window.
+        hold = int(entry["context_length"]) if model.startswith("x-ai/") else 0
+        out[mid] = Route(model, effort, p, c, "image" in inputs if inputs else None, hold)
     return out
 
 
@@ -342,6 +350,7 @@ def attempt(
     retry: bool,
     recover: bool,
     extended: bool,
+    automatic: bool = False,
 ) -> tuple[str, int, bool]:
     """Choose at most one new attempt. Always prefer a usable cached answer."""
     tags = [k for k in state if k == base or k.startswith(base + "/")]
@@ -353,6 +362,15 @@ def attempt(
     tag = max(tags, key=len)
     previous = state[tag]
     truncated = previous.get("finish") == "length"
+    if tag.endswith("/final"):
+        return tag, initial, False
+    # A single model missing one form blocks promotion for the whole group.
+    # Escalate only confirmed truncations and only once after recovery.
+    if automatic and recover and truncated:
+        if tag.endswith("/recovery"):
+            return tag + "/final", 65536 if previous.get("output") == 32768 else 32768, True
+        if tag.endswith("/extended"):
+            return tag + "/64k", 65536, True
     if extended and truncated and tag.endswith("/extended"):
         return tag + "/64k", 65536, True
     if not tag.endswith(("/extended", "/64k")):
@@ -408,6 +426,7 @@ def run(
                 save(path, doc)
 
         mutex = threading.Lock()
+        halted = threading.Event()
         available = headroom(headers)
         budget = min(cap, available + sum(x["usd"] for x in state.values()))
 
@@ -421,6 +440,8 @@ def run(
                 if generated:
                     tag = f"{doc['digest']}/{case.form}/{tag}"
                 with mutex:
+                    if halted.is_set():
+                        return
                     initial = (
                         2048
                         if vision
@@ -434,15 +455,8 @@ def run(
                         initial,
                         retry=retry,
                         recover=recover,
-                        extended=not vision
-                        and (
-                            extended
-                            or (
-                                automatic
-                                and recover
-                                and state.get(tag + "/extended", {}).get("finish") == "length"
-                            )
-                        ),
+                        extended=extended and not vision,
+                        automatic=automatic,
                     )
                     if generated and not vision and repeated and output == RECOVERY_OUTPUT:
                         output = 32768
@@ -466,6 +480,11 @@ def run(
                     with mutex:
                         state[tag] = cached
                         save(ledger, state)
+                        if cached.get("error") == "CostMismatch":
+                            halted.set()
+                            raise RuntimeError(
+                                f"{mid} cost outside reservation. Check ledger before resuming"
+                            )
                 if "result" not in cached:
                     failures.append(incomplete_reason(cached))
                     continue
@@ -516,19 +535,27 @@ def request_case(
     headers: dict[str, str], route: Route, case: Probe, hold: float, output: int
 ) -> dict[str, Any]:
     row: dict[str, Any] = {"usd": hold}
+    # A 32K/64K completion can take several minutes on slower routes.
+    timeout_seconds = 600 if output >= 32768 else 130
     try:
         response = requests.post(
             OR_CHAT_URL,
             headers=headers,
             json=payload(route, case, output),
-            timeout=130,
+            timeout=timeout_seconds,
             allow_redirects=False,
         )
         response.raise_for_status()
         data = response.json()
         cost = float(data["usage"]["cost"])
-        if not 0 < cost <= hold:
-            raise RuntimeError("Check reported costs before resuming")
+        if not math.isfinite(cost) or not 0 < cost <= hold:
+            # Save any larger actual charge before stopping the batch. An
+            # untrusted cost can never release the original reservation.
+            return {
+                "usd": cost if math.isfinite(cost) and cost > hold else hold,
+                "reserved": hold,
+                "error": "CostMismatch",
+            }
         row["usd"] = cost
         row["finish"] = data["choices"][0].get("finish_reason")
         row["same_model"] = data.get("model") == route.model
