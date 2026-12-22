@@ -20,7 +20,6 @@
 // Pure: safe to import from client components, and run as it is in tests.
 
 import type { LadderTask, MultiRecommendResponse, PriorityRecommendation, RankedOption, Ranks } from "./api";
-import type { Category } from "./catalog-fields";
 import type { CostRow } from "./cost-format";
 import {
   frontierOf,
@@ -151,8 +150,6 @@ export interface ColumnView {
   // when it wrote no sections.
   why: { sections: WhySection[]; rationale: string | null };
   costRows: CostRow[];
-  // The Pick's categories rated from an Artificial Analysis figure.
-  measured: Category[];
 }
 
 export interface LadderView {
@@ -442,7 +439,6 @@ function engineColumn(
     specialist: rec.specialist && rec.specialist_category ? rec.specialist_category : null,
     why: { sections: sectionsOf(rec.rationale_sections, ENGINE_SECTIONS), rationale: rationaleOf(rec) },
     costRows: rec.comparison_table ?? [],
-    measured: pick.row ? (data.measured[pick.row.id] ?? []) : [],
   };
 }
 
@@ -508,7 +504,6 @@ function quickColumn(data: PicksData, frontier: Frontier, rung: KeylessRung, cat
     specialist: rung.specialist ? category : null,
     why: { sections: sectionsOf(rung.why, QUICK_SECTIONS), rationale: null },
     costRows: [],
-    measured: pick.row ? (data.measured[pick.row.id] ?? []) : [],
   };
 }
 

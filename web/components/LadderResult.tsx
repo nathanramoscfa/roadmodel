@@ -213,7 +213,7 @@ export function LadderResult({
               </p>
               <p>
                 The five ratings cover coding, planning, agentic work, knowledge and speed.
-                Filled letters mark measurements and dashed outlines mark estimates. The{" "}
+                Filled letters are measured. A solid outline means partially measured. A dashed outline means estimated. The{" "}
                 <Link href="/#how-to-read" className="font-medium text-brand-accent hover:underline">
                   catalog key
                 </Link>{" "}

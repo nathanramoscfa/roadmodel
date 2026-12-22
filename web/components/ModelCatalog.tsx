@@ -92,6 +92,7 @@ import {
   modelProvider,
   RATING_COLORS,
   RATING_RANK,
+  BASIS_LABEL,
   ratingBadge,
   WEIGHTS_DEFS,
   type Category,
@@ -1171,6 +1172,7 @@ export function ModelCatalog({
         </table>
       </div>
 
+      {view === "ratings" && rows.length > 0 && <GradeCounts rows={rows} />}
       <p className="mt-3 text-xs text-brand-slate-400 dark:text-brand-slate-500">
         Catalog snapshot {generatedAt}; prices are USD per 1M tokens. Benchmark figures are from{" "}
         <a
@@ -1238,8 +1240,8 @@ function NewTag({ model: m }: { model: ModelRow }) {
             </span>{" "}
             {m.bench ? (
               <>
-                Its open-benchmark figures are launch-window results, and its dashed-outline
-                letters are estimates.
+                Its open-benchmark figures are launch-window results. A solid outline marks
+                partial evidence and a dashed outline marks an estimate without a direct result.
               </>
             ) : (
               <>
@@ -1318,7 +1320,7 @@ function Grade({ model: m, cat, market, level }: {
   const basis = gradeBasis(m, cat, level);
   return (
     <HoverCard
-      label={`${m.name}${level ? " at " + effortWord(level) : ""} ${CATEGORY_DEFS[cat].label}: ${rating + " (" + basis + ")"}`}
+      label={`${m.name}${level ? " at " + effortWord(level) : ""} ${CATEGORY_DEFS[cat].label}: ${rating + " (" + BASIS_LABEL[basis].toLowerCase() + ")"}`}
       card={<RatingCard model={m} category={cat} rating={rating} level={level} market={market} />}
       triggerTestId="rating-trigger"
       cardTestId="rating-card"
@@ -1336,6 +1338,25 @@ function Grade({ model: m, cat, market, level }: {
   );
 }
 
+function GradeCounts({ rows }: { rows: readonly ModelRow[] }) {
+  const counts = { measured: 0, partial: 0, estimated: 0 };
+  for (const m of rows) {
+    for (const cat of CATEGORY_ORDER) counts[gradeBasis(m, cat)]++;
+  }
+  return (
+    <div data-testid="grade-counts" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-brand-slate-600 dark:text-brand-slate-300">
+      <strong>Grades in view</strong>
+      {(["measured", "partial", "estimated"] as const).map((basis) => (
+        <span key={basis} className="inline-flex items-center gap-1.5">
+          <span aria-hidden className={BADGE_CLASS + " " + ratingBadge("A", basis)}>A</span>
+          {counts[basis]} {BASIS_LABEL[basis].toLowerCase()}
+        </span>
+      ))}
+      <span>Both outlines indicate that the grade relies on an estimate.</span>
+    </div>
+  );
+}
+
 type EffortRowProps = { model: ModelRow; padX: string; market: readonly RatingRow[] };
 
 // The expanded row's effort rows, in the ratings view: the model at each other
@@ -1343,9 +1364,8 @@ type EffortRowProps = { model: ModelRow; padX: string; market: readonly RatingRo
 // columns, highest effort first. Each shows the Adj. price there with the cost
 // tier it sets, the AA Index there (≈ where roadmodel estimates it), the
 // output tokens drawn there in the Effort column, and the letters the model
-// earns there (docs/effort-ratings.json: filled where Artificial Analysis's
-// run at that effort carries the benchmarks behind the letter, outlined where
-// they are read from its other efforts). Provider, prices and Score stay on
+// earns there (docs/effort-ratings.json). Only a direct run at that effort
+// counts as measured. Provider, prices and Score stay on
 // the model's own row: they do not change with the effort, or are read at the
 // headline one.
 function EffortRows({ model: m, padX, market }: EffortRowProps) {

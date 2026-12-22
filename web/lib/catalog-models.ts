@@ -180,30 +180,12 @@ const EFFORT_RATINGS =
   (effortRatings as { models?: Record<string, Record<string, Partial<Record<Category, Rating>>>> })
     .models ?? {};
 
-// The benchmarks behind each derived letter (update/derive_ratings.py
-// CATEGORY_EVIDENCE and COMPOSITES' parts).
-const LETTER_FIGURES: [Category, string[]][] = [
-  ["coding", ["lmarena_webdev", "lmarena_agent"]],
-  ["planning", [INDEX_KEY]],
-  ["agentic", ["lmarena_agent"]],
-  ["knowledge", ["gpqa_diamond", "simpleqa_verified"]],
-];
-
-// The categories whose letter at each effort AA ran the model at stands on
-// that run: the run carries every benchmark behind the letter. Every other
-// per-effort letter (docs/effort-ratings.json) is read from the model's
-// other efforts, as its AA Index there is: estimated.
-function measuredByEffort(id: string): Record<string, Category[]> | undefined {
-  const raw = BENCH[id];
-  if (!raw) return undefined;
-  const out: Record<string, Category[]> = {};
-  for (const [level, row] of Object.entries(raw.effort_variants ?? {})) {
-    const ev = row.evaluations ?? {};
-    out[level] = LETTER_FIGURES.filter(([, keys]) =>
-      keys.every((k) => typeof ev[k] === "number" && Number.isFinite(ev[k])),
-    ).map(([cat]) => cat);
-  }
-  return out;
+// Preserve raw inputs at each effort, even if only one part of a pair ran.
+// Both the table and the smaller recommendation payload use these values.
+function directByEffort(id: string): ModelRow["direct_by_effort"] {
+  const runs = BENCH[id]?.effort_variants;
+  if (!runs) return undefined;
+  return Object.fromEntries(Object.entries(runs).map(([level, run]) => [level, run.evaluations ?? {}]));
 }
 
 // The AA Index at each effort AA measured the model at, or undefined when it
@@ -414,7 +396,8 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       token_multiplier_by_effort: resolveTokenMultipliers(m.id, TOKEN_DOC),
       token_evidence: tokenEvidence(m.id, effortTokens),
       tiers_by_effort: EFFORT_RATINGS[m.id],
-      tiers_by_effort_measured: measuredByEffort(m.id),
+      direct_by_effort: directByEffort(m.id),
+      factuality: BENCH[m.id]?.evaluations.lmarena_factuality,
       bench,
       value_score: null,
       value_frontier: false,

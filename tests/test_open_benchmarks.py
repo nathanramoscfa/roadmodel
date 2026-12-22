@@ -74,6 +74,14 @@ def _sample_epoch_zip() -> bytes:
 def _sample_lmarena() -> Any:
     return fob.parse_lmarena_tables(
         {
+            "text_factuality": [
+                {
+                    "model_name": "Gemini Helium (Max)",
+                    "category": "overall",
+                    "rating": 1499.74,
+                    "leaderboard_publish_date": "2026-12-19",
+                },
+            ],
             "text": [
                 {
                     "model_name": "Claude Opus 5.5 (High)",
@@ -197,6 +205,10 @@ def test_build_joins_epoch_and_lmarena_and_preserves_effort_variants() -> None:
     assert opus["effort_variants"]["high"]["evaluations"]["mirrorcode"] == 0.7889
 
     helium = doc["models"]["gemini-helium"]
+    # A supplementary Max run does not reset the model's headline effort.
+    assert helium["evaluations"]["lmarena_factuality"] == 1499.7
+    assert helium["lmarena_names"]["text_factuality"] == "Gemini Helium (Max)"
+    assert doc["source_dates"]["lmarena_text_factuality"] == "2026-12-19"
     assert helium["effort"] == "xhigh"
     assert helium["release_date"] == "2026-12-18"
     assert helium["evaluations"]["eci"] is None

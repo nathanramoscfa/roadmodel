@@ -5,13 +5,30 @@ import {
   CATEGORY_FIGURE, COMPOSITE_DERIVATION, DERIVATION_BANDS, RANK_DERIVATION,
   SPEED_BANDS, compositeBreakdown, rankBreakdown, type BenchKey, type RatingRow,
 } from "./benchmark-grid";
-import { ratingBasis, type Category, type ModelRow } from "./catalog-fields";
+import type { Category, ModelRow, RatingBasis } from "./catalog-fields";
+
+export function gradeCoverage(m: ModelRow, cat: Category, level?: string) {
+  const key = CATEGORY_FIGURE[cat];
+  const keys = COMPOSITE_DERIVATION[cat]?.parts ?? (key ? [key] : []);
+  const results = level ? m.direct_by_effort?.[level] : m.bench?.values;
+  const hosted = cat === "speed" && m.speed_from_host;
+  const direct = keys.flatMap((k) => {
+    const value = results?.[k];
+    return !hosted && value != null ? [{ key: k, value }] : [];
+  });
+  const missing = keys.filter((k) => !direct.some((d) => d.key === k));
+  // Different tasks and endpoints provide context only. A headline run
+  // cannot stand in for a measurement at another effort.
+  const related = cat === "knowledge" && !level ? m.factuality
+    : cat === "coding" ? results?.lmarena_coding
+    : hosted ? results?.median_output_tokens_per_second : null;
+  const basis: RatingBasis = keys.length && !missing.length ? "measured"
+    : direct.length || related != null ? "partial" : "estimated";
+  return { basis, direct, missing, related };
+}
 
 export function gradeBasis(m: ModelRow, cat: Category, level?: string) {
-  if (level) return ratingBasis(m.tiers_by_effort_measured?.[level]?.includes(cat) ?? false);
-  if (cat === "speed" && m.speed_from_host) return "estimated";
-  const keys = COMPOSITE_DERIVATION[cat]?.parts ?? [CATEGORY_FIGURE[cat]];
-  return ratingBasis(keys.every((key) => key != null && m.bench?.values[key] != null));
+  return gradeCoverage(m, cat, level).basis;
 }
 
 export function gradeEvidence(m: ModelRow, cat: Category, market: readonly RatingRow[], level?: string) {
@@ -27,8 +44,7 @@ export function gradeEvidence(m: ModelRow, cat: Category, market: readonly Ratin
     if (value != null) values[k] = value;
   }
   if (keys.some((k) => values[k] == null) || !keys.length) {
-    const missing = keys.filter((k) => m.bench?.values[k] == null);
-    return { kind: "missing", missing } as const;
+    return { kind: "missing" } as const;
   }
   const field = market.map((r) => r.id === m.id ? { id: m.id, bench: { values } } : r);
   if (cat === "speed") {

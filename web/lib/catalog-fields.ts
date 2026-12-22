@@ -40,9 +40,9 @@ export interface ModelRow {
   // AA's run there, else its figures read from its other efforts as its AA
   // Index there is. A category with no figure keeps its headline letter.
   tiers_by_effort?: Record<string, Partial<Record<Category, Rating>>>;
-  // The categories whose letter at each level stands on AA's own run there;
-  // every other letter in `tiers_by_effort` is estimated.
-  tiers_by_effort_measured?: Record<string, Category[]>;
+  // Direct runs only. Inferred inputs live separately in grade_inputs.
+  direct_by_effort?: Record<string, Partial<Record<BenchKey, number | null>>>;
+  factuality?: number | null;
   jurisdiction: string;
   // The maker publishes the weights for download under a licence that permits
   // running them yourself: the catalog's local (Ollama) method lists the model.
@@ -385,15 +385,17 @@ export const RATING_OUTLINE_COLORS: Record<Rating, string> = {
 };
 export const ESTIMATED_BADGE = "outline-dashed outline-1 -outline-offset-1";
 
-export type RatingBasis = "measured" | "estimated";
-
-export function ratingBasis(measured: boolean): RatingBasis {
-  return measured ? "measured" : "estimated";
-}
+export const PARTIAL_BADGE = "outline outline-1 -outline-offset-1";
+export const BASIS_LABEL = {
+  measured: "Measured",
+  partial: "Partially measured",
+  estimated: "Estimated",
+} as const;
+export type RatingBasis = keyof typeof BASIS_LABEL;
 
 export function ratingBadge(rating: Rating, basis: RatingBasis): string {
   if (basis === "measured") return RATING_COLORS[rating];
-  return `${ESTIMATED_BADGE} ${RATING_OUTLINE_COLORS[rating]}`;
+  return `${basis === "partial" ? PARTIAL_BADGE : ESTIMATED_BADGE} ${RATING_OUTLINE_COLORS[rating]}`;
 }
 
 export const COST_TIER_RANK: Record<CostTier, number> = {

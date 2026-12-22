@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { getModelRows } from "../lib/catalog-models";
 import { CATEGORY_ORDER, type Category } from "../lib/catalog-fields";
 import { RANK_DERIVATION, compositeBreakdown, rankBreakdown } from "../lib/benchmark-grid";
-import { gradeBasis, gradeEvidence } from "../lib/grade-evidence";
+import { gradeBasis, gradeCoverage, gradeEvidence } from "../lib/grade-evidence";
 import { effortGradeInputs } from "../lib/grade-inputs";
 
 const market = getModelRows();
@@ -16,13 +16,84 @@ test("the evidence reproduces every numeric grade at each effort", () => {
         const label = `${m.id} ${level} ${cat}`;
         if (ev.kind === "missing") {
           expect(level, label).toBe("");
-          expect(gradeBasis(m, cat), label).toBe("estimated");
+          const coverage = gradeCoverage(m, cat);
+          expect(coverage.missing.length, label).toBeGreaterThan(0);
+          expect(coverage.basis, label).toBe(coverage.direct.length || coverage.related != null ? "partial" : "estimated");
         } else {
           expect(ev.letter, label).toBe(letters[cat]);
         }
       }
     }
   }
+});
+
+test("only the full pair sets the grade and evidence stays local to its effort and host", () => {
+  const source = market.find((m) => gradeBasis(m, "knowledge") === "measured")!;
+  const m = { ...source, aa_estimated_categories: null, factuality: 1700,
+    bench: { ...source.bench!, values: { ...source.bench!.values, gpqa_diamond: 0, simpleqa_verified: null } },
+    direct_by_effort: { low: { simpleqa_verified: 0.33 } } };
+  expect(gradeCoverage(m, "knowledge")).toMatchObject({
+    basis: "partial", direct: [{ key: "gpqa_diamond", value: 0 }], missing: ["simpleqa_verified"],
+  });
+  expect(gradeCoverage(m, "knowledge", "low")).toMatchObject({
+    basis: "partial", direct: [{ key: "simpleqa_verified", value: 0.33 }], missing: ["gpqa_diamond"],
+  });
+  expect(gradeBasis(m, "knowledge", "medium")).toBe("estimated");
+  expect(gradeEvidence(m, "knowledge", market).kind).toBe("missing");
+  expect(gradeBasis({ ...m, bench: null }, "knowledge")).toBe("partial");
+  expect(gradeBasis({ ...m, bench: null, factuality: null }, "knowledge")).toBe("estimated");
+  const peer = market.find((p) => p.id !== source.id && gradeBasis(p, "knowledge") === "measured")!;
+  expect(gradeEvidence(peer, "knowledge", [m, peer])).toEqual(gradeEvidence(peer, "knowledge", [peer]));
+  const timed = { ...m, speed_from_host: true, bench: { ...m.bench, values: { ...m.bench.values, median_output_tokens_per_second: 250 } } };
+  expect(gradeBasis(timed, "speed")).toBe("partial");
+  expect(gradeEvidence(timed, "speed", [timed]).kind).toBe("missing");
+  expect(gradeBasis({ ...timed, speed_from_host: false }, "speed")).toBe("measured");
+});
+
+test("partial grades show the observed values, missing tests and source of the letter", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByTestId("rating-card");
+  for (const m of market.filter((row) => !row.superseded_by)) {
+    for (const cat of CATEGORY_ORDER) {
+      const { basis, related, missing } = gradeCoverage(m, cat);
+      if (basis !== "partial") continue;
+      const badge = page.locator(`[data-testid="model-row"][data-model-id="${m.id}"] [data-category="${cat}"]`);
+      await expect(badge).toHaveAttribute("data-basis", "partial");
+      await expect(badge).toHaveCSS("outline-style", "solid");
+      await badge.hover();
+      await expect(card).toContainText("Partially measured");
+      const partial = card.getByTestId("rating-partial");
+      if (cat === "speed") {
+        await expect(partial).toContainText("Groq");
+        await expect(partial).toContainText(`${related} tokens/s`);
+      } else {
+        await expect(partial).toContainText("Missing");
+        await expect(partial).toContainText(`${2 - missing.length} of 2`);
+        if (related != null) await expect(partial).toContainText(`${related} Elo`);
+      }
+      await expect(card).toContainText(/estimate/i);
+      await page.mouse.move(1, 1);
+      await expect(card).toHaveCount(0);
+    }
+  }
+});
+
+test("grade counts follow visible headline rows and the view switch", async ({ page }) => {
+  await page.goto("/");
+  const check = async () => {
+    const counts = page.getByTestId("grade-counts");
+    for (const [basis, text] of [["measured", "measured"], ["partial", "partially measured"], ["estimated", "estimated"]]) {
+      const n = await page.locator(`[data-testid="model-row"] [data-basis="${basis}"]`).count();
+      await expect(counts).toContainText(`${n} ${text}`);
+    }
+  };
+  await check();
+  const first = market.find((m) => !m.superseded_by)!;
+  await page.getByPlaceholder("Model, provider, or benchmark…").fill(first.name);
+  await expect(page.locator(`[data-testid="model-row"][data-model-id="${first.id}"]`)).toBeVisible();
+  await check();
+  await page.getByRole("button", { name: "Benchmark scores", exact: true }).click();
+  await expect(page.getByTestId("grade-counts")).toHaveCount(0);
 });
 
 test("a launch estimate keeps its original precision and replaces only its own row", () => {

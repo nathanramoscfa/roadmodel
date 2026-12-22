@@ -8,6 +8,7 @@ import { test, expect, type Page } from "@playwright/test";
 import registry from "../data/engines.json";
 import type { MultiRecommendResponse } from "../lib/api";
 import { CATEGORY_ORDER, type Category } from "../lib/catalog-fields";
+import { gradeBasis } from "../lib/grade-evidence";
 import { getModelRows } from "../lib/catalog-models";
 import { effortPrice } from "../lib/pick-effort";
 import { tokensAtEffort } from "../lib/effort-ladder";
@@ -536,12 +537,11 @@ test("a pick's letters move with its level, as its AA Index and price do", async
   const opus = rows.find((m) => m.id === "claude-opus-5-5")!;
   const atXhigh = opus.tiers_by_effort?.xhigh;
   expect(atXhigh, "docs/effort-ratings.json letters Opus 5.5 at XHigh").toBeTruthy();
-  const measuredXhigh = new Set(opus.tiers_by_effort_measured?.xhigh ?? []);
   const best = letters(card(page, "best"));
   for (const [cat, letter] of Object.entries(atXhigh!) as [Category, string][]) {
     const cell = best.nth(CATEGORY_ORDER.indexOf(cat));
     await expect(cell).toHaveText(letter);
-    await expect(cell).toHaveAttribute("data-basis", measuredXhigh.has(cat) ? "measured" : "estimated");
+    await expect(cell).toHaveAttribute("data-basis", gradeBasis(opus, cat, "xhigh"));
   }
 });
 

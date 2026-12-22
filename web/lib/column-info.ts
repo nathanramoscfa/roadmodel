@@ -270,15 +270,21 @@ export function categoryInfo(cat: Category): ColumnInfo {
     const averaged = COMPOSITE_DERIVATION[cat] ? ", averaging its rank on each" : "";
     sections = [
       {
-        heading: "Filled or dashed",
+        heading: "Evidence behind the grade",
         items: [
           {
             mark: { kind: "letter", rating: "A" },
-            text: `Measured: set by the model's ${label} result${averaged}.`,
+            text: `Measured using ${label}${averaged}.`,
           },
+          ...(COMPOSITE_DERIVATION[cat] || cat === "speed" ? [{
+            mark: { kind: "letter", rating: "A", basis: "partial" } as const,
+            text: cat === "speed"
+              ? "Partially measured on another host. The catalog host’s speed is estimated."
+              : "Partially measured on one component or a related test. The grade still relies on an estimate.",
+          }] : []),
           {
             mark: estimatedMark,
-            text: "Estimated: open benchmarks have not published that result yet.",
+            text: "Estimated without a direct result for this category.",
           },
         ],
       },

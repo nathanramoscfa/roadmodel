@@ -56,7 +56,7 @@ export function RatingSystem({ stats }: { stats: CatalogStats }) {
               ))}
             </div>
             <p className="mt-4 text-xs text-brand-slate-500 dark:text-brand-slate-400">
-              Filled letters show measurements. Dashed outlines mark estimates.
+              Filled letters are measured. A solid outline means partially measured. A dashed outline means estimated.
             </p>
           </div>
 

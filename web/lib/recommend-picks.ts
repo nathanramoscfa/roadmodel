@@ -13,8 +13,7 @@
 // vs "Haiku 4.5"). nameKey makes both spellings meet.
 
 import { blendedPrice, type ScoreFit } from "./benchmark-grid";
-import { CATEGORY_ORDER, type Category, type ModelRow } from "./catalog-fields";
-import { gradeBasis } from "./grade-evidence";
+import type { ModelRow } from "./catalog-fields";
 import { currentModelIds, withFrontier } from "./catalog-filter";
 
 // Sorted word tokens without the maker prefix: "Claude Haiku 4.5", "Haiku 4.5"
@@ -28,11 +27,6 @@ export function nameKey(name: string): string {
     .join(" ");
 }
 
-// Both views use the same test for measured evidence.
-export function measuredCategories(models: readonly ModelRow[]): Map<string, Category[]> {
-  return new Map(models.map((m) => [m.id, CATEGORY_ORDER.filter((c) => gradeBasis(m, c) === "measured")]));
-}
-
 // A catalog row without its long prose fields: enough for the hover cards
 // /models uses (FrontierPointCard and friends), small enough to ship to the
 // client for every model.
@@ -42,7 +36,6 @@ export interface PicksData {
   // nameKey(display name or id) -> model id
   keys: Record<string, string>;
   rows: Record<string, SlimRow>;
-  measured: Record<string, Category[]>;
   // The ids of the models the viewer can run (viewerPool). The rows' frontier
   // marks are drawn over exactly these; a row outside it is on no frontier.
   // Null: the whole catalog's frontier, for a visitor with no saved plans.
@@ -78,21 +71,18 @@ export function picksData(
     snapshot = "",
   }: { pool?: ReadonlySet<string> | null; fit?: ScoreFit | null; snapshot?: string } = {},
 ): PicksData {
-  const measured = measuredCategories(models);
   // Over the viewer's pool, a fresh frontier: the ring and the model that
   // beats a pick are both among the models they can run.
   const mine = pool ? new Map(withFrontier(models.filter((m) => pool.has(m.id))).map((r) => [r.id, r])) : null;
   const keys: Record<string, string> = {};
   const rows: Record<string, SlimRow> = {};
-  const basis: Record<string, Category[]> = {};
   for (const m of models) {
     keys[nameKey(m.name)] = m.id;
     keys[nameKey(m.id)] = m.id;
     const row = mine ? (mine.get(m.id) ?? { ...m, value_frontier: false, value_beaten_by: null }) : m;
     rows[m.id] = { ...row, token_evidence: undefined, grade_inputs: undefined, headline_benchmarks: "", pricing_notes: "", best_for: "" };
-    basis[m.id] = measured.get(m.id) ?? [];
   }
-  return { keys, rows, measured: basis, pool: pool ? [...pool].sort() : null, fit, snapshot };
+  return { keys, rows, pool: pool ? [...pool].sort() : null, fit, snapshot };
 }
 
 // Whether a row is among the models the frontier was drawn over.

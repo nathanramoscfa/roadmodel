@@ -824,7 +824,9 @@ test("five grade columns show the measured and estimated letters", async ({ page
       sampleMeasuredKnowledge ??= id;
       derivedSeen += 1;
     } else {
-      await expect(cell).toHaveAttribute("data-basis", "estimated");
+      const ev = benchmarks.models[id]?.evaluations;
+      const partial = ev?.gpqa_diamond != null || ev?.simpleqa_verified != null || ev?.lmarena_factuality != null;
+      await expect(cell).toHaveAttribute("data-basis", partial ? "partial" : "estimated");
       if (estimatedCategories(model.id).includes("knowledge")) {
         sampleLaunchKnowledge ??= id;
       } else {
@@ -874,7 +876,7 @@ test("five grade columns show the measured and estimated letters", async ({ page
     await rowOf(sampleCappedKnowledge).locator("td").nth(KNOWLEDGE_TD).getByTestId("rating-trigger").hover();
     const card = page.getByTestId("rating-card");
     await expect(card).toContainText("GPQA Diamond + SimpleQA");
-    await expect(card).toContainText("unmeasured estimate stops at A");
+    await expect(card).toContainText("estimate is capped at A");
     await clearRatingCard();
   }
   if (sampleMeasuredPlanning) {
@@ -971,7 +973,7 @@ test("coding letters are each model's rank on LMArena WebDev and Agent, and only
     for (const [cat, td] of Object.entries(TD)) {
       const cell = r.locator("td").nth(td).getByTestId("rating-cell");
       await expect(cell).not.toHaveAttribute("title");
-      if ((await cell.getAttribute("data-basis")) !== "estimated") continue;
+      if ((await cell.getAttribute("data-basis")) === "measured") continue;
       if (launchEstimated.has(cat)) {
         sampleLaunchCell ??= { id, td };
       } else {
@@ -1003,7 +1005,7 @@ test("coding letters are each model's rank on LMArena WebDev and Agent, and only
   }
   if (sampleCappedCell) {
     await rowOf(sampleCappedCell.id).locator("td").nth(sampleCappedCell.td).getByTestId("rating-trigger").hover();
-    await expect(page.getByTestId("rating-card")).toContainText("unmeasured estimate stops at A");
+    await expect(page.getByTestId("rating-card")).toContainText("estimate is capped at A");
   }
 });
 
@@ -1023,7 +1025,12 @@ test("speed letters are each model's measured tokens per second, and a host's or
     const id = (await r.getAttribute("data-model-id"))!;
     const v = benchRowOf(id)?.values.median_output_tokens_per_second ?? null;
     const letter = (await r.locator("td").nth(SPEED_TD).getByTestId("rating-cell").innerText()).trim();
-    if (hosted.has(id)) sample.hosted ??= id;
+    if (hosted.has(id)) {
+      sample.hosted ??= id;
+      await expect(r.locator("td").nth(SPEED_TD).getByTestId("rating-cell")).toHaveAttribute(
+        "data-basis", v === null ? "estimated" : "partial",
+      );
+    }
     else if (v === null) {
       sample.untimed ??= id;
       expect(letter, id).not.toBe("S");
@@ -1035,7 +1042,7 @@ test("speed letters are each model's measured tokens per second, and a host's or
   const says = {
     measured: ["total output tokens", ...SPEED_BANDS.map((b) => `${b.letter}≥${b.least}`)],
     untimed: ["Estimated"],
-    hosted: ["An outside host serves"],
+    hosted: ["Groq", "estimate"],
   };
   for (const [kind, texts] of Object.entries(says) as [keyof typeof says, string[]][]) {
     const id = sample[kind];
@@ -1048,7 +1055,8 @@ test("speed letters are each model's measured tokens per second, and a host's or
     await trigger.hover();
     const card = page.getByTestId("rating-card");
     for (const text of texts) await expect(card).toContainText(text);
-    await expect(card).toContainText(kind === "measured" ? "Measured" : "Estimated");
+    const otherRoute = kind === "hosted" && benchRowOf(id!)?.values.median_output_tokens_per_second != null;
+    await expect(card).toContainText(kind === "measured" ? "Measured" : otherRoute ? "Partially measured" : "Estimated");
     await page.mouse.move(2, 2);
     await expect(card).toHaveCount(0);
   }
