@@ -7,7 +7,8 @@
 import catalog from "@/data/catalog.json";
 import longSnapshot from "@/data/long-context.json";
 import visionSnapshot from "@/data/vision.json";
-import { longEvidence, visionEvidence, type LongRun, type VisionRun } from "./test-grades";
+import progressiveSnapshot from "@/data/progressive.json";
+import { challengeFor, longEvidence, visionEvidence, type ChallengeSection, type LongRun, type VisionRun } from "./test-grades";
 import contextWindows from "@/data/context-windows.json";
 import benchmarks from "@/data/benchmarks.json";
 import { effortGradeInputs, gradeRuns } from "@/lib/grade-inputs";
@@ -118,6 +119,7 @@ interface RawBench {
 }
 const BENCH = (benchmarks as { models?: Record<string, RawBench> }).models ?? {};
 
+const CHALLENGES = progressiveSnapshot as { vision: ChallengeSection; long: ChallengeSection };
 const LONG_RESULTS = longSnapshot as { models: Record<string, LongRun>; incomplete?: Record<string, string>; partial?: Record<string, LongRun["runs"]> };
 const VISUAL_TESTS = visionSnapshot as { models: Record<string, VisionRun>; text_only: string[] };
 // Cursor documents Composer 2.5 separately from the public API routes.
@@ -372,9 +374,11 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
     const bench = benches.get(m.id) ?? null;
     const elo = bench?.values.lmarena_vision;
     const sheet = VISUAL_TESTS.models[m.id];
-    const visual = sheets.get(m.id);
+    const visualChallenge = challengeFor(CHALLENGES.vision, true, m.id);
+    const longChallenge = challengeFor(CHALLENGES.long, false, m.id);
+    const visual = visualChallenge.active ? visualChallenge.result : sheets.get(m.id);
     const log = LONG_RESULTS.models[m.id];
-    const tested = longEvidence(log);
+    const tested = longChallenge.active ? longChallenge.result : longEvidence(log);
     const measured = bench?.values.eci ?? null;
     const cited = measured === null ? extractAaIndex(prose) : null;
     // Unmeasured: roadmodel's estimate from the launch table, else the earlier
@@ -398,11 +402,12 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
         multimodal: visual?.letter ?? (elo == null ? null : rankLetter(elo, vision, RANK_DERIVATION.multimodal!)),
         "long-context": tested?.letter ?? null,
       },
-      long_run: tested ? log : undefined,
-      long_incomplete: LONG_RESULTS.incomplete?.[m.id],
-      long_partial: LONG_RESULTS.partial?.[m.id],
+      challenges: { multimodal: visualChallenge, "long-context": longChallenge },
+      long_run: !longChallenge.active && tested ? log : undefined,
+      long_incomplete: longChallenge.active ? longChallenge.reason : LONG_RESULTS.incomplete?.[m.id],
+      long_partial: longChallenge.active ? undefined : LONG_RESULTS.partial?.[m.id],
       text_only: !visual && elo == null && TEXT_ONLY.has(m.id),
-      vision_run: visual ? sheet : undefined,
+      vision_run: !visualChallenge.active && visual ? sheet : undefined,
       vision_source: {
         date: VISION_DATE, name: BENCH[m.id]?.lmarena_names?.vision,
         tested: completed.length, perfect,

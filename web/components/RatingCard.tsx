@@ -34,10 +34,10 @@ function Scale({ evidence: e }: { evidence: Numeric }) {
     ? e.bands.map(({ letter, limit }) => ({ letter, cutoff: "<" + pct(limit / RANK_OUT_OF) }))
     : e.kind === "gap"
       ? DERIVATION_BANDS.map(({ letter, max }) => ({ letter, cutoff: "≤" + max }))
-      : e.kind === "long" || e.kind === "vision"
+      : e.kind === "long" || e.kind === "vision" || e.kind === "challenge"
         ? ACCURACY_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least + "%" }))
         : SPEED_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least }));
-  const unit = e.kind === "rank" ? "Position from the top" : e.kind === "gap" ? "ECI gap in points" : e.kind === "long" || e.kind === "vision" ? "Correct answers" : "Output tokens per second";
+  const unit = e.kind === "rank" ? "Position from the top" : e.kind === "gap" ? "ECI gap in points" : e.kind === "long" || e.kind === "vision" || e.kind === "challenge" ? "Correct answers" : "Output tokens per second";
   return (
     <div className="mt-3" data-testid="rating-scale">
       <p className="mb-1 text-[11px]">{unit} · first matching grade wins</p>
@@ -179,9 +179,46 @@ function LongMath({ evidence: e, window }: {
   );
 }
 
+function ChallengeMath({ evidence: e, window, pilot = false }: {
+  evidence: Extract<GradeEvidence, { kind: "challenge" }>; window?: number | null; pilot?: boolean;
+}) {
+  const labels = e.vision ? ["Chart", "Register", "Map"] : ["Links", "Updates"];
+  return (
+    <div className={panel} data-testid={pilot ? "rating-pilot" : "rating-challenge"}>
+      <Line label={(pilot ? "Pilot" : "Roadmodel") + " · Level " + e.level}>{e.date} · {e.effort} effort</Line>
+      <p>{e.vision
+        ? `Move down ${e.level} chart marker${e.level === 1 ? "" : "s"}, then read that series in another week. Follow ${e.level + 1} steps in the register and on the map.`
+        : `Follow ${e.level + 2} links per answer. In the update task, use the last of ${e.level + 3} values at each step.`}
+        {" "}Each column of answers is out of four.</p>
+      <table className="w-full text-right text-[11px]">
+        <thead><tr><th className="text-left">Form</th>
+          {!e.vision && <th>Input tokens</th>}
+          {labels.map((l) => <th key={l}>{l}</th>)}<th>Total</th>
+        </tr></thead>
+        <tbody>{e.runs.map((r) => (
+          <tr key={r.form + "-" + r.target}>
+            <th scope="row" className="text-left font-medium">{r.form === 1 ? "A" : "B"}{!e.vision && (r.target === 4096 ? " · Short" : " · Long")}</th>
+            {!e.vision && <td>{r.tokens.toLocaleString("en-US")}</td>}
+            {r.parts.map((n, i) => <td key={labels[i]}>{n}</td>)}
+            <td className={strong}>{r.correct}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      <p className={"font-semibold " + strong} data-testid={pilot ? "pilot-calculation" : "rating-calculation"}>
+        ({e.runs.map((r) => r.correct).join(" + ")}) ÷ {e.total} {e.correct * 100 % e.total === 0 ? "=" : "≈"} {pct(e.correct / e.total)}
+        {!pilot && <> → {e.letter}</>}
+      </p>
+      {pilot && <p>This harder trial has no weight in the grade. We check whether both forms consistently separate tied models across the comparison group.</p>}
+      {e.runs.some((r) => r.retry) && <p>We retried incomplete responses. Every complete response counts.</p>}
+      {!pilot && !e.vision && window && <p>The {window.toLocaleString("en-US")}-token window is capacity. Only the four logs above count toward accuracy.</p>}
+    </div>
+  );
+}
+
 export function RatingCard({ model: m, category: cat, rating, market, level }: {
   model: ModelRow; category: Category; rating: Rating | null; market: readonly RatingRow[]; level?: string;
 }) {
+  const challenge = (cat === "multimodal" || cat === "long-context") ? m.challenges?.[cat] : undefined;
   const basis = gradeBasis(m, cat, level);
   const e = gradeEvidence(m, cat, market, level);
   const elos = cat === "multimodal" ? market.flatMap((r) => r.bench?.values.lmarena_vision ?? []) : [];
@@ -199,8 +236,9 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
         {rating && <span className={"px-3 py-1.5 rounded text-base font-bold " + ratingBadge(rating, basis)}>{rating}</span>}
       </div>
       <div data-testid="rating-evidence">
+        {e.kind === "challenge" && <ChallengeMath evidence={e} window={m.context_window} />}
         {e.kind === "vision" && <VisionMath evidence={e} stats={m.vision_source} />}
-        {cat === "multimodal" && elo != null && e.kind === "vision" && (
+        {cat === "multimodal" && elo != null && (e.kind === "vision" || e.kind === "challenge") && (
           <div className={panel}>
             <Line label="LMArena Vision">{elo} Elo · #{1 + elos.filter((v) => v > elo).length} of {elos.length}</Line>
             <p>{m.vision_source?.name ?? "Arena Vision"} · {m.vision_source?.date}</p>
@@ -213,12 +251,12 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
               ? <p>{m.text_only
                   ? "This model’s listed route accepts text only. The image test does not apply."
                   : "There is no complete image test or Arena Vision score for this model."}</p>
-              : <p>No complete Records v1 result for this model.{" "}
+              : <p>No complete {challenge?.active ? "level " + challenge.active : "Records v1"} result for this model.{" "}
                 {m.long_incomplete === "length" ? "The model hit the output limit before finishing."
                   : m.long_incomplete === "invalid" ? "A response failed the format or comparability checks."
                   : m.long_incomplete === "unavailable" ? "The test route did not return a usable response."
                   : m.id === "composer-2.5" ? "Composer 2.5 has no direct route for these tests."
-                  : "We need answers to all 48 questions across six logs."}
+                  : challenge?.active ? "We need answers on both forms at this level." : "We need answers to all 48 questions across six logs."}
                 {m.context_window && <> Its {m.context_window.toLocaleString("en-US")}-token window describes how much text fits. Accuracy needs a separate test.</>}</p>}
             {cat === "long-context" && m.long_partial?.length && (
               <>
@@ -234,6 +272,7 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
             <p>We leave this model out of the grade comparison.</p>
           </div>
         )}
+        {challenge?.pilot && <ChallengeMath evidence={challenge.pilot} pilot />}
         {e.kind === "long" && <LongMath evidence={e} window={m.context_window} />}
         {e.kind === "missing" && (
           <div className={panel} data-testid="rating-limits">

@@ -9,6 +9,7 @@ import { longEvidence, visionEvidence } from "./test-grades";
 import { ratingBasis, type Category, type ModelRow } from "./catalog-fields";
 
 export function gradeBasis(m: ModelRow, cat: Category, level?: string) {
+  if ((cat === "multimodal" || cat === "long-context") && m.challenges?.[cat]?.result) return "measured";
   if (cat === "multimodal" && visionEvidence(m.vision_run)) return "measured";
   if (cat === "long-context") return ratingBasis(cat, !!longEvidence(m.long_run));
   if (level) return ratingBasis(cat, m.tiers_by_effort_measured?.[level]?.includes(cat) ?? false);
@@ -20,6 +21,8 @@ export function gradeBasis(m: ModelRow, cat: Category, level?: string) {
 export function gradeEvidence(m: ModelRow, cat: Category, market: readonly RatingRow[], level?: string) {
   const basis = gradeBasis(m, cat, level);
   if (basis === "unmeasured") return { kind: "unmeasured" } as const;
+  const challenge = (cat === "multimodal" || cat === "long-context") && m.challenges?.[cat]?.result;
+  if (challenge) return challenge;
   if (cat === "long-context") return longEvidence(m.long_run)!;
   const visual = cat === "multimodal" && visionEvidence(m.vision_run);
   if (visual) return visual;

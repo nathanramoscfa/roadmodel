@@ -1,0 +1,60 @@
+{
+  "long": {
+    "active": 0,
+    "levels": {
+      "1": {
+        "digest": "6aed4756c663c85950763bf4b06a324b8e581fd5028c4bcfc3548a285c0a24b3",
+        "incomplete": {
+          "claude-haiku-5-5": "length",
+          "deepseek-flash": "length",
+          "glm-5.3-flash": "length",
+          "gpt-6-luna": "length",
+          "gpt-oss-20b": "length"
+        },
+        "models": {}
+      }
+    }
+  },
+  "protocol": "progressive-v1",
+  "vision": {
+    "active": 0,
+    "levels": {
+      "1": {
+        "digest": "a7229eb121f05bd0b00e74ee77348ff79f1633d55d5ee9364ad3ee340e819a60",
+        "models": {
+          "claude-haiku-5-5": {
+            "date": "2026-12-22",
+            "effort": "low",
+            "model": "anthropic/claude-haiku-5.5",
+            "runs": [
+              {
+                "correct": 11,
+                "form": 1,
+                "parts": [
+                  4,
+                  4,
+                  3
+                ],
+                "target": 0,
+                "task": "board",
+                "tokens": 2874
+              },
+              {
+                "correct": 12,
+                "form": 2,
+                "parts": [
+                  4,
+                  4,
+                  4
+                ],
+                "target": 0,
+                "task": "board",
+                "tokens": 2874
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

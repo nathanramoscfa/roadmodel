@@ -895,7 +895,10 @@ test("measured letters show the bands and missing results never get a Vision or 
     const card = page.getByTestId("rating-card");
     await rowOf(model.id).locator("td").nth(CODING_TD + 3).getByTestId("rating-trigger").hover();
     const sheet = marketById.get(model.id)!.vision_run?.runs[0];
-    if (sheet) {
+    const visualLevel = marketById.get(model.id)!.challenges?.multimodal?.result;
+    if (visualLevel) {
+      await expect(card.getByTestId("rating-challenge")).toContainText("Level " + visualLevel.level);
+    } else if (sheet) {
       await expect(card).toContainText("Roadmodel visual test");
       await expect(card).toContainText(`(${sheet.bars} + ${sheet.table} + ${sheet.shapes}) ÷ 24`);
     }
@@ -903,7 +906,13 @@ test("measured letters show the bands and missing results never get a Vision or 
     await clearRatingCard();
     await rowOf(model.id).locator("td").nth(CODING_TD + 4).getByTestId("rating-trigger").hover();
     const run = marketById.get(model.id)!.long_run;
-    await expect(card).toContainText(run ? "Roadmodel Records v1" : "No complete Records");
+    const challenge = marketById.get(model.id)!.challenges?.["long-context"]?.result;
+    if (challenge) {
+      await expect(card.getByTestId("rating-challenge")).toContainText("Level " + challenge.level);
+      for (const sample of challenge.runs) await expect(card).toContainText(sample.tokens.toLocaleString("en-US"));
+    } else {
+      await expect(card).toContainText(run ? "Roadmodel Records v1" : "No complete");
+    }
     if (windows[model.id]) await expect(card).toContainText(windows[model.id].toLocaleString("en-US"));
     if (run) {
       for (const sample of run.runs) await expect(card).toContainText(sample.tokens.toLocaleString("en-US"));

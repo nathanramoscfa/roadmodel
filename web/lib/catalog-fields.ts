@@ -37,6 +37,7 @@ export interface ModelRow {
   tier_cost: CostTier;
   tiers: Record<Exclude<Category, "multimodal" | "long-context">, Rating> &
     Record<"multimodal" | "long-context", Rating | null>;
+  challenges?: Partial<Record<"multimodal" | "long-context", ReturnType<typeof import("./test-grades").challengeFor>>>;
   long_run?: import("./test-grades").LongRun;
   long_incomplete?: string;
   long_partial?: import("./test-grades").LongRun["runs"];
@@ -206,14 +207,14 @@ export const CATEGORY_DEFS: Record<Category, FieldDef> = {
   multimodal: {
     label: "Vision",
     fullName: "Vision",
-    definition: "Reading bar charts, locating numbers in a table and counting shapes in a picture. Hover a grade for all three results.",
+    definition: "Accuracy reading charts and tables and following visual details. Hover a grade for the tasks and results at the current level.",
     url: "/docs#ratings",
   },
   "long-context": {
     label: "Long-context",
     short: "Long ctx",
     fullName: "Long-context",
-    definition: "Accuracy on six synthetic logs. We check retrieval, two-step links and the most recent updates across short and long inputs.",
+    definition: "Accuracy retrieving and connecting records across short and long synthetic logs, including records with conflicting updates.",
     url: "/docs#ratings",
   },
   knowledge: {

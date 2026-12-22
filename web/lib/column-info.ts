@@ -312,11 +312,11 @@ export function categoryInfo(cat: Category): ColumnInfo {
   } else {
     const vision = cat === "multimodal";
     sections = [
-      { heading: vision ? "Share of 24 answers correct" : "Share of 48 answers correct", items: [{ text: ACCURACY_RULE }] },
+      { heading: vision ? "Share of 24 answers correct" : "Share of answers correct", items: [{ text: ACCURACY_RULE }] },
       { items: [
-        { term: vision ? "Visual test" : "Records v1",
-          text: vision ? "Eight bar heights, eight table lookups and eight counts. Each correct answer earns one point."
-            : "Eight answers for each of three tasks at two input lengths. Hover a grade for actual token counts and window capacity." },
+        { term: vision ? "Visual test" : "Log test",
+          text: vision ? "The baseline checks bar heights, table cells and counts. Higher levels track chart markers, linked rows and routes across two images. Each correct answer earns one point."
+            : "The baseline has 48 checks. Higher levels have 32 checks on longer chains and conflicting updates across two forms. Hover a grade for actual token counts." },
         { term: vision ? "N/A" : "Dash", text: vision
           ? "The listed route accepts text only. If an image model lacks a complete visual test, its card can use Arena Vision rank."
           : "No complete test is available. Hover for the reason." },

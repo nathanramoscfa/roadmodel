@@ -52,6 +52,7 @@ class Probe:
     prompt: str
     answers: tuple[str, ...]
     image: bytes | None = None
+    form: int = 0
 
 
 def visual_sheet() -> Probe:
@@ -101,18 +102,26 @@ def visual_sheet() -> Probe:
     )
 
 
-def vision_scores(content: str, answers: tuple[str, ...]) -> dict[str, int]:
+def visual_hits(content: str, answers: tuple[str, ...]) -> list[bool]:
     decoder = json.JSONDecoder()
     if "[" not in content:
         raise ValueError("Missing visual answers")
     guesses, end = decoder.raw_decode(content[content.index("[") :])
     if "[" in content[content.index("[") + end :] or not isinstance(guesses, list):
         raise ValueError("Ambiguous visual answers")
-    if len(guesses) == 3 and all(isinstance(part, list) and len(part) == 8 for part in guesses):
+    if (
+        len(answers) == 24
+        and len(guesses) == 3
+        and all(isinstance(part, list) and len(part) == 8 for part in guesses)
+    ):
         guesses = [a for group in guesses for a in group]
-    if len(guesses) != 24 or not all(type(g) in (int, str) for g in guesses):
+    if len(guesses) != len(answers) or not all(type(g) in (int, str) for g in guesses):
         raise ValueError("Incomplete visual answers")
-    hits = [str(g).strip() == a for g, a in zip(guesses, answers, strict=True)]
+    return [str(g).strip() == a for g, a in zip(guesses, answers, strict=True)]
+
+
+def vision_scores(content: str, answers: tuple[str, ...]) -> dict[str, int]:
+    hits = visual_hits(content, answers)
     return {"bars": sum(hits[:8]), "table": sum(hits[8:16]), "shapes": sum(hits[16:])}
 
 
@@ -161,7 +170,7 @@ def probe(task: str, size: int) -> Probe:
     return Probe(task, size, prompt, tuple(values[i] for i in positions))
 
 
-def score(content: str, answers: tuple[str, ...]) -> int:
+def text_hits(content: str, answers: tuple[str, ...]) -> list[bool]:
     # Some providers wrap the array in prose or a Markdown fence. Only one
     # unambiguous array of eight ordered strings is a scorable result.
     if content.count("[") == content.count("]") == 1:
@@ -183,7 +192,11 @@ def score(content: str, answers: tuple[str, ...]) -> int:
         or not all(isinstance(g, str) for g in guesses)
     ):
         raise ValueError("Incomplete answer")
-    return sum(" ".join(g.lower().split()) == a for g, a in zip(guesses, answers, strict=True))
+    return [" ".join(g.lower().split()) == a for g, a in zip(guesses, answers, strict=True)]
+
+
+def score(content: str, answers: tuple[str, ...]) -> int:
+    return sum(text_hits(content, answers))
 
 
 @dataclass(frozen=True)
@@ -198,13 +211,17 @@ class Route:
         return (tokens * self.prompt + output * self.output) / 1_000_000
 
 
-def routes() -> dict[str, Route]:
-    selector = (REPO_ROOT / "docs/model-selector.txt").read_text()
-    active = {
+def current_ids() -> set[str]:
+    return {
         m["id"]
         for m in json.loads((REPO_ROOT / "docs/catalog.json").read_text())["models"]
         if not (m.get("superseded_by") or m.get("shutdown_on"))
     }
+
+
+def routes() -> dict[str, Route]:
+    selector = (REPO_ROOT / "docs/model-selector.txt").read_text()
+    active = current_ids()
     mapped = orm.map_entries(orm.fetch_entries(), selector, orm.load_exceptions())
     out = {}
     for mid, entry in mapped:
@@ -282,6 +299,17 @@ def result(data: dict[str, Any], route: Route, case: Probe, output: int = OUTPUT
         or not 0 < outputs <= output
     ):
         raise ValueError("Incompatible run")
+    if case.form:
+        check = visual_hits if case.image else text_hits
+        hits = check(choice["message"]["content"], case.answers)
+        return {
+            "form": case.form,
+            "task": case.task,
+            "target": case.size,
+            "tokens": inputs,
+            "parts": [sum(hits[i : i + 4]) for i in range(0, len(hits), 4)],
+            "correct": sum(hits),
+        }
     if case.image:
         return vision_scores(choice["message"]["content"], case.answers)
     return {
@@ -340,9 +368,10 @@ def attempt(
 def save_partial(doc: dict[str, Any], mid: str, rows: list[dict[str, Any]], reason: str) -> None:
     """Keep the evidence for a gap out of the set used to assign grades."""
     doc.setdefault("incomplete", {})[mid] = reason
-    if rows:
+    if rows and len(rows) >= len(doc.get("partial", {}).get(mid, [])):
         doc.setdefault("partial", {})[mid] = [
-            {k: r[k] for k in ("target", "tokens", "task", "correct")} for r in rows
+            {k: r[k] for k in ("target", "tokens", "task", "correct", "form", "parts") if k in r}
+            for r in rows
         ]
 
 
@@ -355,6 +384,8 @@ def run(
     retry: bool = False,
     recover: bool = False,
     extended: bool = False,
+    generated: list[Probe] | None = None,
+    automatic: bool = False,
 ) -> None:
     # One reservation ledger for this protocol, including interrupted or ambiguous requests.
     import fcntl  # noqa: PLC0415
@@ -364,9 +395,18 @@ def run(
     with (CACHE / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         state = json.loads(ledger.read_text()) if ledger.exists() else {}
-        vision = doc.get("protocol") == VISION_VERSION
+        vision = bool(generated[0].image) if generated else doc.get("protocol") == VISION_VERSION
         path = VISION_DOC if vision else DOC
-        cases = [visual_sheet()] if vision else [probe(t, n) for n in SIZES for t in TASKS]
+        cases = generated or (
+            [visual_sheet()] if vision else [probe(t, n) for n in SIZES for t in TASKS]
+        )
+
+        # The progressive runner publishes the whole level after the worker pool exits.
+        # Its paid responses are durable in the same write-ahead ledger as v1.
+        def publish() -> None:
+            if not generated:
+                save(path, doc)
+
         mutex = threading.Lock()
         available = headroom(headers)
         budget = min(cap, available + sum(x["usd"] for x in state.values()))
@@ -375,11 +415,18 @@ def run(
             route = todo[mid]
             rows: list[dict[str, Any]] = []
             dates: list[str] = []
+            failures = []
             for case in cases:
                 tag = f"{OUTPUT}/{mid}/{route.model}/{route.effort}/{case.size}/{case.task}"
+                if generated:
+                    tag = f"{doc['digest']}/{case.form}/{tag}"
                 with mutex:
                     initial = (
-                        2048 if vision else RETRY_OUTPUT if mid == "mistral-large-4" else OUTPUT
+                        2048
+                        if vision
+                        else RETRY_OUTPUT
+                        if generated or mid == "mistral-large-4"
+                        else OUTPUT
                     )
                     tag, output, repeated = attempt(
                         state,
@@ -387,8 +434,18 @@ def run(
                         initial,
                         retry=retry,
                         recover=recover,
-                        extended=extended and not vision,
+                        extended=not vision
+                        and (
+                            extended
+                            or (
+                                automatic
+                                and recover
+                                and state.get(tag + "/extended", {}).get("finish") == "length"
+                            )
+                        ),
                     )
+                    if generated and not vision and repeated and output == RECOVERY_OUTPUT:
+                        output = 32768
                     cached = state.get(tag)
                     if cached is None:
                         hold = (
@@ -398,11 +455,8 @@ def run(
                         )
                         remaining = budget - sum(x["usd"] for x in state.values())
                         if hold > remaining or not headroom(headers) >= hold:
-                            if rows and not vision:
-                                save_partial(doc, mid, rows, "partial")
-                                save(path, doc)
-                            print(f"{mid}: budget exhausted, skipping", flush=True)
-                            return
+                            failures.append("budget")
+                            continue
                         state[tag] = {"usd": hold}
                         save(ledger, state)
                 if cached is None:
@@ -413,15 +467,26 @@ def run(
                         state[tag] = cached
                         save(ledger, state)
                 if "result" not in cached:
-                    with mutex:
-                        reason = incomplete_reason(cached)
-                        save_partial(doc, mid, rows, reason)
-                        save(path, doc)
-                    print(mid, case.task, case.size, reason, flush=True)
-                    return
+                    failures.append(incomplete_reason(cached))
+                    continue
                 rows.append(cached["result"])
                 dates.append(cached["date"])
             with mutex:
+                if failures:
+                    # A failed case does not invalidate the other independent prompts.
+                    reason = next((f for f in failures if f != "budget"), "budget")
+                    if reason != "budget" or len(rows) > len(doc.get("partial", {}).get(mid, [])):
+                        save_partial(
+                            doc,
+                            mid,
+                            rows,
+                            doc.get("incomplete", {}).get(mid, reason)
+                            if reason == "budget"
+                            else reason,
+                        )
+                        publish()
+                    print(mid, reason, f"{len(rows)}/{len(cases)} complete", flush=True)
+                    return
                 doc.get("incomplete", {}).pop(mid, None)
                 doc.get("partial", {}).pop(mid, None)
                 doc["models"][mid] = {
@@ -430,12 +495,16 @@ def run(
                     "date": max(dates),
                     "runs": rows,
                 }
-                save(path, doc)
-                if vision:
+                publish()
+                if vision and not generated:
                     print(mid, [rows[0][key] for key in ("bars", "table", "shapes")], flush=True)
                 else:
                     print(
-                        mid, sum(row["correct"] for row in rows), "/", COUNT * len(rows), flush=True
+                        mid,
+                        sum(row["correct"] for row in rows),
+                        "/",
+                        sum(len(c.answers) for c in cases),
+                        flush=True,
                     )
 
         with ThreadPoolExecutor(max_workers=5) as pool:

@@ -210,6 +210,16 @@ async function main() {
     await writeFile(path.join(DEST_DIR, file), raw, "utf8");
   }
 
+  const progressive = await readFile(path.join(repoRoot, "docs", "progressive.json"), "utf8");
+  const challenges = JSON.parse(progressive);
+  for (const test of [challenges.vision, challenges.long]) {
+    if (challenges.protocol !== "progressive-v1" || !test?.levels || !Number.isInteger(test.active) ||
+        test.active < 0 || test.active > 4 || (test.active && !test.levels[test.active]?.models)) {
+      throw new Error("Invalid progressive benchmark level");
+    }
+  }
+  await writeFile(path.join(DEST_DIR, "progressive.json"), progressive, "utf8");
+
   let tokensRaw;
   try {
     tokensRaw = await readFile(EFFORT_TOKENS_SOURCE, "utf8");
