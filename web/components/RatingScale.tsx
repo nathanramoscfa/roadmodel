@@ -1,5 +1,6 @@
 // web/components/RatingScale.tsx
 import Link from "next/link";
+import { LONG_RULE } from "@/lib/long-context";
 
 import {
   DERIVATION_BANDS,
@@ -16,14 +17,14 @@ import { RATING_SCALE } from "@/lib/glossary";
 // The derivation in words, from the constants the letters are derived with,
 // so this page cannot state a rule the data no longer follows.
 const DERIVED = CATEGORY_ORDER.filter((c) => DERIVED_CATEGORIES.has(c));
-const CURATED = CATEGORY_ORDER.filter((c) => !DERIVED_CATEGORIES.has(c));
+
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][DERIVED.length];
 const EVIDENCE = DERIVED.map((c) => evidenceLabel(c)).join(", ");
 const GAP = DERIVED.filter((c) => !RANK_DERIVATION[c] && c !== "speed").join(", ");
 const BANDS = DERIVATION_BANDS.map((b) => `${b.letter} within ${b.max}`).join(", ");
 const RANKED = DERIVED.filter((c) => RANK_DERIVATION[c])
-  .map((c) => `${c} is the model's rank with the letter spread held fixed: ${rankRuleText(RANK_DERIVATION[c]!)}`)
-  .join("; ");
+  .map((c) => `${c[0].toUpperCase() + c.slice(1)} uses rank (${rankRuleText(RANK_DERIVATION[c]!)})`)
+  .join(". ");
 
 // The S→D per-category rating scale, rendered from the glossary's RATING_SCALE
 // (the same source as the rationale's tier popovers). `id` lets the rationale's
@@ -51,28 +52,20 @@ export function RatingScale({ id, compact = false }: { id?: string; compact?: bo
         Rating scale
       </h2>
       <p className="mt-2 text-brand-slate-600 dark:text-brand-slate-300">
-        Every model is rated in seven categories &mdash; coding, planning, agentic,
-        multimodal, long-context, knowledge, and speed &mdash; on an{" "}
-        <strong>S&nbsp;&rarr;&nbsp;D</strong> scale &mdash; <strong>S</strong> is the
-        top &ldquo;tier-list&rdquo; rank, a step above A (the gaming convention for
-        the genuine best), then A, B, C, D. A rating is a <em>class</em>, not a
-        ranking within it: several frontier models share S in most categories.{" "}
-        {COUNT} of the seven letters &mdash; {DERIVED.join(", ")} &mdash; are{" "}
-        <em>derived</em> from open-licensed (CC-BY 4.0) benchmarks and first-party speed ({EVIDENCE}): {GAP} as the
-        model&rsquo;s gap to the category leader ({BANDS} points, else D); {RANKED}; speed is the measured
-        output speed ({SPEED_RULE}).
-        The {CURATED.join(" and ")} grades are curated from published results and context
-        specifications. When a benchmark result is missing, roadmodel uses launch results
-        to estimate the grade or draws on an earlier version. Estimates without supporting
-        benchmarks are capped at {ESTIMATE_CEILING}. The selection algorithm sets a minimum required rating from the
-        prompt&rsquo;s complexity, then picks the highest-rated available model that
-        clears it &mdash; ties inside a class resolve on the benchmark evidence, which
-        the{" "}
-        <Link href="/" className="text-brand-accent hover:underline">
-          model catalog
-        </Link>{" "}
-        shows as the Epoch Capabilities Index (ECI) and the full benchmark
-        grid.
+        The <Link href="/" className="text-brand-accent hover:underline">model catalog</Link> rates
+        seven categories from S (highest) through A, B, C and D. Multiple models can share a grade.
+        {" "}{COUNT} categories ({DERIVED.join(", ")}) use public benchmarks and first-party speed
+        measurements ({EVIDENCE}). For {GAP}, the distance to the leader sets the grade ({BANDS}
+        points, else D). {RANKED}. Speed uses output throughput ({SPEED_RULE}).
+        Where measurements are missing in these five categories, a dashed outline marks an estimate.
+        Estimates without supporting benchmarks are capped at {ESTIMATE_CEILING}.
+      </p>
+      <p className="mt-2 text-brand-slate-600 dark:text-brand-slate-300">
+        Vision ranks LMArena Vision Elo scores using the same rank bands as coding. Long ctx uses
+        accuracy on 48 answers across six synthetic logs, with {LONG_RULE}. Window shows the
+        maximum listed capacity. These two grades require direct evidence. An incomplete result
+        appears as Unmeasured. The task selector uses its own broader eligibility criteria for
+        multimodal and long-context work.
       </p>
       <dl className="mt-4 divide-y divide-brand-slate-200 dark:divide-brand-slate-700 rounded-lg border border-brand-slate-200 dark:border-brand-slate-700">
         {RATING_SCALE.map((row) => (

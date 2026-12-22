@@ -1,0 +1,837 @@
+{
+  "incomplete": {
+    "claude-sonnet-5-5": "invalid",
+    "deepseek-flash": "length",
+    "glm-5.3": "length",
+    "glm-5.3-flash": "length",
+    "gpt-oss-20b": "length",
+    "kimi-k2.7-code": "length",
+    "mistral-large-4": "unavailable"
+  },
+  "models": {
+    "claude-fable-5.2": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "anthropic/claude-fable-5.2",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 5342
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 5289
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 5365
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 42714
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 42844
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 42860
+        }
+      ]
+    },
+    "claude-haiku-5-5": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "anthropic/claude-haiku-5.5",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 5342
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 5289
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 5365
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 42714
+        },
+        {
+          "correct": 7,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 42844
+        },
+        {
+          "correct": 4,
+          "retry": true,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 42860
+        }
+      ]
+    },
+    "claude-opus-5-5": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "anthropic/claude-opus-5.5",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 5342
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 5289
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 5365
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 42714
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 42844
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 42860
+        }
+      ]
+    },
+    "gemini-3.5-flash-lite": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-3.5-flash-lite",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4045
+        },
+        {
+          "correct": 0,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4057
+        },
+        {
+          "correct": 7,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4061
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32719
+        },
+        {
+          "correct": 0,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32731
+        },
+        {
+          "correct": 1,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32735
+        }
+      ]
+    },
+    "gemini-3.8-flash": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-3.8-flash",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4045
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4057
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4061
+        },
+        {
+          "correct": 7,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32719
+        },
+        {
+          "correct": 0,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32731
+        },
+        {
+          "correct": 7,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32735
+        }
+      ]
+    },
+    "gemini-4-carbon": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-4-carbon",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4079
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4091
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4095
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32753
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32765
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32769
+        }
+      ]
+    },
+    "gemini-4-hydrogen": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-4-hydrogen",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4079
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4091
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4095
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32753
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32765
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32769
+        }
+      ]
+    },
+    "gemini-4-neon": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-4-neon",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4079
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4091
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4095
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32753
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32765
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32769
+        }
+      ]
+    },
+    "gemini-helium": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-helium",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4079
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4091
+        },
+        {
+          "correct": 8,
+          "retry": true,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4095
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32753
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32765
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32769
+        }
+      ]
+    },
+    "gpt-6-luna": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "openai/gpt-6-luna",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4045
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4057
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4061
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32719
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32731
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32735
+        }
+      ]
+    },
+    "gpt-6.1-terra": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "openai/gpt-6.1-terra",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4045
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4057
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4061
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32719
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32731
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32735
+        }
+      ]
+    },
+    "gpt-6.2-sol": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "openai/gpt-6.2-sol",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4045
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4057
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4061
+        },
+        {
+          "correct": 7,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32719
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32731
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32735
+        }
+      ]
+    },
+    "gpt-6.3-astra": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "openai/gpt-6.3-astra",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4045
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4057
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4061
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32719
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32731
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32735
+        }
+      ]
+    },
+    "gpt-oss-120b": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "openai/gpt-oss-120b",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4106
+        },
+        {
+          "correct": 7,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4118
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4122
+        },
+        {
+          "correct": 4,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32767
+        },
+        {
+          "correct": 1,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32792
+        },
+        {
+          "correct": 1,
+          "retry": true,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32796
+        }
+      ]
+    },
+    "grok-4.7": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "x-ai/grok-4.7",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 5293
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 5305
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 5309
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 33967
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 33979
+        },
+        {
+          "correct": 8,
+          "retry": true,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 33983
+        }
+      ]
+    },
+    "kimi-k3": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "moonshotai/kimi-k3",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4131
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4144
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4147
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32850
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32853
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32848
+        }
+      ]
+    },
+    "mistral-small-4": {
+      "date": "2026-12-22",
+      "effort": "none",
+      "model": "mistralai/mistral-small-2603",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4099
+        },
+        {
+          "correct": 0,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4120
+        },
+        {
+          "correct": 3,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4133
+        },
+        {
+          "correct": 4,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 33210
+        },
+        {
+          "correct": 0,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 33184
+        },
+        {
+          "correct": 2,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 33180
+        }
+      ]
+    },
+    "muse-spark-1.3": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "meta/muse-spark-1.3",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4053
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4066
+        },
+        {
+          "correct": 8,
+          "retry": true,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4069
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32772
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32775
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32770
+        }
+      ]
+    },
+    "muse-wonder": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "meta/muse-wonder",
+      "runs": [
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4053
+        },
+        {
+          "correct": 8,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4066
+        },
+        {
+          "correct": 8,
+          "retry": true,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4069
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 32772
+        },
+        {
+          "correct": 8,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 32775
+        },
+        {
+          "correct": 7,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 32770
+        }
+      ]
+    }
+  },
+  "protocol": "records-v1"
+}

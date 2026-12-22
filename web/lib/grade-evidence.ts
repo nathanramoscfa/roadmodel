@@ -1,13 +1,15 @@
-// Reproduce the selector's letter using the full benchmark population.
+// Reproduce the displayed letter using the full benchmark population.
 // Inject only this model's estimate or alternate effort. Every peer retains
 // its measured headline figures, including peers outside the viewer's stack.
 import {
   CATEGORY_FIGURE, COMPOSITE_DERIVATION, DERIVATION_BANDS, RANK_DERIVATION,
   SPEED_BANDS, compositeBreakdown, rankBreakdown, type BenchKey, type RatingRow,
 } from "./benchmark-grid";
+import { longEvidence } from "./long-context";
 import { ratingBasis, type Category, type ModelRow } from "./catalog-fields";
 
 export function gradeBasis(m: ModelRow, cat: Category, level?: string) {
+  if (cat === "long-context") return ratingBasis(cat, !!longEvidence(m.long_run));
   if (level) return ratingBasis(cat, m.tiers_by_effort_measured?.[level]?.includes(cat) ?? false);
   if (cat === "speed" && m.speed_from_host) return "estimated";
   const keys = COMPOSITE_DERIVATION[cat]?.parts ?? [CATEGORY_FIGURE[cat]];
@@ -16,14 +18,8 @@ export function gradeBasis(m: ModelRow, cat: Category, level?: string) {
 
 export function gradeEvidence(m: ModelRow, cat: Category, market: readonly RatingRow[], level?: string) {
   const basis = gradeBasis(m, cat, level);
-  if (basis === "curated") {
-    const vision = m.bench?.values.lmarena_vision;
-    const results = market.flatMap((r) => r.bench?.values.lmarena_vision ?? []);
-    return {
-      kind: "curated", vision, count: results.length,
-      rank: vision == null ? null : 1 + results.filter((v) => v > vision).length,
-    } as const;
-  }
+  if (basis === "unmeasured") return { kind: "unmeasured" } as const;
+  if (cat === "long-context") return longEvidence(m.long_run)!;
   const composite = COMPOSITE_DERIVATION[cat];
   const key = CATEGORY_FIGURE[cat];
   const keys = composite?.parts ?? (key ? [key] : []);

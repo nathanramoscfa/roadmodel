@@ -5,6 +5,8 @@
 // catalog.json here (not in the client component) keeps it out of the client
 // bundle — the same pattern as lib/api-providers.ts and lib/subscriptions.ts.
 import catalog from "@/data/catalog.json";
+import longSnapshot from "@/data/long-context.json";
+import { longEvidence, type LongRun } from "./long-context";
 import contextWindows from "@/data/context-windows.json";
 import benchmarks from "@/data/benchmarks.json";
 import { effortGradeInputs, gradeRuns } from "@/lib/grade-inputs";
@@ -23,6 +25,8 @@ import {
 } from "@/lib/catalog-fields";
 import { extractAaIndex } from "@/lib/benchmark-scores";
 import {
+  RANK_DERIVATION,
+  rankLetter,
   fitScoreModel,
   GRID_COLUMNS,
   newUntil,
@@ -113,6 +117,8 @@ interface RawBench {
 }
 const BENCH = (benchmarks as { models?: Record<string, RawBench> }).models ?? {};
 
+const LONG_RESULTS = longSnapshot as { models: Record<string, LongRun>; incomplete?: Record<string, string> };
+const VISION_DATE = (benchmarks as { source_dates?: { lmarena_vision?: string } }).source_dates?.lmarena_vision;
 const GRADE_RUNS = gradeRuns(BENCH);
 const INDEX_KEY = "eci";
 
@@ -344,7 +350,10 @@ function benchRowFor(id: string): BenchRow | null {
 // newUntil); the page renders per request, so the tag clears on its own.
 export function getModelRows(now: Date = new Date()): ModelRow[] {
   const ladder = ladderIndex();
-  const rows: ModelRow[] = liveModels(now).map((m) => {
+  const models = liveModels(now);
+  const benches = new Map(models.map((m) => [m.id, benchRowFor(m.id)]));
+  const vision = [...benches.values()].flatMap((row) => row?.values.lmarena_vision ?? []);
+  const rows: ModelRow[] = models.map((m) => {
     const prose = m.headline_benchmarks ?? "";
     // src/roadmodel/estimate.py can record a price-based speed fallback.
     // Only explain that heuristic when the snapshot actually records it.
@@ -353,7 +362,10 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       (speedGuess === "A" && m.output_price_per_1m < 8 && !m.always_thinks) ||
       (speedGuess === "D" && m.output_price_per_1m >= 25)
     ) ? speedGuess : undefined;
-    const bench = benchRowFor(m.id);
+    const bench = benches.get(m.id) ?? null;
+    const elo = bench?.values.lmarena_vision;
+    const log = LONG_RESULTS.models[m.id];
+    const tested = longEvidence(log);
     const measured = bench?.values.eci ?? null;
     const cited = measured === null ? extractAaIndex(prose) : null;
     // Unmeasured: roadmodel's estimate from the launch table, else the earlier
@@ -370,7 +382,16 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       input_price_per_1m: m.input_price_per_1m,
       output_price_per_1m: m.output_price_per_1m,
       cache_read_per_1m: m.cache_read_per_1m ?? null,
-      tiers: m.tiers as Record<Category, Rating>,
+      // These two display grades require direct evidence, independent of the
+      // legacy selector's broader task eligibility tiers.
+      tiers: {
+        ...m.tiers as Record<Category, Rating>,
+        multimodal: elo == null ? null : rankLetter(elo, vision, RANK_DERIVATION.multimodal!),
+        "long-context": tested?.letter ?? null,
+      },
+      long_run: tested ? log : undefined,
+      long_incomplete: LONG_RESULTS.incomplete?.[m.id],
+      vision_source: { date: VISION_DATE, name: BENCH[m.id]?.lmarena_names?.vision },
       jurisdiction: m.jurisdiction,
       open_weights: OPEN_WEIGHTS.has(m.id),
       context_window: (contextWindows.models as Record<string, number>)[m.id] ?? null,

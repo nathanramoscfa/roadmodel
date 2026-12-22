@@ -213,9 +213,8 @@ export function LadderResult({
                 it on.
               </p>
               <p>
-                The letters are the catalog&rsquo;s S&rarr;D ratings in coding, planning, agentic, multimodal,
-                long-context, knowledge and speed. A filled letter is measured from open-licensed
-                benchmarks or first-party speed. Solid outlines mark curated grades and dashes mark estimates. The{" "}
+                The seven ratings cover coding, planning, agentic work, vision, long context, knowledge and speed.
+                Filled letters mark measurements and dashed outlines mark estimates. A dash means unmeasured. The{" "}
                 <Link href="/#how-to-read" className="font-medium text-brand-accent hover:underline">
                   catalog key
                 </Link>{" "}

@@ -778,11 +778,12 @@ test("rating cells are letters only; the Score column is the cost-adjusted score
   expect(measuredSeen).toBe(FITTED.length + unmeasuredWithIndex);
 });
 
-test("measured letters match published bands and curated grades show available evidence", async ({ page }) => {
+test("measured letters show the bands and missing results never get a Vision or Long ctx grade", async ({ page }) => {
   await page.goto("/models");
 
   // Column order: chevron, model, provider, juris, input, output, Adj. price, AA index,
-  // value, effort, then coding, planning, agentic, multimodal, long-context, knowledge, speed.
+  // value, effort, then coding, planning, agentic, vision, long-context, knowledge, speed, window.
+  const marketById = new Map(getModelRows().map((m) => [m.id, m]));
   const CODING_TD = 10;
   const KNOWLEDGE_TD = 10 + 5;
   const knowledgeComposite = COMPOSITE_DERIVATION.knowledge!;
@@ -840,11 +841,13 @@ test("measured letters match published bands and curated grades show available e
     } else {
       await expect(planning).toHaveAttribute("data-basis", "estimated");
     }
-    // Multimodal and long-context are curated.
-    const multimodal = r.locator("td").nth(CODING_TD + 3).getByTestId("rating-cell");
-    await expect(multimodal).toHaveAttribute("data-basis", "curated");
-    await expect(r.locator("td").nth(CODING_TD + 4).getByTestId("rating-cell")).toHaveAttribute("data-basis", "curated");
-    await expect(multimodal).not.toHaveAttribute("title");
+    for (const [offset, cat] of [[3, "multimodal"], [4, "long-context"]] as const) {
+      const cell = r.locator("td").nth(CODING_TD + offset).getByTestId("rating-cell");
+      const expected = marketById.get(model.id)!.tiers[cat];
+      await expect(cell).toHaveAttribute("data-basis", expected ? "measured" : "unmeasured");
+      await expect(cell).toHaveText(expected ?? "Unmeasured");
+      await expect(cell).not.toHaveAttribute("title");
+    }
   }
   expect(planningMeasured).toBe(catalog.models.filter((m) => typeof indexOf(m.id) === "number").length);
   expect(planningMeasured).toBeGreaterThan(0);
@@ -891,13 +894,17 @@ test("measured letters match published bands and curated grades show available e
     if (!model) continue;
     const card = page.getByTestId("rating-card");
     await rowOf(model.id).locator("td").nth(CODING_TD + 3).getByTestId("rating-trigger").hover();
-    await expect(card).toContainText("Curated");
-    await expect(card).toContainText("LMArena Vision");
-    await expect(card).toContainText(vision(model) == null ? "No result in this snapshot" : `${vision(model)} Elo`);
+    await expect(card).toContainText(vision(model) == null ? "No Vision Elo" : `${vision(model)} Elo`);
     await clearRatingCard();
     await rowOf(model.id).locator("td").nth(CODING_TD + 4).getByTestId("rating-trigger").hover();
-    await expect(card).toContainText("Curated");
-    await expect(card).toContainText(windows[model.id] ? `${windows[model.id].toLocaleString("en-US")} tokens` : "No listed size");
+    const run = marketById.get(model.id)!.long_run;
+    await expect(card).toContainText(run ? "Roadmodel Records v1" : "No complete Records");
+    await expect(rowOf(model.id).getByTestId("context-window")).toHaveText(windows[model.id]?.toLocaleString("en-US") ?? "—");
+    if (run) {
+      for (const sample of run.runs) await expect(card).toContainText(sample.tokens.toLocaleString("en-US"));
+      const hits = run.runs.reduce((a, s) => a + s.correct, 0);
+      await expect(card).toContainText(hits + " ÷ 48");
+    }
     await clearRatingCard();
   }
 });

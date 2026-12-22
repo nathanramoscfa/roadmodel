@@ -5,6 +5,7 @@ import {
 } from "@/lib/benchmark-grid";
 import { CATEGORY_DEFS, formatPrice, ratingBadge, type Category, type ModelRow, type Rating } from "@/lib/catalog-fields";
 import { gradeBasis, gradeEvidence, type GradeEvidence } from "@/lib/grade-evidence";
+import { CHECKS, LOG_TASKS, LONG_BANDS, TASK_LABELS } from "@/lib/long-context";
 import { effortWord } from "@/lib/pick-effort";
 
 const strong = "text-brand-slate-900 dark:text-brand-slate-50";
@@ -27,14 +28,16 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-type Numeric = Exclude<GradeEvidence, { kind: "curated" | "missing" }>;
+type Numeric = Exclude<GradeEvidence, { kind: "unmeasured" | "missing" }>;
 function Scale({ evidence: e }: { evidence: Numeric }) {
   const thresholds = e.kind === "rank"
     ? e.bands.map(({ letter, limit }) => ({ letter, cutoff: "<" + pct(limit / RANK_OUT_OF) }))
     : e.kind === "gap"
       ? DERIVATION_BANDS.map(({ letter, max }) => ({ letter, cutoff: "≤" + max }))
-      : SPEED_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least }));
-  const unit = e.kind === "rank" ? "Position from the top" : e.kind === "gap" ? "ECI gap in points" : "Output tokens per second";
+      : e.kind === "long"
+        ? LONG_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least + "%" }))
+        : SPEED_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least }));
+  const unit = e.kind === "rank" ? "Position from the top" : e.kind === "gap" ? "ECI gap in points" : e.kind === "long" ? "Correct answers" : "Output tokens per second";
   return (
     <div className="mt-3" data-testid="rating-scale">
       <p className="mb-1 text-[11px]">{unit} · first matching grade wins</p>
@@ -83,7 +86,10 @@ function RankMath({ evidence: e, cat }: {
             </p>
           </>
         ) : (
-          <p>LMArena Agent compares multi-step task performance. We rank the normalized scores
+          cat === "multimodal" ? (
+            <p>People compare pairs of answers to the same image prompt. A higher Elo means
+              people more often preferred this model’s answer. We rank models with Vision scores only.</p>
+          ) : <p>LMArena Agent compares multi-step task performance. We rank the normalized scores
             from highest to lowest. Negative scores are possible.</p>
         )}
       </div>
@@ -105,45 +111,55 @@ function RankMath({ evidence: e, cat }: {
   );
 }
 
-function Curated({ model: m, cat, evidence: e }: {
-  model: ModelRow; cat: Category; evidence: Extract<GradeEvidence, { kind: "curated" }>;
+function LongMath({ evidence: e, window }: {
+  evidence: Extract<GradeEvidence, { kind: "long" }>; window?: number | null;
 }) {
-  const vision = cat === "multimodal";
+  const max = Math.max(...e.groups.flatMap((g) => g.samples.map((s) => s.tokens)));
   return (
     <>
       <div className={panel}>
-        {vision ? (
-          <>
-            <Line label="LMArena Vision">{e.vision != null ? `${e.vision} Elo` : "No result in this snapshot"}</Line>
-            {e.rank != null && <Line label="Vision rank">#{e.rank} of {e.count} measured</Line>}
-            <p>People vote on pairs of answers to image prompts. The Elo score describes
-              image understanding. It covers only part of multimodal ability.</p>
-          </>
-        ) : (
-          <>
-            <Line label="Context window">{m.context_window
-              ? `${m.context_window.toLocaleString("en-US")} tokens` : "No listed size"}</Line>
-            {m.context_window && <p>OpenRouter reports the largest available window. Your platform may allow less.</p>}
-            <Line label="Long-input accuracy">No comparable test</Line>
-            <p>A larger window fits more text. Accurate recall and reasoning across that text require separate tests.</p>
-          </>
-        )}
+        <Line label="Roadmodel Records v1">{e.date} · {e.effort} effort</Line>
+        <p>All models read the same logs. Each cell shows exact matches out of eight,
+          then the input tokens counted by this model’s provider.</p>
+        <table className="w-full text-right text-[11px]">
+          <thead><tr>
+            <th className="text-left">Task</th>
+            {e.groups.map((g, i) => <th key={g.target}>{i ? "Long log" : "Short log"}</th>)}
+          </tr></thead>
+          <tbody>
+            {LOG_TASKS.map((key, i) => (
+              <tr key={key}>
+                <th scope="row" className="text-left font-medium">{TASK_LABELS[key]}</th>
+                {e.groups.map(({ samples, target }) => (
+                  <td key={target} className="py-0.5">
+                    <strong className={strong}>{samples[i].correct}/{CHECKS}</strong>
+                    <span className="block">{samples[i].tokens.toLocaleString("en-US")} tok</span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className={"font-semibold " + strong} data-testid="rating-calculation">
+          {e.correct} ÷ {e.total} {e.correct * 100 % e.total === 0 ? "=" : "≈"} {pct(e.correct / e.total)} → {e.letter}
+        </p>
       </div>
       <p className="mt-2" data-testid="rating-limits">
-        This {m.tiers[cat]} is a catalog assessment based on published evidence or an earlier grade.
-        {vision ? " Vision Elo" : " Window size"} has no letter cutoff.
-        The catalog has no numerical breakdown for this grade.
+        {e.retries > 0 && <>We retried {e.retries} incomplete {e.retries === 1 ? "response" : "responses"} with a higher output limit. </>}
+        The longest test used {max.toLocaleString("en-US")} tokens.
+        {window && <> The listed window holds {window.toLocaleString("en-US")} tokens.</>} Results describe
+        these six logs only. Equal scores can hide differences on longer or harder tasks.
       </p>
     </>
   );
 }
 
 export function RatingCard({ model: m, category: cat, rating, market, level }: {
-  model: ModelRow; category: Category; rating: Rating; market: readonly RatingRow[]; level?: string;
+  model: ModelRow; category: Category; rating: Rating | null; market: readonly RatingRow[]; level?: string;
 }) {
   const basis = gradeBasis(m, cat, level);
   const e = gradeEvidence(m, cat, market, level);
-  const calculated = e.kind !== "missing" && e.kind !== "curated";
+  const calculated = e.kind !== "missing" && e.kind !== "unmeasured";
   const inputs = COMPOSITE_DERIVATION[cat]?.parts ?? (e.kind === "gap" ? ["eci" as const]
     : e.kind === "rank" && e.key ? [e.key] : []);
   return (
@@ -151,12 +167,28 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className={"text-sm font-semibold " + strong}>{m.name}{level && ` · ${effortWord(level)}`}</div>
-          <span>{CATEGORY_DEFS[cat].fullName} · {basis === "measured" ? "Measured" : basis === "curated" ? "Curated" : "Estimated"}</span>
+          <span>{CATEGORY_DEFS[cat].fullName} · {basis === "measured" ? "Measured" : basis === "unmeasured" ? "Unmeasured" : "Estimated"}</span>
         </div>
-        <span className={"px-3 py-1.5 rounded text-base font-bold " + ratingBadge(rating, basis)}>{rating}</span>
+        {rating && <span className={"px-3 py-1.5 rounded text-base font-bold " + ratingBadge(rating, basis)}>{rating}</span>}
       </div>
       <div data-testid="rating-evidence">
-        {e.kind === "curated" && <Curated model={m} cat={cat} evidence={e} />}
+        {cat === "multimodal" && m.vision_source?.date && (
+          <p className="mt-2">{m.vision_source.name ?? "Arena Vision"} · {m.vision_source.date}</p>
+        )}
+        {e.kind === "unmeasured" && (
+          <div className={panel} data-testid="rating-limits">
+            {cat === "multimodal"
+              ? <p>No Vision Elo for this model in the current LMArena snapshot. We need a direct score on image prompts to assign a letter.</p>
+              : <p>No complete Records v1 result for this model.{" "}
+                {m.long_incomplete === "length" ? "The model hit the output limit before finishing."
+                  : m.long_incomplete === "invalid" ? "A response failed the format or comparability checks."
+                  : m.long_incomplete === "unavailable" ? "The test route did not return a usable response."
+                  : "We need answers to all 48 questions across six logs."}
+                {m.context_window && <> Its {m.context_window.toLocaleString("en-US")}-token window describes how much text fits. Accuracy needs a separate test.</>}</p>}
+            <p>Unmeasured models are excluded from this comparison.</p>
+          </div>
+        )}
+        {e.kind === "long" && <LongMath evidence={e} window={m.context_window} />}
         {e.kind === "missing" && (
           <div className={panel} data-testid="rating-limits">
             <Line label="Usual benchmark">{evidenceLabel(cat)}</Line>

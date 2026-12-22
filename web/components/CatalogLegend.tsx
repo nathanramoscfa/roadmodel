@@ -30,7 +30,6 @@ import {
   COST_TIER_DOT,
   ESTIMATED_BADGE,
   JURISDICTION_DEFS,
-  ratingBadge,
   RATING_COLORS,
   RATING_OUTLINE_COLORS,
   WEIGHTS_DEFS,
@@ -49,13 +48,12 @@ const DERIVED_EVIDENCE: string = CATEGORY_ORDER.filter(
   )
   .join(", ");
 const DERIVED_NAMES: string = CATEGORY_ORDER.filter((c) => DERIVED_CATEGORIES.has(c)).join(", ");
-const CURATED_NAMES: string = CATEGORY_ORDER.filter((c) => !DERIVED_CATEGORIES.has(c)).join(" and ");
 const BAND_RULE: string = DERIVATION_BANDS.map((b) => `${b.letter} within ${b.max}`).join(", ");
 // The categories lettered by gap, and those lettered by rank (with the rule).
 const GAP_NAMES: string = CATEGORY_ORDER.filter(
   (c) => DERIVED_CATEGORIES.has(c) && !RANK_DERIVATION[c] && c !== "speed",
 ).join(", ");
-const RANK_RULES: string = CATEGORY_ORDER.filter((c) => RANK_DERIVATION[c])
+const RANK_RULES: string = CATEGORY_ORDER.filter((c) => DERIVED_CATEGORIES.has(c) && RANK_DERIVATION[c])
   .map((c) => `${c} is the model's rank, holding the letter spread fixed (${rankRuleText(RANK_DERIVATION[c]!)})`)
   .join("; ");
 
@@ -148,10 +146,9 @@ export function CatalogLegend({ id }: { id?: string }) {
             dashed-outline letter{" "}
             <span className={BADGE + " " + ESTIMATED_BADGE + " " + RATING_OUTLINE_COLORS.A}>A</span>{" "}
             is <em>estimated</em> from launch results or earlier versions. Where these give
-            no result the estimate stops at {ESTIMATE_CEILING}. A solid outline{" "}
-            <span className={BADGE + " " + ratingBadge("A", "curated")}>A</span>{" "}
-            marks a <em>curated</em> grade for {CURATED_NAMES}. Hover the letter for the available
-            Vision score or context window and how to read it. A <strong>New</strong>{" "}
+            no result the estimate stops at {ESTIMATE_CEILING}. Vision uses Arena’s image rankings.
+            Long ctx measures accuracy on synthetic logs. Window lists capacity in tokens.
+            <strong> Unmeasured</strong> means there is no complete result. Hover a cell to see the evidence. A <strong>New</strong>{" "}
             tag marks a model released in the last {NEW_RELEASE_DAYS} days (or, before open
             benchmarks list it, added to this catalog in that time) and clears on its own.
             The <strong>ECI</strong> column is Epoch AI&rsquo;s cross-benchmark capability index; hover it for the

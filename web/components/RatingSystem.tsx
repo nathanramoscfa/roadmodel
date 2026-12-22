@@ -57,8 +57,8 @@ export function RatingSystem({ stats }: { stats: CatalogStats }) {
               ))}
             </div>
             <p className="mt-4 text-xs text-brand-slate-500 dark:text-brand-slate-400">
-              A model is scored independently per category, so a coding pick
-              isn&apos;t dragged down by weak multimodal — and vice versa.
+              Each category has its own score. Vision and long context show a grade only
+              when we have a complete measurement.
             </p>
           </div>
 

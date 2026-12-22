@@ -143,6 +143,7 @@ type SortKey =
   | "output_price_per_1m"
   | "effort_price"
   | "aa_index"
+  | "context_window"
   | "effort"
   | "value"
   | Category
@@ -211,6 +212,8 @@ function valueFor(row: ModelRow, key: SortKey): number | string {
       return headlinePrice(row);
     case "aa_index":
       return row.aa_index ?? -1;
+    case "context_window":
+      return row.context_window ?? Number.NaN;
     case "effort":
       return effortRank(row) ?? -1;
     case "value":
@@ -218,7 +221,7 @@ function valueFor(row: ModelRow, key: SortKey): number | string {
       // generic path, where a missing score must sort last.
       return row.value_score ?? Number.NEGATIVE_INFINITY;
     default:
-      return RATING_RANK[row.tiers[key]];
+      return row.tiers[key] == null ? Number.NaN : RATING_RANK[row.tiers[key]];
   }
 }
 
@@ -379,6 +382,7 @@ export function ModelCatalog({
       }
       const av = valueFor(a, sortKey);
       const bv = valueFor(b, sortKey);
+      if (Number.isNaN(av) !== Number.isNaN(bv)) return Number.isNaN(av) ? 1 : -1;
       if (av < bv) return -1 * dir;
       if (av > bv) return 1 * dir;
       if (isCategory(sortKey)) {
@@ -399,7 +403,7 @@ export function ModelCatalog({
   const grouping: Grouping | null = sortKey === "value" ? groupChoice : null;
   // The benchmark-scores view spends its width on eleven evaluation columns,
   // so its leading columns (model, output, AA Index, Score) pad tighter.
-    const padX = "px-2";
+  const padX = view === "ratings" ? "px-1" : "px-2";
   const scoreOrder = sortDir === "desc" ? "highest Score first" : "lowest Score first";
 
   // What each group header says about the rows under it: how many, their
@@ -446,7 +450,7 @@ export function ModelCatalog({
     savePrefs({ view: v });
     // A sort on a column the other view does not show would be invisible;
     // fall back to the shared default.
-    const hiddenInGrid = ["provider", "jurisdiction", "input_price_per_1m", "effort_price", "effort"].includes(sortKey);
+    const hiddenInGrid = ["provider", "jurisdiction", "input_price_per_1m", "effort_price", "effort", "context_window"].includes(sortKey);
     if ((v === "benchmarks" && (isCategory(sortKey) || hiddenInGrid)) || (v === "ratings" && isBenchKey(sortKey))) {
       setSortKey("aa_index");
       setSortDir("desc");
@@ -463,14 +467,14 @@ export function ModelCatalog({
   }
 
   // Ratings: chevron + model + provider + juris + input + output + Adj. price +
-  // ECI + Score + effort + seven categories. Grid: provider/juris/input step aside (they are filters,
+  // ECI + Score + effort + seven categories + window. Grid: provider/juris/input step aside (they are filters,
   // and pricing is the ratings view's job) so the evaluation columns fit.
   // The ratings view stacks each header's info icon under its label (SortHeader).
   const stacked = view === "ratings";
 
   const colSpan =
     view === "ratings"
-      ? 10 + CATEGORY_ORDER.length
+      ? 11 + CATEGORY_ORDER.length
       : 5 + GRID_COLUMNS.length - 1;
 
   return (
@@ -791,6 +795,10 @@ export function ModelCatalog({
                       onSort={toggleSort}
                     />
                   ))}
+              {view === "ratings" && (
+                <SortHeader field="context_window" sortKey={sortKey} dir={sortDir}
+                  onSort={toggleSort} stacked align="right" />
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-brand-slate-100 dark:divide-brand-slate-800">
@@ -931,17 +939,17 @@ export function ModelCatalog({
                       </td>
                       {view === "ratings" && (
                         <>
-                          <td className="whitespace-nowrap px-2 py-2 text-xs text-brand-slate-600 dark:text-brand-slate-300">
+                          <td className="whitespace-nowrap px-1 py-2 text-xs text-brand-slate-600 dark:text-brand-slate-300">
                             {m.provider ?? <span className="text-brand-slate-400">—</span>}
                           </td>
-                          <td className="px-2 py-2">
+                          <td className="px-1 py-2">
                             <GlossaryTerm definition={jurisdictionDef(m.jurisdiction)}>
                               <span className="text-[11px] font-semibold uppercase tracking-wide text-brand-slate-600 dark:text-brand-slate-300">
                                 {m.jurisdiction}
                               </span>
                             </GlossaryTerm>
                           </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200">
+                          <td className="whitespace-nowrap px-1 py-2 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200">
                             {formatPrice(m.input_price_per_1m)}
                           </td>
                         </>
@@ -953,7 +961,7 @@ export function ModelCatalog({
                       {view === "ratings" && (
                         <td
                           data-testid="effort-price"
-                          className="whitespace-nowrap px-2 py-2 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200"
+                          className="whitespace-nowrap px-1 py-2 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200"
                         >
                           <HoverCard
                             label={`${m.name}: Adj. price ${formatBlended(headlinePrice(m))}. Show how it is computed`}
@@ -1149,6 +1157,11 @@ export function ModelCatalog({
                               </td>
                             );
                           })}
+                      {view === "ratings" && (
+                        <td data-testid="context-window" className="whitespace-nowrap px-1 py-2 text-right text-xs tabular-nums">
+                          {m.context_window?.toLocaleString("en-US") ?? "—"}
+                        </td>
+                      )}
                     </tr>
                     {isOpen && view === "ratings" && <EffortRows model={m} padX={padX} market={market} />}
                     {isOpen && (
@@ -1190,7 +1203,7 @@ export function ModelCatalog({
           LMArena
         </a>{" "}
         (CC-BY 4.0; snapshot {benchmarksGeneratedAt}; {measuredCount} of {models.length} models
-        measured), with first-party API output throughput measured by roadmodel. Score is each
+        measured). Roadmodel measures output speed and long-context accuracy separately. Score is each
         model&rsquo;s 0&ndash;100% price-adjusted market percentile against today&rsquo;s
         Huber-robust, vintage-controlled market line (50% = on the line), scaled by the local
         price-tier spread. <strong>The green ring beside an ECI score
@@ -1198,8 +1211,7 @@ export function ModelCatalog({
         {scope === YOUR_MODELS ? " model you can use" : scope ? ` ${scope} model` : " model in the catalog"} at its price or less (blended). A
         filter changes which models show, never a Score: today’s market line is fitted over the whole
         catalog. A rating is a class, not a rank within it; sorting a category orders by
-        letter, then by ECI. Ratings are curated by the project&rsquo;s daily automation;
-        see the{" "}
+        letter, then by ECI. Vision and Long ctx require direct measurements. Read the{" "}
         <a href="/docs" className="text-brand-accent hover:underline">
           docs
         </a>{" "}
@@ -1314,11 +1326,11 @@ function Grade({ model: m, cat, market, level }: {
   model: ModelRow; cat: Category; market: readonly RatingRow[]; level?: string;
 }) {
   const rating = level ? m.tiers_by_effort?.[level]?.[cat] : m.tiers[cat];
-  if (!rating) return null;
+  if (rating === undefined) return null;
   const basis = gradeBasis(m, cat, level);
   return (
     <HoverCard
-      label={`${m.name}${level ? " at " + effortWord(level) : ""} ${CATEGORY_DEFS[cat].label}: ${rating} (${basis})`}
+      label={`${m.name}${level ? " at " + effortWord(level) : ""} ${CATEGORY_DEFS[cat].label}: ${rating ? rating + " (" + basis + ")" : "Unmeasured"}`}
       card={<RatingCard model={m} category={cat} rating={rating} level={level} market={market} />}
       triggerTestId="rating-trigger"
       cardTestId="rating-card"
@@ -1328,9 +1340,10 @@ function Grade({ model: m, cat, market, level }: {
         data-testid={level ? "effort-row-letter" : "rating-cell"}
         data-basis={basis}
         data-category={cat}
-        className={BADGE_CLASS + " " + ratingBadge(rating, basis)}
+        className={rating ? BADGE_CLASS + " " + ratingBadge(rating, basis)
+          : "text-[10px] font-medium text-brand-slate-500 dark:text-brand-slate-400"}
       >
-        {rating}
+        {rating ?? "Unmeasured"}
       </span>
     </HoverCard>
   );
@@ -1387,7 +1400,7 @@ function EffortRow({ model: m, step: s, padX, market }: EffortRowProps & { step:
       <td />
       <td
         data-testid="effort-row-price"
-        className="whitespace-nowrap px-2 py-1 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200"
+        className="whitespace-nowrap px-1 py-1 text-right tabular-nums text-brand-slate-700 dark:text-brand-slate-200"
       >
         <HoverCard
           label={`${m.name} at ${level}: Adj. price ${formatAdjPrice(s.price)}. Show how it is computed`}
@@ -1425,6 +1438,7 @@ function EffortRow({ model: m, step: s, padX, market }: EffortRowProps & { step:
           <Grade model={m} level={s.level} cat={cat} market={market} />
         </td>
       ))}
+      <td />
     </tr>
   );
 }
@@ -1533,8 +1547,7 @@ function SortHeader({
   // Figures computed on this page (today's fit, the snapshot it carries),
   // shown as the info card's last section.
   live?: InfoSection;
-  // A two-word label may break onto two lines when the table is tight, as
-  // "Multi-modal" does, so the ratings view still fits 1280px.
+  // A two-word label may break onto two lines when the table is tight.
   wrap?: boolean;
   // The ratings view puts the info icon under the label, as the category
   // headers do, so the icon adds height to the header row instead of width
@@ -1548,7 +1561,7 @@ function SortHeader({
     <th
       className={
         (wrap ? "py-2 font-semibold leading-tight " : "whitespace-nowrap py-2 font-semibold ") +
-        "px-2 " +
+        (stacked ? "px-1 " : "px-2 ") +
         (align === "right" ? "text-right " : "text-left ") +
         (stacked ? "align-bottom " : "") +
         className

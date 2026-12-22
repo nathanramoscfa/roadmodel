@@ -3,6 +3,7 @@ import { getModelRows } from "../lib/catalog-models";
 import { CATEGORY_ORDER, type Category } from "../lib/catalog-fields";
 import { RANK_DERIVATION, compositeBreakdown, rankBreakdown } from "../lib/benchmark-grid";
 import { gradeBasis, gradeEvidence } from "../lib/grade-evidence";
+import { longEvidence } from "../lib/long-context";
 import { effortGradeInputs } from "../lib/grade-inputs";
 
 const market = getModelRows();
@@ -14,8 +15,8 @@ test("the evidence reproduces every numeric grade at each effort", () => {
         if (!letters[cat]) continue;
         const ev = gradeEvidence(m, cat, market, level || undefined);
         const label = `${m.id} ${level} ${cat}`;
-        if (ev.kind === "curated") {
-          expect(["multimodal", "long-context"]).toContain(cat);
+        if (ev.kind === "unmeasured") {
+          throw new Error("Letter without direct evidence " + label);
         } else if (ev.kind === "missing") {
           expect(level, label).toBe("");
           expect(gradeBasis(m, cat), label).toBe("estimated");
@@ -74,8 +75,9 @@ test("Score immediately precedes Effort and all seven letters have evidence card
     if (await badge.getAttribute("data-basis") === "measured") {
       await expect(card.getByTestId("rating-calculation")).toContainText("→ " + await badge.innerText());
       await expect(card.locator('[data-active="true"]')).toContainText(await badge.innerText());
-    } else if (await badge.getAttribute("data-basis") === "curated") {
-      await expect(card.getByTestId("rating-limits")).toContainText("no letter cutoff");
+    } else if (await badge.getAttribute("data-basis") === "unmeasured") {
+      await expect(badge).toHaveText("Unmeasured");
+      await expect(card.getByTestId("rating-limits")).toBeVisible();
       await expect(card.getByTestId("rating-scale")).toHaveCount(0);
     }
     await page.mouse.move(1, 1);
@@ -91,4 +93,47 @@ test("Score immediately precedes Effort and all seven letters have evidence card
   await expect(card.getByTestId("rating-calculation")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(card).toHaveCount(0);
+});
+
+test("Vision uses only measured peers and the exact window cannot set a letter", () => {
+  const scores = market.flatMap((m) => m.bench?.values.lmarena_vision ?? []);
+  for (const m of market) {
+    const elo = m.bench?.values.lmarena_vision;
+    expect(m.tiers.multimodal).toBe(elo == null ? null : rankBreakdown(elo, scores, RANK_DERIVATION.coding!).letter);
+    const evidence = gradeEvidence({ ...m, context_window: 10 }, "long-context", market);
+    expect(evidence.kind === "long" ? evidence.letter : null).toEqual(m.tiers["long-context"]);
+  }
+});
+
+test("long context requires all six distinct runs and grades the unrounded share of hits", () => {
+  const sample = market.find((m) => m.long_run)!.long_run!;
+  const runs = sample.runs;
+  expect(longEvidence({ ...sample, runs: runs.slice(1) })).toBeNull();
+  expect(longEvidence({ ...sample, runs: [runs[1], ...runs.slice(1)] })).toBeNull();
+  for (const bad of [{ correct: -1 }, { correct: 9 }, { tokens: 0 }, { target: 1024 }]) {
+    expect(longEvidence({ ...sample, runs: [{ ...runs[0], ...bad }, ...runs.slice(1)] })).toBeNull();
+  }
+  for (const [hits, letter] of [[48, "S"], [46, "S"], [45, "A"], [41, "A"], [40, "B"],
+    [34, "B"], [33, "C"], [24, "C"], [23, "D"], [0, "D"]] as const) {
+    const e = longEvidence({ ...sample, runs: runs.map((r, i) => ({ ...r, correct: Math.max(0, Math.min(8, hits - i * 8)) })) });
+    expect(e).toMatchObject({ letter, correct: hits, total: 48 });
+  }
+});
+
+test("capacity and both measured grades sort missing results last both ways", async ({ page }) => {
+  await page.goto("/");
+  for (const [label, cell] of [["Window", '[data-testid="context-window"]'], ["Vision", '[data-category="multimodal"]'],
+    ["Long-context", '[data-category="long-context"]']]) {
+    for (const dir of [-1, 1]) {
+      await page.getByRole("button", { name: label === "Window" ? label : "Sort by " + label, exact: true }).click();
+      const texts = await page.getByTestId("model-row").locator(cell).allTextContents();
+      const numbers = texts.map((x) => label === "Window" ? Number(x.replaceAll(",", "")) : "DCBAS".indexOf(x));
+      const values = numbers.filter((n) => n >= 0);
+      expect(values.length).toBeGreaterThan(0);
+      expect(numbers.slice(0, values.length)).toEqual(values.sort((a, b) => dir * (a - b)));
+    }
+  }
+  await page.getByRole("button", { name: "Window", exact: true }).click();
+  await page.getByTestId("view-benchmarks").click();
+  await expect(page.getByRole("columnheader", { name: /^ECI/ })).toHaveAttribute("aria-sort", "descending");
 });
