@@ -1,8 +1,7 @@
 {
   "incomplete": {
     "glm-5.3": "length",
-    "kimi-k2.7-code": "length",
-    "mistral-large-4": "length"
+    "kimi-k2.7-code": "length"
   },
   "models": {
     "claude-fable-5.2": {
@@ -886,6 +885,58 @@
         }
       ]
     },
+    "mistral-large-4": {
+      "date": "2026-12-22",
+      "effort": "default",
+      "model": "mistralai/mistral-large-4-0",
+      "runs": [
+        {
+          "correct": 8,
+          "output_limit": 4096,
+          "target": 4096,
+          "task": "lookup",
+          "tokens": 4094
+        },
+        {
+          "correct": 8,
+          "output_limit": 4096,
+          "target": 4096,
+          "task": "trace",
+          "tokens": 4105
+        },
+        {
+          "correct": 8,
+          "output_limit": 12288,
+          "retry": true,
+          "target": 4096,
+          "task": "latest",
+          "tokens": 4119
+        },
+        {
+          "correct": 7,
+          "output_limit": 12288,
+          "retry": true,
+          "target": 32768,
+          "task": "lookup",
+          "tokens": 33082
+        },
+        {
+          "correct": 8,
+          "output_limit": 4096,
+          "target": 32768,
+          "task": "trace",
+          "tokens": 33065
+        },
+        {
+          "correct": 7,
+          "output_limit": 32768,
+          "retry": true,
+          "target": 32768,
+          "task": "latest",
+          "tokens": 33073
+        }
+      ]
+    },
     "mistral-small-4": {
       "date": "2026-12-22",
       "effort": "none",
@@ -1066,41 +1117,15 @@
       },
       {
         "correct": 8,
+        "target": 4096,
+        "task": "latest",
+        "tokens": 4069
+      },
+      {
+        "correct": 8,
         "target": 32768,
         "task": "trace",
         "tokens": 32775
-      }
-    ],
-    "mistral-large-4": [
-      {
-        "correct": 8,
-        "target": 4096,
-        "task": "lookup",
-        "tokens": 4094
-      },
-      {
-        "correct": 8,
-        "target": 4096,
-        "task": "trace",
-        "tokens": 4105
-      },
-      {
-        "correct": 8,
-        "target": 4096,
-        "task": "latest",
-        "tokens": 4119
-      },
-      {
-        "correct": 7,
-        "target": 32768,
-        "task": "lookup",
-        "tokens": 33082
-      },
-      {
-        "correct": 8,
-        "target": 32768,
-        "task": "trace",
-        "tokens": 33065
       }
     ]
   },
