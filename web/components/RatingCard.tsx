@@ -5,7 +5,7 @@ import {
 } from "@/lib/benchmark-grid";
 import { CATEGORY_DEFS, formatPrice, ratingBadge, type Category, type ModelRow, type Rating } from "@/lib/catalog-fields";
 import { gradeBasis, gradeEvidence, type GradeEvidence } from "@/lib/grade-evidence";
-import { CHECKS, LOG_TASKS, LONG_BANDS, TASK_LABELS } from "@/lib/long-context";
+import { CHECKS, LOG_TASKS, ACCURACY_BANDS, TASK_LABELS } from "@/lib/test-grades";
 import { effortWord } from "@/lib/pick-effort";
 
 const strong = "text-brand-slate-900 dark:text-brand-slate-50";
@@ -34,10 +34,10 @@ function Scale({ evidence: e }: { evidence: Numeric }) {
     ? e.bands.map(({ letter, limit }) => ({ letter, cutoff: "<" + pct(limit / RANK_OUT_OF) }))
     : e.kind === "gap"
       ? DERIVATION_BANDS.map(({ letter, max }) => ({ letter, cutoff: "≤" + max }))
-      : e.kind === "long"
-        ? LONG_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least + "%" }))
+      : e.kind === "long" || e.kind === "vision"
+        ? ACCURACY_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least + "%" }))
         : SPEED_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least }));
-  const unit = e.kind === "rank" ? "Position from the top" : e.kind === "gap" ? "ECI gap in points" : e.kind === "long" ? "Correct answers" : "Output tokens per second";
+  const unit = e.kind === "rank" ? "Position from the top" : e.kind === "gap" ? "ECI gap in points" : e.kind === "long" || e.kind === "vision" ? "Correct answers" : "Output tokens per second";
   return (
     <div className="mt-3" data-testid="rating-scale">
       <p className="mb-1 text-[11px]">{unit} · first matching grade wins</p>
@@ -111,6 +111,31 @@ function RankMath({ evidence: e, cat }: {
   );
 }
 
+function VisionMath({ evidence: e, stats }: {
+  evidence: Extract<GradeEvidence, { kind: "vision" }>; stats: ModelRow["vision_source"];
+}) {
+  return (
+    <>
+      <div className={panel}>
+        <Line label="Roadmodel visual test">{e.date} · {e.effort === "none" ? "reasoning off" : e.effort + " effort"}</Line>
+        <p>Every model reads the <a href="/vision-sheet.png" target="_blank" rel="noreferrer"
+          className="font-medium text-brand-accent underline">same test image</a>. Each exact answer earns one point.</p>
+        <Line label="Read bar heights">{e.bars} / {CHECKS}</Line>
+        <Line label="Look up table cells">{e.table} / {CHECKS}</Line>
+        <Line label="Count shapes and colors">{e.shapes} / {CHECKS}</Line>
+        <p className={"font-semibold " + strong} data-testid="rating-calculation">
+          ({e.bars} + {e.table} + {e.shapes}) ÷ {e.total} {e.correct * 100 % e.total === 0 ? "=" : "≈"} {pct(e.correct / e.total)} → {e.letter}
+        </p>
+      </div>
+      <p className="mt-2" data-testid="rating-limits">
+        {e.retry && <>We retried an incomplete response with a larger output limit. </>}
+        {stats && <strong>{stats.perfect} of {stats.tested} tested models scored 24/24. </strong>}
+        One image tests basic visual reading. A perfect score tells us little about harder images or photographs.
+      </p>
+    </>
+  );
+}
+
 function LongMath({ evidence: e, window }: {
   evidence: Extract<GradeEvidence, { kind: "long" }>; window?: number | null;
 }) {
@@ -159,6 +184,8 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
 }) {
   const basis = gradeBasis(m, cat, level);
   const e = gradeEvidence(m, cat, market, level);
+  const elos = cat === "multimodal" ? market.flatMap((r) => r.bench?.values.lmarena_vision ?? []) : [];
+  const elo = m.bench?.values.lmarena_vision;
   const calculated = e.kind !== "missing" && e.kind !== "unmeasured";
   const inputs = COMPOSITE_DERIVATION[cat]?.parts ?? (e.kind === "gap" ? ["eci" as const]
     : e.kind === "rank" && e.key ? [e.key] : []);
@@ -167,25 +194,44 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className={"text-sm font-semibold " + strong}>{m.name}{level && ` · ${effortWord(level)}`}</div>
-          <span>{CATEGORY_DEFS[cat].fullName} · {basis === "measured" ? "Measured" : basis === "unmeasured" ? "Unmeasured" : "Estimated"}</span>
+          <span>{CATEGORY_DEFS[cat].fullName} · {basis === "measured" ? "Measured" : basis === "unmeasured" ? (cat === "multimodal" && m.text_only ? "Text only" : "No complete test") : "Estimated"}</span>
         </div>
         {rating && <span className={"px-3 py-1.5 rounded text-base font-bold " + ratingBadge(rating, basis)}>{rating}</span>}
       </div>
       <div data-testid="rating-evidence">
-        {cat === "multimodal" && m.vision_source?.date && (
-          <p className="mt-2">{m.vision_source.name ?? "Arena Vision"} · {m.vision_source.date}</p>
+        {e.kind === "vision" && <VisionMath evidence={e} stats={m.vision_source} />}
+        {cat === "multimodal" && elo != null && e.kind === "vision" && (
+          <div className={panel}>
+            <Line label="LMArena Vision">{elo} Elo · #{1 + elos.filter((v) => v > elo).length} of {elos.length}</Line>
+            <p>{m.vision_source?.name ?? "Arena Vision"} · {m.vision_source?.date}</p>
+            <p>Arena measures human preferences on image prompts. It has no weight in this test score.</p>
+          </div>
         )}
         {e.kind === "unmeasured" && (
           <div className={panel} data-testid="rating-limits">
             {cat === "multimodal"
-              ? <p>No Vision Elo for this model in the current LMArena snapshot. We need a direct score on image prompts to assign a letter.</p>
+              ? <p>{m.text_only
+                  ? "This model’s listed route accepts text only. The image test does not apply."
+                  : "There is no complete image test or Arena Vision score for this model."}</p>
               : <p>No complete Records v1 result for this model.{" "}
                 {m.long_incomplete === "length" ? "The model hit the output limit before finishing."
                   : m.long_incomplete === "invalid" ? "A response failed the format or comparability checks."
                   : m.long_incomplete === "unavailable" ? "The test route did not return a usable response."
+                  : m.id === "composer-2.5" ? "Composer 2.5 has no direct route for these tests."
                   : "We need answers to all 48 questions across six logs."}
                 {m.context_window && <> Its {m.context_window.toLocaleString("en-US")}-token window describes how much text fits. Accuracy needs a separate test.</>}</p>}
-            <p>Unmeasured models are excluded from this comparison.</p>
+            {cat === "long-context" && m.long_partial?.length && (
+              <>
+                <Line label="Logs completed">{m.long_partial.length} of 6</Line>
+                {m.long_partial.map((r) => (
+                  <Line key={r.target + r.task} label={TASK_LABELS[r.task as keyof typeof TASK_LABELS]}>
+                    {r.correct}/{CHECKS} · {r.tokens.toLocaleString("en-US")} tokens
+                  </Line>
+                ))}
+                <p>All six logs are required for a comparable grade.</p>
+              </>
+            )}
+            <p>We leave this model out of the grade comparison.</p>
           </div>
         )}
         {e.kind === "long" && <LongMath evidence={e} window={m.context_window} />}
@@ -226,6 +272,10 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
                 : "We place the model’s launch benchmarks on the same scale as measured results."}
             {" "}Only this model’s estimate enters the comparison.
           </p>
+        )}
+        {e.kind === "rank" && cat === "multimodal" && (
+          <p className="mt-2">The visual test has no complete result. This grade uses Arena rank
+            {m.vision_source?.date && <> from {m.vision_source.date}</>}.</p>
         )}
         {e.kind === "rank" && <RankMath cat={cat} evidence={e} />}
         {e.kind === "gap" && (

@@ -40,21 +40,25 @@ scale and, for speed, the measured speed of the version it follows. A category w
 neither keeps the letter the daily catalog automation gave it, at most A. A model
 an outside host serves (gpt-oss on Groq) is lettered for that host's speed.
 
-## Vision, Long ctx and Window on the website
+## Vision and Long ctx on the website
 
-The catalog and recommendation cards show **Vision** for image understanding.
-They rank [Arena Vision](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
-Elo among all catalog models with a direct score, including models outside your
-Settings. People vote on pairs of answers to image prompts. We divide the number
-of higher scores plus half the number of tied scores (including this model)
-by the number measured. First place always earns S. Otherwise the first strict
-cutoff wins, S below 20%, A below 67.5%, B below 82.5%, C below 87.5%, then D.
-
+**Vision** uses [24 questions about one image](long-context.md#vision).
 **Long ctx** measures accuracy on [six synthetic logs](long-context.md).
-**Window** gives the maximum listed capacity in tokens. Both capability grades
-require direct evidence. Missing measurements appear as **Unmeasured** in the
-catalog and as a dash on compact recommendation cards. The task selector retains
-its separate, broader eligibility criteria for multimodal and long-context work.
+Hover a letter for the number correct, the grade thresholds, the test settings
+and the limits of the comparison. The Long ctx card also lists the maximum
+context window when available. Capacity has no weight in the grade.
+
+For models with no complete visual test, the catalog can use the model’s direct
+[Arena Vision](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
+Elo. Its card identifies this fallback. We divide the number of higher scores
+plus half the number of tied scores (including this model) by the number measured
+in the full catalog. First place earns S. Otherwise the first strict cutoff wins,
+S below 20%, A below 67.5%, B below 82.5%, C below 87.5%, then D. When both
+sources exist, the card shows Elo separately for comparison.
+
+Text-only routes show **N/A** for Vision. A dash indicates missing or incomplete
+test evidence. Neither counts as a low score. The task selector retains its
+separate, broader eligibility criteria for multimodal and long-context work.
 
 ## Benchmarks
 

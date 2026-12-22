@@ -37,9 +37,12 @@ export interface ModelRow {
   tier_cost: CostTier;
   tiers: Record<Exclude<Category, "multimodal" | "long-context">, Rating> &
     Record<"multimodal" | "long-context", Rating | null>;
-  long_run?: import("./long-context").LongRun;
+  long_run?: import("./test-grades").LongRun;
   long_incomplete?: string;
-  vision_source?: { date?: string; name?: string };
+  long_partial?: import("./test-grades").LongRun["runs"];
+  text_only?: boolean;
+  vision_run?: import("./test-grades").VisionRun;
+  vision_source?: { date?: string; name?: string; tested: number; perfect: number };
   // The derived letters the model earns at each effort below its headline one
   // (docs/effort-ratings.json, update/derive_ratings.py), keyed by level: at
   // AA's run there, else its figures read from its other efforts as its AA
@@ -203,7 +206,7 @@ export const CATEGORY_DEFS: Record<Category, FieldDef> = {
   multimodal: {
     label: "Vision",
     fullName: "Vision",
-    definition: "How often people prefer this model’s answers to prompts with images in LMArena’s blind comparisons. Audio and video are outside this test.",
+    definition: "Reading bar charts, locating numbers in a table and counting shapes in a picture. Hover a grade for all three results.",
     url: "/docs#ratings",
   },
   "long-context": {
@@ -238,7 +241,6 @@ export type FieldKey =
   | "cache_read_per_1m"
   | "tier_cost"
   | "aa_index"
-  | "context_window"
   | "effort"
   | "value"
   | "benchmarks";
@@ -300,11 +302,6 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
     definition:
       "Epoch AI's continuous cross-benchmark capability score, linking evaluations onto one common scale (CC-BY 4.0). Use it to separate models that share a letter.",
     url: "https://epoch.ai/benchmarks",
-  },
-  context_window: {
-    label: "Window",
-    fullName: "Context window in tokens",
-    definition: "How many tokens the model can hold in context at once.",
   },
   effort: {
     label: "Effort",

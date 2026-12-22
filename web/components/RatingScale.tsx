@@ -1,6 +1,6 @@
 // web/components/RatingScale.tsx
 import Link from "next/link";
-import { LONG_RULE } from "@/lib/long-context";
+import { ACCURACY_RULE } from "@/lib/test-grades";
 
 import {
   DERIVATION_BANDS,
@@ -61,10 +61,10 @@ export function RatingScale({ id, compact = false }: { id?: string; compact?: bo
         Estimates without supporting benchmarks are capped at {ESTIMATE_CEILING}.
       </p>
       <p className="mt-2 text-brand-slate-600 dark:text-brand-slate-300">
-        Vision ranks LMArena Vision Elo scores using the same rank bands as coding. Long ctx uses
-        accuracy on 48 answers across six synthetic logs, with {LONG_RULE}. Window shows the
-        maximum listed capacity. These two grades require direct evidence. An incomplete result
-        appears as Unmeasured. The task selector uses its own broader eligibility criteria for
+        Vision measures 24 answers on a chart, table and shape board. Long ctx measures
+        48 answers across six synthetic logs. Both use {ACCURACY_RULE}. For a model missing
+        the visual test, Arena Vision Elo can supply a grade using the coding rank bands.
+        N/A marks text-only routes. A dash indicates an incomplete or unavailable test. The task selector uses its own broader eligibility criteria for
         multimodal and long-context work.
       </p>
       <dl className="mt-4 divide-y divide-brand-slate-200 dark:divide-brand-slate-700 rounded-lg border border-brand-slate-200 dark:border-brand-slate-700">

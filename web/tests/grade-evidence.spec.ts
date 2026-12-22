@@ -3,7 +3,7 @@ import { getModelRows } from "../lib/catalog-models";
 import { CATEGORY_ORDER, type Category } from "../lib/catalog-fields";
 import { RANK_DERIVATION, compositeBreakdown, rankBreakdown } from "../lib/benchmark-grid";
 import { gradeBasis, gradeEvidence } from "../lib/grade-evidence";
-import { longEvidence } from "../lib/long-context";
+import { longEvidence, visionEvidence } from "../lib/test-grades";
 import { effortGradeInputs } from "../lib/grade-inputs";
 
 const market = getModelRows();
@@ -76,7 +76,7 @@ test("Score immediately precedes Effort and all seven letters have evidence card
       await expect(card.getByTestId("rating-calculation")).toContainText("→ " + await badge.innerText());
       await expect(card.locator('[data-active="true"]')).toContainText(await badge.innerText());
     } else if (await badge.getAttribute("data-basis") === "unmeasured") {
-      await expect(badge).toHaveText("Unmeasured");
+      await expect(badge).toHaveText(/^(N\/A|—)$/);
       await expect(card.getByTestId("rating-limits")).toBeVisible();
       await expect(card.getByTestId("rating-scale")).toHaveCount(0);
     }
@@ -95,14 +95,31 @@ test("Score immediately precedes Effort and all seven letters have evidence card
   await expect(card).toHaveCount(0);
 });
 
-test("Vision uses only measured peers and the exact window cannot set a letter", () => {
+test("direct Vision results take precedence, with independent Arena rank as a fallback", () => {
   const scores = market.flatMap((m) => m.bench?.values.lmarena_vision ?? []);
   for (const m of market) {
     const elo = m.bench?.values.lmarena_vision;
-    expect(m.tiers.multimodal).toBe(elo == null ? null : rankBreakdown(elo, scores, RANK_DERIVATION.coding!).letter);
+    const sheet = visionEvidence(m.vision_run);
+    const rank = elo == null ? null : rankBreakdown(elo, scores, RANK_DERIVATION.coding!).letter;
+    expect(m.tiers.multimodal).toBe(sheet?.letter ?? rank);
+    const fallback = gradeEvidence({ ...m, vision_run: undefined }, "multimodal", market);
+    expect(fallback.kind === "rank" ? fallback.letter : null).toBe(rank);
     const evidence = gradeEvidence({ ...m, context_window: 10 }, "long-context", market);
     expect(evidence.kind === "long" ? evidence.letter : null).toEqual(m.tiers["long-context"]);
   }
+});
+
+test("Vision grades require three complete integer components, eight points each", () => {
+  const run = { model: "vendor/test", date: "2026-12-22", effort: "low" };
+  for (const [shapes, letter] of [[8, "S"], [7, "S"], [6, "A"], [5, "A"], [4, "B"], [0, "C"]] as const) {
+    expect(visionEvidence({ ...run, runs: [{ bars: 8, table: 8, shapes }] }))
+      .toMatchObject({ correct: 16 + shapes, total: 24, letter });
+  }
+  for (const shapes of [9, -1, 1.5, NaN]) {
+    expect(visionEvidence({ ...run, runs: [{ bars: 8, table: 8, shapes }] })).toBeNull();
+  }
+  expect(visionEvidence({ ...run, runs: [] })).toBeNull();
+  expect(visionEvidence({ ...run, runs: [{ bars: 0, table: 0, shapes: 0 }] })?.letter).toBe("D");
 });
 
 test("long context requires all six distinct runs and grades the unrounded share of hits", () => {
@@ -120,20 +137,54 @@ test("long context requires all six distinct runs and grades the unrounded share
   }
 });
 
-test("capacity and both measured grades sort missing results last both ways", async ({ page }) => {
+test("Window is absent and both measured grades sort missing results last both ways", async ({ page }) => {
   await page.goto("/");
-  for (const [label, cell] of [["Window", '[data-testid="context-window"]'], ["Vision", '[data-category="multimodal"]'],
+  await expect(page.getByRole("button", { name: "Window", exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("context-window")).toHaveCount(0);
+  await expect(page.getByTestId("rating-cell").filter({ hasText: "Unmeasured" })).toHaveCount(0);
+  for (const [label, cell] of [["Vision", '[data-category="multimodal"]'],
     ["Long-context", '[data-category="long-context"]']]) {
     for (const dir of [-1, 1]) {
-      await page.getByRole("button", { name: label === "Window" ? label : "Sort by " + label, exact: true }).click();
+      await page.getByRole("button", { name: "Sort by " + label, exact: true }).click();
       const texts = await page.getByTestId("model-row").locator(cell).allTextContents();
-      const numbers = texts.map((x) => label === "Window" ? Number(x.replaceAll(",", "")) : "DCBAS".indexOf(x));
+      const numbers = texts.map((x) => "DCBAS".indexOf(x));
       const values = numbers.filter((n) => n >= 0);
       expect(values.length).toBeGreaterThan(0);
       expect(numbers.slice(0, values.length)).toEqual(values.sort((a, b) => dir * (a - b)));
     }
   }
-  await page.getByRole("button", { name: "Window", exact: true }).click();
   await page.getByTestId("view-benchmarks").click();
   await expect(page.getByRole("columnheader", { name: /^ECI/ })).toHaveAttribute("aria-sort", "descending");
+});
+
+test("visual evidence distinguishes a tested sheet from an unsupported input and partial logs", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByTestId("rating-card");
+  for (const [model, category] of [
+    [market.find((m) => !m.superseded_by && m.vision_run), "multimodal"],
+    [market.find((m) => !m.superseded_by && m.text_only), "multimodal"],
+    [market.find((m) => !m.superseded_by && m.long_partial?.length), "long-context"],
+  ] as const) {
+    if (!model) continue;
+    const row = page.locator(`[data-testid="model-row"][data-model-id="${model.id}"]`);
+    const badge = row.locator(`[data-category="${category}"]`);
+    await badge.hover();
+    await expect(card).toBeVisible();
+    if (category === "long-context") {
+      await expect(badge).toHaveText("—");
+      await expect(card).toContainText(`${model.long_partial!.length} of 6`);
+      await expect(card.getByTestId("rating-scale")).toHaveCount(0);
+    } else if (model.text_only) {
+      await expect(badge).toHaveText("N/A");
+      await expect(card).toContainText("accepts text only");
+    } else {
+      await expect(card).toContainText("scored 24/24");
+      const link = card.getByRole("link", { name: "same test image" });
+      await expect(link).toHaveAttribute("href", "/vision-sheet.png");
+      const response = await page.request.get("/vision-sheet.png");
+      expect(response.headers()["content-type"]).toContain("image/png");
+    }
+    await page.mouse.move(1, 1);
+    await expect(card).toHaveCount(0);
+  }
 });

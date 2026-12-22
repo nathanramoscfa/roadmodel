@@ -6,7 +6,8 @@
 // bundle — the same pattern as lib/api-providers.ts and lib/subscriptions.ts.
 import catalog from "@/data/catalog.json";
 import longSnapshot from "@/data/long-context.json";
-import { longEvidence, type LongRun } from "./long-context";
+import visionSnapshot from "@/data/vision.json";
+import { longEvidence, visionEvidence, type LongRun, type VisionRun } from "./test-grades";
 import contextWindows from "@/data/context-windows.json";
 import benchmarks from "@/data/benchmarks.json";
 import { effortGradeInputs, gradeRuns } from "@/lib/grade-inputs";
@@ -117,7 +118,10 @@ interface RawBench {
 }
 const BENCH = (benchmarks as { models?: Record<string, RawBench> }).models ?? {};
 
-const LONG_RESULTS = longSnapshot as { models: Record<string, LongRun>; incomplete?: Record<string, string> };
+const LONG_RESULTS = longSnapshot as { models: Record<string, LongRun>; incomplete?: Record<string, string>; partial?: Record<string, LongRun["runs"]> };
+const VISUAL_TESTS = visionSnapshot as { models: Record<string, VisionRun>; text_only: string[] };
+// Cursor documents Composer 2.5 separately from the public API routes.
+const TEXT_ONLY = new Set([...VISUAL_TESTS.text_only, "composer-2.5"]);
 const VISION_DATE = (benchmarks as { source_dates?: { lmarena_vision?: string } }).source_dates?.lmarena_vision;
 const GRADE_RUNS = gradeRuns(BENCH);
 const INDEX_KEY = "eci";
@@ -353,6 +357,9 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
   const models = liveModels(now);
   const benches = new Map(models.map((m) => [m.id, benchRowFor(m.id)]));
   const vision = [...benches.values()].flatMap((row) => row?.values.lmarena_vision ?? []);
+  const sheets = new Map(models.map(({ id }) => [id, visionEvidence(VISUAL_TESTS.models[id])]));
+  const completed = [...sheets.values()].filter((s) => s != null);
+  const perfect = completed.filter((s) => s.correct === s.total).length;
   const rows: ModelRow[] = models.map((m) => {
     const prose = m.headline_benchmarks ?? "";
     // src/roadmodel/estimate.py can record a price-based speed fallback.
@@ -364,6 +371,8 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
     ) ? speedGuess : undefined;
     const bench = benches.get(m.id) ?? null;
     const elo = bench?.values.lmarena_vision;
+    const sheet = VISUAL_TESTS.models[m.id];
+    const visual = sheets.get(m.id);
     const log = LONG_RESULTS.models[m.id];
     const tested = longEvidence(log);
     const measured = bench?.values.eci ?? null;
@@ -386,12 +395,18 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       // legacy selector's broader task eligibility tiers.
       tiers: {
         ...m.tiers as Record<Category, Rating>,
-        multimodal: elo == null ? null : rankLetter(elo, vision, RANK_DERIVATION.multimodal!),
+        multimodal: visual?.letter ?? (elo == null ? null : rankLetter(elo, vision, RANK_DERIVATION.multimodal!)),
         "long-context": tested?.letter ?? null,
       },
       long_run: tested ? log : undefined,
       long_incomplete: LONG_RESULTS.incomplete?.[m.id],
-      vision_source: { date: VISION_DATE, name: BENCH[m.id]?.lmarena_names?.vision },
+      long_partial: LONG_RESULTS.partial?.[m.id],
+      text_only: !visual && elo == null && TEXT_ONLY.has(m.id),
+      vision_run: visual ? sheet : undefined,
+      vision_source: {
+        date: VISION_DATE, name: BENCH[m.id]?.lmarena_names?.vision,
+        tested: completed.length, perfect,
+      },
       jurisdiction: m.jurisdiction,
       open_weights: OPEN_WEIGHTS.has(m.id),
       context_window: (contextWindows.models as Record<string, number>)[m.id] ?? null,

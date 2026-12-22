@@ -305,10 +305,10 @@ function Ratings({ column }: { column: ColumnView }) {
                 "inline-flex h-5 w-5 items-center justify-center rounded text-[11px] font-bold " +
                 (r ? ratingBadge(r, basis) : FAINT)
               }
-              title={`${CATEGORY_DEFS[cat].fullName} · ${r ? r + at + " (" + basis + ")" : "Unmeasured"}`}
+              title={`${CATEGORY_DEFS[cat].fullName} · ${r ? r + at + " (" + basis + ")" : cat === "multimodal" && row.text_only ? "Text only" : "No complete test"}`}
               data-basis={basis}
             >
-              {r ?? "—"}
+              {r ?? (cat === "multimodal" && row.text_only ? "N/A" : "—")}
             </span>
           </span>
         );

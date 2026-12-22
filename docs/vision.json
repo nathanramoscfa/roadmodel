@@ -1,0 +1,291 @@
+{
+  "incomplete": {},
+  "models": {
+    "claude-fable-5.2": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "anthropic/claude-fable-5.2",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "claude-haiku-5-5": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "anthropic/claude-haiku-5.5",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "claude-opus-5-5": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "anthropic/claude-opus-5.5",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "claude-sonnet-5-5": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "anthropic/claude-sonnet-5.5",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "deepseek-flash": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "gemini-3.5-flash-lite": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-3.5-flash-lite",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 1,
+          "table": 8
+        }
+      ]
+    },
+    "gemini-3.8-flash": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-3.8-flash",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "gemini-4-carbon": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-4-carbon",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "gemini-4-hydrogen": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-4-hydrogen",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "gemini-4-neon": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-4-neon",
+      "runs": [
+        {
+          "bars": 8,
+          "output_limit": 4096,
+          "retry": true,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "gemini-helium": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "google/gemini-helium",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "glm-5.3-flash": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "z-ai/glm-5.3-flash",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "gpt-6-luna": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "openai/gpt-6-luna",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 6,
+          "table": 8
+        }
+      ]
+    },
+    "gpt-6.1-terra": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "openai/gpt-6.1-terra",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "gpt-6.2-sol": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "openai/gpt-6.2-sol",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "gpt-6.3-astra": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "openai/gpt-6.3-astra",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "grok-4.7": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "x-ai/grok-4.7",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "kimi-k2.7-code": {
+      "date": "2026-12-22",
+      "effort": "default",
+      "model": "moonshotai/kimi-k2.7-code",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "kimi-k3": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "moonshotai/kimi-k3",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "mistral-large-4": {
+      "date": "2026-12-22",
+      "effort": "default",
+      "model": "mistralai/mistral-large-4-0",
+      "runs": [
+        {
+          "bars": 8,
+          "output_limit": 4096,
+          "retry": true,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "mistral-small-4": {
+      "date": "2026-12-22",
+      "effort": "none",
+      "model": "mistralai/mistral-small-2603",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 1,
+          "table": 6
+        }
+      ]
+    },
+    "muse-spark-1.3": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "meta/muse-spark-1.3",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    },
+    "muse-wonder": {
+      "date": "2026-12-22",
+      "effort": "low",
+      "model": "meta/muse-wonder",
+      "runs": [
+        {
+          "bars": 8,
+          "shapes": 8,
+          "table": 8
+        }
+      ]
+    }
+  },
+  "protocol": "visual-sheet-v1",
+  "text_only": [
+    "glm-5.3",
+    "gpt-oss-120b",
+    "gpt-oss-20b"
+  ]
+}
