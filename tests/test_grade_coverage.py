@@ -66,6 +66,9 @@ def test_refresh_is_observed_by_merger_and_health_check() -> None:
     name = next(
         line.removeprefix("name: ") for line in producer.splitlines() if line.startswith("name: ")
     )
+    # Two completed dry runs with a literal "+" in both names never
+    # triggered the merger. Keep the event name free of pattern syntax.
+    assert name.replace(" ", "").isalnum()
     assert f"      - {name}\n" in (workflows / "merge-refresh.yml").read_text()
     assert producer.index("python update/split_identity.py") < producer.index(
         "grade_coverage.py --base-docs"

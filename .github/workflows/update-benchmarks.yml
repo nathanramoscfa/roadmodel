@@ -1,5 +1,5 @@
 # .github/workflows/update-benchmarks.yml
-name: Update benchmark layer (Epoch AI + LMArena)
+name: Update open benchmarks
 
 # Refreshes docs/benchmarks.json — the structured, open-licensed (CC-BY 4.0)
 # numbers the /models page shows next to (and instead of mining from) the
