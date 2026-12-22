@@ -196,29 +196,15 @@ async function main() {
   console.log(`[sync-catalog] copied the keyless agreement record → ${path.relative(webRoot, KEYLESS_EVAL_DEST)}`);
 
   const windows = await readFile(path.join(repoRoot, "docs", "context-windows.json"), "utf8");
-  const capacities = JSON.parse(windows).models;
+  const { models: capacities, image_input: images } = JSON.parse(windows);
+  if (!images || typeof images !== "object" || Array.isArray(images) ||
+      !Object.values(images).every((v) => typeof v === "boolean")) {
+    throw new Error("Invalid image input capabilities");
+  }
   if (!capacities || !Object.values(capacities).every((n) => Number.isSafeInteger(n) && n > 0)) {
     throw new Error("Invalid context-window sizes");
   }
   await writeFile(path.join(DEST_DIR, "context-windows.json"), windows, "utf8");
-  for (const [file, protocol] of [["long-context.json", "records-v1"], ["vision.json", "visual-sheet-v1"]]) {
-    const raw = await readFile(path.join(repoRoot, "docs", file), "utf8");
-    const snapshot = JSON.parse(raw);
-    if (snapshot.protocol !== protocol || !snapshot.models || typeof snapshot.models !== "object" || Array.isArray(snapshot.models)) {
-      throw new Error(`Invalid measurements in ${file}`);
-    }
-    await writeFile(path.join(DEST_DIR, file), raw, "utf8");
-  }
-
-  const progressive = await readFile(path.join(repoRoot, "docs", "progressive.json"), "utf8");
-  const challenges = JSON.parse(progressive);
-  for (const test of [challenges.vision, challenges.long]) {
-    if (challenges.protocol !== "progressive-v1" || !test?.levels || !Number.isInteger(test.active) ||
-        test.active < 0 || test.active > 4 || (test.active && !test.levels[test.active]?.models)) {
-      throw new Error("Invalid progressive benchmark level");
-    }
-  }
-  await writeFile(path.join(DEST_DIR, "progressive.json"), progressive, "utf8");
 
   let tokensRaw;
   try {

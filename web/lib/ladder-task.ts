@@ -10,8 +10,21 @@
 // Pure: safe to import from client components and from the edge.
 
 import type { LadderTask } from "./api";
-import { CATEGORY_DEFS, type Category } from "./catalog-fields";
+import { CATEGORY_DEFS } from "./catalog-fields";
 import { KEYLESS_CATEGORIES, KEYLESS_COMPLEXITIES, type KeylessComplexity } from "./keyless";
+
+// Task requirements also include inputs that do not have a quality grade.
+export const TASK_DEFS = {
+  ...CATEGORY_DEFS,
+  multimodal: {
+    label: "Multimodal",
+    definition: "Interpret images, diagrams or other media alongside text.",
+  },
+  "long-context": {
+    label: "Long-context",
+    definition: "Read and connect information across long documents or conversations.",
+  },
+};
 
 const COMPLEXITY_LABEL: Record<KeylessComplexity, string> = {
   low: "Low",
@@ -30,8 +43,7 @@ export function parseLadderTask(value: unknown): LadderTask | null {
 }
 
 export function categoryLabel(category: string): string {
-  if (category === "multimodal") return "Multimodal";
-  return CATEGORY_DEFS[category as Category]?.label ?? category;
+  return TASK_DEFS[category as keyof typeof TASK_DEFS]?.label ?? category;
 }
 
 export function complexityLabel(complexity: string): string {

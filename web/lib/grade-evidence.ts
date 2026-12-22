@@ -5,27 +5,17 @@ import {
   CATEGORY_FIGURE, COMPOSITE_DERIVATION, DERIVATION_BANDS, RANK_DERIVATION,
   SPEED_BANDS, compositeBreakdown, rankBreakdown, type BenchKey, type RatingRow,
 } from "./benchmark-grid";
-import { longEvidence, visionEvidence } from "./test-grades";
 import { ratingBasis, type Category, type ModelRow } from "./catalog-fields";
 
 export function gradeBasis(m: ModelRow, cat: Category, level?: string) {
-  if ((cat === "multimodal" || cat === "long-context") && m.challenges?.[cat]?.result) return "measured";
-  if (cat === "multimodal" && visionEvidence(m.vision_run)) return "measured";
-  if (cat === "long-context") return ratingBasis(cat, !!longEvidence(m.long_run));
-  if (level) return ratingBasis(cat, m.tiers_by_effort_measured?.[level]?.includes(cat) ?? false);
+  if (level) return ratingBasis(m.tiers_by_effort_measured?.[level]?.includes(cat) ?? false);
   if (cat === "speed" && m.speed_from_host) return "estimated";
   const keys = COMPOSITE_DERIVATION[cat]?.parts ?? [CATEGORY_FIGURE[cat]];
-  return ratingBasis(cat, keys.every((key) => key != null && m.bench?.values[key] != null));
+  return ratingBasis(keys.every((key) => key != null && m.bench?.values[key] != null));
 }
 
 export function gradeEvidence(m: ModelRow, cat: Category, market: readonly RatingRow[], level?: string) {
   const basis = gradeBasis(m, cat, level);
-  if (basis === "unmeasured") return { kind: "unmeasured" } as const;
-  const challenge = (cat === "multimodal" || cat === "long-context") && m.challenges?.[cat]?.result;
-  if (challenge) return challenge;
-  if (cat === "long-context") return longEvidence(m.long_run)!;
-  const visual = cat === "multimodal" && visionEvidence(m.vision_run);
-  if (visual) return visual;
   const composite = COMPOSITE_DERIVATION[cat];
   const key = CATEGORY_FIGURE[cat];
   const keys = composite?.parts ?? (key ? [key] : []);

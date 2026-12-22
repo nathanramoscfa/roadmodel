@@ -12,9 +12,8 @@ import { AlertTriangle, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import type { LadderTask } from "@/lib/api";
-import { CATEGORY_DEFS, type Category } from "@/lib/catalog-fields";
 import { fundedZero, type LadderView } from "@/lib/ladder-view";
-import { categoryLabel, complexityLabel } from "@/lib/ladder-task";
+import { categoryLabel, complexityLabel, TASK_DEFS } from "@/lib/ladder-task";
 import type { BudgetPriority } from "@/lib/profile";
 import type { PicksData } from "@/lib/recommend-picks";
 import { BenchmarkReference } from "./BenchmarkReference";
@@ -29,10 +28,10 @@ const CHIP =
 
 // What the task was read as: the classification the picks were ranked for.
 export function TaskChips({ task }: { task: LadderTask }) {
-  const category = CATEGORY_DEFS[task.category as Category];
+  const description = TASK_DEFS[task.category as keyof typeof TASK_DEFS]?.definition;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5" data-testid="ladder-task">
-      <span className={CHIP} title={category?.definition} data-testid="ladder-task-category">
+      <span className={CHIP} title={description} data-testid="ladder-task-category">
         {categoryLabel(task.category)}
       </span>
       <span className={CHIP} data-testid="ladder-task-complexity">
@@ -213,8 +212,8 @@ export function LadderResult({
                 it on.
               </p>
               <p>
-                The seven ratings cover coding, planning, agentic work, vision, long context, knowledge and speed.
-                Filled letters mark measurements and dashed outlines mark estimates. A dash means unmeasured. The{" "}
+                The five ratings cover coding, planning, agentic work, knowledge and speed.
+                Filled letters mark measurements and dashed outlines mark estimates. The{" "}
                 <Link href="/#how-to-read" className="font-medium text-brand-accent hover:underline">
                   catalog key
                 </Link>{" "}

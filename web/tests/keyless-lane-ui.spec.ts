@@ -34,7 +34,9 @@ test("signed out: the chooser opens on Quick pick, and its form returns three ex
 
   const form = page.getByTestId("quick-pick-form");
   await expect(form).toBeVisible();
-  // The seven task types, each with its one-line description.
+  // The seven tasks include two input requirements without catalog grades.
+  await expect(form.getByRole("radio", { name: /^Multimodal/ })).toBeVisible();
+  await expect(form.getByRole("radio", { name: /^Long-context/ })).toBeVisible();
   await expect(form.getByRole("radio", { name: /Coding/ })).toBeChecked();
   await expect(form).toContainText("Writing, refactoring, and debugging code across languages.");
   await expect(form.locator('input[name="category"]')).toHaveCount(7);

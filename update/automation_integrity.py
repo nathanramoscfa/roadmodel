@@ -486,8 +486,15 @@ def context_windows(base: str, proposed: str, known: set[str]) -> None:
     old, new = json.loads(base), json.loads(proposed)
     if not isinstance(new, dict) or new.keys() != old.keys():
         raise ValueError("context_windows_structure")
-    if any(new[key] != old[key] for key in new if key != "models"):
+    if any(new[key] != old[key] for key in new if key not in {"models", "image_input"}):
         raise ValueError("context_windows_fixed_field")
+    images = new.get("image_input", {})
+    if (
+        not isinstance(images, dict)
+        or not images.keys() <= known | old.get("image_input", {}).keys()
+        or any(type(v) is not bool for v in images.values())
+    ):
+        raise ValueError("context_windows_image_input")
     rows = new["models"]
     if not isinstance(rows, dict) or not rows.keys() <= known | old["models"].keys():
         raise ValueError("context_windows_identity")

@@ -2,7 +2,7 @@
 //
 // The "How to read this" cheat sheet for /models: the two definitions readers
 // trip on (the cost/quality frontier and the blended price), then the S→D
-// rating scale, the seven rating categories, the cost-tier boundaries, the
+// rating scale, the five rating categories, the cost-tier boundaries, the
 // jurisdiction codes, and open vs closed weights — using the same badge colors as the table. It sits below
 // the table and the chart (the page leads with the catalog itself), and the
 // table's caption links here. A native <details> disclosure (open by default),
@@ -146,9 +146,7 @@ export function CatalogLegend({ id }: { id?: string }) {
             dashed-outline letter{" "}
             <span className={BADGE + " " + ESTIMATED_BADGE + " " + RATING_OUTLINE_COLORS.A}>A</span>{" "}
             is <em>estimated</em> from launch results or earlier versions. Where these give
-            no result the estimate stops at {ESTIMATE_CEILING}. Vision tests charts, tables and shapes.
-            Long ctx tests accuracy on synthetic logs. <strong>N/A</strong> marks text-only routes.
-            A dash means the model has no complete test. Hover a cell to see the evidence. A <strong>New</strong>{" "}
+            no result the estimate stops at {ESTIMATE_CEILING}. Hover a cell to see the evidence. A <strong>New</strong>{" "}
             tag marks a model released in the last {NEW_RELEASE_DAYS} days (or, before open
             benchmarks list it, added to this catalog in that time) and clears on its own.
             The <strong>ECI</strong> column is Epoch AI&rsquo;s cross-benchmark capability index; hover it for the
@@ -177,7 +175,7 @@ export function CatalogLegend({ id }: { id?: string }) {
 
         {/* Categories */}
         <div>
-          <h3 className={SECTION_HEADING}>The seven categories</h3>
+          <h3 className={SECTION_HEADING}>The five categories</h3>
           <dl className="mt-2 space-y-1 text-sm">
             {CATEGORY_ORDER.map((cat) => (
               <div key={cat} className="flex gap-2">

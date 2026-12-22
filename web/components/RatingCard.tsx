@@ -5,7 +5,6 @@ import {
 } from "@/lib/benchmark-grid";
 import { CATEGORY_DEFS, formatPrice, ratingBadge, type Category, type ModelRow, type Rating } from "@/lib/catalog-fields";
 import { gradeBasis, gradeEvidence, type GradeEvidence } from "@/lib/grade-evidence";
-import { CHECKS, LOG_TASKS, ACCURACY_BANDS, TASK_LABELS } from "@/lib/test-grades";
 import { effortWord } from "@/lib/pick-effort";
 
 const strong = "text-brand-slate-900 dark:text-brand-slate-50";
@@ -28,16 +27,14 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-type Numeric = Exclude<GradeEvidence, { kind: "unmeasured" | "missing" }>;
+type Numeric = Exclude<GradeEvidence, { kind: "missing" }>;
 function Scale({ evidence: e }: { evidence: Numeric }) {
   const thresholds = e.kind === "rank"
     ? e.bands.map(({ letter, limit }) => ({ letter, cutoff: "<" + pct(limit / RANK_OUT_OF) }))
     : e.kind === "gap"
       ? DERIVATION_BANDS.map(({ letter, max }) => ({ letter, cutoff: "≤" + max }))
-      : e.kind === "long" || e.kind === "vision" || e.kind === "challenge"
-        ? ACCURACY_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least + "%" }))
-        : SPEED_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least }));
-  const unit = e.kind === "rank" ? "Position from the top" : e.kind === "gap" ? "ECI gap in points" : e.kind === "long" || e.kind === "vision" || e.kind === "challenge" ? "Correct answers" : "Output tokens per second";
+      : SPEED_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least }));
+  const unit = e.kind === "rank" ? "Position from the top" : e.kind === "gap" ? "ECI gap in points" : "Output tokens per second";
   return (
     <div className="mt-3" data-testid="rating-scale">
       <p className="mb-1 text-[11px]">{unit} · first matching grade wins</p>
@@ -86,10 +83,7 @@ function RankMath({ evidence: e, cat }: {
             </p>
           </>
         ) : (
-          cat === "multimodal" ? (
-            <p>People compare pairs of answers to the same image prompt. A higher Elo means
-              people more often preferred this model’s answer. We rank models with Vision scores only.</p>
-          ) : <p>LMArena Agent compares multi-step task performance. We rank the normalized scores
+          <p>LMArena Agent compares multi-step task performance. We rank the normalized scores
             from highest to lowest. Negative scores are possible.</p>
         )}
       </div>
@@ -111,119 +105,12 @@ function RankMath({ evidence: e, cat }: {
   );
 }
 
-function VisionMath({ evidence: e, stats }: {
-  evidence: Extract<GradeEvidence, { kind: "vision" }>; stats: ModelRow["vision_source"];
-}) {
-  return (
-    <>
-      <div className={panel}>
-        <Line label="Roadmodel visual test">{e.date} · {e.effort === "none" ? "reasoning off" : e.effort + " effort"}</Line>
-        <p>Every model reads the <a href="/vision-sheet.png" target="_blank" rel="noreferrer"
-          className="font-medium text-brand-accent underline">same test image</a>. Each exact answer earns one point.</p>
-        <Line label="Read bar heights">{e.bars} / {CHECKS}</Line>
-        <Line label="Look up table cells">{e.table} / {CHECKS}</Line>
-        <Line label="Count shapes and colors">{e.shapes} / {CHECKS}</Line>
-        <p className={"font-semibold " + strong} data-testid="rating-calculation">
-          ({e.bars} + {e.table} + {e.shapes}) ÷ {e.total} {e.correct * 100 % e.total === 0 ? "=" : "≈"} {pct(e.correct / e.total)} → {e.letter}
-        </p>
-      </div>
-      <p className="mt-2" data-testid="rating-limits">
-        {e.retry && <>We retried an incomplete response with a larger output limit. </>}
-        {stats && <strong>{stats.perfect} of {stats.tested} tested models scored 24/24. </strong>}
-        One image tests basic visual reading. A perfect score tells us little about harder images or photographs.
-      </p>
-    </>
-  );
-}
-
-function LongMath({ evidence: e, window }: {
-  evidence: Extract<GradeEvidence, { kind: "long" }>; window?: number | null;
-}) {
-  const max = Math.max(...e.groups.flatMap((g) => g.samples.map((s) => s.tokens)));
-  return (
-    <>
-      <div className={panel}>
-        <Line label="Roadmodel Records v1">{e.date} · {e.effort} effort</Line>
-        <p>All models read the same logs. Each cell shows exact matches out of eight,
-          then the input tokens counted by this model’s provider.</p>
-        <table className="w-full text-right text-[11px]">
-          <thead><tr>
-            <th className="text-left">Task</th>
-            {e.groups.map((g, i) => <th key={g.target}>{i ? "Long log" : "Short log"}</th>)}
-          </tr></thead>
-          <tbody>
-            {LOG_TASKS.map((key, i) => (
-              <tr key={key}>
-                <th scope="row" className="text-left font-medium">{TASK_LABELS[key]}</th>
-                {e.groups.map(({ samples, target }) => (
-                  <td key={target} className="py-0.5">
-                    <strong className={strong}>{samples[i].correct}/{CHECKS}</strong>
-                    <span className="block">{samples[i].tokens.toLocaleString("en-US")} tok</span>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className={"font-semibold " + strong} data-testid="rating-calculation">
-          {e.correct} ÷ {e.total} {e.correct * 100 % e.total === 0 ? "=" : "≈"} {pct(e.correct / e.total)} → {e.letter}
-        </p>
-      </div>
-      <p className="mt-2" data-testid="rating-limits">
-        {e.retries > 0 && <>We retried {e.retries} incomplete {e.retries === 1 ? "response" : "responses"} with a higher output limit. </>}
-        The longest test used {max.toLocaleString("en-US")} tokens.
-        {window && <> The listed window holds {window.toLocaleString("en-US")} tokens.</>} Results describe
-        these six logs only. Equal scores can hide differences on longer or harder tasks.
-      </p>
-    </>
-  );
-}
-
-function ChallengeMath({ evidence: e, window, pilot = false }: {
-  evidence: Extract<GradeEvidence, { kind: "challenge" }>; window?: number | null; pilot?: boolean;
-}) {
-  const labels = e.vision ? ["Chart", "Register", "Map"] : ["Links", "Updates"];
-  return (
-    <div className={panel} data-testid={pilot ? "rating-pilot" : "rating-challenge"}>
-      <Line label={(pilot ? "Pilot" : "Roadmodel") + " · Level " + e.level}>{e.date} · {e.effort} effort</Line>
-      <p>{e.vision
-        ? `Move down ${e.level} chart marker${e.level === 1 ? "" : "s"}, then read that series in another week. Follow ${e.level + 1} steps in the register and on the map.`
-        : `Follow ${e.level + 2} links per answer. In the update task, use the last of ${e.level + 3} values at each step.`}
-        {" "}Each column of answers is out of four.</p>
-      <table className="w-full text-right text-[11px]">
-        <thead><tr><th className="text-left">Form</th>
-          {!e.vision && <th>Input tokens</th>}
-          {labels.map((l) => <th key={l}>{l}</th>)}<th>Total</th>
-        </tr></thead>
-        <tbody>{e.runs.map((r) => (
-          <tr key={r.form + "-" + r.target}>
-            <th scope="row" className="text-left font-medium">{r.form === 1 ? "A" : "B"}{!e.vision && (r.target === 4096 ? " · Short" : " · Long")}</th>
-            {!e.vision && <td>{r.tokens.toLocaleString("en-US")}</td>}
-            {r.parts.map((n, i) => <td key={labels[i]}>{n}</td>)}
-            <td className={strong}>{r.correct}</td>
-          </tr>
-        ))}</tbody>
-      </table>
-      <p className={"font-semibold " + strong} data-testid={pilot ? "pilot-calculation" : "rating-calculation"}>
-        ({e.runs.map((r) => r.correct).join(" + ")}) ÷ {e.total} {e.correct * 100 % e.total === 0 ? "=" : "≈"} {pct(e.correct / e.total)}
-        {!pilot && <> → {e.letter}</>}
-      </p>
-      {pilot && <p>This harder trial has no weight in the grade. We check whether both forms consistently separate tied models across the comparison group.</p>}
-      {e.runs.some((r) => r.retry) && <p>We retried incomplete responses. Every complete response counts.</p>}
-      {!pilot && !e.vision && window && <p>The {window.toLocaleString("en-US")}-token window is capacity. Only the four logs above count toward accuracy.</p>}
-    </div>
-  );
-}
-
 export function RatingCard({ model: m, category: cat, rating, market, level }: {
-  model: ModelRow; category: Category; rating: Rating | null; market: readonly RatingRow[]; level?: string;
+  model: ModelRow; category: Category; rating: Rating; market: readonly RatingRow[]; level?: string;
 }) {
-  const challenge = (cat === "multimodal" || cat === "long-context") ? m.challenges?.[cat] : undefined;
   const basis = gradeBasis(m, cat, level);
   const e = gradeEvidence(m, cat, market, level);
-  const elos = cat === "multimodal" ? market.flatMap((r) => r.bench?.values.lmarena_vision ?? []) : [];
-  const elo = m.bench?.values.lmarena_vision;
-  const calculated = e.kind !== "missing" && e.kind !== "unmeasured";
+  const calculated = e.kind !== "missing";
   const inputs = COMPOSITE_DERIVATION[cat]?.parts ?? (e.kind === "gap" ? ["eci" as const]
     : e.kind === "rank" && e.key ? [e.key] : []);
   return (
@@ -231,49 +118,11 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className={"text-sm font-semibold " + strong}>{m.name}{level && ` · ${effortWord(level)}`}</div>
-          <span>{CATEGORY_DEFS[cat].fullName} · {basis === "measured" ? "Measured" : basis === "unmeasured" ? (cat === "multimodal" && m.text_only ? "Text only" : "No complete test") : "Estimated"}</span>
+          <span>{CATEGORY_DEFS[cat].fullName} · {basis === "measured" ? "Measured" : "Estimated"}</span>
         </div>
         {rating && <span className={"px-3 py-1.5 rounded text-base font-bold " + ratingBadge(rating, basis)}>{rating}</span>}
       </div>
       <div data-testid="rating-evidence">
-        {e.kind === "challenge" && <ChallengeMath evidence={e} window={m.context_window} />}
-        {e.kind === "vision" && <VisionMath evidence={e} stats={m.vision_source} />}
-        {cat === "multimodal" && elo != null && (e.kind === "vision" || e.kind === "challenge") && (
-          <div className={panel}>
-            <Line label="LMArena Vision">{elo} Elo · #{1 + elos.filter((v) => v > elo).length} of {elos.length}</Line>
-            <p>{m.vision_source?.name ?? "Arena Vision"} · {m.vision_source?.date}</p>
-            <p>Arena measures human preferences on image prompts. It has no weight in this test score.</p>
-          </div>
-        )}
-        {e.kind === "unmeasured" && (
-          <div className={panel} data-testid="rating-limits">
-            {cat === "multimodal"
-              ? <p>{m.text_only
-                  ? "This model’s listed route accepts text only. The image test does not apply."
-                  : "There is no complete image test or Arena Vision score for this model."}</p>
-              : <p>No complete {challenge?.active ? "level " + challenge.active : "Records v1"} result for this model.{" "}
-                {m.long_incomplete === "length" ? "The model hit the output limit before finishing."
-                  : m.long_incomplete === "invalid" ? "A response failed the format or comparability checks."
-                  : m.long_incomplete === "unavailable" ? "The test route did not return a usable response."
-                  : m.id === "composer-2.5" ? "Composer 2.5 has no direct route for these tests."
-                  : challenge?.active ? "We need answers on both forms at this level." : "We need answers to all 48 questions across six logs."}
-                {m.context_window && <> Its {m.context_window.toLocaleString("en-US")}-token window describes how much text fits. Accuracy needs a separate test.</>}</p>}
-            {cat === "long-context" && m.long_partial?.length && (
-              <>
-                <Line label="Logs completed">{m.long_partial.length} of 6</Line>
-                {m.long_partial.map((r) => (
-                  <Line key={r.target + r.task} label={TASK_LABELS[r.task as keyof typeof TASK_LABELS]}>
-                    {r.correct}/{CHECKS} · {r.tokens.toLocaleString("en-US")} tokens
-                  </Line>
-                ))}
-                <p>All six logs are required for a comparable grade.</p>
-              </>
-            )}
-            <p>We leave this model out of the grade comparison.</p>
-          </div>
-        )}
-        {challenge?.pilot && <ChallengeMath evidence={challenge.pilot} pilot />}
-        {e.kind === "long" && <LongMath evidence={e} window={m.context_window} />}
         {e.kind === "missing" && (
           <div className={panel} data-testid="rating-limits">
             <Line label="Usual benchmark">{evidenceLabel(cat)}</Line>
@@ -311,10 +160,6 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
                 : "We place the model’s launch benchmarks on the same scale as measured results."}
             {" "}Only this model’s estimate enters the comparison.
           </p>
-        )}
-        {e.kind === "rank" && cat === "multimodal" && (
-          <p className="mt-2">The visual test has no complete result. This grade uses Arena rank
-            {m.vision_source?.date && <> from {m.vision_source.date}</>}.</p>
         )}
         {e.kind === "rank" && <RankMath cat={cat} evidence={e} />}
         {e.kind === "gap" && (

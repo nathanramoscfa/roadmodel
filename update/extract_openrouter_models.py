@@ -23,7 +23,8 @@ With ``--context-windows PATH`` it also writes each catalogued model's context
 window (OpenRouter's ``context_length``, the largest of its routes) to PATH,
 docs/context-windows.json in the catalog cron: the scorer leaves out a model
 whose window cannot hold the material a task gives it to read. A model
-OpenRouter stops listing keeps its last known window.
+OpenRouter stops listing keeps its last known window. The same feed records
+image input support for the catalog details, independently of any grades.
 """
 
 from __future__ import annotations
@@ -157,9 +158,29 @@ def context_windows(
     return dict(sorted(out.items()))
 
 
-def write_context_windows(path: Path, windows: dict[str, int]) -> bool:
-    """Merge ``windows`` into the file at ``path`` (a model no longer listed
-    keeps its last known window); True when the file changed."""
+def image_inputs(
+    entries: list[dict[str, Any]], selector_text: str, exceptions: dict[str, str]
+) -> dict[str, bool]:
+    """One image route confirms support. Report no support only if every route says so."""
+    supported: set[str] = set()
+    specified: set[str] = set()
+    unknown: set[str] = set()
+    for mid, entry in map_entries(entries, selector_text, exceptions):
+        arch = entry.get("architecture")
+        modes = arch.get("input_modalities") if isinstance(arch, dict) else None
+        if not isinstance(modes, list) or "text" not in modes:
+            unknown.add(mid)
+            continue
+        specified.add(mid)
+        if "image" in modes:
+            supported.add(mid)
+    return {mid: mid in supported for mid in sorted(supported | (specified - unknown))}
+
+
+def write_context_windows(
+    path: Path, windows: dict[str, int], images: dict[str, bool] | None = None
+) -> bool:
+    """Keep last known window sizes. Only name current routes for image support."""
     try:
         existing = json.loads(path.read_text()).get("models", {})
     except (OSError, ValueError, AttributeError):
@@ -173,6 +194,7 @@ def write_context_windows(path: Path, windows: dict[str, int]) -> bool:
         ),
         "source": MODELS_URL,
         "models": dict(sorted(merged.items())),
+        "image_input": images or {},
     }
     text = json.dumps(doc, indent=2) + "\n"
     if path.exists() and path.read_text() == text:
@@ -231,7 +253,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"extract_openrouter_models: {len(ids)} catalogued models routed", file=sys.stderr)
     if args.context_windows is not None:
         windows = context_windows(entries, selector, load_exceptions())
-        changed = write_context_windows(args.context_windows, windows)
+        images = image_inputs(entries, selector, load_exceptions())
+        changed = write_context_windows(args.context_windows, windows, images)
         print(
             f"extract_openrouter_models: {len(windows)} context windows"
             f"{' written' if changed else ' unchanged'}",

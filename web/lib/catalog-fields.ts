@@ -17,8 +17,6 @@ export type Category =
   | "coding"
   | "planning"
   | "agentic"
-  | "multimodal"
-  | "long-context"
   | "knowledge"
   | "speed";
 
@@ -35,15 +33,8 @@ export interface ModelRow {
   output_price_per_1m: number;
   cache_read_per_1m: number | null;
   tier_cost: CostTier;
-  tiers: Record<Exclude<Category, "multimodal" | "long-context">, Rating> &
-    Record<"multimodal" | "long-context", Rating | null>;
-  challenges?: Partial<Record<"multimodal" | "long-context", ReturnType<typeof import("./test-grades").challengeFor>>>;
-  long_run?: import("./test-grades").LongRun;
-  long_incomplete?: string;
-  long_partial?: import("./test-grades").LongRun["runs"];
-  text_only?: boolean;
-  vision_run?: import("./test-grades").VisionRun;
-  vision_source?: { date?: string; name?: string; tested: number; perfect: number };
+  tiers: Record<Category, Rating>;
+  image_input?: boolean | null;
   // The derived letters the model earns at each effort below its headline one
   // (docs/effort-ratings.json, update/derive_ratings.py), keyed by level: at
   // AA's run there, else its figures read from its other efforts as its AA
@@ -179,8 +170,6 @@ export const CATEGORY_ORDER: Category[] = [
   "coding",
   "planning",
   "agentic",
-  "multimodal",
-  "long-context",
   "knowledge",
   "speed",
 ];
@@ -202,19 +191,6 @@ export const CATEGORY_DEFS: Record<Category, FieldDef> = {
     label: "Agentic",
     fullName: "Agentic",
     definition: "Multi-step autonomous tool use and long task execution.",
-    url: "/docs#ratings",
-  },
-  multimodal: {
-    label: "Vision",
-    fullName: "Vision",
-    definition: "Accuracy reading charts and tables and following visual details. Hover a grade for the tasks and results at the current level.",
-    url: "/docs#ratings",
-  },
-  "long-context": {
-    label: "Long-context",
-    short: "Long ctx",
-    fullName: "Long-context",
-    definition: "Accuracy retrieving and connecting records across short and long synthetic logs, including records with conflicting updates.",
     url: "/docs#ratings",
   },
   knowledge: {
@@ -308,7 +284,7 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
     label: "Effort",
     fullName: "Reasoning effort level",
     definition:
-      "The reasoning setting behind this row’s ECI. Higher settings usually spend more time and tokens. Vision and Long ctx report their own test settings.",
+      "The reasoning setting behind this row’s ECI. Higher settings usually spend more time and tokens.",
     url: "/docs",
   },
   value: {
@@ -409,11 +385,10 @@ export const RATING_OUTLINE_COLORS: Record<Rating, string> = {
 };
 export const ESTIMATED_BADGE = "outline-dashed outline-1 -outline-offset-1";
 
-export type RatingBasis = "measured" | "estimated" | "unmeasured";
+export type RatingBasis = "measured" | "estimated";
 
-export function ratingBasis(category: Category, measured: boolean): RatingBasis {
-  if (measured) return "measured";
-  return category === "multimodal" || category === "long-context" ? "unmeasured" : "estimated";
+export function ratingBasis(measured: boolean): RatingBasis {
+  return measured ? "measured" : "estimated";
 }
 
 export function ratingBadge(rating: Rating, basis: RatingBasis): string {

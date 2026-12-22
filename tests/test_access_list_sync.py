@@ -313,6 +313,21 @@ def test_each_catalogued_model_carries_its_largest_listed_context_window(tmp_pat
     assert orx.write_context_windows(path, windows) is False
 
 
+def test_image_input_is_an_explicit_route_capability(tmp_path: Path) -> None:
+    sonnet = _entry("anthropic/claude-sonnet-5.5", "Anthropic: Claude Sonnet 5.5")
+    text = {**sonnet, "architecture": {"input_modalities": ["text"]}}
+    visual = {**sonnet, "architecture": {"input_modalities": ["text", "image"]}}
+    assert orx.image_inputs([text], CATALOG_SELECTOR, {}) == {"claude-sonnet-5-5": False}
+    assert orx.image_inputs([text, sonnet], CATALOG_SELECTOR, {}) == {}
+    images = orx.image_inputs([text, visual, sonnet], CATALOG_SELECTOR, {})
+    assert images == {"claude-sonnet-5-5": True}
+    path = tmp_path / "context-windows.json"
+    assert orx.write_context_windows(path, {}, images)
+    assert json.loads(path.read_text())["image_input"] == images
+    assert orx.write_context_windows(path, {}, {})
+    assert not json.loads(path.read_text())["image_input"]
+
+
 def test_the_catalog_cron_refreshes_the_context_windows() -> None:
     wf = (REPO_ROOT / ".github" / "workflows" / "update-models.yml").read_text()
     assert "extract_openrouter_models.py --context-windows docs/context-windows.json" in wf

@@ -4,7 +4,7 @@
 // side by side, each ranked three deep. The Pick leads its card with the
 // platform to run it on and the level to set, then its figures at that level
 // in the /models vocabulary (AA Intelligence Index, price, Score; hover any
-// of them for how it is read), what it costs this viewer and its seven S→D
+// of them for how it is read), what it costs this viewer and its five S→D
 // letters. Under it sit the Runner-up and the Backup, each from another
 // maker, with the same platform, level, AA Index and price, so a full pool or
 // an outage has somewhere to go.
@@ -54,8 +54,6 @@ const CATEGORY_INITIAL: Record<Category, string> = {
   coding: "C",
   planning: "P",
   agentic: "A",
-  multimodal: "V",
-  "long-context": "L",
   knowledge: "K",
   speed: "S",
 };
@@ -280,7 +278,7 @@ function Standing({ column, data }: { column: ColumnView; data: PicksData }) {
 // The Pick's letters at the level it runs, as its AA Index and price are read
 // there: each derived category reads the letter the model earns at that level
 // (docs/effort-ratings.json), measured where Artificial Analysis ran it there
-// and estimated from its other levels otherwise; multimodal and speed, and a
+// and estimated from its other levels otherwise; speed and a
 // pick at its headline level, read the model's headline letters. Filled is
 // measured, dashed estimated.
 function Ratings({ column }: { column: ColumnView }) {
@@ -290,12 +288,12 @@ function Ratings({ column }: { column: ColumnView }) {
   const atEffort = o.effort ? row.tiers_by_effort?.[o.effort] : undefined;
   const measuredAt = (o.effort && row.tiers_by_effort_measured?.[o.effort]) || [];
   return (
-    <span className="inline-grid grid-cols-7 gap-1" data-testid="pick-ratings">
+    <span className="inline-grid grid-cols-5 gap-1" data-testid="pick-ratings">
       {CATEGORY_ORDER.map((cat) => {
         const own = atEffort?.[cat];
         const r = own ?? row.tiers[cat];
         const isMeasured = own !== undefined ? measuredAt.includes(cat) : column.measured.includes(cat);
-        const basis = ratingBasis(cat, isMeasured);
+        const basis = ratingBasis(isMeasured);
         const at = own !== undefined && o.effort ? ` at ${effortLabel(o.effort)}` : "";
         return (
           <span key={cat} className="flex flex-col items-center gap-0.5">
@@ -303,12 +301,12 @@ function Ratings({ column }: { column: ColumnView }) {
             <span
               className={
                 "inline-flex h-5 w-5 items-center justify-center rounded text-[11px] font-bold " +
-                (r ? ratingBadge(r, basis) : FAINT)
+                ratingBadge(r, basis)
               }
-              title={`${CATEGORY_DEFS[cat].fullName} · ${r ? r + at + " (" + basis + ")" : cat === "multimodal" && row.text_only ? "Text only" : "No complete test"}`}
+              title={`${CATEGORY_DEFS[cat].fullName} · ${r + at + " (" + basis + ")"}`}
               data-basis={basis}
             >
-              {r ?? (cat === "multimodal" && row.text_only ? "N/A" : "—")}
+              {r}
             </span>
           </span>
         );

@@ -418,6 +418,11 @@ def test_context_windows_and_effort_ratings_are_bounded() -> None:
     mid = next(iter(doc["models"]))
     doc["models"][mid] = 2_000_000
     guard.context_windows(cw, json.dumps(doc), known)
+    current = next(iter(known))
+    for invalid in ({current: 1}, {current: "yes"}, {"not-a-model": True}, []):
+        with pytest.raises(ValueError, match="context_windows_image_input"):
+            guard.context_windows(cw, json.dumps({**doc, "image_input": invalid}), known)
+    guard.context_windows(cw, json.dumps({**doc, "image_input": {current: False}}), known)
     doc["models"]["not-a-model"] = 1_000_000
     with pytest.raises(ValueError):
         guard.context_windows(cw, json.dumps(doc), known)

@@ -9,7 +9,6 @@
 // Artificial Analysis snapshot, the Score fit) is built here from the same
 // constants the table uses, or passed in by the header as a live section;
 // tests/test_web_definitions_fresh.py refuses a typed-in figure.
-import { ACCURACY_RULE } from "./test-grades";
 import {
   CATEGORY_FIGURE,
   COMPOSITE_DERIVATION,
@@ -310,20 +309,9 @@ export function categoryInfo(cat: Category): ColumnInfo {
       },
     ];
   } else {
-    const vision = cat === "multimodal";
-    sections = [
-      { heading: vision ? "Share of 24 answers correct" : "Share of answers correct", items: [{ text: ACCURACY_RULE }] },
-      { items: [
-        { term: vision ? "Visual test" : "Log test",
-          text: vision ? "The baseline checks bar heights, table cells and counts. Higher levels track chart markers, linked rows and routes across two images. Each correct answer earns one point."
-            : "The baseline has 48 checks. Higher levels have 32 checks on longer chains and conflicting updates across two forms. Hover a grade for actual token counts." },
-        { term: vision ? "N/A" : "Dash", text: vision
-          ? "The listed route accepts text only. If an image model lacks a complete visual test, its card can use Arena Vision rank."
-          : "No complete test is available. Hover for the reason." },
-      ] },
-    ];
+    sections = [];
   }
-  return { title: def.fullName, lead: def.definition, sections, url: cat === "multimodal" ? def.url : figure?.url ?? def.url };
+  return { title: def.fullName, lead: def.definition, sections, url: figure?.url ?? def.url };
 }
 
 export function benchInfo(col: BenchColumn): ColumnInfo {
@@ -340,7 +328,6 @@ export function benchInfo(col: BenchColumn): ColumnInfo {
       text: `The ${letters.join(" and ")} ${letters.length > 1 ? "letters" : "letter"} in the Ratings view.`,
     });
   }
-  if (col.key === "lmarena_vision") items.push({ term: "Vision grade", text: "The visual test sets the letter where available. Arena rank is the fallback." });
   if (col.note) items.push({ term: "Note", text: col.note });
   items.push({ term: "Measured by", text: col.source });
   return { title: col.label, lead: col.definition, sections: [{ items }], url: col.url };

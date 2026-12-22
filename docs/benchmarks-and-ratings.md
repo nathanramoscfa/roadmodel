@@ -10,8 +10,8 @@ rating scale the recommender uses and the benchmarks it cites in its rationale.
 
 ## Rating scale
 
-Every model carries a rating in each of seven categories — **coding, planning,
-agentic, multimodal, long-context, knowledge, speed** — on an **S → D** scale.
+The catalog and recommendation cards show five grades on an **S → D** scale.
+They cover **coding, planning, agentic work, knowledge and speed**.
 **S** is the top "tier-list" rank, a step above A (the gaming convention for the
 genuine best), then A, B, C, D:
 
@@ -40,29 +40,39 @@ scale and, for speed, the measured speed of the version it follows. A category w
 neither keeps the letter the daily catalog automation gave it, at most A. A model
 an outside host serves (gpt-oss on Groq) is lettered for that host's speed.
 
-## Vision and Long ctx on the website
+## Input requirements
 
-**Vision** scores 24 answers about charts, tables and visual details.
-**Long ctx** scores 48 answers on six baseline logs or 32 on four harder logs.
-The [progressive tests](long-context.md#progressive-tests) try a harder level
-when at least a quarter of ten or more tested models reach a perfect score.
-Both forms must consistently distinguish models before a level can set
-grades. A pilot result shown on a card has no weight in the letter.
-Hover a letter for the number correct, the grade thresholds, the test settings
-and the limits of the comparison. The Long ctx card also lists the maximum
-context window when available. Capacity has no weight in the grade.
+Expand a model to see its image input support and largest reported context
+window in tokens. [OpenRouter](https://openrouter.ai/api/v1/models) lists
+these by route. One image-capable route establishes support. We mark a model
+unsupported only when all its listed routes explicitly exclude images or
+the provider documents that restriction, as
+[Cursor does for Composer 2.5](https://forum.cursor.com/t/composer-2-5-forcing-me-to-use-a-higher-paying-model-due-to-an-error/164684/5).
+Missing information reads “Not listed”. The platform you use may set lower
+limits. A window size describes capacity. It cannot tell you how accurately a
+model uses a long document.
 
-For models with no complete visual test, the catalog can use the model’s direct
-[Arena Vision](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
-Elo. Its card identifies this fallback. We divide the number of higher scores
-plus half the number of tied scores (including this model) by the number measured
-in the full catalog. First place earns S. Otherwise the first strict cutoff wins,
-S below 20%, A below 67.5%, B below 82.5%, C below 87.5%, then D. When both
-sources exist, the card shows Elo separately for comparison.
+The selector retains its separate task types and eligibility rules for media
+and long inputs. Input facts do not affect the catalog Score or the frontier.
+We retired the [Vision and Long ctx tests](archive/capability-tests/long-context.md)
+when many models tied at the ceiling. Their results have no weight in the grades.
 
-Text-only routes show **N/A** for Vision. A dash indicates missing or incomplete
-test evidence. Neither counts as a low score. The task selector retains its
-separate, broader eligibility criteria for multimodal and long-context work.
+## Requirements for a new graded category
+
+Before adding a column, document all six checks in the change that adds it.
+
+1. Identify an independent publisher and a maintained feed of model results.
+2. Verify commercial use and redistribution of the **results** and record the
+   license, attribution and any transformations. A code license alone is insufficient.
+3. Match exact versions for at least 90% of applicable current models. Report
+   the numerator, denominator and exclusions across the full catalog. Estimates
+   do not count as coverage.
+4. Show the score distribution, ties and uncertainty among leading models.
+   Results must meaningfully distinguish them before grading.
+5. Demonstrate automated refreshes for newly released models without maintaining
+   a separate evaluation suite or paying to run the benchmark ourselves.
+6. Publish the inputs, comparison group, thresholds and tie rules so readers
+   can reproduce each grade from its card.
 
 ## Benchmarks
 

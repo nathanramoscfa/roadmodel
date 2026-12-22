@@ -36,7 +36,7 @@ import {
   type BenchKey,
   type BenchRow,
 } from "../lib/benchmark-grid";
-import { modelProvider } from "../lib/catalog-fields";
+import { CATEGORY_ORDER, modelProvider, type Category } from "../lib/catalog-fields";
 import { estimateFor, estimatedCategories, getModelRows, inheritedSource, pastLeaveDate } from "../lib/catalog-models";
 import {
   effortWord,
@@ -79,6 +79,9 @@ const catalog = {
   models: market.models.filter((m) => !m.superseded_by || !currentIds.has(m.superseded_by)),
 };
 const MODEL_COUNT = catalog.models.length;
+// The first ten cells end with Score and Effort. Resolve letters by category
+// so dropping a grade does not send an evidence check to a different column.
+const gradeColumn = (category: Category) => 10 + CATEGORY_ORDER.indexOf(category);
 
 // A superseded model leaves on its retires_on day (update/build_catalog.py
 // dates it from RETIRE_AFTER_DAYS). The page hides it from then on even while a
@@ -647,17 +650,17 @@ test("the benchmark-scores view is a uniform grid: one AA column per evaluation"
   await expect(benchCard).toContainText("Catalog rank");
   await expect(benchCard).toContainText("Column leader");
 
-  // Headers link to the source and are sortable; sorting LMArena Vision puts the
+  // Headers link to the source and are sortable; sorting LMArena WebDev puts the
   // top value first and rows without one last.
-  await page.getByRole("button", { name: "Sort by LMArena Vision" }).click();
+  await page.getByRole("button", { name: "Sort by LMArena WebDev" }).click();
   const values = catalog.models
-    .map((r) => benchSortValue(benchRowOf(r.id), "lmarena_vision"))
+    .map((r) => benchSortValue(benchRowOf(r.id), "lmarena_webdev"))
     .filter((v): v is number => typeof v === "number");
   const top = Math.max(...values);
   await expect(
-    page.getByTestId("model-row").first().locator('[data-bench="lmarena_vision"]'),
+    page.getByTestId("model-row").first().locator('[data-bench="lmarena_webdev"]'),
   ).toHaveText(formatBench(top, "elo"));
-  await expect(page.getByTestId("model-row").last().locator('[data-bench="lmarena_vision"]')).toHaveText("—");
+  await expect(page.getByTestId("model-row").last().locator('[data-bench="lmarena_webdev"]')).toHaveText("—");
 
   // The grid fits the same 1280px budget as the ratings view.
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -778,14 +781,13 @@ test("rating cells are letters only; the Score column is the cost-adjusted score
   expect(measuredSeen).toBe(FITTED.length + unmeasuredWithIndex);
 });
 
-test("measured letters show the bands and missing results never get a Vision or Long ctx grade", async ({ page }) => {
+test("five grade columns show the measured and estimated letters", async ({ page }) => {
   await page.goto("/models");
 
   // Column order: chevron, model, provider, juris, input, output, Adj. price, AA index,
-  // value, effort, then coding, planning, agentic, vision, long-context, knowledge, speed.
-  const marketById = new Map(getModelRows().map((m) => [m.id, m]));
-  const CODING_TD = 10;
-  const KNOWLEDGE_TD = 10 + 5;
+  // value, effort, then coding, planning, agentic, knowledge, speed.
+  const CODING_TD = gradeColumn("coding");
+  const KNOWLEDGE_TD = gradeColumn("knowledge");
   const knowledgeComposite = COMPOSITE_DERIVATION.knowledge!;
   const knowledgeScores = compositeScores(
     RAW_MODELS.map((m) => ({ id: m.id, bench: benchRowOf(m.id) })),
@@ -841,13 +843,7 @@ test("measured letters show the bands and missing results never get a Vision or 
     } else {
       await expect(planning).toHaveAttribute("data-basis", "estimated");
     }
-    for (const [offset, cat] of [[3, "multimodal"], [4, "long-context"]] as const) {
-      const cell = r.locator("td").nth(CODING_TD + offset).getByTestId("rating-cell");
-      const expected = marketById.get(model.id)!.tiers[cat];
-      await expect(cell).toHaveAttribute("data-basis", expected ? "measured" : "unmeasured");
-      await expect(cell).toHaveText(expected ?? (cat === "multimodal" && marketById.get(model.id)!.text_only ? "N/A" : "—"));
-      await expect(cell).not.toHaveAttribute("title");
-    }
+    await expect(r.getByTestId("rating-cell")).toHaveCount(5);
   }
   expect(planningMeasured).toBe(catalog.models.filter((m) => typeof indexOf(m.id) === "number").length);
   expect(planningMeasured).toBeGreaterThan(0);
@@ -886,39 +882,6 @@ test("measured letters show the bands and missing results never get a Vision or 
     const card = page.getByTestId("rating-card");
     await expect(card).toContainText("Epoch Capabilities Index");
     await expect(card).toContainText("Gap to leader");
-    await clearRatingCard();
-  }
-  const windows = JSON.parse(readFileSync(path.join(process.cwd(), "data", "context-windows.json"), "utf8")).models;
-  const vision = (m: CatalogModel) => benchmarks.models[m.id]?.evaluations.lmarena_vision;
-  for (const model of [catalog.models.find((m) => vision(m) != null), catalog.models.find((m) => vision(m) == null)]) {
-    if (!model) continue;
-    const card = page.getByTestId("rating-card");
-    await rowOf(model.id).locator("td").nth(CODING_TD + 3).getByTestId("rating-trigger").hover();
-    const sheet = marketById.get(model.id)!.vision_run?.runs[0];
-    const visualLevel = marketById.get(model.id)!.challenges?.multimodal?.result;
-    if (visualLevel) {
-      await expect(card.getByTestId("rating-challenge")).toContainText("Level " + visualLevel.level);
-    } else if (sheet) {
-      await expect(card).toContainText("Roadmodel visual test");
-      await expect(card).toContainText(`(${sheet.bars} + ${sheet.table} + ${sheet.shapes}) ÷ 24`);
-    }
-    if (vision(model) != null) await expect(card).toContainText(`${vision(model)} Elo`);
-    await clearRatingCard();
-    await rowOf(model.id).locator("td").nth(CODING_TD + 4).getByTestId("rating-trigger").hover();
-    const run = marketById.get(model.id)!.long_run;
-    const challenge = marketById.get(model.id)!.challenges?.["long-context"]?.result;
-    if (challenge) {
-      await expect(card.getByTestId("rating-challenge")).toContainText("Level " + challenge.level);
-      for (const sample of challenge.runs) await expect(card).toContainText(sample.tokens.toLocaleString("en-US"));
-    } else {
-      await expect(card).toContainText(run ? "Roadmodel Records v1" : "No complete");
-    }
-    if (windows[model.id]) await expect(card).toContainText(windows[model.id].toLocaleString("en-US"));
-    if (run) {
-      for (const sample of run.runs) await expect(card).toContainText(sample.tokens.toLocaleString("en-US"));
-      const hits = run.runs.reduce((a, s) => a + s.correct, 0);
-      await expect(card).toContainText(hits + " ÷ 48");
-    }
     await clearRatingCard();
   }
 });
@@ -972,8 +935,11 @@ test("agentic letters are each model's rank on LMArena Agent, with the letter sp
 test("coding letters are each model's rank on LMArena WebDev and Agent, and only a launch-table estimate reaches S in a measured category", async ({ page }) => {
   await page.goto("/models");
   // Column order: chevron, model, provider, juris, input, output, Adj. price,
-  // AA index, value, effort, then coding, planning, agentic, multimodal, long-context, knowledge, …
-  const TD: Record<string, number> = { coding: 10, planning: 11, agentic: 12, knowledge: 15 };
+  // AA index, value, effort, then coding, planning, agentic, knowledge, …
+  const TD = {
+    coding: gradeColumn("coding"), planning: gradeColumn("planning"),
+    agentic: gradeColumn("agentic"), knowledge: gradeColumn("knowledge"),
+  };
   const composite = COMPOSITE_DERIVATION.coding!;
   const scores = compositeScores(
     RAW_MODELS.map((m) => ({ id: m.id, bench: benchRowOf(m.id) })),
@@ -1043,7 +1009,7 @@ test("coding letters are each model's rank on LMArena WebDev and Agent, and only
 
 test("speed letters are each model's measured tokens per second, and a host's or an untimed model's is an estimate", async ({ page }) => {
   await page.goto("/models");
-  const SPEED_TD = 16; // after knowledge, the last category
+  const SPEED_TD = gradeColumn("speed"); // after knowledge, the last category
   const hosted = new Set(
     (catalog.access_methods as { id: string; supports_models: string[] }[])
       .filter((m) => m.id === "groq-api")
@@ -1694,8 +1660,8 @@ test("sorting a category orders by letter, then AA Index", async ({ page }) => {
   await page.getByRole("button", { name: /^Sort by Knowledge/ }).click();
 
   // Column order: chevron, model, provider, juris, input, output, Adj. price,
-  // AA index, value, effort, then the seven categories — knowledge is the sixth category.
-  const KNOWLEDGE_TD = 10 + 5;
+  // AA index, value, effort, then the five categories — knowledge is the fourth category.
+  const KNOWLEDGE_TD = gradeColumn("knowledge");
   const rows = page.getByTestId("model-row");
   const count = await rows.count();
   const seen: { rating: string; aa: number | null }[] = [];
