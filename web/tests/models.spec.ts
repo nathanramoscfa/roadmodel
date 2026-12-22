@@ -47,6 +47,7 @@ import {
   type EffortTokensDoc,
 } from "../lib/pick-effort";
 import { isNewer } from "../lib/series";
+import { currentModelIds } from "../lib/catalog-filter";
 import { liveCatalog } from "./fixtures/live-catalog";
 
 // Expected row counts are DERIVED from the catalog the page renders, never
@@ -66,12 +67,18 @@ interface CatalogModel {
   input_price_per_1m: number;
   output_price_per_1m: number;
   added_on?: string | null;
+  superseded_by?: string | null;
 }
-const catalog = liveCatalog<{
+const market = liveCatalog<{
   models: CatalogModel[];
   access_methods: { id: string; provider_jurisdiction: string; supports_models: string[] }[];
 }>();
 
+const currentIds = new Set(market.models.map((m) => m.id));
+const catalog = {
+  ...market,
+  models: market.models.filter((m) => !m.superseded_by || !currentIds.has(m.superseded_by)),
+};
 const MODEL_COUNT = catalog.models.length;
 
 // A superseded model leaves on its retires_on day (update/build_catalog.py
@@ -195,8 +202,16 @@ const MEASURED: Measured[] = scored
     releaseDate: benchmarks.models[m.id]?.release_date ?? null,
   }))
   .filter((r): r is Measured => r.index !== null);
-// The rows the Score fit and the Score charts read: AA's own figures.
+// Visible models with published figures. The fit still uses the whole market.
 const FITTED = MEASURED.filter((r) => aaIndexFor(r.m) !== null);
+function marketFit() {
+  return fitScoreModel(market.models.map((m) => ({
+    price: effectivePrice(m),
+    index: aaIndexFor(m),
+    releaseDate: benchmarks.models[m.id]?.release_date ?? null,
+  })));
+}
+
 function leaderOf(r: Measured, pool: Measured[] = MEASURED): Measured {
   const cheaper = pool.filter((o) => o.price <= r.price);
   const top = Math.max(...cheaper.map((o) => o.index));
@@ -243,19 +258,18 @@ test("renders the catalog table, legend, and model links", async ({ page }) => {
   await expect(claude).toHaveAttribute("target", "_blank");
 });
 
-test("the page leads with the filters and the frontier chart, then the table, the Score charts, then the full key", async ({ page }) => {
+test("the page leads with the filters and the frontier chart, then the table and the full key", async ({ page }) => {
   await page.goto("/models");
   const top = async (loc: ReturnType<typeof page.locator>) => (await loc.boundingBox())!.y;
   const filters = await top(page.getByTestId("catalog-filters"));
   const frontierPanel = await top(page.getByTestId("frontier-panel"));
   const table = await top(page.getByTestId("model-catalog"));
-  const charts = await top(page.getByTestId("score-charts"));
+  await expect(page.getByTestId("score-charts")).toHaveCount(0);
   const legend = await top(page.getByTestId("catalog-legend"));
   const reference = await top(page.locator("#benchmarks"));
   expect(filters).toBeLessThan(frontierPanel);
   expect(frontierPanel).toBeLessThan(table);
-  expect(table).toBeLessThan(charts);
-  expect(charts).toBeLessThan(legend);
+  expect(table).toBeLessThan(legend);
   expect(legend).toBeLessThan(reference);
   // The page's filters sit outside the table: they drive every chart too.
   await expect(page.getByTestId("model-catalog").getByLabel("Filter by provider")).toHaveCount(0);
@@ -287,7 +301,7 @@ test("the frontier plot starts on the first screen of a laptop", async ({ page }
 
 // The rows scroll in a box about two thirds of the screen tall, under a header
 // pinned to the box's top, so the column names stay in view on every row and
-// the Score charts follow a short scroll after the table.
+// the key follows a short scroll after the table.
 test("the table scrolls in its own box under a pinned header", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/models");
@@ -418,20 +432,11 @@ test("unchecking CN takes it out of every chart and redraws the frontier over th
   const onFrontier = pool.filter((r) => leaderOf(r, pool) === r).sort((a, b) => a.price - b.price);
   const catalogFrontier = new Set(MEASURED.filter((r) => leaderOf(r) === r).map((r) => r.m.id));
 
-  // The Score charts: every non-CN measured model, no CN dot, and each dot
-  // keeps its whole-catalog Score.
-  const fit = fitScoreModel(FITTED.map((r) => ({ price: r.price, index: r.index, releaseDate: r.releaseDate })))!;
-  const charted = pool.filter((r) => aaIndexFor(r.m) !== null);
-  const scorePanel = page.getByTestId("score-charts");
-  await expect(scorePanel.getByTestId("score-charts-filter")).toContainText("Jurisdiction: US + EU");
-  await expect(scorePanel.getByTestId("score-chart-point")).toHaveCount(charted.length);
-  const some = charted[0];
-  await expect(
-    scorePanel.locator(`[data-testid="score-chart-point"][data-model-id="${some.m.id}"]`),
-  ).toHaveAttribute(
-    "aria-label",
-    new RegExp(`Score ${formatScore(scoreFor(fit, some.price, some.index))}`),
-  );
+  // Narrowing the set of choices preserves the market Score.
+  const some = pool.find((r) => aaIndexFor(r.m) !== null)!;
+  const expected = scoreFor(marketFit(), some.price, some.index);
+  await expect(page.locator(`[data-testid="model-row"][data-model-id="${some.m.id}"] [data-testid="value-cell"]`))
+    .toContainText(formatScore(expected));
 
   // The frontier chart: every non-CN measured model, the frontier recomputed
   // over them, and the line through exactly those models.
@@ -481,11 +486,6 @@ test("a Cost tier narrows the charts to its models; the frontier still spans eve
   await page.getByLabel("Filter by cost tier").selectOption(tier);
   const inTier = MEASURED.filter((r) => tierOf(r.m) === tier);
   const catalogFrontier = new Set(MEASURED.filter((r) => leaderOf(r) === r).map((r) => r.m.id));
-
-  // One Score chart, the tier's own.
-  await expect(page.getByTestId("score-chart")).toHaveCount(1);
-  await expect(page.getByTestId("score-chart")).toHaveAttribute("data-tier", tier);
-  await expect(page.getByTestId("score-chart-point")).toHaveCount(inTier.filter((r) => aaIndexFor(r.m) !== null).length);
 
   // The frontier chart: the tier's models, ringed only if they hold the top
   // score across the whole catalog (a band's cheapest model is not ringed for
@@ -556,7 +556,7 @@ test("Weights: Open keeps only the open-weight models and redraws the frontier o
   await expect(panel.getByTestId("frontier-line")).toHaveAttribute("data-frontier-ids", frontierOf(openPool));
   await expect(panel.getByTestId("frontier-filter")).toContainText("redrawn over the open-weight models");
   await expect(page.getByTestId("frontier-scope")).toHaveText("open-weight");
-  await expect(page.getByTestId("score-charts-filter")).toContainText("Open weights");
+  await expect(page.getByTestId("frontier-filter")).toContainText("Open weights");
 
   // With a jurisdiction narrowed too, the scope names both.
   await page.getByTestId("jurisdiction-cn").uncheck();
@@ -589,10 +589,6 @@ test("a Provider narrows the charts to its models and redraws the frontier over 
   await page.getByLabel("Filter by provider").selectOption("Anthropic");
   const pool = MEASURED.filter((r) => modelProvider(r.m.id)?.label === "Anthropic");
   const onFrontier = pool.filter((r) => leaderOf(r, pool) === r).sort((a, b) => a.price - b.price);
-
-  const scoreIds = await page.getByTestId("score-chart-point").evaluateAll((els) => els.map((e) => e.getAttribute("data-model-id")));
-  expect(scoreIds.length).toBeGreaterThan(0);
-  for (const id of scoreIds) expect(pool.some((r) => r.m.id === id)).toBe(true);
 
   const panel = page.getByTestId("frontier-panel");
   await expect(panel.getByTestId("frontier-chart-point")).toHaveCount(pool.length);
@@ -633,17 +629,18 @@ test("the benchmark-scores view is a uniform grid: one AA column per evaluation"
     for (const c of bodyCols) await expect(bare.locator(`[data-bench="${c.key}"]`)).toHaveText("—");
   }
 
-  // Every measured cell is tinted by its within-column quintile, computed over
-  // the rows the page shows with the same helpers it uses.
+  // A hidden predecessor may still set the market high. Check the best visible row against the market.
   const gpqaSorted = getModelRows()
     .map((r) => benchSortValue(r.bench, "gpqa_diamond"))
     .filter((v): v is number => typeof v === "number")
     .sort((a, b) => a - b);
   await expect(row.locator('[data-bench="gpqa_diamond"]')).toHaveAttribute("data-band", String(bandFor(gpqa, gpqaSorted)));
-  const bestGpqa = catalog.models.find((m) => benchmarks.models[m.id]?.evaluations.gpqa_diamond === gpqaSorted[gpqaSorted.length - 1])!;
+  const bestGpqa = catalog.models
+    .map((m) => ({ id: m.id, value: benchmarks.models[m.id]?.evaluations.gpqa_diamond ?? -1 }))
+    .sort((a, b) => b.value - a.value)[0];
   await expect(
-    page.getByTestId("model-row").filter({ hasText: bestGpqa.name }).first().locator('[data-bench="gpqa_diamond"]'),
-  ).toHaveAttribute("data-band", "5");
+    page.locator(`[data-testid="model-row"][data-model-id="${bestGpqa.id}"] [data-bench="gpqa_diamond"]`),
+  ).toHaveAttribute("data-band", String(bandFor(bestGpqa.value, gpqaSorted)));
 
   await expect(row.locator('[data-bench="gpqa_diamond"]')).not.toHaveAttribute("title");
   await row.locator('[data-bench="gpqa_diamond"] [data-testid="bench-trigger"]').hover();
@@ -654,8 +651,8 @@ test("the benchmark-scores view is a uniform grid: one AA column per evaluation"
   // Headers link to the source and are sortable; sorting LMArena Vision puts the
   // top value first and rows without one last.
   await page.getByRole("button", { name: "Sort by LMArena Vision" }).click();
-  const values = getModelRows()
-    .map((r) => benchSortValue(r.bench, "lmarena_vision"))
+  const values = catalog.models
+    .map((r) => benchSortValue(benchRowOf(r.id), "lmarena_vision"))
     .filter((v): v is number => typeof v === "number");
   const top = Math.max(...values);
   await expect(
@@ -702,12 +699,7 @@ test("rating cells are letters only; the Score column is the cost-adjusted score
   // The score = AA Index minus the continuous market fit (index ~ α + b·log10
   // effort-adjusted blended price) over every measured model. Recompute from
   // the same inputs and compare every rendered figure.
-  const fitInputs = scored.map((m) => ({
-    price: effectivePrice(m),
-    index: aaIndexFor(m),
-    releaseDate: benchmarks.models[m.id]?.release_date ?? null,
-  }));
-  const fit = fitScoreModel(fitInputs);
+  const fit = marketFit();
   expect(fit).not.toBeNull();
   expect(fit!.n).toBeGreaterThan(10);
   expect(fit!.slope).toBeGreaterThan(0); // pricier models do score higher, on average
@@ -722,7 +714,7 @@ test("rating cells are letters only; the Score column is the cost-adjusted score
   }
   // Every fitted AA-measured model maps onto a 0–100% Value percentile against
   // today's Huber-robust, vintage-controlled market line.
-  const values = scored
+  const values = market.models
     .filter((m) => aaIndexFor(m) !== null)
     .map(scoreOf)
     .filter((v): v is number => v !== null);
@@ -784,10 +776,10 @@ test("rating cells are letters only; the Score column is the cost-adjusted score
   }
   // Every fitted model has a Score, and so does every unmeasured one with an estimate or inherited index.
   const unmeasuredWithIndex = scored.filter((m) => aaIndexFor(m) === null && shownIndexFor(m) !== null).length;
-  expect(measuredSeen).toBe(fit!.n + unmeasuredWithIndex);
+  expect(measuredSeen).toBe(FITTED.length + unmeasuredWithIndex);
 });
 
-test("measured letters match the published bands; every other letter is marked estimated with rich hover cards", async ({ page }) => {
+test("measured letters match published bands and curated grades show available evidence", async ({ page }) => {
   await page.goto("/models");
 
   // Column order: chevron, model, provider, juris, input, output, Adj. price, AA index,
@@ -851,7 +843,8 @@ test("measured letters match the published bands; every other letter is marked e
     }
     // Multimodal and long-context are curated.
     const multimodal = r.locator("td").nth(CODING_TD + 3).getByTestId("rating-cell");
-    await expect(multimodal).toHaveAttribute("data-basis", "estimated");
+    await expect(multimodal).toHaveAttribute("data-basis", "curated");
+    await expect(r.locator("td").nth(CODING_TD + 4).getByTestId("rating-cell")).toHaveAttribute("data-basis", "curated");
     await expect(multimodal).not.toHaveAttribute("title");
   }
   expect(planningMeasured).toBe(catalog.models.filter((m) => typeof indexOf(m.id) === "number").length);
@@ -893,10 +886,21 @@ test("measured letters match the published bands; every other letter is marked e
     await expect(card).toContainText("Gap to leader");
     await clearRatingCard();
   }
-  await rows.first().locator("td").nth(CODING_TD + 3).getByTestId("rating-trigger").hover();
-  await expect(page.getByTestId("rating-card")).toContainText(
-    "no single uniform benchmark feed for multimodal.",
-  );
+  const windows = JSON.parse(readFileSync(path.join(process.cwd(), "data", "context-windows.json"), "utf8")).models;
+  const vision = (m: CatalogModel) => benchmarks.models[m.id]?.evaluations.lmarena_vision;
+  for (const model of [catalog.models.find((m) => vision(m) != null), catalog.models.find((m) => vision(m) == null)]) {
+    if (!model) continue;
+    const card = page.getByTestId("rating-card");
+    await rowOf(model.id).locator("td").nth(CODING_TD + 3).getByTestId("rating-trigger").hover();
+    await expect(card).toContainText("Curated");
+    await expect(card).toContainText("LMArena Vision");
+    await expect(card).toContainText(vision(model) == null ? "No result in this snapshot" : `${vision(model)} Elo`);
+    await clearRatingCard();
+    await rowOf(model.id).locator("td").nth(CODING_TD + 4).getByTestId("rating-trigger").hover();
+    await expect(card).toContainText("Curated");
+    await expect(card).toContainText(windows[model.id] ? `${windows[model.id].toLocaleString("en-US")} tokens` : "No listed size");
+    await clearRatingCard();
+  }
 });
 
 test("agentic letters are each model's rank on Terminal-Bench 4.0, with the letter spread held fixed", async ({ page }) => {
@@ -1086,7 +1090,7 @@ test("every model off the frontier names the model that beats it, from any cost 
   // The case that reads as a contradiction without this: the best Score in the
   // table that has no dot. Its AA Index card and its Score card both name the
   // model that beats it; a frontier model's cards say it is on the frontier.
-  const fit = fitScoreModel(FITTED.map((o) => ({ price: o.price, index: o.index, releaseDate: o.releaseDate })));
+  const fit = marketFit();
   const scoreOf = (o: (typeof measured)[number]) =>
     (scoreIndexFor(o.m) === null ? null : scoreFor(fit, o.price, o.index)) ?? -Infinity;
   const beaten = measured.filter((r) => leaderOf(r) !== r).sort((a, b) => scoreOf(b) - scoreOf(a))[0];
@@ -1130,7 +1134,7 @@ test("an off-frontier card names each model's token draw, and says when it outwe
       token_multiplier_by_effort: resolveTokenMultipliers(m.id, effortTokens),
     })!;
     // "At …" opens the sentence and "at …" the leader's clause after it.
-    return `${effortWord(effort)}, ${m.name} writes ${share.toFixed(2)}×`;
+    return `${effortWord(effort)}, ${m.name} writes ${share}×`;
   };
   const beaten = MEASURED.filter((r) => leaderOf(r) !== r && (drawOf(r.m) || drawOf(leaderOf(r).m)));
   expect(beaten.length).toBeGreaterThan(0);
@@ -1174,13 +1178,7 @@ test("Group by Quality is the default: AA Index bands, highest Score first in ea
 
   // Ten-point bands, best first, an unmeasured group last; within a band the
   // highest Score first, unmeasured Scores last, the name breaking a tie.
-  const fit = fitScoreModel(
-    scored.map((m) => ({
-      price: effectivePrice(m),
-      index: aaIndexFor(m),
-      releaseDate: benchmarks.models[m.id]?.release_date ?? null,
-    })),
-  );
+  const fit = marketFit();
   const bandOf = (v: number | null) => (v === null ? null : Math.floor(v / 10) * 10);
   const rowsIn = scored.map((m) => ({
     m,
@@ -1410,25 +1408,21 @@ test("Group by Quality marks the table's AA Index bands on the frontier chart; C
   await expect(panel.getByTestId("frontier-chart-point")).toHaveCount(MEASURED.length);
 });
 
-test("a superseded model is tagged with its successor and the day it leaves", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/models");
-  const superseded = (catalog.models as (CatalogModel & {
-    superseded_by?: string | null;
-    retires_on?: string | null;
-  })[]).filter((m) => m.superseded_by);
-  await expect(page.getByTestId("superseded-tag")).toHaveCount(superseded.length);
-  if (superseded.length === 0) return;
-  const m = superseded[0];
-  const successor = catalog.models.find((x) => x.id === m.superseded_by)!;
-  const tag = page.locator(`[data-testid="model-row"][data-model-id="${m.id}"] [data-testid="superseded-tag"]`);
-  await expect(tag).toHaveAttribute("data-superseded-by", successor.id);
-  await expect(tag).toContainText(`Superseded by ${successor.name}`);
-  await expect(tag).toContainText("leaves");
-  await tag.getByTestId("superseded-trigger").hover();
-  const card = page.getByTestId("superseded-card");
-  await expect(card).toContainText(`Superseded by ${successor.name}.`);
-  await expect(card).toContainText(`leaves the catalog on ${m.retires_on}`);
+test("replacements immediately hide predecessors only when usable, even in small stacks", () => {
+  const rows = [{ id: "earlier", superseded_by: "new" }, { id: "new", superseded_by: null }];
+  expect([...currentModelIds(rows, null)]).toEqual(["new"]);
+  expect([...currentModelIds(rows, new Set(["earlier"]))]).toEqual(["earlier"]);
+  expect([...currentModelIds(rows, null, ["new"])]).toEqual(["earlier"]);
+  expect([...currentModelIds(rows, new Set())]).toEqual([]);
+});
+
+test("superseded rows leave the public table and chart together", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("model-row")).toHaveCount(MODEL_COUNT);
+  await expect(page.getByTestId("frontier-chart-point")).toHaveCount(MEASURED.length);
+  for (const m of market.models.filter((m) => m.superseded_by && currentIds.has(m.superseded_by))) {
+    await expect(page.locator(`[data-model-id="${m.id}"]`)).toHaveCount(0);
+  }
 });
 
 test("a deprecated model says its maker shuts it down", async ({ page }) => {
@@ -1452,7 +1446,7 @@ test("a deprecated model says its maker shuts it down", async ({ page }) => {
   const row = page.locator(`[data-testid="model-row"][data-model-id="${replaced.id}"]`);
   await row.getByTestId("superseded-trigger").hover();
   await expect(page.getByTestId("superseded-card-deprecated")).toContainText(
-    `will shut it down on ${replaced.shutdown_on}`,
+    `Provider shutdown on ${replaced.shutdown_on}`,
   );
 });
 
@@ -1541,7 +1535,7 @@ function benchRowOf(id: string): BenchRow | null {
 const COLUMN_VALUES = Object.fromEntries(
   GRID_COLUMNS.map((c) => [
     c.key,
-    catalog.models
+    market.models
       .map((m) => benchRowOf(m.id)?.values[c.key] ?? null)
       .filter((v): v is number => v !== null)
       .sort((a, b) => a - b),
@@ -1707,154 +1701,10 @@ test("sorting a category orders by letter, then AA Index", async ({ page }) => {
   }
 });
 
-test("one Score chart per cost tier in either grouping, every measured model plotted with the table's figure", async ({ page }) => {
-  await page.goto("/models");
-  const panel = page.getByTestId("score-charts");
-  await expect(panel).toBeVisible(); // open by default: the charts are the explanation
-
-  const fit = fitScoreModel(
-    scored.map((m) => ({
-      price: effectivePrice(m),
-      index: aaIndexFor(m),
-      releaseDate: benchmarks.models[m.id]?.release_date ?? null,
-    })),
-  );
-  expect(fit).not.toBeNull();
-  const tiers = [...new Set(scored.filter((m) => aaIndexFor(m) !== null).map((m) => tierOf(m)))];
-  await expect(panel.getByTestId("score-chart")).toHaveCount(tiers.length);
-  const charted = () =>
-    panel.getByTestId("score-chart").evaluateAll((els) => els.map((e) => e.getAttribute("data-tier")));
-
-  // Grouped by quality (the default), the charts stay one per cost tier and say why.
-  await expect(page.getByTestId("group-by-quality")).toHaveAttribute("aria-pressed", "true");
-  await expect(panel.getByTestId("score-charts-grouping-note")).toContainText(
-    "these charts stay one per cost tier",
-  );
-  const byQuality = await charted();
-  expect([...byQuality].sort()).toEqual([...tiers].sort());
-
-  for (const tier of tiers) {
-    const chart = panel.locator(`[data-testid="score-chart"][data-tier="${tier}"]`);
-    const inTier = scored.filter((m) => tierOf(m) === tier && aaIndexFor(m) !== null);
-    await expect(chart.getByTestId("score-chart-point")).toHaveCount(inTier.length);
-    for (const m of inTier) {
-      const expected = formatScore(
-        scoreFor(fit, effectivePrice(m), aaIndexFor(m)),
-      );
-      await expect(
-        chart.locator(`[data-testid="score-chart-point"][data-model-id="${m.id}"]`),
-      ).toHaveAttribute("aria-label", new RegExp(`Score ${expected}`));
-    }
-  }
-
-  // Grouped by cost tier: the same charts, and the note steps aside.
-  await page.getByTestId("group-by-tier").click();
-  await expect(panel.getByTestId("score-charts-grouping-note")).toHaveCount(0);
-  await expect(panel.getByTestId("score-chart")).toHaveCount(tiers.length);
-  expect(await charted()).toEqual(byQuality);
-
-  // The footnote carries the live fit, not typed figures.
-  await expect(panel).toContainText(`One continuous Huber-robust, vintage-controlled fit over all ${fit!.n} measured models`);
-  await expect(panel.getByTestId("score-chart-band")).toHaveCount(tiers.length);
-  await expect(panel).toContainText(`β = ${fit!.slope.toFixed(1)}`);
-});
-
-test("hovering a chart dot shows its model, Score, AA Index and prices; the line shows its equation", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/models");
-  const fit = fitScoreModel(
-    scored.map((m) => ({
-      price: effectivePrice(m),
-      index: aaIndexFor(m),
-      releaseDate: benchmarks.models[m.id]?.release_date ?? null,
-    })),
-  )!;
-  // The charts draw once they have measured their width (after hydration).
-  const charted = scored.filter((m) => aaIndexFor(m) !== null).length;
-  await expect(page.getByTestId("score-chart-point")).toHaveCount(charted);
-  // A dot's label is its model's name alone: the Score lives on the hover card.
-  const labels = page.getByTestId("score-chart-label");
-  expect(await labels.count()).toBeGreaterThan(0);
-  for (const { id, text } of await labels.evaluateAll((els) =>
-    els.map((el) => ({ id: el.getAttribute("data-model-id")!, text: el.textContent ?? "" })),
-  )) {
-    expect(text).toBe(scored.find((x) => x.id === id)!.name);
-  }
-  // A dot no other dot overlaps, so the pointer lands on it and nothing else.
-  const centres = await page.getByTestId("score-chart-point").evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { id: el.getAttribute("data-model-id")!, x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    }),
-  );
-  const clearId = centres.find((c) =>
-    centres.every((o) => o === c || Math.hypot(o.x - c.x, o.y - c.y) > 28),
-  )!.id;
-  const m = scored.find((x) => x.id === clearId)!;
-  const price = effectivePrice(m);
-  const sc = scoreFor(fit, price, aaIndexFor(m));
-
-  const dot = page.locator(`[data-testid="score-chart-point"][data-model-id="${m.id}"]`);
-  await dot.scrollIntoViewIfNeeded();
-  await dot.hover({ force: true });
-  const card = page.getByTestId("chart-card");
-  await expect(card).toBeVisible();
-  await expect(card).toContainText(m.name);
-  await expect(card.getByTestId("point-card-score")).toHaveText(formatScore(sc));
-  await expect(card).toContainText(`$${m.input_price_per_1m.toFixed(2)} per 1M tokens`);
-  await expect(card).toContainText(`$${m.output_price_per_1m.toFixed(2)} per 1M tokens`);
-  // It sits inside the viewport, whatever the dot's position.
-  const box = (await card.boundingBox())!;
-  const vw = await page.evaluate(() => document.documentElement.clientWidth);
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(vw);
-
-  // Leaving the dot closes the card.
-  await page.mouse.move(2, 2);
-  await expect(card).toHaveCount(0);
-
-  // The line: its equation, with the market's continuous intercept and slope.
-  const tier = tierOf(m);
-  const line = page.locator(`[data-testid="score-chart"][data-tier="${tier}"] [data-testid="score-chart-line"]`);
-  // A point ON the line, away from every dot (dots sit above the line's
-  // hover target, so the pointer must be clear of them).
-  const onLine = await line.evaluate((node) => {
-    const el = node as unknown as SVGLineElement;
-    const svg = el.ownerSVGElement!.getBoundingClientRect();
-    const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map((a) => Number(el.getAttribute(a)));
-    const dots = [...el.ownerSVGElement!.querySelectorAll('[data-testid="score-chart-point"]')].map(
-      (d) => {
-        const r = d.getBoundingClientRect();
-        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-      },
-    );
-    for (let f = 0.1; f <= 0.9; f += 0.05) {
-      const x = svg.x + x1 + (x2 - x1) * f;
-      const y = svg.y + y1 + (y2 - y1) * f;
-      if (dots.every((d) => Math.hypot(d.x - x, d.y - y) > 20)) return { x, y };
-    }
-    return null;
-  });
-  expect(onLine).not.toBeNull();
-  await page.mouse.move(onLine!.x, onLine!.y);
-  await expect(card).toBeVisible();
-  const num = (v: number) => (Math.round(v * 10) / 10 < 0 ? "−" : "") + Math.abs(Math.round(v * 10) / 10).toFixed(1);
-  await expect(card.getByTestId("line-equation")).toContainText(
-    `Expected ECI = ${num(fit.intercept)} + ${num(fit.slope)} × log`,
-  );
-  await expect(card.getByTestId("line-readout")).toContainText("expected");
-});
-
 test("the Score cell opens a breakdown whose parts add up to the printed Score", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/models");
-  const fit = fitScoreModel(
-    scored.map((m) => ({
-      price: effectivePrice(m),
-      index: aaIndexFor(m),
-      releaseDate: benchmarks.models[m.id]?.release_date ?? null,
-    })),
-  )!;
+  const fit = marketFit()!;
   const parse = (t: string) => Number(t.replace("−", "-").replace("+", "").replace(/[^\d.-]/g, ""));
   for (const m of scored.filter((x) => aaIndexFor(x) !== null)) {
     const row = page.locator(`[data-testid="model-row"][data-model-id="${m.id}"]`);
@@ -1959,7 +1809,10 @@ test("Effort column separates effort from AA Index, shows EffortCard on hover, a
   if (without) {
     const plain = page.locator(`[data-testid="model-row"][data-model-id="${without.id}"]`);
     await expect(plain.getByTestId("effort-cell")).toHaveAttribute("data-effort", "");
-    await expect(plain.getByTestId("effort-cell")).toHaveText("—");
+    await expect(plain.getByTestId("effort-cell")).toHaveText("Default");
+    await plain.getByTestId("effort-trigger").hover();
+    await expect(card).toContainText("standard output weight of 1");
+    await expect(card.getByTestId("effort-card-row")).toHaveCount(0);
   }
 
   await page.getByRole("button", { name: "Effort", exact: true }).click();

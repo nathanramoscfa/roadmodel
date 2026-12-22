@@ -4,6 +4,9 @@
 // preferences as onboarding, AFTER the one-shot onboarding has run. Uses
 // the ROADMODEL_E2E_AUTH harness (see web/lib/auth.ts), like onboarding.spec.ts.
 
+import { getModelRows } from "../lib/catalog-models";
+import { reachableModelIds } from "../lib/funding";
+import { ORIGIN_HEADERS } from "./fixtures/origin";
 import { test, expect } from "@playwright/test";
 
 import {
@@ -125,4 +128,71 @@ test("pinning a priority as default on /recommend persists and Settings reflects
   await page.goto("/settings");
   await expect(page.getByRole("radio", { name: /^Quality$/i })).toBeChecked();
   await expect(page.getByLabel(/Claude Max.*\$200\/mo/i)).toBeChecked();
+});
+
+test("removing Cursor updates the table, frontier, filters and initial HTML together", async ({ page }) => {
+  await onboardWith(page);
+  const ids = async (testId: string) => page.getByTestId(testId)
+    .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-model-id")).sort());
+  const market = getModelRows();
+  const onlyCursor = market.filter((m) => m.id.startsWith("composer-"));
+  const rows = page.getByTestId("model-row");
+  await expect(page.getByTestId("frontier-chart-point").first()).toBeAttached();
+  await expect(page.getByTestId("frontier-chart")).toContainText("Your models, one chart");
+  for (const m of onlyCursor) {
+    expect(await ids("model-row")).toContain(m.id);
+    expect(await ids("frontier-chart-point")).toContain(m.id);
+  }
+
+  await page.goto("/settings");
+  await page.getByLabel(/Cursor Ultra/i).uncheck();
+  await page.getByRole("button", { name: /Save changes/i }).click();
+  await expect(page.getByText(/Preferences saved\./i)).toBeVisible();
+  await page.goto("/");
+  const reach = reachableModelIds(["claude-max"], ["deepseek"], ["us", "eu", "cn"])!;
+  const expected = market.filter((m) => reach.has(m.id) && !(m.superseded_by && reach.has(m.superseded_by)));
+  const checkCatalog = async () => {
+    await expect(rows).toHaveCount(expected.length);
+    await expect(page.getByTestId("frontier-chart-point")).toHaveCount(expected.filter((m) => m.aa_index !== null).length);
+    expect(await ids("model-row")).toEqual(expected.map((m) => m.id).sort());
+    expect(await ids("frontier-chart-point")).toEqual(expected.filter((m) => m.aa_index !== null).map((m) => m.id).sort());
+    for (const id of await page.getByTestId("aa-index").evaluateAll((els) => els.map((el) => el.getAttribute("data-beaten-by")))) {
+      if (id) expect(reach.has(id)).toBe(true);
+    }
+  };
+  await checkCatalog();
+  await expect(page.getByLabel("Filter by provider").locator('option[value="Cursor"]')).toHaveCount(0);
+  await page.getByLabel("Filter by provider").selectOption("Anthropic");
+  await page.getByTestId("clear-filters").click();
+  await checkCatalog();
+  const html = await (await page.request.get("/")).text();
+  for (const m of onlyCursor) expect(html).not.toContain(m.id);
+  await page.getByTestId("view-benchmarks").click();
+  await checkCatalog();
+
+  // With one model or none the catalog must never widen to fill the plot.
+  const save = async (api_providers: string[], allowed_jurisdictions: string[]) => {
+    const res = await page.request.patch("/api/profile", {
+      headers: ORIGIN_HEADERS, data: { subscriptions: [], api_providers, allowed_jurisdictions },
+    });
+    expect(res.ok()).toBe(true);
+    await page.goto("/");
+  };
+  await save(["deepseek"], ["cn"]);
+  const api = reachableModelIds([], ["deepseek"], ["cn"])!;
+  const apiRows = market.filter((m) => api.has(m.id) && !(m.superseded_by && api.has(m.superseded_by)));
+  await expect(rows).toHaveCount(apiRows.length);
+  await expect(page.getByTestId("frontier-chart-point")).toHaveCount(apiRows.filter((m) => m.aa_index !== null).length);
+  await save(["deepseek"], ["eu"]);
+  await expect(page.getByText(/No current models match your saved access/)).toBeVisible();
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByTestId("frontier-chart-point")).toHaveCount(0);
+
+  // Clearing the last source never silently switches to the full market.
+  await save([], ["eu"]);
+  await expect(rows).toHaveCount(0);
+  await page.getByRole("link", { name: /browse current models/i }).click();
+  const eu = market.filter((m) => m.jurisdiction === "eu" && !m.superseded_by);
+  await expect(rows).toHaveCount(eu.length);
+  expect(await ids("model-row")).toEqual(eu.map((m) => m.id).sort());
 });

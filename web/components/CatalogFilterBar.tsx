@@ -3,7 +3,7 @@
 // The /models filters that choose which models the WHOLE page shows: Provider,
 // Jurisdiction (a checkbox per code, all checked to start), Weights (All, Open,
 // Closed) and Cost tier. The bar sits at the top of the page, above the
-// frontier chart, the table and the Score charts, since all three follow it
+// frontier chart and the table
 // (ModelsExplorer owns the state; lib/catalog-filter says what each filter
 // changes). The table's own controls (Search, Group by, Ratings / Benchmark
 // scores) stay with the table in ModelCatalog.

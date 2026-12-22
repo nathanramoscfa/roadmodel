@@ -23,9 +23,12 @@ import { liveCatalog } from "./fixtures/live-catalog";
 interface CatalogModel {
   id: string;
   jurisdiction: string;
+  superseded_by?: string | null;
 }
 const catalog = liveCatalog<{ models: CatalogModel[] }>();
-const MODEL_COUNT = catalog.models.length;
+const MODEL_COUNT = catalog.models.filter(
+  (m) => !catalog.models.some((other) => other.id === m.superseded_by),
+).length;
 
 test("the saved cookie is parsed field by field, never trusted", () => {
   expect(parsePrefs(undefined)).toEqual(DEFAULT_PREFS);
@@ -113,7 +116,7 @@ test("every choice survives a reload, and the server renders it before any scrip
       await expect(rows.nth(i)).toHaveAttribute("data-tier-cost", tier);
       await expect(rows.nth(i)).toHaveAttribute("data-weights", "closed");
     }
-    await expect(page.getByTestId("score-charts-filter")).toContainText("OpenAI");
+    await expect(page.getByTestId("frontier-filter")).toContainText("OpenAI");
   };
   await expectRestored();
   await page.reload();

@@ -1,8 +1,7 @@
 // web/lib/catalog-filter.ts
 //
-// The /models filters (Provider, Jurisdiction, Weights, Cost tier), shared by
-// the table and both chart panels so one choice narrows all three. PURE — no
-// catalog import, safe for the client.
+// The catalog filters narrow both the table and the frontier chart within
+// the set of models available to the viewer.
 //
 // The filters do two different jobs:
 //   Provider, Jurisdiction and Weights say which models you would use at all.
@@ -94,6 +93,22 @@ export function filterSummary(f: CatalogFilters, codes: readonly string[]): stri
   if (f.weights !== "all") parts.push(`${WEIGHTS_DEFS[f.weights].label} weights`);
   if (f.cost !== "all") parts.push(`${COST_TIER_DEFS[f.cost].label} cost`);
   return parts.length === 0 ? null : parts.join(" · ");
+}
+
+// Keep the predecessor during its grace period only for viewers who still
+// need it. Apply this before page filters so a price filter can't revive it.
+// An empty or one-model stack is a valid catalog.
+export function currentModelIds(
+  models: readonly Pick<ModelRow, "id" | "superseded_by">[],
+  reachable: ReadonlySet<string> | null,
+  unavailable: readonly string[] = [],
+): Set<string> {
+  const available = new Set(models.filter((m) => !reachable || reachable.has(m.id)).map((m) => m.id));
+  for (const id of unavailable) available.delete(id);
+  return new Set(
+    models.filter((m) => available.has(m.id) && !(m.superseded_by && available.has(m.superseded_by)))
+      .map((m) => m.id),
+  );
 }
 
 // The rows with the frontier recomputed over exactly these rows: fresh

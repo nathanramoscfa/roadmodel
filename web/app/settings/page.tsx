@@ -37,9 +37,8 @@ export default async function SettingsPage() {
           Settings
         </h1>
         <p className="mt-3 text-sm text-brand-slate-600 dark:text-brand-slate-300">
-          Your subscriptions, budget priority, and jurisdiction preferences
-          shape every model recommendation and roadmap suggestion we generate
-          for you.
+          Your plans, API providers and jurisdictions determine which models appear in
+          the catalog. Your budget and effort preferences guide recommendations.
         </p>
         <ProfilePreferencesForm
           subscriptionOptions={getSubscriptionOptions()}

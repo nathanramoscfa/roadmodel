@@ -215,7 +215,7 @@ export function LadderResult({
               <p>
                 The letters are the catalog&rsquo;s S&rarr;D ratings in coding, planning, agentic, multimodal,
                 long-context, knowledge and speed. A filled letter is measured from open-licensed
-                benchmarks (or first-party speed); a dashed one is estimated or curated. The{" "}
+                benchmarks or first-party speed. Solid outlines mark curated grades and dashes mark estimates. The{" "}
                 <Link href="/#how-to-read" className="font-medium text-brand-accent hover:underline">
                   catalog key
                 </Link>{" "}

@@ -9,7 +9,7 @@
 // grey line behind it is the Score's continuous market price line across the
 // catalog.
 //
-// Interactive like the tier charts: hover (mouse), tap (touch) or tab to
+// Hover (mouse), tap (touch) or tab to
 // (keyboard) any dot for its card; hover the green line for the top score at
 // that price. Click or tap pins a card; a click elsewhere or Escape clears it.
 // Laid out at the container's real pixel width (chart-kit useWidth).
@@ -58,7 +58,7 @@ import {
   type Segment,
 } from "./chart-kit";
 import { FloatingCard, type AnchorRect } from "./FloatingCard";
-import { FrontierPointCard, FrontierScope, FrontierStepCard } from "./ScoreCards";
+import { FrontierPointCard, FrontierScope, FrontierStepCard, YOUR_MODELS } from "./ScoreCards";
 
 const M = { top: 16, right: 24, bottom: 46, left: 46 };
 // The right margin while the quality bands are named in it ("50–59.9"), on a
@@ -97,6 +97,7 @@ function toPts(rows: readonly ModelRow[]): Pt[] {
 }
 
 function FrontierPlot({
+  subject,
   pts,
   frontier,
   drawn,
@@ -106,6 +107,7 @@ function FrontierPlot({
   byId,
   bands,
 }: {
+  subject: string;
   pts: Pt[];
   // The pool's ringed models, cheapest first, shown or not.
   frontier: Pt[];
@@ -281,7 +283,7 @@ function FrontierPlot({
             className="inline-block h-2.5 w-2.5 rounded-full border-2"
             style={{ borderColor: FRONTIER }}
           />
-          Every model, one chart
+          {subject}, one chart
         </span>
         <span className="text-xs tabular-nums text-brand-slate-500 dark:text-brand-slate-400">
           {pts.length} {pts.length === 1 ? "model" : "models"} ·{" "}
@@ -298,7 +300,7 @@ function FrontierPlot({
             width={width}
             height={height}
             role="group"
-            aria-label={`Every model with an ECI score, ${pts.length} in all, by blended price and Epoch Capabilities Index. The cost/quality frontier passes through ${drawn.length} ${drawn.length === 1 ? "model" : "models"}: ${drawn.map((f) => f.row.name).join(", ")}.`}
+            aria-label={`${subject} with an ECI score, ${pts.length} in all, by blended price and Epoch Capabilities Index. The cost/quality frontier passes through ${drawn.length} ${drawn.length === 1 ? "model" : "models"}: ${drawn.map((f) => f.row.name).join(", ")}.`}
             className="block touch-manipulation select-none text-brand-slate-400 dark:text-brand-slate-500"
             onPointerDown={(e) => {
               if (e.target === e.currentTarget) clear();
@@ -664,8 +666,9 @@ export function FrontierChart({
   grouping: Grouping;
 }) {
   const scope = useContext(FrontierScope);
+  const subject = scope === YOUR_MODELS ? "Your models" : scope ? "Matching models" : "Every model";
   const pts = toPts(rows);
-  if (!filter && pts.length < 2) return null;
+  if (!filter && pts.length === 0) return null;
   const frontier = toPts(pool.filter((r) => r.value_frontier));
   const byId = new Map(pool.map((r) => [r.id, r]));
   // Grouped by quality: the bands that hold a plotted model, best first, the
@@ -713,7 +716,7 @@ export function FrontierChart({
       data-grouping={grouping}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-5 py-3 text-sm font-semibold text-brand-slate-800 dark:text-brand-slate-100">
-        The cost/quality frontier: every model on one chart
+        The cost/quality frontier: {subject.toLowerCase()} on one chart
         <span className="text-xs font-normal text-brand-slate-500 group-open:hidden dark:text-brand-slate-400">
           show
         </span>
@@ -728,7 +731,7 @@ export function FrontierChart({
             {pts.length === 0
               ? "No measured model matches, so there is nothing to plot."
               : `${pts.length} measured ${pts.length === 1 ? "model" : "models"} plotted.`}{" "}
-            {scope
+            {scope === YOUR_MODELS ? "The frontier compares your available models at every price." : scope
               ? `The frontier is redrawn over the ${scope} models, at every price.`
               : "The frontier still compares every model in the catalog."}
             {offBand.length > 0 && (
@@ -745,6 +748,7 @@ export function FrontierChart({
             legend and the reading of it follow. */}
         {pts.length > 0 && (
           <FrontierPlot
+            subject={subject}
             pts={pts}
             frontier={frontier}
             drawn={drawn}
@@ -811,16 +815,13 @@ export function FrontierChart({
         </ul>
 
         <p className="max-w-4xl text-sm leading-6 text-brand-slate-600 dark:text-brand-slate-300">
-          Every model with an ECI score, on one chart: effort-adjusted blended price across (log scale) and Epoch Capabilities
-          Intelligence Index up.{" "}
+          Price increases from left to right on a log scale. Higher dots have higher ECI scores.{" "}
           <strong>
-            The green models are the cost/quality frontier: each one scores higher than every other
-            {scope ? ` ${scope} model` : " model"} at its price or less.
+            The green models are the cost/quality frontier. Each scores higher than every other
+            {scope === YOUR_MODELS ? " model you can use" : scope ? ` ${scope} model` : " model"} at its price or less.
           </strong>{" "}
-          The dotted green line joins them from cheapest to priciest and steps up at each one, so
-          its height at any price is the top ECI that price buys. The grey line and shaded ribbon show the Score&rsquo;s continuous market price line and
-          narrowing ±σ local spread for today&rsquo;s generation across every cost tier; the charts
-          below zoom into each cost tier along that line.
+          The green steps show the highest ECI each price buys. The grey line shows the expected
+          ECI for that price across the market. The shaded band shows the typical spread around it.
           {bands && (
             <span data-testid="frontier-bands-note">
               {" "}
@@ -833,7 +834,7 @@ export function FrontierChart({
         </p>
 
         <p className="text-xs leading-5 text-brand-slate-500 dark:text-brand-slate-400">
-          The frontier comes straight from the data: sort every{scope ? ` ${scope}` : ""} model by
+          The frontier comes straight from the data: sort the available models by
           effort-adjusted blended price and keep each one that scores higher than every model at its price or less.
           That keeps {ringed} of the {pts.length} models plotted.
           {fit && (

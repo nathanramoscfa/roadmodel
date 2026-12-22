@@ -195,6 +195,13 @@ async function main() {
   await writeFile(KEYLESS_EVAL_DEST, keylessRaw, "utf8");
   console.log(`[sync-catalog] copied the keyless agreement record → ${path.relative(webRoot, KEYLESS_EVAL_DEST)}`);
 
+  const windows = await readFile(path.join(repoRoot, "docs", "context-windows.json"), "utf8");
+  const capacities = JSON.parse(windows).models;
+  if (!capacities || !Object.values(capacities).every((n) => Number.isSafeInteger(n) && n > 0)) {
+    throw new Error("Invalid context-window sizes");
+  }
+  await writeFile(path.join(DEST_DIR, "context-windows.json"), windows, "utf8");
+
   let tokensRaw;
   try {
     tokensRaw = await readFile(EFFORT_TOKENS_SOURCE, "utf8");

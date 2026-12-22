@@ -12,16 +12,38 @@ import {
   getModelRows,
   getScoreFit,
 } from "@/lib/catalog-models";
+import { getServerSession } from "@/lib/auth";
+import { getUnavailableModelIds } from "@/lib/availability";
+import { currentModelIds, withFrontier } from "@/lib/catalog-filter";
+import { reachableModelIds } from "@/lib/funding";
+import { getProfile } from "@/lib/profile";
 import { parsePrefs, PREFS_COOKIE } from "@/lib/models-prefs";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ browse?: string }>;
+}) {
   // The visitor's saved filters, grouping and view, so the first render is
   // already the page they left (lib/models-prefs).
   const prefs = parsePrefs((await cookies()).get(PREFS_COOKIE)?.value);
-  const models = getModelRows();
-  const generatedAt = getCatalogGeneratedAt();
-  const bench = getBenchmarkMeta();
-  const scoreFit = getScoreFit(models);
+  const session = await getServerSession();
+  const profile = session ? await getProfile(session.id) : null;
+  const reachable = profile
+    ? reachableModelIds(profile.subscriptions, profile.api_providers, profile.allowed_jurisdictions)
+    : null;
+  const market = getModelRows();
+  // Removing the last subscription must not bring its models back. A
+  // viewer with an empty stack can explicitly browse within their regions.
+  const emptyStack = profile !== null && reachable === null;
+  const browse = emptyStack && (await searchParams).browse === "1";
+  const allowed = new Set<string>(profile?.allowed_jurisdictions);
+  const eligible = emptyStack
+    ? new Set(market.filter((m) => browse && allowed.has(m.jurisdiction)).map((m) => m.id))
+    : reachable;
+  const ids = currentModelIds(market, eligible, reachable ? await getUnavailableModelIds() : []);
+  const models = withFrontier(market.filter((m) => ids.has(m.id)));
+  const bench = getBenchmarkMeta(models);
 
   return (
     <>
@@ -33,33 +55,50 @@ export default async function HomePage() {
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-brand-slate-900 dark:text-brand-slate-50 sm:text-4xl">
             Model catalog
           </h1>
-          <p className="mt-3 text-brand-slate-600 dark:text-brand-slate-300">
-            Every model roadmodel recommends from: its price, its{" "}
-            <strong>S&nbsp;&rarr;&nbsp;D</strong> rating in each category, and open benchmark scores
-            (Epoch AI, LMArena, and first-party throughput), measured the same way for every model and refreshed
-            daily. The filters drive the charts and the table and stay set for your next visit;
-            hover any label for its definition and source, or{" "}
-            <Link href="/recommend" className="font-medium text-brand-accent hover:underline">
-              get a recommendation
-            </Link>{" "}
-            for a task.
-          </p>
+          {models.length > 0 && (
+            <p className="mt-3 text-brand-slate-600 dark:text-brand-slate-300">
+              {reachable ? (
+                <>Compare the models available through the plans, APIs and jurisdictions in your{" "}
+                  <Link href="/settings" className="font-medium text-brand-accent hover:underline">Settings</Link>. </>
+              ) : browse ? (
+                <>Browsing current models in the jurisdictions you selected in{" "}
+                  <Link href="/settings" className="font-medium text-brand-accent hover:underline">Settings</Link>. </>
+              ) : (
+                <>Compare current models by price, category ratings and open benchmark results. </>
+              )}
+              The green frontier shows the highest ECI at each price. Score compares each model
+              with the whole market. Filter the chart and table together or{" "}
+              <Link href="/recommend" className="font-medium text-brand-accent hover:underline">
+                get a recommendation
+              </Link>{" "}
+              for a task.
+            </p>
+          )}
         </header>
 
-        {/* Overview first: the filters, the frontier drawn across every model
-            right under them, the catalog table (its rows scroll in their own
-            box), then the charts that zoom into its Score column tier by tier
-            (all three under the same filters), then the full key (the table's
-            caption links to it). */}
         <div className="mt-10 space-y-8">
-          <ModelsExplorer
-            models={models}
-            generatedAt={generatedAt}
-            benchmarksGeneratedAt={bench.generatedAt}
-            measuredCount={bench.measuredCount}
-            scoreFit={scoreFit}
-            prefs={prefs}
-          />
+          {models.length ? (
+            <ModelsExplorer
+              key={models.map((m) => m.id).join(",")}
+              models={models}
+              personalized={reachable !== null}
+              otherBenchmarks={market.flatMap((m) => !ids.has(m.id) && m.bench ? [m.bench.values] : [])}
+              generatedAt={getCatalogGeneratedAt()}
+              benchmarksGeneratedAt={bench.generatedAt}
+              measuredCount={bench.measuredCount}
+              scoreFit={getScoreFit(market)}
+              prefs={prefs}
+            />
+          ) : emptyStack && !browse ? (
+            <p>You have no plans or API providers selected. Add them in{" "}
+              <Link href="/settings" className="font-medium text-brand-accent hover:underline">Settings</Link>{" "}
+              or <Link href="/?browse=1" className="font-medium text-brand-accent hover:underline">
+                browse current models in your selected jurisdictions
+              </Link>.</p>
+          ) : (
+            <p>No current models match your saved access. Check your plans, API providers and
+              jurisdictions in <Link href="/settings" className="text-brand-accent hover:underline">Settings</Link>.</p>
+          )}
           <CatalogLegend id="how-to-read" />
           <BenchmarkReference id="benchmarks" />
         </div>

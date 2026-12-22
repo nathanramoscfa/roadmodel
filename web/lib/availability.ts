@@ -70,7 +70,10 @@ export async function getModelAvailability(
     const { data, error } = await getSupabase()
       .from("model_availability")
       .select("model_id")
-      .eq("available", false);
+      .eq("available", false)
+      // Bound retries on this optional read so an outage cannot stall the
+      // signed-in catalog or recommendation page.
+      .abortSignal(AbortSignal.timeout(1500));
     if (error) throw error;
     const ids = (data ?? [])
       .map((row) => (row as { model_id?: unknown }).model_id)

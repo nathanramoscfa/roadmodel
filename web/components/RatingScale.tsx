@@ -16,7 +16,7 @@ import { RATING_SCALE } from "@/lib/glossary";
 // The derivation in words, from the constants the letters are derived with,
 // so this page cannot state a rule the data no longer follows.
 const DERIVED = CATEGORY_ORDER.filter((c) => DERIVED_CATEGORIES.has(c));
-const ESTIMATED = CATEGORY_ORDER.filter((c) => !DERIVED_CATEGORIES.has(c));
+const CURATED = CATEGORY_ORDER.filter((c) => !DERIVED_CATEGORIES.has(c));
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][DERIVED.length];
 const EVIDENCE = DERIVED.map((c) => evidenceLabel(c)).join(", ");
 const GAP = DERIVED.filter((c) => !RANK_DERIVATION[c] && c !== "speed").join(", ");
@@ -61,13 +61,10 @@ export function RatingScale({ id, compact = false }: { id?: string; compact?: bo
         <em>derived</em> from open-licensed (CC-BY 4.0) benchmarks and first-party speed ({EVIDENCE}): {GAP} as the
         model&rsquo;s gap to the category leader ({BANDS} points, else D); {RANKED}; speed is the measured
         output speed ({SPEED_RULE}).
-        They refresh with the data and cannot be hand-edited. Every
-        other letter is an estimate: {ESTIMATED.join(" and ")}, and a derived
-        category for a model outside its benchmark&rsquo;s measured set, which roadmodel
-        letters from that benchmark as the model&rsquo;s launch benchmarks place it (speed, as
-        the version it follows ran), by the same rule; where they do not place it, the estimate stops at {ESTIMATE_CEILING}. The daily
-        catalog automation sets estimates from cited evidence one step at a time, and
-        a new model starts from its predecessor&rsquo;s letters. The selection algorithm sets a minimum required rating from the
+        The {CURATED.join(" and ")} grades are curated from published results and context
+        specifications. When a benchmark result is missing, roadmodel uses launch results
+        to estimate the grade or draws on an earlier version. Estimates without supporting
+        benchmarks are capped at {ESTIMATE_CEILING}. The selection algorithm sets a minimum required rating from the
         prompt&rsquo;s complexity, then picks the highest-rated available model that
         clears it &mdash; ties inside a class resolve on the benchmark evidence, which
         the{" "}

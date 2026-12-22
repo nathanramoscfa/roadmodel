@@ -18,14 +18,14 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { blendedPrice, formatScore, formatUsd } from "@/lib/benchmark-grid";
+import { blendedPrice, formatScore } from "@/lib/benchmark-grid";
 import {
   CATEGORY_DEFS,
   CATEGORY_ORDER,
   COST_TIER_DEFS,
-  ESTIMATED_BADGE,
-  RATING_COLORS,
-  RATING_OUTLINE_COLORS,
+  formatPrice,
+  ratingBasis,
+  ratingBadge,
   type Category,
 } from "@/lib/catalog-fields";
 import {
@@ -121,14 +121,14 @@ function PriceCard({ option: o }: { option: OptionView }) {
         </span>
       </div>
       <p className={"text-right text-xs tabular-nums " + MUTED}>
-        (3 × {formatUsd(row.input_price_per_1m)} input + {formatUsd(row.output_price_per_1m)} output
-        {share !== null && <> × {share.toFixed(2)}</>}) ÷ 4
+        (3 × {formatPrice(row.input_price_per_1m)} input + {formatPrice(row.output_price_per_1m)} output
+        {share !== null && <> × {share}</>}) ÷ 4
       </p>
       <p className="mt-2 text-xs leading-[1.125rem]">
         {share !== null && o.level ? (
           <>
             A model is billed per token, and an effort changes how many it writes: at {o.level} this
-            one writes {share.toFixed(2)}× the tokens a typical model writes at High. Its output is
+            one writes {share}× the tokens a typical model writes at High. Its output is
             priced at that and its input as listed, three input tokens to one output.
           </>
         ) : (
@@ -295,6 +295,7 @@ function Ratings({ column }: { column: ColumnView }) {
         const own = atEffort?.[cat];
         const r = own ?? row.tiers[cat];
         const isMeasured = own !== undefined ? measuredAt.includes(cat) : column.measured.includes(cat);
+        const basis = ratingBasis(cat, isMeasured);
         const at = own !== undefined && o.effort ? ` at ${effortLabel(o.effort)}` : "";
         return (
           <span key={cat} className="flex flex-col items-center gap-0.5">
@@ -302,10 +303,10 @@ function Ratings({ column }: { column: ColumnView }) {
             <span
               className={
                 "inline-flex h-5 w-5 items-center justify-center rounded text-[11px] font-bold " +
-                (isMeasured ? RATING_COLORS[r] : `${ESTIMATED_BADGE} ${RATING_OUTLINE_COLORS[r]}`)
+                ratingBadge(r, basis)
               }
-              title={`${CATEGORY_DEFS[cat].fullName}: ${r}${at}${isMeasured ? " (measured)" : " (estimated)"}`}
-              data-basis={isMeasured ? "measured" : "estimated"}
+              title={`${CATEGORY_DEFS[cat].fullName}: ${r}${at} (${basis})`}
+              data-basis={basis}
             >
               {r}
             </span>
