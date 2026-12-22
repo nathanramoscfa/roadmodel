@@ -19,7 +19,11 @@ import measure_progressive as rollout  # noqa: E402
 
 
 def test_pinned_forms() -> None:
-    # Freeze visual layouts independently of platform font rasterizers.
+    # Level 1 is pinned to the first real pilot. Images, prompts and keys must match.
+    assert (
+        forms.fingerprint(forms.forms("vision", 1))
+        == "a7229eb121f05bd0b00e74ee77348ff79f1633d55d5ee9364ad3ee340e819a60"
+    )
     boards = [asdict(forms.board(n, f)) for n in forms.LEVELS for f in forms.FORMS]
     assert (
         hashlib.sha256(json.dumps(boards, sort_keys=True).encode()).hexdigest()

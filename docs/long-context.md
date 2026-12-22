@@ -28,7 +28,10 @@ the questions it receives within a level.
 
 **Vision** has 12 integer answers per form. Four questions track a chart
 marker to a different week, four follow row references and four navigate
-arrows. The chart, register and map grow denser. Every exact answer earns one
+arrows. The chart, register and map grow denser. The level 1 images
+[form A](../web/public/vision-1-a.png) and [form B](../web/public/vision-1-b.png)
+are frozen at the bytes used in the first pilot. Higher levels use the
+built-in bitmap renderer, with no installed fonts or imaging library needed. Every exact answer earns one
 point. Add both form totals and divide by 24. These tasks test diagram and
 document reading. They say little about photographs and video.
 

@@ -184,7 +184,7 @@ git reset -q --hard origin/main
 # a local approval file. Never use the effort measurement budget for them.
 CAPABILITY_FILES=(docs/progressive.json docs/vision.json docs/long-context.json)
 if [ -f "$CACHE_DIR/records-v1/progressive-budget.json" ] && [ -f update/measure_progressive.py ]; then
-  uv run --quiet --no-project --with requests --with beautifulsoup4 --with pillow==13.0.0 \
+  uv run --quiet --no-project --with requests --with beautifulsoup4 \
     python update/measure_progressive.py --execute
 fi
 

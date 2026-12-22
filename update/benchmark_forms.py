@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import hashlib
-import io
+import math
 import random
 from collections import defaultdict
 from dataclasses import dataclass
 
+from benchmark_canvas import Canvas
+from measure_effort_tokens import REPO_ROOT
 from measure_long_context import SIZES, WORDS, Probe
-from PIL import Image, ImageDraw, ImageFont
 
 VERSION = "progressive-v1"
 LEVELS = range(1, 5)
@@ -125,38 +126,34 @@ def board(level: int, form: int) -> Board:
 
 
 def render(b: Board) -> bytes:
-    image = Image.new("RGB", (1120, 1680), "white")
-    draw = ImageDraw.Draw(image)
-    ink = "#12323f"
-    teal = "#006857"
-    font = ImageFont.load_default(size=25)
-    small = ImageFont.load_default(size=20)
-
-    def text(x: float, y: float, s: object, color: str = ink) -> None:
-        draw.text((x, y), str(s), fill=color, font=font, anchor="mm")
-
+    canvas = Canvas(1120, 1680)
+    ink = "12323f"
+    teal = "006857"
+    text = canvas.label
     for y, title in [(0, "Weekly readings"), (535, "Register"), (1080, "Route map")]:
-        draw.rectangle((0, y, 1120, y + 49), fill=ink)
-        text(560, y + 24, title, "white")
-    colors = ["#245db4", "#8d2691", "#007963", "#b73a21", "#896300", "#2a3846", "#6b5916"]
+        canvas.fill(0, y, 1120, 50, ink)
+        text(560, y + 24, title, "ffffff")
+    colors = ["245db4", "8d2691", "007963", "b73a21", "896300", "2a3846", "6b5916"]
     for v in range(1, 11):
-        y = 492 - 45 * (v - 1)
+        y = 482 - 44 * (v - 1)
         text(43, y, v)
-        draw.line((76, y, 1090, y), fill="#d6e2e2", width=2)
+        canvas.fill(76, y, 1014, 2, "d6e2e2")
     for w, values in enumerate(b.series):
         x = 110 + round(w * 940 / (len(b.series) - 1))
         text(x, 519, f"W{w + 1}")
         for j, height in enumerate(values):
-            y = 492 - 45 * (height - 1)
-            draw.ellipse((x - 19, y - 19, x + 19, y + 19), fill=colors[j])
-            text(x, y, chr(65 + j), "white")
+            y = 482 - 44 * (height - 1)
+            for offset in range(-19, 20):
+                radius = math.isqrt(19**2 - offset**2)
+                canvas.fill(x - radius, y + offset, radius * 2 + 1, 1, colors[j])
+            text(x, y, chr(65 + j), "ffffff")
     grid: list[list[int | str]] = [["Row", "Next", "A", "B", "C", "D", "E"]]
     grid.extend([[k + 1, b.following[k] + 1, *r] for k, r in enumerate(b.cells)])
     for i, row in enumerate(grid):
         top = 592 + i * 480 // (len(b.cells) + 1)
         bottom = 592 + (i + 1) * 480 // (len(b.cells) + 1)
-        draw.rectangle(
-            (20, top, 1100, bottom), fill="#cfe2e3" if not i else "#edf4f4" if i % 2 else "white"
+        canvas.fill(
+            20, top, 1080, bottom - top, "cfe2e3" if not i else "edf4f4" if i % 2 else "ffffff"
         )
         for j, cell in enumerate(row):
             text(96 + j * 154, (top + bottom) // 2, cell, teal if j == 1 else ink)
@@ -164,26 +161,14 @@ def render(b: Board) -> bytes:
         i, j = divmod(k, b.cols)
         x0, y0 = 16 + j * 1088 // b.cols, 1140 + i * 524 // (b.cols - 2)
         x1, y1 = 16 + (j + 1) * 1088 // b.cols, 1140 + (i + 1) * 524 // (b.cols - 2)
-        draw.rectangle(
-            (x0 + 2, y0 + 2, x1 - 2, y1 - 2), fill="#edf4f4" if (i + j) % 2 else "#dceceb"
-        )
+        canvas.fill(x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4, "edf4f4" if (i + j) % 2 else "dceceb")
         x, y = (x0 + x1) // 2, (y0 + y1) // 2
-        draw.text((x, y - 15), str(code), font=small, fill=ink, anchor="mm")
+        text(x, y - 15, code)
         y += 12
         r, c = divmod(b.moves[k], b.cols)
         dx, dy = c - j, r - i
-        draw.line((x - 12 * dx, y - 12 * dy, x + 10 * dx, y + 10 * dy), fill=teal, width=4)
-        draw.polygon(
-            [
-                (x + 14 * dx, y + 14 * dy),
-                (x + 2 * dx + 9 * dy, y + 2 * dy + 9 * dx),
-                (x + 2 * dx - 9 * dy, y + 2 * dy - 9 * dx),
-            ],
-            fill=teal,
-        )
-    out = io.BytesIO()
-    image.save(out, format="PNG")
-    return out.getvalue()
+        canvas.arrow(x, y, dx, dy, teal)
+    return canvas.png()
 
 
 def visual_form(level: int, form: int) -> Probe:
@@ -222,7 +207,14 @@ def visual_form(level: int, form: int) -> Probe:
         + "\n".join(f"{i}. {q}" for i, q in enumerate(questions, 1))
         + "\nReturn only one flat JSON array of 12 integers in order. Use -1 if unknown."
     )
-    return Probe("board", 0, prompt, tuple(map(str, answers)), render(b), form)
+    # The first two images already have measurements. Keep their exact original
+    # bytes for every new model, even when the renderer or system fonts change.
+    if level == 1:
+        letter = "a" if form == 1 else "b"
+        image = (REPO_ROOT / f"web/public/vision-1-{letter}.png").read_bytes()
+    else:
+        image = render(b)
+    return Probe("board", 0, prompt, tuple(map(str, answers)), image, form)
 
 
 def forms(kind: str, level: int) -> list[Probe]:

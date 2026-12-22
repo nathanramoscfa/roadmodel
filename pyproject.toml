@@ -43,7 +43,6 @@ recommend = [
     "google-genai>=1.74.0",
 ]
 dev = [
-    "pillow==13.0.0",  # Generated Vision benchmark images
     "roadmodel[recommend,mcp]",
     "pytest>=8.0",
     "pytest-cov>=5.0",
