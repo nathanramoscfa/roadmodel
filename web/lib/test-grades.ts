@@ -73,3 +73,54 @@ export function longEvidence(run?: LongRun) {
   const retries = run.runs.filter((s) => s.retry).length;
   return { kind: "long" as const, retries, groups, correct, total, letter, date: run.date, effort: run.effort };
 }
+
+interface ChallengeRun {
+  model: string;
+  effort: string;
+  date: string;
+  runs: (Sample & { form: number; parts: number[] })[];
+}
+
+export interface ChallengeSection {
+  active: number;
+  levels: Record<string, {
+    digest: string;
+    models: Record<string, ChallengeRun>;
+    incomplete?: Record<string, string>;
+  }>;
+}
+
+export function challengeEvidence(vision: boolean, level: number, run?: ChallengeRun) {
+  if (!Number.isInteger(level) || level < 1 || level > 4 ||
+      !run?.date || !run.model || !run.effort || !Array.isArray(run.runs)) return null;
+  const sizes = vision ? [0] : LOG_LENGTHS;
+  if (run.runs.length !== 2 * sizes.length) return null;
+  let correct = 0;
+  for (const [i, r] of run.runs.entries()) {
+    const target = sizes[i % sizes.length];
+    if (!r || r.form !== 1 + Math.floor(i / sizes.length) || r.target !== target ||
+        r.task !== (vision ? "board" : "chains") || !Number.isInteger(r.tokens) ||
+        r.tokens < (vision ? 250 : target * 0.8) || r.tokens > (vision ? 4096 : target * 1.5) ||
+        !Array.isArray(r.parts) || r.parts.length !== (vision ? 3 : 2) ||
+        !r.parts.every((n) => Number.isInteger(n) && n >= 0 && n <= 4) ||
+        r.correct !== r.parts.reduce((a, b) => a + b, 0)) return null;
+    correct += r.correct;
+  }
+  const total = vision ? 24 : 32;
+  return {
+    kind: "challenge" as const, vision, level, date: run.date, effort: run.effort,
+    runs: run.runs, correct, total, letter: accuracyLetter(correct, total),
+  };
+}
+
+// Only a promoted level may replace a grade. Keep pilot evidence separate.
+export function challengeFor(section: ChallengeSection, vision: boolean, id: string) {
+  const { active, levels } = section;
+  const trial = Math.max(0, ...Object.keys(levels).map(Number));
+  const row = levels[active];
+  return {
+    active, result: challengeEvidence(vision, active, row?.models[id]),
+    reason: row?.incomplete?.[id],
+    pilot: trial > active ? challengeEvidence(vision, trial, levels[trial].models[id]) : null,
+  };
+}

@@ -116,12 +116,13 @@ def test_reserve_resume_retry_and_publish(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert not calls
     logs.run(todo, doc, 1, {})
     logs.run(todo, doc, 1, {})
-    assert len(calls) == 2
+    assert len(calls) == 6
+    assert len(doc["partial"]["test"]) == 5
     assert "test" not in doc["models"]
     assert doc["incomplete"]["test"] == "unavailable"
     logs.run(todo, doc, 1, {}, retry=True)
     assert "test" not in doc["incomplete"]
-    assert calls[2] == ("trace", 4096, logs.RETRY_OUTPUT)
+    assert calls[6] == ("trace", 4096, logs.RETRY_OUTPUT)
     assert len(calls) == 7
     published = json.loads(logs.DOC.read_text())["models"]
     assert "prior" in published and len(published["test"]["runs"]) == 6

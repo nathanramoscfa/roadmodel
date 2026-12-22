@@ -4,6 +4,78 @@
 The Long ctx grade card also lists the largest context window reported by OpenRouter.
 A platform can impose a smaller limit. Changing a window size never changes a letter.
 
+## Progressive tests
+
+The website starts at level 0, the original Vision and Records v1 tests below.
+[The progressive snapshot](progressive.json) records the active level for each
+category and separates pilots from published results. The catalog uses only
+the active level for direct grades. A complete pilot can appear separately
+in a grade card. It has zero weight until promotion.
+
+[The generator](../update/benchmark_forms.py) makes two independent forms, A and B,
+at each of four harder levels. The seed depends on the test, level, form and,
+for logs, input size. Every model at a level receives the same bytes. The runner
+checks a digest of prompts, answer keys and images before combining results.
+Changing a stimulus requires a new version. A model's score never changes
+the questions it receives within a level.
+
+| Level | Chart markers down | Register and map steps | Log links | Writes per updated key |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1 | 2 | 3 | 4 |
+| 2 | 2 | 3 | 4 | 5 |
+| 3 | 3 | 4 | 5 | 6 |
+| 4 | 4 | 5 | 6 | 7 |
+
+**Vision** has 12 integer answers per form. Four questions track a chart
+marker to a different week, four follow row references and four navigate
+arrows. The chart, register and map grow denser. Every exact answer earns one
+point. Add both form totals and divide by 24. These tasks test diagram and
+document reading. They say little about photographs and video.
+
+**Long ctx** has two logs per form, near 4,096 and 32,768 tokens. The first
+four questions per log follow links. The other four require choosing the last
+update at every step. Earlier values lead to dead ends. The two lengths and two
+forms contribute eight points each. Add the four log scores and divide by 32.
+The S, A, B and C minima are 31, 28, 23 and 16 correct. A test with more links
+requires more reasoning as well as retrieval. It cannot measure a model's
+maximum usable context.
+
+### When harder tests replace grades
+
+[The measurement job](../update/measure_progressive.py) fills missing active
+results first. It checks each category across current models with complete
+results. With ten or more such models, at least 25% perfect triggers a trial.
+At most one harder level per category runs per cycle. Promotion requires all
+of the following on the same group.
+
+- Every member completed both new forms, with valid model IDs, token counts and responses.
+- Fewer models score perfectly and at least two letter bands occur.
+- At least one formerly perfect pair has the same strict ordering on both forms.
+- At least 20% of all pairs have distinct scores on both forms. Of these pairs,
+  at least 75% put the same model ahead on both.
+
+These are operational thresholds for checking consistency. They do not
+establish statistical significance. A complete trial that still has too many
+perfect scores can trigger a harder one on the next cycle. If the results
+disagree without hitting that ceiling, the existing grades stand. At the last
+level the job preserves ties. It never makes an image unreadable, invents a
+score or quietly switches a single row to an easier test.
+
+### Reproduce the forms offline
+
+Run from the checkout with the project's development dependencies installed.
+The default command reports the next trial without reading credentials or
+contacting any provider. The export writes prompts, separate answer keys and
+PNGs for all levels. No model receives the keys.
+
+```sh
+python update/measure_progressive.py
+python update/measure_progressive.py --export /tmp/roadmodel-forms
+```
+
+The [offline tests](../tests/test_progressive.py) independently reconstruct the
+answers and exercise the funding limit, incomplete runs and automatic promotion.
+
 ## Vision
 
 The [visual test](../web/public/vision-sheet.png) uses a single 864 × 768 PNG.
@@ -94,7 +166,25 @@ For an authorized paid run, pass the desired catalog IDs, `--execute` and
 `--max-usd` with a cumulative dollar limit. Omitting IDs selects all current
 routable models missing from the snapshot. The live runner uses a POSIX file
 lock and reads the existing OpenRouter credential from the environment or macOS
-Keychain. No paid job runs on a schedule.
+Keychain. These flags apply to the original standalone runner.
+
+The existing [Mac job](../scripts/measure-weekly.sh) checks every two hours.
+It invokes the progressive runner with `--execute` only when a local cumulative
+grant exists at `~/.cache/roadmodel/records-v1/progressive-budget.json`.
+The grant records the preapproved ledger total in `opening_usd` and funding in
+`additional_usd`, at most $10. It covers both categories, baseline recovery,
+harder trials, retries and new models. Dates and restarts never renew it.
+Missing ledger history blocks execution. A depleted balance pauses requests
+until credit becomes available. No job purchases credits. This allowance is
+independent of the effort-token budget.
+
+A failed prompt leaves other prompts eligible. The scheduled job makes one
+bounded recovery pass. It reuses every accepted answer, including wrong ones.
+The harder image tests allow 2,048 output tokens and up to 12,288 after
+truncation. The first harder log pilot hit its 1,024-token limit. New log
+trials start at 4,096 and allow up to 32,768 after truncation. The original
+32,768-token truncated baseline can recover once at 65,536. Every retry
+requires a new reservation. Interrupted calls retain their reservation.
 
 The initial output limits are 1,024 tokens for log tests and 2,048 for the image
 test. The initial image pilot used 1,024. Mistral Large 4 uses its native default
@@ -115,11 +205,15 @@ input tokens, an additional $0.005 for the image and the maximum output. Provide
 records keep the full reservation.
 
 The local ledger at `~/.cache/roadmodel/records-v1/usage.json` tracks the cumulative
-limit across restarts, up to $6.74 on this machine. The runner also checks the key
-limit and leaves a $6 credit reserve. Other users or jobs can spend from the same
+limit across restarts. The original standalone command caps the cumulative ledger
+at $6.74. A separate local grant can authorize the incremental amount above.
+The progressive job fixes one ceiling for the entire cycle from the ledger,
+available key limit and account balance less a $6 reserve. Each batch and
+request also checks current headroom. This accounts for delayed balance
+updates across batches. Other users or jobs can spend from the same
 account. The local ledger cannot cap their spending.
 
-Review the aggregate changes in [long-context.json](long-context.json) and run
-the offline tests before publishing. The snapshot contains no request bodies,
+Only aggregate measurements go into the catalog refresh. Run the offline
+tests before publishing. The snapshot contains no request bodies,
 model output text or credentials. Web builds import the snapshot alongside
 context-window sizes. A new model needs its own evidence to earn a grade.

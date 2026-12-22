@@ -61,8 +61,10 @@ export function RatingScale({ id, compact = false }: { id?: string; compact?: bo
         Estimates without supporting benchmarks are capped at {ESTIMATE_CEILING}.
       </p>
       <p className="mt-2 text-brand-slate-600 dark:text-brand-slate-300">
-        Vision measures 24 answers on a chart, table and shape board. Long ctx measures
-        48 answers across six synthetic logs. Both use {ACCURACY_RULE}. For a model missing
+        Vision measures 24 answers on charts, tables and visual details. Long ctx measures
+        48 answers on six baseline logs or 32 on four harder logs. A harder level must
+        cover the comparison group and distinguish tied models on both forms before
+        it can set grades. Pilot scores carry no weight. Both categories use {ACCURACY_RULE}. For a model missing
         the visual test, Arena Vision Elo can supply a grade using the coding rank bands.
         N/A marks text-only routes. A dash indicates an incomplete or unavailable test. The task selector uses its own broader eligibility criteria for
         multimodal and long-context work.

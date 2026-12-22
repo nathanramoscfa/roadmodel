@@ -42,8 +42,12 @@ an outside host serves (gpt-oss on Groq) is lettered for that host's speed.
 
 ## Vision and Long ctx on the website
 
-**Vision** uses [24 questions about one image](long-context.md#vision).
-**Long ctx** measures accuracy on [six synthetic logs](long-context.md).
+**Vision** scores 24 answers about charts, tables and visual details.
+**Long ctx** scores 48 answers on six baseline logs or 32 on four harder logs.
+The [progressive tests](long-context.md#progressive-tests) try a harder level
+when at least a quarter of ten or more tested models reach a perfect score.
+Both forms must consistently distinguish models before a level can set
+grades. A pilot result shown on a card has no weight in the letter.
 Hover a letter for the number correct, the grade thresholds, the test settings
 and the limits of the comparison. The Long ctx card also lists the maximum
 context window when available. Capacity has no weight in the grade.

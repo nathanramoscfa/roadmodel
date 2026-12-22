@@ -3,7 +3,8 @@ import { getModelRows } from "../lib/catalog-models";
 import { CATEGORY_ORDER, type Category } from "../lib/catalog-fields";
 import { RANK_DERIVATION, compositeBreakdown, rankBreakdown } from "../lib/benchmark-grid";
 import { gradeBasis, gradeEvidence } from "../lib/grade-evidence";
-import { longEvidence, visionEvidence } from "../lib/test-grades";
+import baselineLogs from "../data/long-context.json";
+import { challengeEvidence, challengeFor, longEvidence, visionEvidence } from "../lib/test-grades";
 import { effortGradeInputs } from "../lib/grade-inputs";
 
 const market = getModelRows();
@@ -101,11 +102,11 @@ test("direct Vision results take precedence, with independent Arena rank as a fa
     const elo = m.bench?.values.lmarena_vision;
     const sheet = visionEvidence(m.vision_run);
     const rank = elo == null ? null : rankBreakdown(elo, scores, RANK_DERIVATION.coding!).letter;
-    expect(m.tiers.multimodal).toBe(sheet?.letter ?? rank);
-    const fallback = gradeEvidence({ ...m, vision_run: undefined }, "multimodal", market);
+    expect(m.tiers.multimodal).toBe(m.challenges?.multimodal?.result?.letter ?? sheet?.letter ?? rank);
+    const fallback = gradeEvidence({ ...m, challenges: undefined, vision_run: undefined }, "multimodal", market);
     expect(fallback.kind === "rank" ? fallback.letter : null).toBe(rank);
     const evidence = gradeEvidence({ ...m, context_window: 10 }, "long-context", market);
-    expect(evidence.kind === "long" ? evidence.letter : null).toEqual(m.tiers["long-context"]);
+    expect(evidence.kind === "long" || evidence.kind === "challenge" ? evidence.letter : null).toEqual(m.tiers["long-context"]);
   }
 });
 
@@ -123,7 +124,7 @@ test("Vision grades require three complete integer components, eight points each
 });
 
 test("long context requires all six distinct runs and grades the unrounded share of hits", () => {
-  const sample = market.find((m) => m.long_run)!.long_run!;
+  const sample = Object.values(baselineLogs.models)[0];
   const runs = sample.runs;
   expect(longEvidence({ ...sample, runs: runs.slice(1) })).toBeNull();
   expect(longEvidence({ ...sample, runs: [runs[1], ...runs.slice(1)] })).toBeNull();
@@ -186,5 +187,44 @@ test("visual evidence distinguishes a tested sheet from an unsupported input and
     }
     await page.mouse.move(1, 1);
     await expect(card).toHaveCount(0);
+  }
+});
+
+test("a pilot never changes a grade, and promoted forms must be complete and consistent", () => {
+  for (const vision of [true, false]) {
+    const runs = [1, 2].flatMap((form) => (vision ? [0] : [4096, 32768]).map((target) => ({
+      form, task: vision ? "board" : "chains", target, tokens: target || 2150,
+      correct: vision ? 11 : 7, parts: vision ? [4, 4, 3] : [3, 4],
+    })));
+    const row = { date: "2026-12-22", model: "vendor/model", effort: "low", runs };
+    const levels = { "1": { digest: "a".repeat(64), models: { test: row } } };
+    const pending = challengeFor({ active: 0, levels }, vision, "test");
+    expect(pending.result).toBeNull();
+    expect(pending.pilot?.letter).toBe("A");
+    const active = challengeFor({ active: 1, levels }, vision, "test");
+    expect(active.result).toMatchObject({ letter: "A", total: vision ? 24 : 32, correct: vision ? 22 : 28 });
+    const cat = vision ? "multimodal" : "long-context";
+    const model = { ...market[0], challenges: { [cat]: active } };
+    expect(gradeEvidence(model, cat, market)).toMatchObject({ kind: "challenge", letter: "A" });
+    expect(challengeEvidence(vision, 1, { ...row, runs: runs.slice(1) })).toBeNull();
+    for (const change of [{ form: 2 }, { parts: [4, 4] }, { correct: 0 }, { tokens: 10 }]) {
+      expect(challengeEvidence(vision, 1, { ...row, runs: [{ ...runs[0], ...change }, ...runs.slice(1)] })).toBeNull();
+    }
+  }
+});
+
+test("the grade card separates the pilot from the calculation that sets the letter", async ({ page }) => {
+  await page.goto("/");
+  for (const category of ["multimodal", "long-context"] as const) {
+    const model = market.find((m) => !m.superseded_by && m.challenges?.[category]?.pilot);
+    if (!model) continue;
+    const pilot = model.challenges![category]!.pilot!;
+    const row = page.locator('[data-testid="model-row"][data-model-id="' + model.id + '"]');
+    await row.locator('[data-category="' + category + '"]').hover();
+    const card = page.getByTestId("rating-card");
+    await expect(card.getByTestId("rating-calculation")).toHaveCount(1);
+    await expect(card.getByTestId("rating-pilot")).toContainText("no weight");
+    await expect(card.getByTestId("pilot-calculation")).toContainText(pilot.runs.map((r) => r.correct).join(" + "));
+    await page.mouse.move(1, 1);
   }
 });
