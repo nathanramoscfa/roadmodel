@@ -60,29 +60,22 @@ import {
   EPOCH_HOME,
   LMARENA_HOME,
   bandFor,
-  benchPoints,
   blendedPrice,
   benchSortValue,
-  CATEGORY_FIGURE,
-  COMPOSITE_DERIVATION,
-  compositeScores,
-  DERIVED_CATEGORIES,
   formatBench,
   formatQualityBand,
   formatScore,
-  GRID_COLUMN_BY_KEY,
   VALUE_HIGH,
   VALUE_LOW,
   GRID_COLUMNS,
   indexEvidence,
   QUALITY_BAND_WIDTH,
   qualityBand,
-  RANK_DERIVATION,
-  rankRuleText,
   standing,
   type Band,
   type BenchColumn,
   type BenchRow,
+  type RatingRow,
   type ScoreFit,
   type BenchKey,
 } from "@/lib/benchmark-grid";
@@ -97,18 +90,17 @@ import {
   formatPrice,
   jurisdictionDef,
   modelProvider,
-  ESTIMATED_BADGE,
   RATING_COLORS,
-  RATING_OUTLINE_COLORS,
   RATING_RANK,
   ratingBadge,
-  ratingBasis,
   WEIGHTS_DEFS,
   type Category,
   type ModelRow,
 } from "@/lib/catalog-fields";
 import { savePrefs, type Grouping, type View } from "@/lib/models-prefs";
 import { INPUT_CLASS, LABEL_CLASS, SEGMENTED_CLASS } from "./CatalogFilterBar";
+import { gradeBasis } from "@/lib/grade-evidence";
+import { RatingCard } from "./RatingCard";
 import { HoverCard } from "./FloatingCard";
 import { GlossaryTerm } from "./GlossaryTerm";
 import { InfoCard } from "./InfoCard";
@@ -117,10 +109,8 @@ import {
   BenchCellCard,
   EffortCard,
   IndexCard,
-  RatingCard,
   ScoreBreakdownCard,
   SupersededCard,
-  type RatingEvidence,
   YOUR_MODELS,
 } from "./ScoreCards";
 import { effortWord, headlinePrice, headlineTokenShare } from "@/lib/pick-effort";
@@ -345,58 +335,6 @@ export function ModelCatalog({
     return out;
   }, [market]);
 
-  // Each derived category's evidence over the WHOLE catalog: a grid column's
-  // sorted values, or a composite's scores (lib/benchmark-grid), with the
-  // figures a cell's tooltip shows for one model.
-  const categoryEvidence = useMemo(() => {
-    const out: Partial<
-      Record<
-        Category,
-        {
-          label: string;
-          sorted: number[];
-          leaderName: string;
-          valueOf: (m: ModelRow) => number | null;
-          detail: (m: ModelRow) => string;
-        }
-      >
-    > = {};
-    for (const cat of CATEGORY_ORDER) {
-      const composite = COMPOSITE_DERIVATION[cat];
-      if (composite) {
-        const scores = compositeScores(market, composite.parts);
-        const sorted = [...scores.values()].sort((x, y) => x - y);
-        const top = sorted[sorted.length - 1];
-        const leader = models.find((m) => scores.get(m.id) === top);
-        out[cat] = {
-          label: composite.label,
-          sorted,
-          leaderName: leader?.name ?? "",
-          valueOf: (m) => scores.get(m.id) ?? null,
-          detail: (m) =>
-            composite.parts
-              .map((p) => `${GRID_COLUMN_BY_KEY[p].label} ${formatBench(benchSortValue(m.bench, p), GRID_COLUMN_BY_KEY[p].unit)}`)
-              .join(", "),
-        };
-        continue;
-      }
-      const key = CATEGORY_FIGURE[cat];
-      if (!key) continue;
-      const col = GRID_COLUMN_BY_KEY[key];
-      const sorted = columnValues[key];
-      const top = sorted[sorted.length - 1];
-      const leader = models.find((m) => benchSortValue(m.bench, key) === top);
-      out[cat] = {
-        label: col.label,
-        sorted,
-        leaderName: leader?.name ?? "",
-        valueOf: (m) => benchSortValue(m.bench, key),
-        detail: (m) => formatBench(benchSortValue(m.bench, key), col.unit),
-      };
-    }
-    return out;
-  }, [market, models, columnValues]);
-
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
     const filtered = shown.filter(
@@ -525,7 +463,7 @@ export function ModelCatalog({
   }
 
   // Ratings: chevron + model + provider + juris + input + output + Adj. price +
-  // AA index + effort + Score + seven categories. Grid: provider/juris/input step aside (they are filters,
+  // ECI + Score + effort + seven categories. Grid: provider/juris/input step aside (they are filters,
   // and pricing is the ratings view's job) so the evaluation columns fit.
   // The ratings view stacks each header's info icon under its label (SortHeader).
   const stacked = view === "ratings";
@@ -800,16 +738,6 @@ export function ModelCatalog({
                   ],
                 }}
               />
-              {view === "ratings" && (
-                <SortHeader
-                  stacked={stacked}
-                  field="effort"
-                  sortKey={sortKey}
-                  dir={sortDir}
-                  onSort={toggleSort}
-                  align="right"
-                />
-              )}
               <SortHeader
                 stacked={stacked}
                 field="value"
@@ -834,6 +762,16 @@ export function ModelCatalog({
                     : [{ text: "Waiting for enough measured models to fit the market line." }],
                 }}
               />
+              {view === "ratings" && (
+                <SortHeader
+                  stacked={stacked}
+                  field="effort"
+                  sortKey={sortKey}
+                  dir={sortDir}
+                  onSort={toggleSort}
+                  align="right"
+                />
+              )}
               {view === "ratings"
                 ? CATEGORY_ORDER.map((cat) => (
                     <CategoryHeader
@@ -1094,23 +1032,6 @@ export function ModelCatalog({
                           </HoverCard>
                         )}
                       </td>
-                      {view === "ratings" && (
-                        <td
-                          data-testid="effort-cell"
-                          data-effort={m.aa_index_effort ?? ""}
-                          className={"whitespace-nowrap py-2 text-right text-xs text-brand-slate-600 dark:text-brand-slate-300 " + padX}
-                        >
-                          <HoverCard
-                            label={`${m.name}: ${m.aa_index_effort ? effortWord(m.aa_index_effort) : "Default"} effort. Show scores, tokens and prices`}
-                            card={<EffortCard model={m} />}
-                            triggerTestId="effort-trigger"
-                            cardTestId="effort-card"
-                            className="text-xs font-medium text-brand-slate-700 dark:text-brand-slate-200"
-                          >
-                            {m.aa_index_effort ? effortWord(m.aa_index_effort) : "Default"}
-                          </HoverCard>
-                        </td>
-                      )}
                       <td
                         className={"whitespace-nowrap py-2 text-right tabular-nums " + padX + " " + scoreTone(m.value_score, scoreFit)}
                         data-testid="value-cell"
@@ -1159,101 +1080,29 @@ export function ModelCatalog({
                           </HoverCard>
                         )}
                       </td>
+                      {view === "ratings" && (
+                        <td
+                          data-testid="effort-cell"
+                          data-effort={m.aa_index_effort ?? ""}
+                          className={"whitespace-nowrap py-2 text-right text-xs text-brand-slate-600 dark:text-brand-slate-300 " + padX}
+                        >
+                          <HoverCard
+                            label={`${m.name}: ${m.aa_index_effort ? effortWord(m.aa_index_effort) : "Default"} effort. Show scores, tokens and prices`}
+                            card={<EffortCard model={m} />}
+                            triggerTestId="effort-trigger"
+                            cardTestId="effort-card"
+                            className="text-xs font-medium text-brand-slate-700 dark:text-brand-slate-200"
+                          >
+                            {m.aa_index_effort ? effortWord(m.aa_index_effort) : "Default"}
+                          </HoverCard>
+                        </td>
+                      )}
                       {view === "ratings"
-                        ? CATEGORY_ORDER.map((cat) => {
-                            const r = m.tiers[cat];
-                            const ev = DERIVED_CATEGORIES.has(cat) ? categoryEvidence[cat] : undefined;
-                            const v = ev && !(cat === "speed" && m.speed_from_host) ? ev.valueOf(m) : null;
-                            const derived = ev !== undefined && v !== null;
-                            const basis = ratingBasis(cat, derived);
-                            const rankRule = RANK_DERIVATION[cat];
-                            const figureKey = CATEGORY_FIGURE[cat];
-                            let ratingEvidence: RatingEvidence = { kind: "curated" };
-                            if (ev && cat === "speed") {
-                              ratingEvidence =
-                                v !== null
-                                  ? { kind: "speed", modelValue: ev.detail(m) }
-                                  : { kind: "speed-estimated", fromHost: m.speed_from_host === true };
-                            } else if (ev && v !== null && rankRule) {
-                              const st = standing(v, ev.sorted);
-                              const tied = ev.sorted.filter((x) => x === v).length;
-                              ratingEvidence = {
-                                kind: "rank",
-                                benchmarkLabel: ev.label,
-                                detail: ev.detail(m),
-                                rank: st.rank,
-                                tiedEnd: tied > 1 ? st.rank + tied - 1 : undefined,
-                                of: st.of,
-                                ruleText: rankRuleText(rankRule),
-                              };
-                            } else if (ev && v !== null && figureKey) {
-                              const col = GRID_COLUMN_BY_KEY[figureKey];
-                              const leader = ev.sorted[ev.sorted.length - 1];
-                              const gapPoints = benchPoints(leader, col.unit) - benchPoints(v, col.unit);
-                              ratingEvidence = {
-                                kind: "gap",
-                                benchmarkLabel: col.label,
-                                modelValue: formatBench(v, col.unit),
-                                leaderName: ev.leaderName,
-                                leaderValue: formatBench(leader, col.unit),
-                                gapPoints,
-                              };
-                            } else if (ev && m.aa_estimated_categories?.includes(cat)) {
-                              const partKeys = COMPOSITE_DERIVATION[cat]?.parts ?? (figureKey ? [figureKey] : []);
-                              const launchFigures =
-                                partKeys.length > 0
-                                  ? partKeys
-                                      .map((k) => {
-                                        const val = m.aa_estimated_figures?.[k];
-                                        if (typeof val !== "number") return null;
-                                        const c = GRID_COLUMN_BY_KEY[k];
-                                        return { label: c.label, value: `≈${formatBench(val, c.unit)}` };
-                                      })
-                                      .filter((x): x is { label: string; value: string } => x !== null)
-                                  : m.aa_index !== null
-                                    ? [{ label: "Epoch Capabilities Index", value: `≈${Math.round(m.aa_index)}` }]
-                                    : [];
-                              ratingEvidence = {
-                                kind: "launch-estimated",
-                                benchmarkLabel: ev.label,
-                                launchFigures,
-                              };
-                            } else if (ev) {
-                              ratingEvidence = {
-                                kind: "capped-estimated",
-                                benchmarkLabel: ev.label,
-                                measuredCount: ev.sorted.length,
-                              };
-                            }
-                            return (
-                              <td key={cat} className="w-[3.25rem] px-1 py-2 text-center">
-                                <HoverCard
-                                  label={`${m.name} ${CATEGORY_DEFS[cat].label}: ${r} (${basis})`}
-                                  card={
-                                    <RatingCard
-                                      model={m}
-                                      category={cat}
-                                      rating={r}
-                                      basis={basis}
-                                      evidence={ratingEvidence}
-                                    />
-                                  }
-                                  triggerTestId="rating-trigger"
-                                  cardTestId="rating-card"
-                                  className="border-b-0"
-                                >
-                                  <span
-                                    data-testid="rating-cell"
-                                    data-basis={basis}
-                                    data-category={cat}
-                                    className={BADGE_CLASS + " " + ratingBadge(r, basis)}
-                                  >
-                                    {r}
-                                  </span>
-                                </HoverCard>
-                              </td>
-                            );
-                          })
+                        ? CATEGORY_ORDER.map((cat) => (
+                            <td key={cat} className="w-[3.25rem] px-1 py-2 text-center">
+                              <Grade model={m} cat={cat} market={market} />
+                            </td>
+                          ))
                         : GRID_BODY_COLUMNS.map((col) => {
                             const v = benchSortValue(m.bench, col.key);
                             const colSorted = columnValues[col.key];
@@ -1301,7 +1150,7 @@ export function ModelCatalog({
                             );
                           })}
                     </tr>
-                    {isOpen && view === "ratings" && <EffortRows model={m} padX={padX} />}
+                    {isOpen && view === "ratings" && <EffortRows model={m} padX={padX} market={market} />}
                     {isOpen && (
                       <tr
                         data-testid="model-detail"
@@ -1460,6 +1309,35 @@ function formatLongDay(iso: string): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
+// The headline and expanded rows share the same hover, keyboard and tap behavior.
+function Grade({ model: m, cat, market, level }: {
+  model: ModelRow; cat: Category; market: readonly RatingRow[]; level?: string;
+}) {
+  const rating = level ? m.tiers_by_effort?.[level]?.[cat] : m.tiers[cat];
+  if (!rating) return null;
+  const basis = gradeBasis(m, cat, level);
+  return (
+    <HoverCard
+      label={`${m.name}${level ? " at " + effortWord(level) : ""} ${CATEGORY_DEFS[cat].label}: ${rating} (${basis})`}
+      card={<RatingCard model={m} category={cat} rating={rating} level={level} market={market} />}
+      triggerTestId="rating-trigger"
+      cardTestId="rating-card"
+      className="border-b-0"
+    >
+      <span
+        data-testid={level ? "effort-row-letter" : "rating-cell"}
+        data-basis={basis}
+        data-category={cat}
+        className={BADGE_CLASS + " " + ratingBadge(rating, basis)}
+      >
+        {rating}
+      </span>
+    </HoverCard>
+  );
+}
+
+type EffortRowProps = { model: ModelRow; padX: string; market: readonly RatingRow[] };
+
 // The expanded row's effort rows, in the ratings view: the model at each other
 // effort it offers (lib/effort-ladder.ts), under its own row and in its
 // columns, highest effort first. Each shows the Adj. price there with the cost
@@ -1470,16 +1348,14 @@ function formatLongDay(iso: string): string {
 // they are read from its other efforts). Provider, prices and Score stay on
 // the model's own row: they do not change with the effort, or are read at the
 // headline one.
-function EffortRows({ model: m, padX }: { model: ModelRow; padX: string }) {
+function EffortRows({ model: m, padX, market }: EffortRowProps) {
   return effortLadder(m)
     .filter((s) => !s.headline)
-    .map((s) => <EffortRow key={s.level} model={m} step={s} padX={padX} />);
+    .map((s) => <EffortRow market={market} key={s.level} model={m} step={s} padX={padX} />);
 }
 
-function EffortRow({ model: m, step: s, padX }: { model: ModelRow; step: EffortStep; padX: string }) {
+function EffortRow({ model: m, step: s, padX, market }: EffortRowProps & { step: EffortStep }) {
   const level = effortWord(s.level);
-  const letters = m.tiers_by_effort?.[s.level] ?? {};
-  const measuredLetters = m.tiers_by_effort_measured?.[s.level] ?? [];
   const indexTitle =
     s.index === null
       ? `Nothing yet says how ${m.name} scores at ${level}`
@@ -1536,6 +1412,7 @@ function EffortRow({ model: m, step: s, padX }: { model: ModelRow; step: EffortS
       >
         {formatStepIndex(s, m)}
       </td>
+      <td />
       <td
         data-testid="effort-row-tokens"
         title={`Draws ${formatTokens(s.tokens)} the output tokens of a typical model at High`}
@@ -1543,28 +1420,11 @@ function EffortRow({ model: m, step: s, padX }: { model: ModelRow; step: EffortS
       >
         {formatTokens(s.tokens)} tokens
       </td>
-      <td />
-      {CATEGORY_ORDER.map((cat) => {
-        const r = letters[cat];
-        const measured = measuredLetters.includes(cat);
-        return (
-          <td key={cat} className="w-[3.25rem] px-1 py-1 text-center">
-            {r && (
-              <span
-                data-testid="effort-row-letter"
-                data-category={cat}
-                data-basis={measured ? "measured" : "estimated"}
-                title={`${CATEGORY_DEFS[cat].label} at ${level}: ${r} (${measured ? "measured at that effort" : "read from its other efforts"})`}
-                className={
-                  BADGE_CLASS + " " + (measured ? RATING_COLORS[r] : `${ESTIMATED_BADGE} ${RATING_OUTLINE_COLORS[r]}`)
-                }
-              >
-                {r}
-              </span>
-            )}
-          </td>
-        );
-      })}
+      {CATEGORY_ORDER.map((cat) => (
+        <td key={cat} className="w-[3.25rem] px-1 py-1 text-center">
+          <Grade model={m} level={s.level} cat={cat} market={market} />
+        </td>
+      ))}
     </tr>
   );
 }

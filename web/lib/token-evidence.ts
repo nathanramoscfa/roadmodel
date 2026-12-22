@@ -1,7 +1,7 @@
 // Explain the multipliers recorded by update/measure_effort_tokens.py. The
 // raw averages and calibration are rounded in the snapshot. Always price
 // with the stored multiplier, never a reconstruction from those averages.
-import { EFFORT_LADDER } from "./effort-index";
+import { EFFORT_LADDER, monotoneBlocks } from "./effort-index";
 import { effortWord } from "./pick-effort";
 
 type Measurement = { mean_output_tokens: number; runs: number; multiplier: number };
@@ -30,23 +30,13 @@ export function tokenEvidence(id: string, doc: TokenSnapshot): TokenEvidence {
   // Recreate only the grouping in monotone(): merge neighboring task
   // averages when the lower effort produced more tokens. The lane factor
   // is constant within a model, so the ordering is the same before scaling.
-  const blocks: { levels: string[]; mean: number }[] = [];
-  for (const level of EFFORT_LADDER) {
+  const samples = EFFORT_LADDER.flatMap((level) => {
     const sample = model?.levels[level];
-    if (!sample) continue;
+    if (!sample) return [];
     levels[level] = { runs: sample.runs, mean: sample.mean_output_tokens };
-    let block = { levels: [String(level)], mean: sample.mean_output_tokens };
-    while (blocks.length && blocks[blocks.length - 1].mean > block.mean) {
-      const prev = blocks.pop()!;
-      block = {
-        levels: [...prev.levels, ...block.levels],
-        mean: (prev.mean * prev.levels.length + block.mean * block.levels.length) /
-          (prev.levels.length + block.levels.length),
-      };
-    }
-    blocks.push(block);
-  }
-  for (const block of blocks) {
+    return [{ level, value: sample.mean_output_tokens }];
+  });
+  for (const block of monotoneBlocks(samples)) {
     if (block.levels.length > 1) {
       for (const level of block.levels) levels[level].pooled = block.levels;
     }
