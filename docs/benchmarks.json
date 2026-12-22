@@ -18,9 +18,9 @@
       "attribution": "LMArena leaderboard dataset (https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset), licensed under CC-BY 4.0."
     }
   ],
-  "generated_at_utc": "2026-12-22T21:09:58Z",
+  "generated_at_utc": "2026-12-22T22:05:05Z",
   "source_dates": {
-    "epoch_zip_utc": "2026-12-22T20:10:34Z",
+    "epoch_zip_utc": "2026-12-22T21:09:38Z",
     "lmarena_agent": "2026-12-21",
     "lmarena_text": "2026-12-20",
     "lmarena_text_factuality": "2026-12-20",
