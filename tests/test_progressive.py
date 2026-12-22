@@ -151,6 +151,43 @@ def test_failed_trials_and_version_isolation() -> None:
         rollout.level_doc(section, "vision", 4)
 
 
+@pytest.mark.parametrize(
+    ("balance", "remaining", "expected"),
+    [
+        (5.999, None, 1.999),
+        (5.0, None, 1.0),
+        (4.80, None, 0.80),
+        (4.00, None, 0),
+        (3.99, None, 0),
+        (5.99, 0.25, 0.25),
+        (54.99, None, 9.99),
+    ],
+)
+def test_auto_top_up_does_not_expand_the_grant(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    balance: float,
+    remaining: float | None,
+    expected: float,
+) -> None:
+    monkeypatch.setattr(runner, "CACHE", tmp_path)
+    runner.save(tmp_path / "usage.json", {"prior": {"usd": 6.63}})
+
+    def get(url: str, **kwargs: Any) -> runner.requests.Response:
+        data = (
+            {"total_credits": 60, "total_usage": 60 - balance}
+            if url.endswith("/credits")
+            else {"limit_remaining": remaining}
+        )
+        response = runner.requests.Response()
+        response.status_code = 200
+        response._content = json.dumps({"data": data}).encode()
+        return response
+
+    monkeypatch.setattr(runner.requests, "get", get)
+    assert rollout.opening_cap(16.62, {}) == pytest.approx(6.63 + expected)
+
+
 def test_delayed_credit_reports_do_not_reset_the_opening_cap(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -259,3 +296,78 @@ def test_deployed_versions_and_dry_plan(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(runner, "routes", lambda: pytest.fail("made a network call"))
     monkeypatch.setattr(sys, "argv", ["progressive"])
     rollout.main()
+
+
+def test_final_automatic_retry_requires_confirmed_truncation_and_cannot_repeat() -> None:
+    flags = dict(retry=False, recover=True, extended=False, automatic=True)
+    for limit, following in [(12288, 32768), (32768, 65536)]:
+        state: dict[str, Any] = {"a/recovery": {"finish": "length", "output": limit}}
+        assert runner.attempt(state, "a", 2048, **flags) == ("a/recovery/final", following, True)
+        state["a/recovery/final"] = {"finish": "length", "output": following}
+        assert runner.attempt(state, "a", 2048, **flags) == ("a/recovery/final", 2048, False)
+    for record in (
+        {"finish": "stop", "result": {"correct": 0}},
+        {"error": "Timeout"},
+        {"finish": "stop"},
+    ):
+        assert runner.attempt({"a/recovery": record}, "a", 1024, **flags) == (
+            "a/recovery",
+            1024,
+            False,
+        )
+    assert runner.attempt({"a/extended": {"finish": "length"}}, "a", 1024, **flags) == (
+        "a/extended/64k",
+        65536,
+        True,
+    )
+
+
+def test_grok_reserves_the_whole_output_window_without_changing_payload(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(runner, "current_ids", lambda: {"grok", "other"})
+    monkeypatch.setattr(runner.orm, "fetch_entries", lambda: [])
+    monkeypatch.setattr(
+        runner.orm,
+        "map_entries",
+        lambda *_: [
+            (
+                mid,
+                dict(
+                    id=route,
+                    context_length=500000,
+                    pricing={"prompt": "0.000002", "completion": "0.000006"},
+                ),
+            )
+            for mid, route in [("grok", "x-ai/grok-4.7"), ("other", "vendor/model")]
+        ],
+    )
+    routes = runner.routes()
+    assert routes["grok"].cost(15000, 4096) == pytest.approx(3.03)
+    assert routes["other"].cost(15000, 4096) == pytest.approx(0.054576)
+    assert runner.payload(routes["grok"], runner.probe("lookup", 4096), 4096)["max_tokens"] == 4096
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="The live ledger uses flock")
+@pytest.mark.parametrize("cost", [0, 0.5])
+def test_unexpected_cost_is_saved_before_halting(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, cost: float
+) -> None:
+    monkeypatch.setattr(runner, "CACHE", tmp_path)
+    monkeypatch.setattr(runner, "DOC", tmp_path / "logs.json")
+    monkeypatch.setattr(runner, "headroom", lambda _: 10.0)
+
+    def post(*args: Any, **kwargs: Any) -> runner.requests.Response:
+        response = runner.requests.Response()
+        response.status_code = 200
+        response._content = json.dumps({"usage": {"cost": cost}}).encode()
+        return response
+
+    monkeypatch.setattr(runner.requests, "post", post)
+    with pytest.raises(RuntimeError, match="cost outside reservation"):
+        runner.run({"test": runner.Route("test/model", "low", 1, 4)}, {"models": {}}, 10, {})
+    (row,) = json.loads((tmp_path / "usage.json").read_text()).values()
+    assert row["error"] == "CostMismatch"
+    assert 0 < row["reserved"] < 0.5
+    assert row["usd"] == max(row["reserved"], cost)
+    assert not runner.DOC.exists()

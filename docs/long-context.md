@@ -185,8 +185,12 @@ A failed prompt leaves other prompts eligible. The scheduled job makes one
 bounded recovery pass. It reuses every accepted answer, including wrong ones.
 The harder image tests allow 2,048 output tokens and up to 12,288 after
 truncation. The first harder log pilot hit its 1,024-token limit. New log
-trials start at 4,096 and allow up to 32,768 after truncation. The original
-32,768-token truncated baseline can recover once at 65,536. Every retry
+trials start at 4,096 and allow up to 32,768 after truncation. If that recovery
+also ends at the output limit, the next cycle can make one final attempt at
+32,768 tokens for images and baseline logs or 65,536 for harder logs. This
+last attempt requires confirmed truncation. A completed answer, a timeout
+or a format error cannot trigger it. A 32,768-token truncated baseline
+can also recover once at 65,536. Every retry
 requires a new reservation. Interrupted calls retain their reservation.
 
 The initial output limits are 1,024 tokens for log tests and 2,048 for the image
@@ -204,15 +208,21 @@ and output limits.
 We send [per-route price limits](https://openrouter.ai/docs/guides/routing/provider-selection)
 and reserve the input byte count plus 512 tokens of framing and the maximum output
 at the route's current prices before each call. Image requests reserve 4,096
-input tokens, an additional $0.005 for the image and the maximum output. Providers report actual usage costs. Missing cost
-records keep the full reservation.
+input tokens, an additional $0.005 for the image and the maximum output. Grok has reported output above its requested limit, so its reservation
+uses the full advertised context length for output. This does not relax the
+scoring limits. Providers report actual usage costs. Missing cost records keep
+the full reservation. Unexpected higher charges are recorded before the batch
+stops.
 
 The local ledger at `~/.cache/roadmodel/records-v1/usage.json` tracks the cumulative
 limit across restarts. The original standalone command caps the cumulative ledger
 at $6.74. A separate local grant can authorize the incremental amount above.
 The progressive job fixes one ceiling for the entire cycle from the ledger,
-available key limit and account balance less a $6 reserve. Each batch and
-request also checks current headroom. This accounts for delayed balance
+available key limit and account balance less a $4 reserve. This allows normal
+usage to reach an account's $5 auto top-up threshold. OpenRouter controls
+automatic purchases. Fresh credits only become available in a later cycle and
+never increase the cumulative grant. Each batch and request also checks current
+headroom. This accounts for delayed balance
 updates across batches. Other users or jobs can spend from the same
 account. The local ledger cannot cap their spending.
 
