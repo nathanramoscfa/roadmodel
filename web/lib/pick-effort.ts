@@ -45,6 +45,7 @@ export function effortPrice(row: SlimRow, level: EffortLevel): number {
 }
 
 export interface EffortTokensDoc {
+  settable?: Record<string, string[]>;
   models?: Record<string, { levels?: Record<string, { multiplier?: number }> }>;
   speeds?: Record<string, { median_output_tokens_per_second?: number | null }>;
   derived?: Record<string, Record<string, number>>;
@@ -87,6 +88,13 @@ export function resolveTokenMultipliers(
   }
   for (const old of preds) {
     mergeMeasuredMap(out, models[old]?.levels);
+  }
+  // A predecessor can supply a missing measurement, never a new dial.
+  // Keep the current model's own benchmark levels even if its API can't
+  // set them, as derive_targets_for does in measure_effort_tokens.py.
+  const offered = doc.settable?.[id];
+  if (offered) {
+    for (const level of Object.keys(out)) if (!offered.includes(level)) delete out[level];
   }
   mergeEffortMap(out, derived[id]);
   mergeMeasuredMap(out, models[id]?.levels);

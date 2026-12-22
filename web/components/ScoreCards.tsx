@@ -8,9 +8,6 @@
 //                        catalog with a verdict on whether they bear the index
 //                        out (lib/benchmark-grid indexEvidence), and the top
 //                        score at its price or less (the frontier)
-//   ModelPointCard     — a chart dot: the model, its Score, AA Index and prices
-//   PriceLineCard      — a chart's fitted line: the equation, what each term
-//                        means, and the expected index at the pointer
 //   FrontierPointCard  — a dot on the frontier chart: AA Index, blended price,
 //                        and where it stands across the whole catalog
 //   FrontierStepCard   — the frontier line: the top score a price buys
@@ -30,11 +27,9 @@ import {
   formatBench,
   formatScore,
   formatSigned,
-  formatUsd,
   GRID_COLUMN_BY_KEY,
   scoreBreakdown,
   scoreFor,
-  sigmaAt,
   VALUE_HIGH,
   VALUE_LOW,
   type BenchColumn,
@@ -47,10 +42,9 @@ import {
   COST_TIER_DEFS,
   COST_TIER_DOT,
   costTierForPrice,
-  ESTIMATED_BADGE,
+  ratingBadge,
+  type RatingBasis,
   formatPrice,
-  RATING_COLORS,
-  RATING_OUTLINE_COLORS,
   type Category,
   type CostTier,
   type ModelRow,
@@ -264,12 +258,12 @@ function tokenDrawText(m: ModelRow, leader: ModelRow, leaderPrice: number, price
   let text: string;
   if (own && lead) {
     text =
-      `At ${own.effort}, ${m.name} writes ${own.share.toFixed(2)}× ${typical}; ` +
-      `at ${lead.effort}, ${leader.name} writes ${lead.share.toFixed(2)}×.`;
+      `At ${own.effort}, ${m.name} writes ${own.share}× ${typical}; ` +
+      `at ${lead.effort}, ${leader.name} writes ${lead.share}×.`;
   } else if (own) {
-    text = `At ${own.effort}, ${m.name} writes ${own.share.toFixed(2)}× ${typical}.`;
+    text = `At ${own.effort}, ${m.name} writes ${own.share}× ${typical}.`;
   } else if (lead) {
-    text = `At ${lead.effort}, ${leader.name} writes ${lead.share.toFixed(2)}× ${typical}.`;
+    text = `At ${lead.effort}, ${leader.name} writes ${lead.share}× ${typical}.`;
   } else {
     return null;
   }
@@ -309,8 +303,8 @@ export function FrontierPointCard({ model: m, leader }: { model: ModelRow; leade
           valueClass={STRONG}
         />
         <p className={"text-right text-xs tabular-nums " + MUTED}>
-          (3 × {formatUsd(m.input_price_per_1m)} input + {formatUsd(m.output_price_per_1m)} output
-          {share !== null && <> × {share.toFixed(2)}</>}) ÷ 4
+          (3 × {formatPrice(m.input_price_per_1m)} input + {formatPrice(m.output_price_per_1m)} output
+          {share !== null && <> × {share}</>}) ÷ 4
         </p>
         {margin > 0 && (
           <p className={"pt-1 text-xs leading-[1.125rem] " + MUTED}>
@@ -353,54 +347,20 @@ export function FrontierStepCard({ atPrice, model: m }: { atPrice: number; model
   );
 }
 
-// A superseded model's card: what its successor, from the same maker, beats it
-// on, and the day it leaves the catalog (update/supersede.py).
-export function SupersededCard({ model: m, successor }: { model: ModelRow; successor: ModelRow | null }) {
-  const name = successor?.name ?? m.superseded_by ?? "";
-  const price = blendedPrice(m.input_price_per_1m, m.output_price_per_1m);
-  const successorPrice = successor
-    ? blendedPrice(successor.input_price_per_1m, successor.output_price_per_1m)
-    : null;
-  const samePriceOrLess = successorPrice !== null && successorPrice <= price;
-  // A successor Artificial Analysis has not measured supersedes on its
-  // estimate less half the estimate's margin (update/supersede.py).
-  const unmeasured =
-    successor !== null &&
-    (successor.aa_index_source === "estimated" || successor.aa_index_source === "inherited");
-  const score = unmeasured
-    ? "has no ECI measurement yet but is estimated to score higher, by more than the estimate's margin"
-    : "scores higher on ECI";
+// The older row only remains when its replacement is out of reach.
+export function SupersededCard({ model: m }: { model: ModelRow }) {
   return (
-    <div className="w-[20rem] max-w-full" data-testid="superseded-card-body">
+    <div className="w-[21rem] max-w-full" data-testid="superseded-card-body">
       <CardHeader name={m.name} tier={m.tier_cost} />
-      {m.shutdown_on ? (
-        // Deprecated: the maker's own notice decides, not the benchmark tests.
-        <p className={"mt-2 text-xs leading-[1.125rem] " + STRONG} data-testid="superseded-card-deprecated">
-          <span className="font-semibold">Superseded by {name}.</span> Its maker has deprecated{" "}
-          {m.name} and will shut it down on {m.shutdown_on}; {name} takes its place.
-        </p>
-      ) : (
-        <p className={"mt-2 text-xs leading-[1.125rem] " + STRONG}>
-          <span className="font-semibold">Superseded by {name}.</span> {name}, from the same
-          maker, {samePriceOrLess ? `costs the same or less, ${score}` : `${score} in the next version of this series`}, and
-          replaces {m.name} across its maker&rsquo;s surfaces.
-        </p>
-      )}
-      {successor && successor.aa_index !== null && m.aa_index !== null && successorPrice !== null && (
-        <div className="mt-2 space-y-0.5 text-xs">
-          <Row label="ECI" value={`${indexText(successor)} vs ${indexText(m)}`} valueClass={STRONG} />
-          <Row label="Blended price" value={`${usd(successorPrice)} vs ${usd(price)}`} valueClass={STRONG} />
-        </div>
-      )}
-      <p className={"mt-2 text-xs leading-[1.125rem] " + MUTED}>
-        The recommender considers {name} in its place.
-        {m.retires_on ? ` ${m.name} leaves the catalog on ${m.retires_on}.` : ""}
+      <p className={"mt-2 text-xs leading-[1.125rem] " + STRONG}>
+        The replacement is currently outside your available models. This row stays until
+        the replacement becomes available{m.retires_on ? ` or ${m.retires_on}` : ""}.
       </p>
+      {m.shutdown_on && <p data-testid="superseded-card-deprecated">Provider shutdown on {m.shutdown_on}.</p>}
     </div>
   );
 }
 
-// The AA Index cell's card: the figure, where it came from, and the frontier.
 export function IndexCard({
   model: m,
   leader,
@@ -769,13 +729,13 @@ export function ScoreBreakdownCard({
           valueClass={STRONG}
         />
         <p className={"-mt-0.5 text-right text-xs tabular-nums " + MUTED}>
-          (3 × {formatUsd(m.input_price_per_1m)} input + {formatUsd(m.output_price_per_1m)} output
-          {activeEffort && <> × {activeEffort.tokenShare.toFixed(2)}</>}) ÷ 4
+          (3 × {formatPrice(m.input_price_per_1m)} input + {formatPrice(m.output_price_per_1m)} output
+          {activeEffort && <> × {activeEffort.tokenShare}</>}) ÷ 4
         </p>
         {activeEffort && (
           <p className={"mt-1 text-xs leading-[1.125rem] " + MUTED} data-testid="score-breakdown-effort">
             Blends 3 input + 1 output ({usd(listPrice)} list). At {activeEffort.label} effort, this
-            model writes {activeEffort.tokenShare.toFixed(2)}× the output tokens of a typical model
+            model writes {activeEffort.tokenShare}× the output tokens of a typical model
             at High, bringing its effective blended price to {usd(b.price)}.
           </p>
         )}
@@ -836,140 +796,6 @@ export function ScoreBreakdownCard({
   );
 }
 
-export function ModelPointCard({
-  model: m,
-  fit,
-  leader,
-}: {
-  model: ModelRow;
-  fit: ScoreFit;
-  leader: ModelRow | null;
-}) {
-  const listPrice = blendedPrice(m.input_price_per_1m, m.output_price_per_1m);
-  const share = headlineTokenShare(m);
-  const price = headlinePrice(m);
-  const b = scoreBreakdown(fit, price, m.aa_index);
-  if (!b) return null;
-  return (
-    <div className="w-[18rem] max-w-full" data-testid="point-card">
-      <CardHeader name={m.name} tier={m.tier_cost} />
-      <div className="mt-2.5 space-y-0.5">
-        <Row
-          label={<span className={"font-semibold " + STRONG}>Score</span>}
-          value={formatScore(b.shown.value)}
-          valueClass={"text-sm font-bold " + scoreToneClass(b.score)}
-          testId="point-card-score"
-        />
-        <Row label="ECI" value={num(b.shown.index)} valueClass={STRONG} />
-        <Row
-          label="Expected at this price"
-          value={`${num(b.shown.expected)} (±${num(b.shown.sigma)})`}
-          valueClass={STRONG}
-        />
-      </div>
-      <p className={"mt-1 text-xs tabular-nums " + MUTED}>
-        z = {formatSigned(b.shown.gap)} ÷ {num(b.shown.sigma)} = {signed2(b.z)}σ &rarr;{" "}
-        {formatScore(b.shown.value)} (Student-t<sub className="text-[0.7em]">{fit.df}</sub> CDF)
-      </p>
-      <div className={"mt-2.5 space-y-0.5 border-t pt-2.5 " + RULE}>
-        <Row label="Input" value={`${usd(m.input_price_per_1m)} per 1M tokens`} valueClass={STRONG} />
-        <Row label="Output" value={`${usd(m.output_price_per_1m)} per 1M tokens`} valueClass={STRONG} />
-        <Row label="Blended (3 : 1)" value={`${usd(listPrice)} per 1M tokens`} valueClass={STRONG} />
-        {m.aa_index_effort && share !== null && (
-          <Row
-            label={`At ${effortWord(m.aa_index_effort)} (${share.toFixed(2)}× out)`}
-            value={`${usd(b.price)} per 1M tokens`}
-            valueClass={STRONG}
-          />
-        )}
-      </div>
-      <div className="mt-2.5">
-        <FrontierStatus model={m} leader={leader} />
-      </div>
-    </div>
-  );
-}
-
-export function PriceLineCard({
-  fit,
-  atPrice,
-}: {
-  fit: ScoreFit;
-  // The blended price under the pointer, for the live readout.
-  atPrice: number;
-}) {
-  const typical = 10 ** fit.meanLogPrice;
-  const expected = fit.intercept + fit.slope * Math.log10(atPrice);
-  const localSigma = sigmaAt(fit, atPrice) ?? fit.sigma;
-  const sign = (v: number) => (v < 0 ? "−" : "+");
-  return (
-    <div className="w-[23rem] max-w-full" data-testid="line-card">
-      <p className={"text-sm font-semibold " + STRONG}>Today&rsquo;s market price line</p>
-      <p className={"mt-0.5 text-xs " + MUTED}>
-        What a current-generation model is expected to score at each effort-adjusted price, across
-        every cost tier.
-      </p>
-
-      <div
-        className={
-          "mt-2.5 rounded-md bg-brand-slate-50 px-3 py-2.5 text-[14px] font-semibold tabular-nums dark:bg-brand-slate-900/70 " +
-          STRONG
-        }
-        data-testid="line-equation"
-      >
-        Expected ECI = {num(fit.intercept)} + {num(fit.slope)} × {LOG10}(p)
-      </div>
-
-      <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs leading-[1.125rem]">
-        <dt className={"font-semibold tabular-nums " + STRONG}>p</dt>
-        <dd>
-          Effort-adjusted blended price, $ per 1M tokens
-          <span className={"block " + MUTED}>= (3 × input + m × output) ÷ 4</span>
-        </dd>
-        <dt className={"font-semibold tabular-nums " + STRONG}>{num(fit.intercept)}</dt>
-        <dd>Intercept: today&rsquo;s expected ECI at p&nbsp;=&nbsp;$1</dd>
-        <dt className={"font-semibold tabular-nums " + STRONG}>{num(fit.slope)}</dt>
-        <dd>
-          Slope: ECI points per 10× price ({formatSigned(fit.slope * Math.log10(2))} per 2×),
-          controlling for release age
-        </dd>
-      </dl>
-
-      <div className={"mt-2.5 border-t pt-2 text-xs leading-[1.125rem] " + RULE}>
-        <p className={"font-semibold " + STRONG}>The same line, centred on the market</p>
-        <p className={"mt-0.5 font-semibold tabular-nums " + STRONG}>
-          Expected = {num(fit.meanIndex)} {sign(fit.slope)} {num(Math.abs(fit.slope))} × {LOG10}(p ÷{" "}
-          {usd(typical)})
-        </p>
-        <p className="mt-0.5">
-          {num(fit.meanIndex)} is today&rsquo;s expected ECI at {usd(typical)}, the geometric-mean
-          blended price across all {fit.n} measured models.
-        </p>
-      </div>
-
-      <div
-        className="mt-2.5 flex items-baseline justify-between gap-4 rounded-md border border-brand-accent/40 bg-brand-accent/5 px-3 py-1.5 text-[13px] tabular-nums"
-        data-testid="line-readout"
-      >
-        <span>At {usd(atPrice)} per 1M tokens</span>
-        <span className={"font-semibold " + STRONG}>
-          expected {num(expected)} (±{num(localSigma)})
-        </span>
-      </div>
-
-      <p className={"mt-2.5 border-t pt-2 text-xs leading-[1.125rem] " + RULE + " " + MUTED}>
-        Huber-robust {fit.vintageAdjusted ? "vintage-controlled " : ""}fit over {fit.n} measured
-        models (R² {fit.r2.toFixed(2)}
-        {fit.vintageAdjusted ? `, age trend ${formatSigned(fit.ageSlope)} pts/month` : ""}). The
-        shaded ribbon is the local ±σ band (±{num(fit.sigmaMin)}–{num(fit.sigmaMax)}, narrowing as
-        price rises). Score maps z = (ECI − expected) ÷ local σ through the Student-t (df&nbsp;=&nbsp;{fit.df})
-        CDF to a 0–100% market percentile (0σ = 50%).
-      </p>
-    </div>
-  );
-}
-
-
 export type RatingEvidence =
   | {
       kind: "rank";
@@ -1007,7 +833,7 @@ export type RatingEvidence =
       measuredCount: number;
     }
   | {
-      kind: "automation-estimated";
+      kind: "curated";
     };
 
 // A category rating cell's hover card: the category + styled letter badge,
@@ -1016,13 +842,13 @@ export function RatingCard({
   model: m,
   category,
   rating,
-  derived,
+  basis,
   evidence,
 }: {
   model: ModelRow;
   category: Category;
   rating: Rating;
-  derived: boolean;
+  basis: RatingBasis;
   evidence: RatingEvidence;
 }) {
   const def = CATEGORY_DEFS[category];
@@ -1035,18 +861,18 @@ export function RatingCard({
           <span
             className={
               "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide " +
-              (derived
+              (basis === "measured"
                 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
                 : "bg-brand-slate-100 text-brand-slate-600 dark:bg-brand-slate-700 dark:text-brand-slate-300")
             }
           >
-            {derived ? "Measured" : "Estimated"}
+            {basis === "measured" ? "Measured" : basis === "curated" ? "Curated" : "Estimated"}
           </span>
         </div>
         <span
           className={
             "inline-flex min-w-[1.75rem] items-center justify-center rounded px-1.5 py-0.5 text-xs font-semibold " +
-            (derived ? RATING_COLORS[rating] : `${ESTIMATED_BADGE} ${RATING_OUTLINE_COLORS[rating]}`)
+            ratingBadge(rating, basis)
           }
         >
           {rating}
@@ -1060,7 +886,7 @@ export function RatingCard({
         data-testid="rating-evidence"
       >
         <p className={"mb-1 text-[11px] font-semibold uppercase tracking-wide " + MUTED}>
-          {derived ? "Measured evidence" : "Rating basis"}
+          {basis === "measured" ? "Measured evidence" : basis === "curated" ? "Published data" : "Rating basis"}
         </p>
         {evidence.kind === "rank" && (
           <>
@@ -1086,7 +912,7 @@ export function RatingCard({
           <>
             <Row label="Benchmark" value={evidence.benchmarkLabel} valueClass={STRONG} />
             <Row label={m.name} value={evidence.modelValue} valueClass={STRONG} />
-            <Row label={`Leader (${evidence.leaderName})`} value={evidence.leaderValue} valueClass={STRONG} />
+            <Row label={evidence.leaderName ? `Leader (${evidence.leaderName})` : "Market leader"} value={evidence.leaderValue} valueClass={STRONG} />
             <Row
               label="Gap to leader"
               value={`${evidence.gapPoints.toFixed(1)} pts`}
@@ -1138,231 +964,239 @@ export function RatingCard({
             </p>
           </>
         )}
-        {evidence.kind === "automation-estimated" && (
-          <p className={MUTED}>
-            Estimated by the daily catalog automation from each provider&rsquo;s published results;
-            a new model starts from its predecessor&rsquo;s letter. There is no single
-            uniform benchmark feed for {def.label.toLowerCase()}.
-          </p>
+        {evidence.kind === "curated" && category === "multimodal" && (
+          <>
+            <Row label="LMArena Vision" value={m.bench?.values.lmarena_vision != null
+              ? `${m.bench.values.lmarena_vision} Elo` : "No result in this snapshot"} valueClass={STRONG} />
+            <p className={"mt-1.5 " + MUTED}>
+              Vision compares answers to image prompts in blind votes. The letter is a broader
+              assessment of non-text inputs from published results. It can carry over from an earlier version.
+            </p>
+          </>
+        )}
+        {evidence.kind === "curated" && category === "long-context" && (
+          <>
+            <Row label="Context window" value={m.context_window
+              ? `${m.context_window.toLocaleString("en-US")} tokens` : "No listed size"} valueClass={STRONG} />
+            <p className={"mt-1.5 " + MUTED}>
+              {m.context_window && "OpenRouter lists this maximum across routes. Your platform may set a lower limit. "}
+              The letter considers capacity and published results on using long inputs accurately.
+              Two models with the same window can earn different grades.
+            </p>
+          </>
         )}
       </div>
     </div>
   );
 }
 
-// The Effort cell's hover card: the headline reasoning setting; the model at
-// each effort it offers, with its AA Index there (≈ where roadmodel estimates
-// it), the output tokens it draws and the Adj. price and cost tier they set
-// (lib/effort-ladder.ts); and per-surface vendor defaults.
-// The Adj. price cell's hover card: the effort-adjusted blended price, the
-// 3:1 formula with input/output list prices and token multiplier, how that
-// compares with the unscaled list blended price, and the cost tier it sets.
+// The same calculation drives the Effort card and both price cards. These
+// are the inputs of the published multiplier, not token counts backed out
+// of the already rounded price.
+function TokenMath({ model: m, steps }: {
+  model: ModelRow;
+  steps: { level: string; tokens: number }[];
+}) {
+  const evidence = m.token_evidence;
+  const measured = steps.filter((s) => evidence?.levels[s.level]);
+  const calibration = measured.length ? evidence?.calibration : undefined;
+  const pooled = measured.some((s) => evidence?.levels[s.level].pooled);
+  return (
+    <div className={"mt-2.5 space-y-1.5 border-t pt-2 text-xs leading-[1.125rem] " + RULE + " " + MUTED}
+      data-testid="token-math">
+      <p className="text-[11px] font-semibold uppercase tracking-wide">How we calculate Tokens</p>
+      {evidence && measured.length > 0 && (
+        <>
+          <p>
+            We test {evidence.probes} short tasks. We average output tokens including reasoning
+            for each task, then average the task results equally. We divide by{" "}
+            <strong className={STRONG}>{evidence.reference} tokens</strong>, the fixed median
+            across {evidence.models} models at {evidence.referenceLevel}. A result below 1× means fewer output tokens.
+          </p>
+          {pooled && (
+            <p>When a higher effort uses fewer tokens, we average those levels to smooth out sampling noise.</p>
+          )}
+          {calibration && (
+            <p>We multiply OpenRouter counts by {calibration.factor} to compare them with coding agents.
+              This is the median agent-to-API ratio from {calibration.pairs} matched pairs.</p>
+          )}
+        </>
+      )}
+      {steps.map(({ level, tokens }) => {
+        const sample = evidence?.levels[level];
+        if (!sample || !evidence) {
+          const origin = evidence?.derived.includes(level)
+            ? level === evidence.referenceLevel.toLowerCase() && tokens === 1
+              ? `Uses the standard ${evidence.referenceLevel} baseline (${evidence.reference} ÷ ${evidence.reference} = 1)`
+              : "Estimated from measured efforts and typical token ratios"
+            : m.token_multiplier_by_effort?.[level] != null
+              ? "Uses an earlier version’s token ratio"
+              : "Uses the standard weight for this effort";
+          return (
+            <p key={level} data-testid="token-calculation" data-level={level}>
+              <strong className={STRONG}>{effortWord(level)} · {formatTokens(tokens)} estimate.</strong>{" "}
+              {origin} until a direct measurement is available.
+            </p>
+          );
+        }
+        const mean = sample.pooled
+          ? `(${sample.pooled.map((l) => evidence.levels[l].mean).join(" + ")}) ÷ ${sample.pooled.length}`
+          : String(sample.mean);
+        return (
+          <div key={level} data-level={level} data-testid="token-calculation"
+            className="flex flex-wrap items-baseline justify-between gap-x-2 tabular-nums">
+            <span>
+              {effortWord(level)} · {sample.runs} runs
+              {sample.pooled && ` · mean of ${sample.pooled.map(effortWord).join(" and ")}`}
+            </span>
+            <span className={STRONG}>
+              {mean}{calibration && ` × ${calibration.factor}`} ÷ {evidence.reference} ≈ <strong>{formatTokens(tokens)}</strong>
+            </span>
+          </div>
+        );
+      })}
+      {measured.length > 0 && (
+        <p className="text-[11px]">Averages are rounded for display. Prices use the full multiplier shown above.</p>
+      )}
+    </div>
+  );
+}
+
+function PriceFormula({ model: m, tokens, price }: { model: ModelRow; tokens: number; price: number }) {
+  return (
+    <p className={"mt-1 font-medium tabular-nums " + STRONG} data-testid="adj-price-formula">
+      (3 × {formatPrice(m.input_price_per_1m)} + {tokens} × {formatPrice(m.output_price_per_1m)}) ÷ 4 = {usd(price)}
+    </p>
+  );
+}
+
 export function AdjPriceCard({
   model: m,
-  effort = null,
+  effort,
 }: {
   model: ModelRow;
-  // When opened from an expanded EffortRow, show that effort's own price and tier.
-  effort?: { level: string; tokens: number; price: number; tier: CostTier } | null;
+  effort?: { level: string; tokens: number; price: number; tier: CostTier };
 }) {
-  const level = effort ? effort.level : (m.aa_index_effort ?? null);
-  const share = effort ? effort.tokens : headlineTokenShare(m);
-  const price = effort ? effort.price : headlinePrice(m);
-  const tier = effort ? effort.tier : m.tier_cost;
+  const level = effort?.level ?? m.aa_index_effort;
+  const tokens = effort?.tokens ?? headlineTokenShare(m) ?? 1;
+  const price = effort?.price ?? headlinePrice(m);
+  const tier = effort?.tier ?? m.tier_cost;
   const listPrice = blendedPrice(m.input_price_per_1m, m.output_price_per_1m);
   const listTier = costTierForPrice(listPrice);
-  const effLabel = level ? effortWord(level) : null;
-  const outFactor = share ?? 1;
-  const ratio = listPrice > 0 ? price / listPrice : null;
   const diff = price - listPrice;
-  const scaled = effLabel !== null && share !== null && ratio !== null && Math.abs(diff) >= 0.005;
-  const factorText = effLabel && share !== null ? formatTokens(outFactor) : "1×";
-
   return (
-    <div className="w-[21rem] max-w-full" data-testid="adj-price-card-body">
+    <div className="w-[24rem] max-w-full" data-testid="adj-price-card-body">
       <CardHeader name={m.name} tier={tier} />
-      <div className="mt-2">
-        <Row
-          label={
-            <span className={"font-semibold " + STRONG}>
-              {effLabel ? `Adj. price at ${effLabel}` : "Blended price (3 : 1)"}
-            </span>
-          }
-          value={`${usd(price)} per 1M`}
-          valueClass={"text-sm font-bold " + STRONG}
-          testId="adj-price-card-total"
-        />
-        <p className={"mt-1 text-xs leading-[1.125rem] " + MUTED}>
-          {effLabel && share !== null
-            ? `Effective 3 input : 1 output price per 1M tokens, scaling output by the tokens drawn at ${effLabel}.`
-            : "Standard 3 input : 1 output price per 1M tokens. No reasoning effort dial is reported, so output is not scaled."}
+      <Row
+        className="mt-2"
+        label={level ? `Adj. price at ${effortWord(level)}` : "Default price"}
+        value={`${usd(price)} per 1M`}
+        valueClass={"text-sm font-bold " + STRONG}
+        testId="adj-price-card-total"
+      />
+      <div className="mt-2 rounded-md bg-brand-slate-50 px-3 py-2 text-xs leading-[1.125rem] dark:bg-brand-slate-900/70"
+        data-testid="adj-price-breakdown">
+        <p className={MUTED}>
+          We price three parts input and one part output. {level
+            ? "Only the output changes with effort."
+            : "Default uses the list rates with an output weight of 1."}
         </p>
-      </div>
-
-      <div
-        className="mt-2.5 rounded-md bg-brand-slate-50 px-3 py-2 text-xs leading-[1.125rem] dark:bg-brand-slate-900/70"
-        data-testid="adj-price-breakdown"
-      >
-        <p className={"mb-1 text-[11px] font-semibold uppercase tracking-wide " + MUTED}>
-          Price breakdown
-        </p>
-        <Row
-          label="Input list (× 3)"
-          value={`${formatPrice(m.input_price_per_1m)} / 1M`}
-          valueClass={STRONG}
-        />
-        <Row
-          label={`Output list (× ${factorText})`}
-          value={`${formatPrice(m.output_price_per_1m)} / 1M`}
-          valueClass={STRONG}
-        />
-        <p
-          className={"mt-1 text-right text-[11px] tabular-nums " + MUTED}
-          data-testid="adj-price-formula"
-        >
-          (3 × {formatPrice(m.input_price_per_1m)} + {factorText} ×{" "}
-          {formatPrice(m.output_price_per_1m)}) ÷ 4 = {usd(price)}
-        </p>
-        <div className={"my-1.5 border-t " + RULE} />
-        <Row
-          label="List blended (3 : 1)"
-          value={`${usd(listPrice)} / 1M`}
-          valueClass={STRONG}
-          testId="adj-price-list-blended"
-        />
-        {scaled && ratio !== null && (
-          <Row
-            label="Effort scaling"
-            value={`${ratio.toFixed(2)}× list (${diff > 0 ? "+" : "−"}${usd(Math.abs(diff))})`}
-            valueClass={
-              diff > 0
-                ? "font-medium text-amber-700 dark:text-amber-300"
-                : "font-medium text-emerald-700 dark:text-emerald-300"
-            }
-            testId="adj-price-delta"
-          />
-        )}
+        <Row className="mt-1" label="Input per 1M" value={formatPrice(m.input_price_per_1m)} valueClass={STRONG} />
+        <Row label="Output per 1M" value={formatPrice(m.output_price_per_1m)} valueClass={STRONG} />
         {m.cache_read_per_1m !== null && (
-          <Row
-            label="Cache read"
-            value={`${formatPrice(m.cache_read_per_1m)} / 1M`}
-            valueClass={MUTED}
-          />
+          <Row label="Cache read (excluded)" value={formatPrice(m.cache_read_per_1m)} valueClass={MUTED} />
         )}
-      </div>
-
-      <div className={"mt-2.5 space-y-1 border-t pt-2 text-xs leading-[1.125rem] " + RULE + " " + MUTED}>
-        <p data-testid="adj-price-tier-note">
-          Sets the <span className={"font-semibold " + STRONG}>{COST_TIER_DEFS[tier].label} cost</span>{" "}
-          tier ({COST_TIER_DEFS[tier].definition.replace(/\.$/, "")}), which drives Score, charts,
-          and the frontier.
-          {tier !== listTier && (
-            <>
-              {" "}
-              Token draw moves it from {COST_TIER_DEFS[listTier].label} (list) to{" "}
-              {COST_TIER_DEFS[tier].label} cost.
-            </>
-          )}
-        </p>
-        {effLabel && share !== null && (
-          <p data-testid="adj-price-tokens-note">
-            At {effLabel}, {m.name} draws {share.toFixed(2)}× the output tokens of a typical model
-            at High.
+        {level && (
+          <>
+            <p className={"mt-1.5 border-t pt-1.5 tabular-nums " + RULE} data-testid="adj-price-list-blended">
+              List blend · (3 × {formatPrice(m.input_price_per_1m)} + {formatPrice(m.output_price_per_1m)}) ÷ 4 = {usd(listPrice)}
+            </p>
+            <p className={"mt-1.5 " + MUTED}>Adjusted for {formatTokens(tokens)} the reference output</p>
+          </>
+        )}
+        <PriceFormula model={m} tokens={tokens} price={price} />
+        {Math.abs(diff) >= 0.005 && (
+          <p className={"mt-1 tabular-nums " + MUTED} data-testid="adj-price-delta">
+            {usd(price)} − {usd(listPrice)} ≈ {diff < 0 ? "−" : "+"}{usd(Math.abs(diff))} per 1M
           </p>
         )}
       </div>
+      {level && <TokenMath model={m} steps={[{ level, tokens }]} />}
+      <p className={"mt-2 border-t pt-2 text-xs " + RULE + " " + MUTED} data-testid="adj-price-tier-note">
+        <strong className={STRONG}>{COST_TIER_DEFS[tier].label} cost tier.</strong>{" "}
+        {COST_TIER_DEFS[tier].definition}
+        {tier !== listTier && ` The list blend falls in the ${COST_TIER_DEFS[listTier].label} tier.`}
+      </p>
     </div>
   );
 }
 
 export function EffortCard({ model: m }: { model: ModelRow }) {
   const steps = effortLadder(m);
-  if (!m.aa_index_effort && steps.length === 0 && !(m.default_efforts?.length)) return null;
-  const isEstimate = m.aa_index_source === "estimated" || m.aa_index_source === "inherited";
   const anyEstimated = steps.some((s) => s.indexEstimated);
   return (
-    <div className="w-[21rem] max-w-full" data-testid="effort-card-body">
+    <div className="w-[25rem] max-w-full" data-testid="effort-card-body">
       <CardHeader name={m.name} tier={m.tier_cost} />
-      {m.aa_index_effort && (
-        <div className="mt-2">
-          <Row
-            label={<span className={"font-semibold " + STRONG}>Headline effort</span>}
-            value={effortWord(m.aa_index_effort)}
-            valueClass={"text-sm font-bold " + STRONG}
-          />
-          <p className={"mt-1 text-xs leading-[1.125rem] " + MUTED}>
-            {isEstimate
-              ? `Top setting ${m.name} offers and the level its launch estimates target.`
-              : `Reasoning setting behind ${m.name}'s headline benchmark row.`}
-          </p>
+      <Row
+        className="mt-2"
+        label="Headline effort"
+        value={m.aa_index_effort ? effortWord(m.aa_index_effort) : "Default"}
+        valueClass={"text-sm font-bold " + STRONG}
+      />
+      {!m.aa_index_effort && (
+        <div className={"mt-1 text-xs leading-[1.125rem] " + MUTED}>
+          This benchmark row has no named effort level. We use the standard
+          output weight of 1, so the adjusted price equals the list blend.
+          <PriceFormula model={m} tokens={1} price={headlinePrice(m)} />
         </div>
       )}
       {steps.length > 0 && (
-        <div
-          className="mt-2.5 rounded-md bg-brand-slate-50 px-3 py-2 text-xs leading-[1.125rem] dark:bg-brand-slate-900/70"
-          data-testid="effort-variants"
-        >
-          <p className={"mb-1 text-[11px] font-semibold uppercase tracking-wide " + MUTED}>
-            At each effort
-          </p>
-          <table className="w-full tabular-nums">
-            <thead>
-              <tr className={"text-[10px] uppercase tracking-wide " + MUTED}>
-                <th className="pb-0.5 text-left font-medium">Effort</th>
-                <th className="pb-0.5 text-right font-medium">ECI</th>
-                <th className="pb-0.5 text-right font-medium">Tokens</th>
-                <th className="pb-0.5 text-right font-medium">Adj. price</th>
-              </tr>
-            </thead>
-            <tbody>
-              {steps.map((s) => (
-                <tr
-                  key={s.level}
-                  data-testid="effort-card-row"
-                  data-level={s.level}
-                  data-estimated={s.indexEstimated ? "1" : "0"}
-                  className={s.headline ? "font-semibold " + STRONG : STRONG}
-                >
-                  <td className="py-px pr-2 text-left">
-                    {effortWord(s.level)}
-                    {s.headline && <span className={"ml-1.5 text-[10px] font-normal " + MUTED}>(headline)</span>}
-                  </td>
-                  <td className="py-px pl-2 text-right" data-testid="effort-card-index">
-                    {formatStepIndex(s, m)}
-                  </td>
-                  <td className="py-px pl-2 text-right">{formatTokens(s.tokens)}</td>
-                  <td className="whitespace-nowrap py-px pl-2 text-right" data-testid="effort-card-price">
-                    <span
-                      data-testid="effort-card-tier"
-                      data-tier={s.tier}
-                      title={`${COST_TIER_DEFS[s.tier].label} cost tier`}
-                      className={"mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle " + COST_TIER_DOT[s.tier]}
-                    />
-                    {formatAdjPrice(s.price)}
-                  </td>
+        <>
+          <div className="mt-2 rounded-md bg-brand-slate-50 px-2 py-2 text-xs leading-[1.125rem] dark:bg-brand-slate-900/70"
+            data-testid="effort-variants">
+            <p className={"mb-1 text-[11px] font-semibold uppercase tracking-wide " + MUTED}>At each effort</p>
+            <table className="w-full tabular-nums">
+              <thead>
+                <tr className={"text-[10px] uppercase tracking-wide " + MUTED}>
+                  <th className="text-left font-medium">Effort</th>
+                  <th className="text-right font-medium">ECI</th>
+                  <th className="text-right font-medium">Tokens</th>
+                  <th className="text-right font-medium">Adj. price</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className={"mt-1.5 border-t pt-1.5 " + RULE + " " + MUTED}>
-            Tokens: output drawn relative to a typical model at High. Adj. price: (3 &times; input +
-            tokens &times; output) &divide; 4, per 1M tokens.
-            {anyEstimated && " ≈ marks roadmodel’s estimate for an effort without a separate benchmark run."}
-          </p>
-        </div>
-      )}
-      {m.default_efforts && m.default_efforts.length > 0 && (
-        <div
-          className="mt-2 rounded-md bg-brand-slate-50 px-3 py-2 text-xs leading-[1.125rem] dark:bg-brand-slate-900/70"
-          data-testid="effort-defaults"
-        >
-          <p className={"mb-1 text-[11px] font-semibold uppercase tracking-wide " + MUTED}>
-            Default setting by surface
-          </p>
-          {m.default_efforts.map((d) => (
-            <Row key={d.surface} label={d.surface} value={effortWord(d.effort)} valueClass={STRONG} />
-          ))}
-        </div>
+              </thead>
+              <tbody>
+                {steps.map((s) => (
+                  <tr key={s.level} data-testid="effort-card-row" data-level={s.level}
+                    data-estimated={s.indexEstimated ? "1" : "0"}
+                    className={s.headline ? "font-semibold " + STRONG : STRONG}>
+                    <td className="py-px text-left">{effortWord(s.level)}</td>
+                    <td className="py-px text-right" data-testid="effort-card-index">{formatStepIndex(s, m)}</td>
+                    <td className="py-px text-right">{!m.token_evidence?.levels[s.level] && "≈"}{formatTokens(s.tokens)}</td>
+                    <td className="whitespace-nowrap py-px text-right" data-testid="effort-card-price">
+                      <span data-testid="effort-card-tier" data-tier={s.tier}
+                        title={`${COST_TIER_DEFS[s.tier].label} cost tier`}
+                        className={"mr-1 inline-block h-1.5 w-1.5 rounded-full " + COST_TIER_DOT[s.tier]} />
+                      {formatAdjPrice(s.price)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {(anyEstimated || steps.some((s) => !m.token_evidence?.levels[s.level])) && (
+              <p className={"mt-1 " + MUTED}>≈ in the table marks an estimate.</p>
+            )}
+          </div>
+          <TokenMath model={m} steps={steps} />
+          <div className={"mt-2 border-t pt-2 text-xs leading-[1.125rem] " + RULE + " " + MUTED}>
+            Each price uses (3 × input + Tokens × output) ÷ 4 per 1M.
+            {m.aa_index_effort && (
+              <>
+                {" "}At {effortWord(m.aa_index_effort)} we get
+                <PriceFormula model={m} tokens={headlineTokenShare(m) ?? 1} price={headlinePrice(m)} />
+              </>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

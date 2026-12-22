@@ -1,17 +1,7 @@
 // web/components/ModelsExplorer.tsx
 //
-// The /models page's interactive half, in reading order: the filters, the
-// frontier chart (the whole market on one chart), the catalog table (its rows
-// scroll in their own box), then the Score charts that take the frontier apart
-// tier by tier. ONE set of filters drives all three: Provider, Jurisdiction (a
-// checkbox per code, all checked to start), Weights (All, Open, Closed) and
-// Cost tier sit in the bar at the top (CatalogFilterBar), so unchecking CN
-// leaves the US + EU models in the table and in every chart, and Open leaves
-// only the models you could run yourself, with the chart that changes right
-// under the control. The table's Group by switch keeps its state here too,
-// since the charts read it: grouped by quality, the frontier chart marks the
-// table's ten-point AA Index bands, and the Score charts, zooming into each
-// cost tier along the continuous market line either way.
+// The table and frontier share the same choices within the viewer's catalog.
+// The Score and benchmark ranks keep their whole-market reference.
 //
 // The page remembers them (lib/models-prefs): the server reads the saved
 // choices from a cookie and passes them in, so the first render is already
@@ -24,7 +14,7 @@
 
 import { useMemo, useState } from "react";
 
-import type { ScoreFit } from "@/lib/benchmark-grid";
+import type { BenchRow, ScoreFit } from "@/lib/benchmark-grid";
 import type { ModelRow } from "@/lib/catalog-fields";
 import {
   allFilters,
@@ -46,11 +36,12 @@ import { CatalogFilterBar } from "./CatalogFilterBar";
 import type { ChartFilter } from "./chart-kit";
 import { FrontierChart } from "./FrontierChart";
 import { ModelCatalog } from "./ModelCatalog";
-import { FrontierScope } from "./ScoreCards";
-import { ScoreCharts } from "./ScoreCharts";
+import { FrontierScope, YOUR_MODELS } from "./ScoreCards";
 
 export function ModelsExplorer({
   models,
+  otherBenchmarks,
+  personalized,
   generatedAt,
   benchmarksGeneratedAt,
   measuredCount,
@@ -58,6 +49,8 @@ export function ModelsExplorer({
   prefs,
 }: {
   models: ModelRow[];
+  otherBenchmarks: BenchRow["values"][];
+  personalized: boolean;
   generatedAt: string;
   benchmarksGeneratedAt: string;
   measuredCount: number;
@@ -77,18 +70,19 @@ export function ModelsExplorer({
     setFilters(next);
     savePrefs(prefsFromFilters(next, jurisdictions));
   }
-  // The Group by choice: the table's header rows, and what the charts mark.
+  // The Group by choice: the table's header rows, and what the chart marks.
   const [grouping, setGrouping] = useState<Grouping>(prefs.grouping);
   function changeGrouping(next: Grouping) {
     setGrouping(next);
     savePrefs({ grouping: next });
   }
 
-  const scope = poolScope(filters, jurisdictions);
-  // The frontier's pool. Unnarrowed, the server's whole-catalog marks stand.
+  const filteredScope = poolScope(filters, jurisdictions);
+  const scope = filteredScope ?? (personalized ? YOUR_MODELS : null);
+  // The frontier's pool. Unnarrowed, the server's marks stand.
   const pool = useMemo(
-    () => (scope === null ? models : withFrontier(models.filter((m) => inPool(m, filters)))),
-    [models, filters, scope],
+    () => (filteredScope === null ? models : withFrontier(models.filter((m) => inPool(m, filters)))),
+    [models, filters, filteredScope],
   );
   const shown = useMemo(
     () => (filters.cost === "all" ? pool : pool.filter((m) => m.tier_cost === filters.cost)),
@@ -102,9 +96,6 @@ export function ModelsExplorer({
   return (
     <FrontierScope.Provider value={scope}>
       <div className="space-y-8">
-        {/* The filters, then the frontier (the whole market on one chart)
-            right under them, then the table, then the Score charts that take
-            the frontier apart tier by tier. */}
         <CatalogFilterBar
           models={models}
           filters={filters}
@@ -113,6 +104,7 @@ export function ModelsExplorer({
         />
         <FrontierChart rows={shown} pool={pool} fit={scoreFit} filter={chartFilter} grouping={grouping} />
         <ModelCatalog
+          otherBenchmarks={otherBenchmarks}
           models={models}
           shown={shown}
           filterSummary={summary}
@@ -126,7 +118,6 @@ export function ModelsExplorer({
           onGroupChoiceChange={changeGrouping}
           initialView={prefs.view}
         />
-        <ScoreCharts rows={shown} pool={pool} fit={scoreFit} filter={chartFilter} grouping={grouping} />
       </div>
     </FrontierScope.Provider>
   );

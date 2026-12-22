@@ -5,7 +5,9 @@
 // catalog.json here (not in the client component) keeps it out of the client
 // bundle — the same pattern as lib/api-providers.ts and lib/subscriptions.ts.
 import catalog from "@/data/catalog.json";
+import contextWindows from "@/data/context-windows.json";
 import benchmarks from "@/data/benchmarks.json";
+import { tokenEvidence } from "@/lib/token-evidence";
 import effortTokens from "@/data/effort-tokens.json";
 import effortRatings from "@/data/effort-ratings.json";
 import indexEstimates from "@/data/index-estimates.json";
@@ -72,7 +74,6 @@ interface RawMethod {
   provider?: string;
   provider_jurisdiction: string;
   supports_models: string[];
-  default_effort_by_model?: Record<string, string>;
 }
 const RAW_METHODS = (catalog as { access_methods?: RawMethod[] }).access_methods ?? [];
 
@@ -94,19 +95,6 @@ const HOST_SERVED = new Set(
     .filter((m) => m.id !== undefined && HOST_METHODS.includes(m.id))
     .flatMap((m) => m.supports_models),
 );
-
-function defaultEffortsFor(id: string): { surface: string; effort: string }[] | undefined {
-  const seen = new Set<string>();
-  const out: { surface: string; effort: string }[] = [];
-  for (const method of RAW_METHODS) {
-    const effort = method.default_effort_by_model?.[id];
-    const surface = method.name;
-    if (!effort || !surface || seen.has(surface)) continue;
-    seen.add(surface);
-    out.push({ surface, effort });
-  }
-  return out.length > 0 ? out : undefined;
-}
 
 interface RawBench {
   aa_slug?: string;
@@ -374,6 +362,7 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       tiers: m.tiers as Record<Category, Rating>,
       jurisdiction: m.jurisdiction,
       open_weights: OPEN_WEIGHTS.has(m.id),
+      context_window: (contextWindows.models as Record<string, number>)[m.id] ?? null,
       speed_from_host: HOST_SERVED.has(m.id),
       headline_benchmarks: prose,
       pricing_notes: m.pricing_notes ?? "",
@@ -401,7 +390,7 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       aa_index_by_effort: indexByEffort(m.id),
       aa_index_effort: measured !== null ? (BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null) : (estimate?.effort ?? null),
       token_multiplier_by_effort: resolveTokenMultipliers(m.id, TOKEN_DOC),
-      default_efforts: defaultEffortsFor(m.id),
+      token_evidence: tokenEvidence(m.id, effortTokens),
       tiers_by_effort: EFFORT_RATINGS[m.id],
       tiers_by_effort_measured: measuredByEffort(m.id),
       bench,
@@ -500,10 +489,10 @@ export function modelNamesInJurisdiction(code: string): string[] {
     .sort();
 }
 
-export function getBenchmarkMeta(): BenchmarkMeta {
+export function getBenchmarkMeta(models: readonly { id: string }[] = liveModels()): BenchmarkMeta {
   return {
     generatedAt: formatStamp((benchmarks as { generated_at_utc?: string }).generated_at_utc ?? ""),
-    measuredCount: liveModels().filter((m) => BENCH[m.id]).length,
+    measuredCount: models.filter((m) => BENCH[m.id]).length,
   };
 }
 

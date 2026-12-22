@@ -4,7 +4,7 @@
 // trip on (the cost/quality frontier and the blended price), then the S→D
 // rating scale, the seven rating categories, the cost-tier boundaries, the
 // jurisdiction codes, and open vs closed weights — using the same badge colors as the table. It sits below
-// the table and the charts (the page leads with the catalog itself), and the
+// the table and the chart (the page leads with the catalog itself), and the
 // table's caption links here. A native <details> disclosure (open by default),
 // so it needs no client JS. Data comes from the glossary + catalog-fields.
 import {
@@ -30,6 +30,7 @@ import {
   COST_TIER_DOT,
   ESTIMATED_BADGE,
   JURISDICTION_DEFS,
+  ratingBadge,
   RATING_COLORS,
   RATING_OUTLINE_COLORS,
   WEIGHTS_DEFS,
@@ -48,7 +49,7 @@ const DERIVED_EVIDENCE: string = CATEGORY_ORDER.filter(
   )
   .join(", ");
 const DERIVED_NAMES: string = CATEGORY_ORDER.filter((c) => DERIVED_CATEGORIES.has(c)).join(", ");
-const ESTIMATED_NAMES: string = CATEGORY_ORDER.filter((c) => !DERIVED_CATEGORIES.has(c)).join(" and ");
+const CURATED_NAMES: string = CATEGORY_ORDER.filter((c) => !DERIVED_CATEGORIES.has(c)).join(" and ");
 const BAND_RULE: string = DERIVATION_BANDS.map((b) => `${b.letter} within ${b.max}`).join(", ");
 // The categories lettered by gap, and those lettered by rank (with the rule).
 const GAP_NAMES: string = CATEGORY_ORDER.filter(
@@ -100,7 +101,7 @@ export function CatalogLegend({ id }: { id?: string }) {
               A green ring marks a model that <strong>scores higher on ECI than every
               other model at its price or less</strong> (blended price). Lined up from cheapest to
               priciest, the ringed models trace the frontier: the top score each budget buys,
-              drawn as a line in the frontier chart. The ring compares every model outright; the Score
+              drawn as a line in the frontier chart. The ring compares the models in your selection. The Score
               measures where each model sits against today’s continuous market price line (0–100%). Hover any
               ECI value for the top score at its price.
             </p>
@@ -115,7 +116,7 @@ export function CatalogLegend({ id }: { id?: string }) {
             <p className="mt-1">
               <strong>One price per model</strong>: what 1M tokens cost when three of every four
               are input, a standard 3:1 prompt-to-completion mix ($5 input and $25 output
-              blend to $10). Cost tiers, the Score, the charts, and the frontier scale output by
+              blend to $10). Cost tiers, the Score and the frontier scale output by
               the model&rsquo;s token multiplier at its headline Effort, (3 &times; input +{" "}
               <em>m</em> &times; output) &divide; 4: the Adj. price column.
             </p>
@@ -146,13 +147,11 @@ export function CatalogLegend({ id }: { id?: string }) {
             the measured output speed ({SPEED_RULE}). A
             dashed-outline letter{" "}
             <span className={BADGE + " " + ESTIMATED_BADGE + " " + RATING_OUTLINE_COLORS.A}>A</span>{" "}
-            is <em>estimated</em>: the daily catalog automation sets it from each provider&rsquo;s
-            published results, and a new model starts from its predecessor&rsquo;s letters. Every
-            {" "}{ESTIMATED_NAMES} letter is an estimate, as is a derived category&rsquo;s
-            letter for a model outside its benchmark&rsquo;s measured set: roadmodel letters it
-            from that benchmark as the model&rsquo;s launch benchmarks place it (speed, as the
-            version it follows ran), by the same rule,
-            and where they do not place it the estimate stops at {ESTIMATE_CEILING}. A <strong>New</strong>{" "}
+            is <em>estimated</em> from launch results or earlier versions. Where these give
+            no result the estimate stops at {ESTIMATE_CEILING}. A solid outline{" "}
+            <span className={BADGE + " " + ratingBadge("A", "curated")}>A</span>{" "}
+            marks a <em>curated</em> grade for {CURATED_NAMES}. Hover the letter for the available
+            Vision score or context window and how to read it. A <strong>New</strong>{" "}
             tag marks a model released in the last {NEW_RELEASE_DAYS} days (or, before open
             benchmarks list it, added to this catalog in that time) and clears on its own.
             The <strong>ECI</strong> column is Epoch AI&rsquo;s cross-benchmark capability index; hover it for the
@@ -217,18 +216,16 @@ export function CatalogLegend({ id }: { id?: string }) {
           </dl>
           <p className="mt-3 text-xs text-brand-slate-500 dark:text-brand-slate-400">
             The dot beside each Adj. price is the tier that price sets: the effort-adjusted price
-            the Score, charts, and frontier use, so a model that draws many output tokens can sit a
+            the Score and frontier use, so a model that draws many output tokens can sit a
             tier above its list prices. A tier&rsquo;s header row gives both its output and
             effort-adjusted ranges. Cache-read and blended prices and the
             provider&rsquo;s pricing notes are in the expanded row.
           </p>
           <p className="mt-3 text-xs text-brand-slate-500 dark:text-brand-slate-400" data-testid="legend-superseded">
             <strong className="text-brand-slate-700 dark:text-brand-slate-200">Superseded</strong>{" "}
-            marks a model replaced by a higher-scoring same-maker model (newer in the same series,
-            or a sibling that costs the same or less and rates at least as high in every category)
-            across its maker&rsquo;s surfaces. The tag names that successor and the day the model
-            leaves the catalog (14 days after it was first superseded; models withdrawn by their
-            maker or two or more versions behind retire immediately).
+            marks a model whose replacement is outside your available models. The older model
+            leaves this view as soon as you can use its replacement, or on the retirement date
+            shown in the table, whichever comes first.
           </p>
         </div>
 

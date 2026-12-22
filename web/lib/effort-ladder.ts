@@ -82,10 +82,10 @@ export function formatStepIndex(step: EffortStep, row: Pick<ModelRow, "aa_index_
   return row.aa_index_source === "snapshot" ? `≈${step.index.toFixed(1)}` : `≈${Math.round(step.index)}`;
 }
 
-// "7.4×": the token multiplier to the tenth, "0.75×" below 1 where a tenth
-// would hide the difference between efforts.
+// Preserve all three recorded decimal places where present. The price uses
+// this exact factor (e.g. 0.705 × $40), even in the expanded rows.
 export function formatTokens(tokens: number): string {
-  return `${tokens < 1 ? tokens.toFixed(2) : tokens.toFixed(1)}×`;
+  return `${tokens}×`;
 }
 
 // "$40.08", "$6.77", "$10": an Adj. price as the Adj. price column prints it.

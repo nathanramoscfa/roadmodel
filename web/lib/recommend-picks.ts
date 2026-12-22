@@ -22,7 +22,7 @@ import {
   type ScoreFit,
 } from "./benchmark-grid";
 import { CATEGORY_ORDER, type Category, type ModelRow } from "./catalog-fields";
-import { withFrontier } from "./catalog-filter";
+import { currentModelIds, withFrontier } from "./catalog-filter";
 
 // Sorted word tokens without the maker prefix: "Claude Haiku 4.5", "Haiku 4.5"
 // and "claude-4.5-haiku" all key the same (lib/funding.ts does the same).
@@ -90,11 +90,7 @@ export function viewerPool(
   unavailable: readonly string[] = [],
 ): Set<string> | null {
   if (!reachable) return null;
-  const benched = new Set(unavailable);
-  const reach = new Set(models.filter((m) => reachable.has(m.id) && !benched.has(m.id)).map((m) => m.id));
-  const pool = new Set(
-    models.filter((m) => reach.has(m.id) && !(m.superseded_by && reach.has(m.superseded_by))).map((m) => m.id),
-  );
+  const pool = currentModelIds(models, reachable, unavailable);
   const measured = models.filter((m) => pool.has(m.id) && m.aa_index !== null).length;
   return measured >= 2 ? pool : null;
 }
@@ -118,7 +114,7 @@ export function picksData(
     keys[nameKey(m.name)] = m.id;
     keys[nameKey(m.id)] = m.id;
     const row = mine ? (mine.get(m.id) ?? { ...m, value_frontier: false, value_beaten_by: null }) : m;
-    rows[m.id] = { ...row, headline_benchmarks: "", pricing_notes: "", best_for: "" };
+    rows[m.id] = { ...row, token_evidence: undefined, headline_benchmarks: "", pricing_notes: "", best_for: "" };
     basis[m.id] = measured.get(m.id) ?? [];
   }
   return { keys, rows, measured: basis, pool: pool ? [...pool].sort() : null, fit, snapshot };

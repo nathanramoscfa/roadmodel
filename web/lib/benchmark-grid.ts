@@ -287,7 +287,7 @@ export function evidenceLabel(cat: Category): string | null {
 // {id → composite} for every row measured on all of `parts`, exactly as
 // update/derive_ratings.py with_composites (a lone measured row scores 1).
 export function compositeScores(
-  rows: readonly { id: string; bench: BenchRow | null }[],
+  rows: readonly { id: string; bench: Pick<BenchRow, "values"> | null }[],
   parts: readonly BenchKey[],
 ): Map<string, number> {
   const measured = rows.flatMap((r) => {
@@ -878,7 +878,7 @@ export function formatBench(value: number | null, unit: BenchUnit): string {
 }
 
 // Numeric value for sorting; missing sorts last in either direction.
-export function benchSortValue(row: BenchRow | null, key: BenchKey): number | null {
+export function benchSortValue(row: Pick<BenchRow, "values"> | null, key: BenchKey): number | null {
   const v = row?.values[key];
   return v === undefined ? null : v;
 }

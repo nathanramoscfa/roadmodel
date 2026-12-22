@@ -38,15 +38,15 @@
 //
 // The rows scroll inside a box about two thirds of the screen tall, under a
 // header that stays pinned to its top, so the column names stay in view on
-// every row and the Score charts sit a short scroll below the table.
+// every row.
 //
 // The Provider, Jurisdiction, Weights and Cost tier filters belong to
 // ModelsExplorer, which renders them above the frontier chart
-// (CatalogFilterBar) and applies them to the table AND both chart panels; the
+// (CatalogFilterBar) and applies them to the table and chart; the
 // table receives the rows they keep (frontier re-marked over the Provider +
 // Jurisdiction + Weights pool, lib/catalog-filter). The table's own controls
 // sit above it: Search, Group by and the view switch. Group by's state
-// belongs to ModelsExplorer, since the charts read it as well as the rows.
+// belongs to ModelsExplorer, since the chart reads it as well as the rows.
 // Group by and the Ratings / Benchmark scores view are saved for the next
 // visit (lib/models-prefs), like the filters.
 "use client";
@@ -82,6 +82,7 @@ import {
   standing,
   type Band,
   type BenchColumn,
+  type BenchRow,
   type ScoreFit,
   type BenchKey,
 } from "@/lib/benchmark-grid";
@@ -100,6 +101,8 @@ import {
   RATING_COLORS,
   RATING_OUTLINE_COLORS,
   RATING_RANK,
+  ratingBadge,
+  ratingBasis,
   WEIGHTS_DEFS,
   type Category,
   type ModelRow,
@@ -118,6 +121,7 @@ import {
   ScoreBreakdownCard,
   SupersededCard,
   type RatingEvidence,
+  YOUR_MODELS,
 } from "./ScoreCards";
 import { effortWord, headlinePrice, headlineTokenShare } from "@/lib/pick-effort";
 import { effortLadder, formatAdjPrice, formatStepIndex, formatTokens, type EffortStep } from "@/lib/effort-ladder";
@@ -280,6 +284,7 @@ function scoreTone(score: number | null, fit: ScoreFit | null): string {
 
 export function ModelCatalog({
   models,
+  otherBenchmarks,
   shown,
   filterSummary,
   onClearFilters,
@@ -292,8 +297,9 @@ export function ModelCatalog({
   onGroupChoiceChange,
   initialView,
 }: {
-  // Every catalog row: the grid's bands, the totals.
+  // Accessible rows supply the totals. The whole market supplies benchmark ranks.
   models: ModelRow[];
+  otherBenchmarks: BenchRow["values"][];
   // The rows the page's filters (CatalogFilterBar) keep.
   shown: ModelRow[];
   // Every active filter in a line; null when none is.
@@ -306,7 +312,7 @@ export function ModelCatalog({
   benchmarksGeneratedAt: string;
   measuredCount: number;
   scoreFit: ScoreFit | null;
-  // The Group by choice (ModelsExplorer's, shared with the charts); it groups
+  // The Group by choice (ModelsExplorer's, shared with the chart); it groups
   // the rows while the table is sorted by Score.
   groupChoice: Grouping;
   onGroupChoiceChange: (next: Grouping) => void;
@@ -319,18 +325,25 @@ export function ModelCatalog({
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
+  // Ranks use the entire market. Rows outside the viewer's stack arrive
+  // as numbers only. Composite scoring needs a distinct key for each.
+  const market = useMemo(() => [
+    ...models,
+    ...otherBenchmarks.map((values, i) => ({ id: `#${i}`, bench: { values } })),
+  ], [models, otherBenchmarks]);
+
   // Sorted measured values per grid column, over the WHOLE catalog (not the
   // filtered rows), so a cell's band does not change when a filter is applied.
   const columnValues = useMemo(() => {
     const out = {} as Record<BenchKey, number[]>;
     for (const col of GRID_COLUMNS) {
-      out[col.key] = models
+      out[col.key] = market
         .map((m) => benchSortValue(m.bench, col.key))
         .filter((v): v is number => v !== null)
         .sort((x, y) => x - y);
     }
     return out;
-  }, [models]);
+  }, [market]);
 
   // Each derived category's evidence over the WHOLE catalog: a grid column's
   // sorted values, or a composite's scores (lib/benchmark-grid), with the
@@ -351,14 +364,14 @@ export function ModelCatalog({
     for (const cat of CATEGORY_ORDER) {
       const composite = COMPOSITE_DERIVATION[cat];
       if (composite) {
-        const scores = compositeScores(models, composite.parts);
+        const scores = compositeScores(market, composite.parts);
         const sorted = [...scores.values()].sort((x, y) => x - y);
         const top = sorted[sorted.length - 1];
         const leader = models.find((m) => scores.get(m.id) === top);
         out[cat] = {
           label: composite.label,
           sorted,
-          leaderName: leader?.name ?? "Leader",
+          leaderName: leader?.name ?? "",
           valueOf: (m) => scores.get(m.id) ?? null,
           detail: (m) =>
             composite.parts
@@ -376,13 +389,13 @@ export function ModelCatalog({
       out[cat] = {
         label: col.label,
         sorted,
-        leaderName: leader?.name ?? "Leader",
+        leaderName: leader?.name ?? "",
         valueOf: (m) => benchSortValue(m.bench, key),
         detail: (m) => formatBench(benchSortValue(m.bench, key), col.unit),
       };
     }
     return out;
-  }, [models, columnValues]);
+  }, [market, models, columnValues]);
 
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -453,7 +466,7 @@ export function ModelCatalog({
 
   // What each group header says about the rows under it: how many, their
   // prices on both scales the page uses (list output, and effort-adjusted,
-  // the Adj. price column that sets the tier and that the Score, the charts
+  // the Adj. price column that sets the tier and that the Score, the chart
   // and the frontier use).
   const groupStats = useMemo(() => {
     const out = new Map<string, GroupStats>();
@@ -646,7 +659,7 @@ export function ModelCatalog({
         <a href="#how-to-read" className="text-brand-accent hover:underline">
           full key
         </a>{" "}
-        is below the charts.
+        is below the table.
       </p>
 
       {/* The three things the table cannot say for itself. */}
@@ -657,7 +670,7 @@ export function ModelCatalog({
             Cost/quality frontier: the top score at every price.
           </strong>{" "}
           A green ring beside ECI marks a model scoring higher than every other{" "}
-          {scope ? (
+          {scope === YOUR_MODELS ? "model you can use at its price or less" : scope ? (
             <>
               <span data-testid="frontier-scope">{scope}</span> model at its price or less (the
               Cost tier filter narrows what you see, not what the ring compares)
@@ -687,7 +700,7 @@ export function ModelCatalog({
           <strong className="text-brand-slate-900 dark:text-brand-slate-50">
             Blended price = (3 &times; input + 1 &times; output) &divide; 4.
           </strong>{" "}
-          Cost tiers, the Score, the charts, and the frontier scale output by the tokens drawn at
+          Cost tiers, the Score and the frontier scale output by the tokens drawn at
           each row&rsquo;s headline Effort, (3 &times; input + <em>m</em> &times; output) &divide;
           4: the Adj. price column.
         </p>
@@ -973,7 +986,7 @@ export function ModelCatalog({
                         )}
                         {m.new_until && <NewTag model={m} />}
                         {m.superseded_by ? (
-                          <SupersededTag model={m} successor={byId.get(m.superseded_by) ?? null} />
+                          <SupersededTag model={m} />
                         ) : (
                           m.shutdown_on && <ShutdownTag model={m} />
                         )}
@@ -1087,21 +1100,15 @@ export function ModelCatalog({
                           data-effort={m.aa_index_effort ?? ""}
                           className={"whitespace-nowrap py-2 text-right text-xs text-brand-slate-600 dark:text-brand-slate-300 " + padX}
                         >
-                          {m.aa_index_effort ? (
-                            <HoverCard
-                              label={`${m.name}: ${effortWord(m.aa_index_effort)} effort. Show scores and defaults by effort`}
-                              card={<EffortCard model={m} />}
-                              triggerTestId="effort-trigger"
-                              cardTestId="effort-card"
-                              className="text-xs font-medium text-brand-slate-700 dark:text-brand-slate-200"
-                            >
-                              {effortWord(m.aa_index_effort)}
-                            </HoverCard>
-                          ) : (
-                            <span className="text-brand-slate-400 dark:text-brand-slate-500" title="No reasoning effort dial reported">
-                              —
-                            </span>
-                          )}
+                          <HoverCard
+                            label={`${m.name}: ${m.aa_index_effort ? effortWord(m.aa_index_effort) : "Default"} effort. Show scores, tokens and prices`}
+                            card={<EffortCard model={m} />}
+                            triggerTestId="effort-trigger"
+                            cardTestId="effort-card"
+                            className="text-xs font-medium text-brand-slate-700 dark:text-brand-slate-200"
+                          >
+                            {m.aa_index_effort ? effortWord(m.aa_index_effort) : "Default"}
+                          </HoverCard>
                         </td>
                       )}
                       <td
@@ -1158,9 +1165,10 @@ export function ModelCatalog({
                             const ev = DERIVED_CATEGORIES.has(cat) ? categoryEvidence[cat] : undefined;
                             const v = ev && !(cat === "speed" && m.speed_from_host) ? ev.valueOf(m) : null;
                             const derived = ev !== undefined && v !== null;
+                            const basis = ratingBasis(cat, derived);
                             const rankRule = RANK_DERIVATION[cat];
                             const figureKey = CATEGORY_FIGURE[cat];
-                            let ratingEvidence: RatingEvidence = { kind: "automation-estimated" };
+                            let ratingEvidence: RatingEvidence = { kind: "curated" };
                             if (ev && cat === "speed") {
                               ratingEvidence =
                                 v !== null
@@ -1220,13 +1228,13 @@ export function ModelCatalog({
                             return (
                               <td key={cat} className="w-[3.25rem] px-1 py-2 text-center">
                                 <HoverCard
-                                  label={`${m.name} ${CATEGORY_DEFS[cat].label}: ${r} (${derived ? "measured" : "estimated"})`}
+                                  label={`${m.name} ${CATEGORY_DEFS[cat].label}: ${r} (${basis})`}
                                   card={
                                     <RatingCard
                                       model={m}
                                       category={cat}
                                       rating={r}
-                                      derived={derived}
+                                      basis={basis}
                                       evidence={ratingEvidence}
                                     />
                                   }
@@ -1236,12 +1244,9 @@ export function ModelCatalog({
                                 >
                                   <span
                                     data-testid="rating-cell"
-                                    data-basis={derived ? "measured" : "estimated"}
-                                    className={
-                                      BADGE_CLASS +
-                                      " " +
-                                      (derived ? RATING_COLORS[r] : `${ESTIMATED_BADGE} ${RATING_OUTLINE_COLORS[r]}`)
-                                    }
+                                    data-basis={basis}
+                                    data-category={cat}
+                                    className={BADGE_CLASS + " " + ratingBadge(r, basis)}
                                   >
                                     {r}
                                   </span>
@@ -1341,7 +1346,7 @@ export function ModelCatalog({
         Huber-robust, vintage-controlled market line (50% = on the line), scaled by the local
         price-tier spread. <strong>The green ring beside an ECI score
         marks the cost/quality frontier</strong>: each ringed model scores higher than every other
-        {scope ? ` ${scope} model` : " model in the catalog"} at its price or less (blended). A
+        {scope === YOUR_MODELS ? " model you can use" : scope ? ` ${scope} model` : " model in the catalog"} at its price or less (blended). A
         filter changes which models show, never a Score: today’s market line is fitted over the whole
         catalog. A rating is a class, not a rank within it; sorting a category orders by
         letter, then by ECI. Ratings are curated by the project&rsquo;s daily automation;
@@ -1408,10 +1413,7 @@ function NewTag({ model: m }: { model: ModelRow }) {
   );
 }
 
-// "Superseded by Opus 5.5 · leaves Oct 24" under a superseded model's name
-// (update/supersede.py): hover or tap it for what the successor beats it on.
-function SupersededTag({ model: m, successor }: { model: ModelRow; successor: ModelRow | null }) {
-  const name = successor?.name ?? m.superseded_by ?? "";
+function SupersededTag({ model: m }: { model: ModelRow }) {
   return (
     <span
       className="mt-0.5 block max-w-[10.5rem] whitespace-normal text-[11px] font-normal leading-4 text-brand-slate-500 dark:text-brand-slate-400"
@@ -1419,12 +1421,12 @@ function SupersededTag({ model: m, successor }: { model: ModelRow; successor: Mo
       data-superseded-by={m.superseded_by ?? ""}
     >
       <HoverCard
-        label={`${m.name} is superseded by ${name}. Show why`}
-        card={<SupersededCard model={m} successor={successor} />}
+        label={`${m.name} is superseded. Show why it is still available`}
+        card={<SupersededCard model={m} />}
         triggerTestId="superseded-trigger"
         cardTestId="superseded-card"
       >
-        Superseded by {name}
+        Superseded
       </HoverCard>
       {m.retires_on && <> · leaves {formatDay(m.retires_on)}</>}
     </span>
@@ -1617,7 +1619,7 @@ function ModelDetail({ model: m }: { model: ModelRow }) {
               <dd className="text-brand-slate-900 dark:text-brand-slate-50">
                 {formatBlended(headlinePrice(m))}{" "}
                 <span className="text-xs text-brand-slate-500 dark:text-brand-slate-400">
-                  ({headlineTokenShare(m)!.toFixed(2)}&times; output multiplier for Score &amp; frontier)
+                  ({formatTokens(headlineTokenShare(m)!)} output multiplier for Score &amp; frontier)
                 </span>
               </dd>
             </>

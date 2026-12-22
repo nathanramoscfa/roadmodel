@@ -10,6 +10,7 @@ import type { MultiRecommendResponse } from "../lib/api";
 import { CATEGORY_ORDER, type Category } from "../lib/catalog-fields";
 import { getModelRows } from "../lib/catalog-models";
 import { effortPrice } from "../lib/pick-effort";
+import { tokensAtEffort } from "../lib/effort-ladder";
 import { openFreeText } from "./fixtures/lanes";
 import { E2E_AUTH_COOKIE, E2E_USER_ID, setE2eSessionCookie } from "./fixtures/onboarding-auth";
 
@@ -115,7 +116,7 @@ test("a pick carries its figures at the level it runs: AA Index, price, Score, r
   await expect(quality.getByTestId("pick-score")).toHaveText(/^\d{1,3}%$/);
   await expect(page.getByTestId("pick-price")).toHaveCount(3);
   await expect(page.getByTestId("pick-score")).toHaveCount(3);
-  // Seven S→D letters per pick, each marked measured or estimated.
+  // Seven S→D letters per pick, each marked with its evidence source.
   await expect(page.getByTestId("pick-ratings")).toHaveCount(3);
   await expect(page.getByTestId("pick-ratings").first().locator("[data-basis]")).toHaveCount(7);
   // Hovering the AA Index opens the same card /models shows, the price how
@@ -125,14 +126,15 @@ test("a pick carries its figures at the level it runs: AA Index, price, Score, r
   await page.mouse.move(2, 2);
   await expect(page.getByTestId("frontier-point-card")).toHaveCount(0);
   await quality.getByTestId("pick-price").hover();
-  await expect(page.getByTestId("price-card")).toContainText(/at High this one writes \d+\.\d\d× the tokens a typical model writes at High/);
+  const tokens = tokensAtEffort(sonnet, "high");
+  await expect(page.getByTestId("price-card")).toContainText(`at High this one writes ${tokens}× the tokens a typical model writes at High`);
   await page.mouse.move(2, 2);
   await quality.getByTestId("pick-score").hover();
   await expect(page.getByTestId("score-breakdown")).toBeVisible();
   // The pick runs at High: its Score prices the tokens it draws there, as the
   // chart places it, not the bare list price.
   await expect(page.getByTestId("score-breakdown-effort")).toContainText(
-    /At High effort, this model writes \d+\.\d\d× the output tokens of a typical model at High/,
+    `At High effort, this model writes ${tokens}× the output tokens of a typical model at High`,
   );
 });
 

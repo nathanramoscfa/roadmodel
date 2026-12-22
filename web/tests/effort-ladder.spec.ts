@@ -16,7 +16,7 @@ import { costTierForPrice, type ModelRow } from "../lib/catalog-fields";
 import { getModelRows } from "../lib/catalog-models";
 import { estimatedAaIndex, isLadderLevel, round1 } from "../lib/effort-index";
 import { effortLadder, formatAdjPrice, formatStepIndex } from "../lib/effort-ladder";
-import { headlinePrice } from "../lib/pick-effort";
+import { headlinePrice, resolveTokenMultipliers } from "../lib/pick-effort";
 
 const MODELS = cases.models as Record<string, Record<string, number>>;
 
@@ -192,6 +192,12 @@ test("hovering Adj. price opens a formatted breakdown card on main and expanded 
 });
 
 test("Effort card never shows phantom levels absent from a model's dial", () => {
+  const inherited = resolveTokenMultipliers("example-2", {
+    models: { "example-1": { levels: { low: { multiplier: 0.9 }, xhigh: { multiplier: 9 } } } },
+    settable: { "example-2": ["low", "high"] },
+    derived: { "example-2": { high: 1 } },
+  });
+  expect(inherited).toEqual({ low: 0.9, high: 1 });
   const helium = ROWS.find((r) => r.id === "gemini-helium");
   if (helium) {
     expect(effortLadder(helium).map((s) => s.level)).not.toContain("max");
@@ -199,5 +205,72 @@ test("Effort card never shows phantom levels absent from a model's dial", () => 
   const mistral = ROWS.find((r) => r.id === "mistral-large-4");
   if (mistral) {
     expect(effortLadder(mistral).map((s) => s.level)).toEqual(["high"]);
+  }
+});
+
+test("token calculations match the stored factors, including calibrated and pooled averages", () => {
+  for (const m of ROWS) {
+    const e = m.token_evidence!;
+    for (const [level, sample] of Object.entries(e.levels)) {
+      const group = sample.pooled ?? [level];
+      const avg = group.reduce((sum, l) => sum + e.levels[l].mean, 0) / group.length;
+      const calculated = avg * (e.calibration?.factor ?? 1) / e.reference;
+      // The snapshot rounds task means to 0.1, the lane factor and multiplier to 0.001.
+      const tolerance = (0.05 + (e.calibration ? avg * 0.0005 : 0)) / e.reference + 0.0005;
+      expect(Math.abs(calculated - m.token_multiplier_by_effort![level]), `${m.id} ${level}`).toBeLessThanOrEqual(tolerance);
+    }
+  }
+});
+
+test("Effort and Adj. price disclose the same inputs and exact pricing multiplier", async ({ page }) => {
+  await page.goto("/");
+  const rows = ROWS.filter((m) => !m.superseded_by);
+  const candidates = [
+    rows.find((r) => r.id === "gpt-6.3-astra") ?? rows.find((r) => r.aa_index_effort && !r.token_evidence?.calibration),
+    rows.find((r) => r.token_evidence?.calibration && Object.values(r.token_evidence.levels).some((s) => s.pooled)),
+    rows.find((r) => r.aa_index_effort && r.token_evidence?.derived.includes(r.aa_index_effort)),
+    ...rows.filter((r) => !r.aa_index_effort),
+  ];
+  for (const m of candidates) {
+    if (!m) continue;
+    const row = page.locator(`[data-testid="model-row"][data-model-id="${m.id}"]`);
+    await row.getByTestId("effort-trigger").hover();
+    const card = page.getByTestId("effort-card");
+    await expect(card).toBeVisible();
+    await expect(card).not.toContainText("Default setting by surface");
+    const e = m.token_evidence!;
+    if (!m.aa_index_effort) {
+      await expect(row.getByTestId("effort-cell")).toHaveText("Default");
+      await expect(card).toContainText("standard output weight of 1");
+      await expect(card.getByTestId("token-calculation")).toHaveCount(0);
+    }
+    for (const step of effortLadder(m)) {
+      const line = card.locator(`[data-testid="token-calculation"][data-level="${step.level}"]`);
+      const sample = e.levels[step.level];
+      await expect(line).toContainText(`${step.tokens}×`);
+      if (!sample) {
+        await expect(line).toContainText("estimate");
+        continue;
+      }
+      await expect(line).toContainText(`${sample.runs} runs`);
+      await expect(line).toContainText(String(sample.mean));
+      await expect(line).toContainText(`÷ ${e.reference}`);
+      if (sample.pooled) await expect(line).toContainText(" + ");
+      if (e.calibration) await expect(line).toContainText(`× ${e.calibration.factor}`);
+    }
+    const formula = await card.getByTestId("adj-price-formula").textContent();
+    await page.mouse.move(2, 2);
+    await expect(card).toHaveCount(0);
+    await row.getByTestId("effort-price-trigger").hover();
+    const price = page.getByTestId("effort-price-card");
+    await expect(price.getByTestId("adj-price-formula")).toHaveText(formula!);
+    if (m.aa_index_effort) {
+      const factor = m.token_multiplier_by_effort![m.aa_index_effort];
+      await expect(price.getByTestId("token-calculation")).toContainText(`${factor}×`);
+      expect(formula).toContain(`+ ${factor} ×`);
+    }
+    expect(formula).toContain(`= $${headlinePrice(m).toFixed(2)}`);
+    await page.mouse.move(2, 2);
+    await expect(price).toHaveCount(0);
   }
 });

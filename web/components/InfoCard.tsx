@@ -10,9 +10,7 @@ import { VALUE_HIGH, VALUE_LOW } from "@/lib/benchmark-grid";
 import {
   COST_TIER_DEFS,
   COST_TIER_DOT,
-  ESTIMATED_BADGE,
-  RATING_COLORS,
-  RATING_OUTLINE_COLORS,
+  ratingBadge,
 } from "@/lib/catalog-fields";
 import type { ColumnInfo, InfoMark, InfoSection } from "@/lib/column-info";
 
@@ -42,9 +40,7 @@ function Mark({ mark }: { mark: InfoMark }): ReactNode {
         <span
           className={
             "inline-flex min-w-[1.5rem] items-center justify-center rounded px-1.5 text-xs font-semibold " +
-            (mark.estimated
-              ? `${ESTIMATED_BADGE} ${RATING_OUTLINE_COLORS[mark.rating]}`
-              : RATING_COLORS[mark.rating])
+            ratingBadge(mark.rating, mark.basis ?? "measured")
           }
         >
           {mark.rating}

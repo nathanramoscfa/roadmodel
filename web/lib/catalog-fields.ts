@@ -10,6 +10,7 @@
 // import from the client `ModelCatalog` component. The server page reads the
 // catalog, maps it to ModelRow[], and passes the rows down as props.
 
+import type { TokenEvidence } from "@/lib/token-evidence";
 import type { BenchKey, BenchRow } from "@/lib/benchmark-grid";
 
 export type Category =
@@ -106,12 +107,13 @@ export interface ModelRow {
   // a typical model at high (docs/effort-tokens.json). An effort missing here
   // reads the uniform table (lib/pick-effort.ts EFFORT_TOKEN_MULTIPLIER).
   token_multiplier_by_effort?: Record<string, number>;
+  token_evidence?: TokenEvidence;
   // An open-weight host serves the model and sets its speed (gpt-oss on Groq),
   // so AA's tokens/s, another endpoint's, does not letter it and the speed
   // letter stays an estimate (update/derive_ratings.py HOST_METHODS).
   speed_from_host?: boolean;
-  // Per-surface vendor default effort levels (from catalog access_methods).
-  default_efforts?: { surface: string; effort: string }[];
+  // Maximum listed route capacity, distinct from long-input accuracy.
+  context_window?: number | null;
   // The uniform Artificial Analysis figures (lib/benchmark-grid.ts), or null
   // when AA has not measured the model at all.
   bench: BenchRow | null;
@@ -394,6 +396,19 @@ export const RATING_OUTLINE_COLORS: Record<Rating, string> = {
   D: "outline-rose-500 text-rose-700 dark:outline-rose-400 dark:text-rose-300",
 };
 export const ESTIMATED_BADGE = "outline-dashed outline-1 -outline-offset-1";
+
+export type RatingBasis = "measured" | "estimated" | "curated";
+
+export function ratingBasis(category: Category, measured: boolean): RatingBasis {
+  if (measured) return "measured";
+  return category === "multimodal" || category === "long-context" ? "curated" : "estimated";
+}
+
+export function ratingBadge(rating: Rating, basis: RatingBasis): string {
+  if (basis === "measured") return RATING_COLORS[rating];
+  const outline = basis === "curated" ? "outline outline-1 -outline-offset-1" : ESTIMATED_BADGE;
+  return `${outline} ${RATING_OUTLINE_COLORS[rating]}`;
+}
 
 export const COST_TIER_RANK: Record<CostTier, number> = {
   low: 1,

@@ -31,12 +31,13 @@ import {
   type CostTier,
   type FieldKey,
   type Rating,
+  type RatingBasis,
 } from "@/lib/catalog-fields";
 
 // The mark a row explains, drawn as the table draws it.
 export type InfoMark =
   | { kind: "tier"; tier: CostTier }
-  | { kind: "letter"; rating: Rating; estimated?: boolean }
+  | { kind: "letter"; rating: Rating; basis?: RatingBasis }
   | { kind: "score"; band: "high" | "middle" | "low" }
   | { kind: "frontier" };
 
@@ -105,7 +106,7 @@ const FIELD_SECTIONS: Partial<Record<FieldKey, InfoSection[]>> = {
       items: [
         {
           term: "Adj. price",
-          text: "Also counts how many output tokens the model draws. The cost tier, the Score, the charts and the frontier use that column.",
+          text: "Also counts how many output tokens the model draws. The cost tier, the Score, the chart and the frontier use that column.",
         },
       ],
     },
@@ -117,7 +118,7 @@ const FIELD_SECTIONS: Partial<Record<FieldKey, InfoSection[]>> = {
       items: [
         {
           term: "m",
-          text: "Output tokens the model draws at that Effort, relative to a standard answer. Expand a row to see it.",
+          text: "Average output tokens per task divided by the High reference. Hover a price for the numbers.",
         },
         {
           term: "Why",
@@ -126,7 +127,7 @@ const FIELD_SECTIONS: Partial<Record<FieldKey, InfoSection[]>> = {
       ],
     },
     { heading: "The dot: cost tier", items: TIER_ITEMS },
-    { heading: "Used by", items: [{ text: "The Score, the charts and the frontier ring." }] },
+    { heading: "Used by", items: [{ text: "The Score, the chart and the frontier ring." }] },
   ],
   tier_cost: [{ items: TIER_ITEMS }],
   aa_index: [
@@ -164,8 +165,9 @@ const FIELD_SECTIONS: Partial<Record<FieldKey, InfoSection[]>> = {
         { term: "Levels", text: "Minimal, Low, Medium, High, Extra high, Max." },
         {
           term: "Hover",
-          text: "Compares the model's ECI, token draw and Adj. price at each level, with each platform's default.",
+          text: "Shows how output tokens set the price at each effort, alongside the ECI.",
         },
+        { term: "Default", text: "The catalog has no named benchmark level for this row. Pricing uses the standard output weight." },
         { term: "Expand", text: "Adds a row for each other level, in the table's own columns." },
       ],
     },
@@ -262,7 +264,7 @@ export function categoryInfo(cat: Category): ColumnInfo {
   const figureKey = CATEGORY_FIGURE[cat];
   const figure = figureKey ? GRID_COLUMN_BY_KEY[figureKey] : null;
   const label = evidenceLabel(cat);
-  const estimatedMark: InfoMark = { kind: "letter", rating: "A", estimated: true };
+  const estimatedMark: InfoMark = { kind: "letter", rating: "A", basis: "estimated" };
   let sections: InfoSection[];
   if (label && DERIVED_CATEGORIES.has(cat)) {
     const averaged = COMPOSITE_DERIVATION[cat] ? ", averaging its rank on each" : "";
@@ -311,19 +313,11 @@ export function categoryInfo(cat: Category): ColumnInfo {
       {
         items: [
           {
-            mark: estimatedMark,
-            text: figure
-              ? "Estimated by the daily catalog automation."
-              : "Estimated by the daily catalog automation from each provider's published results.",
+            mark: { kind: "letter", rating: "A", basis: "curated" },
+            text: cat === "multimodal"
+              ? "Curated from published results. Hover a grade for the LMArena Vision score where available."
+              : "Curated from window size and published results. Hover a grade for the largest listed context window.",
           },
-          ...(figure
-            ? [
-                {
-                  term: "For reference",
-                  text: `The ${figure.label} column in the Benchmark scores view gives the throughput of the provider's first-party API.`,
-                },
-              ]
-            : []),
         ],
       },
     ];
