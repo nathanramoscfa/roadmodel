@@ -33,17 +33,16 @@ export function RatingSystem({ stats }: { stats: CatalogStats }) {
           How it rates models
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-brand-slate-600 dark:text-brand-slate-300">
-          Every pick is grounded in the same rubric: seven capability
-          categories, a per-category S&nbsp;&rarr;&nbsp;D scale, and public
-          benchmark scores — not vibes.
+          Compare five grades based on public benchmarks and measured output speed.
+          Hover a letter to see its source and calculation.
         </p>
 
         <div className="mt-12 grid gap-6 lg:grid-cols-3">
-          {/* Seven categories */}
+          {/* Five categories */}
           <div className={CARD}>
             <h3 className={CARD_HEADING}>
               <Layers className="h-4 w-4 text-brand-accent" aria-hidden="true" />
-              Seven categories
+              Five categories
             </h3>
             <div className="mt-4 flex flex-wrap gap-2">
               {CATEGORY_ORDER.map((cat) => (
@@ -57,8 +56,7 @@ export function RatingSystem({ stats }: { stats: CatalogStats }) {
               ))}
             </div>
             <p className="mt-4 text-xs text-brand-slate-500 dark:text-brand-slate-400">
-              Each category has its own score. Vision and long context show a grade only
-              when we have a complete measurement.
+              Filled letters show measurements. Dashed outlines mark estimates.
             </p>
           </div>
 

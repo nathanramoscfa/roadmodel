@@ -1,6 +1,5 @@
 // web/components/RatingScale.tsx
 import Link from "next/link";
-import { ACCURACY_RULE } from "@/lib/test-grades";
 
 import {
   DERIVATION_BANDS,
@@ -18,7 +17,6 @@ import { RATING_SCALE } from "@/lib/glossary";
 // so this page cannot state a rule the data no longer follows.
 const DERIVED = CATEGORY_ORDER.filter((c) => DERIVED_CATEGORIES.has(c));
 
-const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][DERIVED.length];
 const EVIDENCE = DERIVED.map((c) => evidenceLabel(c)).join(", ");
 const GAP = DERIVED.filter((c) => !RANK_DERIVATION[c] && c !== "speed").join(", ");
 const BANDS = DERIVATION_BANDS.map((b) => `${b.letter} within ${b.max}`).join(", ");
@@ -53,21 +51,16 @@ export function RatingScale({ id, compact = false }: { id?: string; compact?: bo
       </h2>
       <p className="mt-2 text-brand-slate-600 dark:text-brand-slate-300">
         The <Link href="/" className="text-brand-accent hover:underline">model catalog</Link> rates
-        seven categories from S (highest) through A, B, C and D. Multiple models can share a grade.
-        {" "}{COUNT} categories ({DERIVED.join(", ")}) use public benchmarks and first-party speed
+        {DERIVED.join(", ")} from S through D. Models can share a grade.
+        {" "}These {DERIVED.length} grades use public benchmarks and first-party speed
         measurements ({EVIDENCE}). For {GAP}, the distance to the leader sets the grade ({BANDS}
         points, else D). {RANKED}. Speed uses output throughput ({SPEED_RULE}).
         Where measurements are missing in these five categories, a dashed outline marks an estimate.
         Estimates without supporting benchmarks are capped at {ESTIMATE_CEILING}.
       </p>
       <p className="mt-2 text-brand-slate-600 dark:text-brand-slate-300">
-        Vision measures 24 answers on charts, tables and visual details. Long ctx measures
-        48 answers on six baseline logs or 32 on four harder logs. A harder level must
-        cover the comparison group and distinguish tied models on both forms before
-        it can set grades. Pilot scores carry no weight. Both categories use {ACCURACY_RULE}. For a model missing
-        the visual test, Arena Vision Elo can supply a grade using the coding rank bands.
-        N/A marks text-only routes. A dash indicates an incomplete or unavailable test. The task selector uses its own broader eligibility criteria for
-        multimodal and long-context work.
+        Expand a model to see image input support and context window size. The selector
+        still checks whether a model can handle the input a task requires.
       </p>
       <dl className="mt-4 divide-y divide-brand-slate-200 dark:divide-brand-slate-700 rounded-lg border border-brand-slate-200 dark:border-brand-slate-700">
         {RATING_SCALE.map((row) => (

@@ -25,7 +25,7 @@ interface GlossaryEntry {
 const TIER_SCALE = "Per-category quality rating: S (best) → D (worst).";
 
 // Per-category rating scale — the single source for the rationale's tier popovers
-// AND the /docs rating table. Each model is rated S→D in seven categories.
+// AND the /docs rating table. Each model is rated S→D in five categories.
 export interface RatingRow {
   rating: string;
   meaning: string;

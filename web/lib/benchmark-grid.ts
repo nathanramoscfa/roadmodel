@@ -21,7 +21,6 @@ export type BenchKey =
   | "lmarena_agent"
   | "lmarena_text"
   | "lmarena_coding"
-  | "lmarena_vision"
   | "gpqa_diamond"
   | "simpleqa_verified"
   | "frontiermath_tiers_1_3"
@@ -118,18 +117,6 @@ export const GRID_COLUMNS: BenchColumn[] = [
     url: "https://lmarena.ai/",
   },
   {
-    key: "lmarena_vision",
-    short: "Vision",
-    label: "LMArena Vision",
-    category: "multimodal",
-    definition:
-      "Blind pairwise human preference ratings on image-grounded multimodal prompts.",
-    figure: "Arena Elo rating",
-    source: "LMArena (CC-BY 4.0)",
-    unit: "elo",
-    url: "https://lmarena.ai/",
-  },
-  {
     key: "gpqa_diamond",
     short: "GPQA",
     label: "GPQA Diamond",
@@ -195,15 +182,13 @@ export const GRID_COLUMN_BY_KEY: Record<BenchKey, BenchColumn> = Object.fromEntr
 ) as Record<BenchKey, BenchColumn>;
 
 // Category → the uniform column that is evidence for that category's letter
-// (named in the category header's tooltip). Planning reads the AA
-// Intelligence Index: no benchmark tests planning alone, and the index is AA's
-// composite of its whole suite. Vision uses the Arena image leaderboard.
+// Planning uses the Epoch Capabilities Index as a proxy for reasoning.
 export const CATEGORY_FIGURE: Partial<Record<Category, BenchKey>> = Object.fromEntries(
   GRID_COLUMNS.filter((c) => c.category).map((c) => [c.category, c.key]),
 );
 
 // The five derived grades use the same gap, rank and speed rules as
-// update/derive_ratings.py. Vision and Long ctx are web-only measurements.
+// update/derive_ratings.py.
 export const DERIVED_CATEGORIES: ReadonlySet<Category> = new Set<Category>([
   "coding",
   "planning",
@@ -240,12 +225,6 @@ export const SPEED_RULE: string =
 export const RANK_OUT_OF = 40;
 export type RankShares = readonly { letter: Rating; count: number }[];
 export const RANK_DERIVATION: Partial<Record<Category, RankShares>> = {
-  multimodal: [
-    { letter: "S", count: 8 },
-    { letter: "A", count: 19 },
-    { letter: "B", count: 6 },
-    { letter: "C", count: 2 },
-  ],
   coding: [
     { letter: "S", count: 8 },
     { letter: "A", count: 19 },

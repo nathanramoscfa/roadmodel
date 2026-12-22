@@ -2,7 +2,7 @@
 //
 // What /recommend shows about a PICKED model beyond the recommender's own
 // answer: the same facts /models shows for it (blended price, AA Intelligence
-// Index, Score, the cost/quality frontier, the seven S→D letters and whether
+// Index, Score, the cost/quality frontier, the five S→D letters and whether
 // each was measured or estimated), so a pick reads in the catalog's own terms.
 // For a signed-in viewer the frontier is drawn over the models their Settings
 // reach (viewerPool), the set the recommender picks from.

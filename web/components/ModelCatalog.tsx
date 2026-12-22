@@ -12,7 +12,7 @@
 //     use, with the cost tier it sets as a colored dot; the Benchmark scores view,
 //     which has no Adj. price, keeps the dot on Output), AA Index (with a green ring for the cost/quality
 //     frontier, which is catalog-wide), Score (cost-adjusted index residual
-//     against one continuous market price line), then seven letter cells. The
+//     against one continuous market price line), then five letter cells. The
 //     frontier ring sits on the AA Index (a ring, not a dot, so it never reads
 //     as the Low tier's dot). Letters only: the uniform figures live in the grid, and the
 //     category header's tooltip names which grid column is evidence for it.
@@ -464,7 +464,7 @@ export function ModelCatalog({
   }
 
   // Ratings: chevron + model + provider + juris + input + output + Adj. price +
-  // ECI + Score + effort + seven categories. Grid: provider/juris/input step aside (they are filters,
+  // ECI + Score + effort + five categories. Grid: provider/juris/input step aside (they are filters,
   // and pricing is the ratings view's job) so the evaluation columns fit.
   // The ratings view stacks each header's info icon under its label (SortHeader).
   const stacked = view === "ratings";
@@ -1191,7 +1191,7 @@ export function ModelCatalog({
           LMArena
         </a>{" "}
         (CC-BY 4.0; snapshot {benchmarksGeneratedAt}; {measuredCount} of {models.length} models
-        measured). Roadmodel measures output speed and long-context accuracy separately. Score is each
+        measured). Roadmodel measures output speed separately. Score is each
         model&rsquo;s 0&ndash;100% price-adjusted market percentile against today&rsquo;s
         Huber-robust, vintage-controlled market line (50% = on the line), scaled by the local
         price-tier spread. <strong>The green ring beside an ECI score
@@ -1199,7 +1199,7 @@ export function ModelCatalog({
         {scope === YOUR_MODELS ? " model you can use" : scope ? ` ${scope} model` : " model in the catalog"} at its price or less (blended). A
         filter changes which models show, never a Score: today’s market line is fitted over the whole
         catalog. A rating is a class, not a rank within it; sorting a category orders by
-        letter, then by ECI. Vision and Long ctx require direct measurements. Read the{" "}
+        letter, then by ECI. Expand a model for image support and context capacity. Read the{" "}
         <a href="/docs" className="text-brand-accent hover:underline">
           docs
         </a>{" "}
@@ -1316,10 +1316,9 @@ function Grade({ model: m, cat, market, level }: {
   const rating = level ? m.tiers_by_effort?.[level]?.[cat] : m.tiers[cat];
   if (rating === undefined) return null;
   const basis = gradeBasis(m, cat, level);
-  const placeholder = cat === "multimodal" && m.text_only ? "Text only" : "No complete test";
   return (
     <HoverCard
-      label={`${m.name}${level ? " at " + effortWord(level) : ""} ${CATEGORY_DEFS[cat].label}: ${rating ? rating + " (" + basis + ")" : placeholder}`}
+      label={`${m.name}${level ? " at " + effortWord(level) : ""} ${CATEGORY_DEFS[cat].label}: ${rating + " (" + basis + ")"}`}
       card={<RatingCard model={m} category={cat} rating={rating} level={level} market={market} />}
       triggerTestId="rating-trigger"
       cardTestId="rating-card"
@@ -1329,10 +1328,9 @@ function Grade({ model: m, cat, market, level }: {
         data-testid={level ? "effort-row-letter" : "rating-cell"}
         data-basis={basis}
         data-category={cat}
-        className={rating ? BADGE_CLASS + " " + ratingBadge(rating, basis)
-          : "inline-flex min-w-8 justify-center text-xs text-brand-slate-500 dark:text-brand-slate-400"}
+        className={BADGE_CLASS + " " + ratingBadge(rating, basis)}
       >
-        {rating ?? (m.text_only && cat === "multimodal" ? "N/A" : "—")}
+        {rating}
       </span>
     </HoverCard>
   );
@@ -1445,6 +1443,26 @@ function ModelDetail({ model: m }: { model: ModelRow }) {
             Best for
           </h4>
           <p className="mt-1 max-w-prose whitespace-normal">{m.best_for || "—"}</p>
+        </div>
+        <div>
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-brand-slate-500 dark:text-brand-slate-400">
+            Input capabilities
+          </h4>
+          <dl data-testid="model-inputs" className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 tabular-nums">
+            <dt>Image input</dt>
+            <dd>{m.image_input == null ? "Not listed" : m.image_input ? "Supported" : "Unsupported"}</dd>
+            <dt>Context window</dt>
+            <dd>{m.context_window ? m.context_window.toLocaleString("en-US") + " tokens" : "Not listed"}</dd>
+          </dl>
+          <p className="mt-1 whitespace-normal text-xs text-brand-slate-500 dark:text-brand-slate-400">
+            {m.id === "composer-2.5" ? (
+              <a href="https://forum.cursor.com/t/composer-2-5-forcing-me-to-use-a-higher-paying-model-due-to-an-error/164684/5"
+                target="_blank" rel="noreferrer" className="text-brand-accent hover:underline">Cursor input support</a>
+            ) : (
+              <>OpenRouter reports the largest listed window and whether any route accepts images.
+                Your platform may have different limits.</>
+            )}
+          </p>
         </div>
         <div>
           <h4 className="text-xs font-semibold uppercase tracking-wide text-brand-slate-500 dark:text-brand-slate-400">

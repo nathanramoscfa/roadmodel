@@ -180,14 +180,6 @@ git checkout -q main
 git reset -q --hard origin/main
 [ -e private ] || ln -s "$REPO/private" private
 
-# Capability tests use a separate cumulative grant. The operator opts in with
-# a local approval file. Never use the effort measurement budget for them.
-CAPABILITY_FILES=(docs/progressive.json docs/vision.json docs/long-context.json)
-if [ -f "$CACHE_DIR/records-v1/progressive-budget.json" ] && [ -f update/measure_progressive.py ]; then
-  uv run --quiet --no-project --with requests --with beautifulsoup4 \
-    python update/measure_progressive.py --execute
-fi
-
 RUN_TOPUP=""
 if [ "$MODE" = "auto" ]; then
   UNMEASURED_MODELS="$(
@@ -241,7 +233,7 @@ else
     --max-weekly-usd "$MAX_WEEKLY_USD"
 fi
 
-if git diff --quiet -- docs/effort-tokens.json "${CAPABILITY_FILES[@]}"; then
+if git diff --quiet -- docs/effort-tokens.json; then
   say "measurement data unchanged; nothing to land"
   [ -n "$RUN_TOPUP" ] && printf '%s\n' "$RUN_TOPUP" > "$TOPUP_STAMP"
   rm -f "$FAIL_FILE"
@@ -251,31 +243,28 @@ fi
 
 # The cost tier goes by the effort-adjusted price, which these measurements
 # move: re-place the models, then regenerate what the selector feeds.
-if ! git diff --quiet -- docs/effort-tokens.json; then
-  python update/merge_catalog.py --retier
-  python update/render_md.py
-  python update/build_catalog.py --audit
-  python update/keep_build_time.py
-fi
+python update/merge_catalog.py --retier
+python update/render_md.py
+python update/build_catalog.py --audit
+python update/keep_build_time.py
 
+# The job runs more than once a day. Reusing a merged branch can make
+# gh pr view return the old PR, leaving the new commit without CI.
 DAY="$(date +%F)"
-BRANCH="chore/effort-tokens-$DAY"
-git checkout -q -B "$BRANCH"
-git add "${CAPABILITY_FILES[@]}" docs/effort-tokens.json docs/model-selector.txt docs/model-selector.md \
+BRANCH="chore/effort-tokens-$DAY-$(date +%H%M%S)-$$"
+git checkout -q -b "$BRANCH"
+git add docs/effort-tokens.json docs/model-selector.txt docs/model-selector.md \
   docs/model-tier-cost-scale.md docs/catalog.json
 git commit -q -m "chore: update model measurements $DAY"
-git push -q --force -u origin "$BRANCH"
+git push -q -u origin "$BRANCH"
+gh pr create --base main --head "$BRANCH" \
+  --title "chore: update model measurements $DAY" \
+  --body "Automated effort-token and speed measurements within the configured per-run and weekly spending limits."
 
 for old in $(gh pr list --state open --search "head:chore/effort-tokens-" --json number,headRefName \
     -q ".[] | select(.headRefName | startswith(\"chore/effort-tokens-\") and . != \"$BRANCH\") | .number" 2>/dev/null || true); do
   gh pr close "$old" --delete-branch --comment "Superseded by $DAY token measurement." || true
 done
-
-if ! gh pr view "$BRANCH" --json number >/dev/null 2>&1; then
-  gh pr create --base main --head "$BRANCH" \
-    --title "chore: update model measurements $DAY" \
-    --body "Automated model measurements from scripts/measure-weekly.sh. Effort-token runs use the configured run and weekly limits. Vision and Long ctx share a separate cumulative grant. Only validated challenge levels set grades."
-fi
 
 if [ -x private/security-tools/finish-security.sh ]; then
   private/security-tools/finish-security.sh

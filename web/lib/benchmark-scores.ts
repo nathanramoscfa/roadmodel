@@ -170,13 +170,11 @@ const SPEED_RE = /(~?)(\d+(?:\.\d+)?)\s*tokens\/s/;
 // Which benchmark's figure a category cell shows, first match wins. Mirrors
 // update/prompt.md's source-to-category mapping for tier updates; `knowledge`
 // prefers HLE because it is the figure most rows carry (the AA Index composite
-// has its own column). `long-context` has no leaderboard in <benchmark-sources>.
+// has its own column).
 export const CATEGORY_BENCHMARKS: Record<Category, string[]> = {
   coding: ["SWE-bench Verified", "LiveCodeBench", "Aider polyglot", "CursorBench"],
   planning: ["LMArena"],
   agentic: ["Terminal-Bench", "τ²-bench"],
-  multimodal: ["MMMU"],
-  "long-context": [],
   knowledge: ["Humanity's Last Exam", "GPQA Diamond", "LiveBench", "AIME"],
   speed: ["Output speed"],
 };

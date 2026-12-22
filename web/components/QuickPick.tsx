@@ -16,7 +16,7 @@ import { Sparkles, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { BUDGET_PRIORITY_OPTIONS } from "@/lib/budget-priority";
-import { CATEGORY_DEFS } from "@/lib/catalog-fields";
+import { TASK_DEFS } from "@/lib/ladder-task";
 import {
   KEYLESS_CATEGORIES,
   KEYLESS_COMPLEXITIES,
@@ -100,10 +100,10 @@ export function QuickPickForm({
               />
               <span>
                 <span className="block text-sm font-semibold text-brand-slate-900 dark:text-brand-slate-50">
-                  {CATEGORY_DEFS[c].label}
+                  {TASK_DEFS[c].label}
                 </span>
                 <span className="block text-xs leading-5 text-brand-slate-500 dark:text-brand-slate-400">
-                  {CATEGORY_DEFS[c].definition}
+                  {TASK_DEFS[c].definition}
                 </span>
               </span>
             </label>
@@ -204,7 +204,7 @@ export function QuickPickForm({
 
 // A Quick pick's task in one line, as its result and the saved list show it.
 export function quickPickSummary(task: KeylessResponse["task"]): string {
-  const category = CATEGORY_DEFS[task.category as keyof typeof CATEGORY_DEFS]?.label ?? task.category;
+  const category = TASK_DEFS[task.category as keyof typeof TASK_DEFS]?.label ?? task.category;
   const difficulty = DIFFICULTY[task.complexity as KeylessComplexity]?.label ?? task.complexity;
   return `${category} · ${difficulty} difficulty${task.novel ? " · a new kind of problem" : ""}`;
 }

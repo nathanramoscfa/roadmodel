@@ -725,6 +725,12 @@ def test_measure_weekly_script_fetches_tags_and_enforces_weekly_cap() -> None:
     assert "git fetch -q --tags --force origin" in script
     assert "--max-weekly-usd" in script
     assert "--auto" in script
+    assert "measure_progressive" not in script
+    assert "measure_long_context" not in script
+    assert "progressive-budget" not in script
+    assert 'BRANCH="chore/effort-tokens-$DAY-$(date +%H%M%S)-$$"' in script
+    assert 'gh pr view "$BRANCH"' not in script
+    assert 'git push -q -u origin "$BRANCH"' in script
 
 
 def test_speed_metrics_are_aggregated_per_level_and_model() -> None:

@@ -1,4 +1,41 @@
-# Vision and long-context accuracy on roadmodel.ai
+# Archived Vision and Long ctx results
+
+**Retired on 2026-12-22.** This archive preserves the last published observations.
+The website and scheduler no longer use these tests. The grade thresholds and
+methods below describe the historical comparisons. See the [current policy](../../benchmarks-and-ratings.md)
+and the [original evaluation code](https://github.com/nathanramoscfa/roadmodel/tree/992199de8850165c35fcf38d68511100c09c994e/update).
+
+- [Vision baseline](vision.json)
+- [Long ctx baseline](long-context.json)
+- [Progressive trials and published levels](progressive.json)
+
+## Retirement review
+
+On 2026-12-22, the public catalog showed 27 current models. Vision awarded
+18 S grades from 23 completed tests, including 14 perfect scores. Long ctx
+awarded 18 S grades from 24 completed tests, including 13 perfect scores.
+The 95% threshold also gave S to results of 23/24 or 46–47/48. Raising
+the cutoff would still leave most of the completed results tied at the top.
+
+The following counts are a snapshot of the five retained headline grades at
+[catalog revision 992199d](https://github.com/nathanramoscfa/roadmodel/tree/992199de8850165c35fcf38d68511100c09c994e).
+We counted the evidence shown for each letter before applying personal filters.
+S includes estimates. For a composite to count as measured, both inputs must
+be present.
+
+| Grade | Measured | Estimated | S | Limitation |
+| --- | ---: | ---: | ---: | --- |
+| Coding | 21 | 6 | 4 | WebDev and Agent cover different aspects of coding. |
+| Planning | 24 | 3 | 3 | ECI is a proxy for reasoning across tasks. |
+| Agentic | 21 | 6 | 5 | This uses one leaderboard and overlaps with Coding. |
+| Knowledge | 18 | 9 | 3 | The paired tests leave a third of the catalog estimated. |
+| Speed | 24 | 3 | 9 | Output rate depends on the serving platform and workload. |
+
+Each category still has coverage gaps. We preserved the estimate markers.
+The 90% admission rule applies to new grades. None of these five would clear
+that coverage requirement in this snapshot.
+
+## Historical method
 
 **Records v1** measures how accurately a model uses information in long synthetic logs.
 The Long ctx grade card also lists the largest context window reported by OpenRouter.
@@ -12,7 +49,7 @@ category and separates pilots from published results. The catalog uses only
 the active level for direct grades. A complete pilot can appear separately
 in a grade card. It has zero weight until promotion.
 
-[The generator](../update/benchmark_forms.py) makes two independent forms, A and B,
+[The generator](https://github.com/nathanramoscfa/roadmodel/blob/992199de8850165c35fcf38d68511100c09c994e/update/benchmark_forms.py) makes two independent forms, A and B,
 at each of four harder levels. The seed depends on the test, level, form and,
 for logs, input size. Every model at a level receives the same bytes. The runner
 checks a digest of prompts, answer keys and images before combining results.
@@ -29,7 +66,7 @@ the questions it receives within a level.
 **Vision** has 12 integer answers per form. Four questions track a chart
 marker to a different week, four follow row references and four navigate
 arrows. The chart, register and map grow denser. The level 1 images
-[form A](../web/public/vision-1-a.png) and [form B](../web/public/vision-1-b.png)
+[form A](vision-1-a.png) and [form B](vision-1-b.png)
 are frozen at the bytes used in the first pilot. Higher levels use the
 built-in bitmap renderer, with no installed fonts or imaging library needed. Every exact answer earns one
 point. Add both form totals and divide by 24. These tasks test diagram and
@@ -45,7 +82,7 @@ maximum usable context.
 
 ### When harder tests replace grades
 
-[The measurement job](../update/measure_progressive.py) fills missing active
+[The measurement job](https://github.com/nathanramoscfa/roadmodel/blob/992199de8850165c35fcf38d68511100c09c994e/update/measure_progressive.py) fills missing active
 results first. It checks each category across current models with complete
 results. With ten or more such models, at least 25% perfect triggers a trial.
 At most one harder level per category runs per cycle. Promotion requires all
@@ -76,12 +113,12 @@ python update/measure_progressive.py
 python update/measure_progressive.py --export /tmp/roadmodel-forms
 ```
 
-The [offline tests](../tests/test_progressive.py) independently reconstruct the
+The [offline tests](https://github.com/nathanramoscfa/roadmodel/blob/992199de8850165c35fcf38d68511100c09c994e/tests/test_progressive.py) independently reconstruct the
 answers and exercise the funding limit, incomplete runs and automatic promotion.
 
 ## Vision
 
-The [visual test](../web/public/vision-sheet.png) uses a single 864 × 768 PNG.
+The [visual test](vision-sheet.png) uses a single 864 × 768 PNG.
 Each model receives identical image bytes and questions. We ask for 24 integers in
 order and check them individually. Each of these three parts carries eight points.
 
@@ -148,85 +185,3 @@ Each size has three different logs. The 48 answers share six prompts, so a
 one-answer difference is weak evidence. Perfect scores can tie. The test does
 not establish performance near the edge of a million-token window, on long
 documents in general, or on multistep coding tasks.
-
-## Reproducing a measurement
-
-[The runner](../update/measure_long_context.py) generates the prompts deterministically.
-[The offline tests](../tests/test_measure_long_context.py) reconstruct the answers
-and pin the combined prompt digest. Change the protocol version before changing
-the inputs, scoring rules or inference policy.
-
-Run from the repository root in the project Python environment. The default command
-reads the public route list and reports missing model IDs and current rates.
-It sends no inference requests.
-
-```sh
-PYTHONPATH=src python update/measure_long_context.py
-PYTHONPATH=src python update/measure_long_context.py --vision
-```
-
-For an authorized paid run, pass the desired catalog IDs, `--execute` and
-`--max-usd` with a cumulative dollar limit. Omitting IDs selects all current
-routable models missing from the snapshot. The live runner uses a POSIX file
-lock and reads the existing OpenRouter credential from the environment or macOS
-Keychain. These flags apply to the original standalone runner.
-
-The existing [Mac job](../scripts/measure-weekly.sh) checks every two hours.
-It invokes the progressive runner with `--execute` only when a local cumulative
-grant exists at `~/.cache/roadmodel/records-v1/progressive-budget.json`.
-The grant records the preapproved ledger total in `opening_usd` and funding in
-`additional_usd`, at most $10. It covers both categories, baseline recovery,
-harder trials, retries and new models. Dates and restarts never renew it.
-Missing ledger history blocks execution. A depleted balance pauses requests
-until credit becomes available. No job purchases credits. This allowance is
-independent of the effort-token budget.
-
-A failed prompt leaves other prompts eligible. The scheduled job makes one
-bounded recovery pass. It reuses every accepted answer, including wrong ones.
-The harder image tests allow 2,048 output tokens and up to 12,288 after
-truncation. The first harder log pilot hit its 1,024-token limit. New log
-trials start at 4,096 and allow up to 32,768 after truncation. If that recovery
-also ends at the output limit, the next cycle can make one final attempt at
-32,768 tokens for images and baseline logs or 65,536 for harder logs. This
-last attempt requires confirmed truncation. A completed answer, a timeout
-or a format error cannot trigger it. A 32,768-token truncated baseline
-can also recover once at 65,536. Every retry
-requires a new reservation. Interrupted calls retain their reservation.
-
-The initial output limits are 1,024 tokens for log tests and 2,048 for the image
-test. The initial image pilot used 1,024. Mistral Large 4 uses its native default
-after the advertised reasoning-off setting returned HTTP 400, with 4,096 output
-tokens for logs. The runner never resubmits a complete result. For rejected
-responses, a later run can request a retry with `--retry-incomplete` (4,096 tokens),
-then `--recover` (up to 12,288 for truncation). The optional `--extended` flag
-allows up to 32,768 output tokens for unfinished or truncated log prompts.
-A further extended run can allow 65,536 only after a truncation at 32,768.
-All attempts share one ledger. Every correct or incorrect answer from a complete
-response is retained. Model comparisons can be sensitive to reasoning settings
-and output limits.
-
-We send [per-route price limits](https://openrouter.ai/docs/guides/routing/provider-selection)
-and reserve the input byte count plus 512 tokens of framing and the maximum output
-at the route's current prices before each call. Image requests reserve 4,096
-input tokens, an additional $0.005 for the image and the maximum output. Grok has reported output above its requested limit, so its reservation
-uses the full advertised context length for output. This does not relax the
-scoring limits. Providers report actual usage costs. Missing cost records keep
-the full reservation. Unexpected higher charges are recorded before the batch
-stops.
-
-The local ledger at `~/.cache/roadmodel/records-v1/usage.json` tracks the cumulative
-limit across restarts. The original standalone command caps the cumulative ledger
-at $6.74. A separate local grant can authorize the incremental amount above.
-The progressive job fixes one ceiling for the entire cycle from the ledger,
-available key limit and account balance less a $4 reserve. This allows normal
-usage to reach an account's $5 auto top-up threshold. OpenRouter controls
-automatic purchases. Fresh credits only become available in a later cycle and
-never increase the cumulative grant. Each batch and request also checks current
-headroom. This accounts for delayed balance
-updates across batches. Other users or jobs can spend from the same
-account. The local ledger cannot cap their spending.
-
-Only aggregate measurements go into the catalog refresh. Run the offline
-tests before publishing. The snapshot contains no request bodies,
-model output text or credentials. Web builds import the snapshot alongside
-context-window sizes. A new model needs its own evidence to earn a grade.

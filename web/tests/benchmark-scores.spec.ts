@@ -71,14 +71,14 @@ test("figures glued to letters (1M, o3-mini) and negatives are never scores", ()
 test("category mapping mirrors the cron's source-to-category rule", () => {
   // update/prompt.md "Tier rating updates": SWE-bench Verified / Aider /
   // LiveCodeBench / CursorBench → coding; Terminal-Bench / τ²-bench → agentic;
-  // MMMU → multimodal; HLE / GPQA → knowledge; LMArena Elo → planning; tokens/s → speed.
+  // HLE / GPQA → knowledge; LMArena Elo → planning; tokens/s → speed.
   expect(CATEGORY_BENCHMARKS.coding[0]).toBe("SWE-bench Verified");
   expect(CATEGORY_BENCHMARKS.agentic).toEqual(["Terminal-Bench", "τ²-bench"]);
-  expect(CATEGORY_BENCHMARKS.multimodal).toEqual(["MMMU"]);
+  expect(CATEGORY_BENCHMARKS).not.toHaveProperty("multimodal");
   expect(CATEGORY_BENCHMARKS.knowledge[0]).toBe("Humanity's Last Exam");
   expect(CATEGORY_BENCHMARKS.planning).toEqual(["LMArena"]);
   expect(CATEGORY_BENCHMARKS.speed).toEqual(["Output speed"]);
-  expect(CATEGORY_BENCHMARKS["long-context"]).toEqual([]);
+  expect(CATEGORY_BENCHMARKS).not.toHaveProperty("long-context");
 });
 
 test("scoresFor picks one headline figure per category", () => {
@@ -90,7 +90,7 @@ test("scoresFor picks one headline figure per category", () => {
   expect(row.byCategory.agentic?.label).toBe("Terminal-Bench 2.0");
   expect(row.byCategory.speed?.display).toBe("~46 tok/s");
   expect(row.byCategory.knowledge).toBeUndefined();
-  expect(row.byCategory["long-context"]).toBeUndefined();
+  expect(row.byCategory).not.toHaveProperty("long-context");
 });
 
 test("every catalog row parses without throwing and most rows carry an AA Index", () => {

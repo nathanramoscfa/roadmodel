@@ -116,9 +116,9 @@ test("a pick carries its figures at the level it runs: AA Index, price, Score, r
   await expect(quality.getByTestId("pick-score")).toHaveText(/^\d{1,3}%$/);
   await expect(page.getByTestId("pick-price")).toHaveCount(3);
   await expect(page.getByTestId("pick-score")).toHaveCount(3);
-  // Seven S→D letters per pick, each marked with its evidence source.
+  // Five S→D letters per pick, each marked with its evidence source.
   await expect(page.getByTestId("pick-ratings")).toHaveCount(3);
-  await expect(page.getByTestId("pick-ratings").first().locator("[data-basis]")).toHaveCount(7);
+  await expect(page.getByTestId("pick-ratings").first().locator("[data-basis]")).toHaveCount(5);
   // Hovering the AA Index opens the same card /models shows, the price how
   // it is read, and the Score the card that shows how it adds up.
   await quality.getByTestId("pick-aa-index").hover();
