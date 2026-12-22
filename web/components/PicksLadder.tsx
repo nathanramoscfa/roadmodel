@@ -18,13 +18,14 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { gradeBasis } from "@/lib/grade-evidence";
 import { blendedPrice, formatScore } from "@/lib/benchmark-grid";
 import {
   CATEGORY_DEFS,
   CATEGORY_ORDER,
   COST_TIER_DEFS,
   formatPrice,
-  ratingBasis,
+  BASIS_LABEL,
   ratingBadge,
   type Category,
 } from "@/lib/catalog-fields";
@@ -275,25 +276,19 @@ function Standing({ column, data }: { column: ColumnView; data: PicksData }) {
   );
 }
 
-// The Pick's letters at the level it runs, as its AA Index and price are read
-// there: each derived category reads the letter the model earns at that level
-// (docs/effort-ratings.json), measured where Artificial Analysis ran it there
-// and estimated from its other levels otherwise; speed and a
-// pick at its headline level, read the model's headline letters. Filled is
-// measured, dashed estimated.
+// A pick without its own effort-specific letter uses the headline grade
+// and its evidence, just as the catalog does.
 function Ratings({ column }: { column: ColumnView }) {
   const o = column.pick;
   const row = o.row;
   if (!row) return <span className={FAINT}>—</span>;
   const atEffort = o.effort ? row.tiers_by_effort?.[o.effort] : undefined;
-  const measuredAt = (o.effort && row.tiers_by_effort_measured?.[o.effort]) || [];
   return (
     <span className="inline-grid grid-cols-5 gap-1" data-testid="pick-ratings">
       {CATEGORY_ORDER.map((cat) => {
         const own = atEffort?.[cat];
         const r = own ?? row.tiers[cat];
-        const isMeasured = own !== undefined ? measuredAt.includes(cat) : column.measured.includes(cat);
-        const basis = ratingBasis(isMeasured);
+        const basis = gradeBasis(row, cat, own !== undefined && o.effort ? o.effort : undefined);
         const at = own !== undefined && o.effort ? ` at ${effortLabel(o.effort)}` : "";
         return (
           <span key={cat} className="flex flex-col items-center gap-0.5">
@@ -303,7 +298,7 @@ function Ratings({ column }: { column: ColumnView }) {
                 "inline-flex h-5 w-5 items-center justify-center rounded text-[11px] font-bold " +
                 ratingBadge(r, basis)
               }
-              title={`${CATEGORY_DEFS[cat].fullName} · ${r + at + " (" + basis + ")"}`}
+              title={`${CATEGORY_DEFS[cat].fullName} · ${r + at + " (" + BASIS_LABEL[basis].toLowerCase() + ")"}`}
               data-basis={basis}
             >
               {r}

@@ -40,6 +40,28 @@ scale and, for speed, the measured speed of the version it follows. A category w
 neither keeps the letter the daily catalog automation gave it, at most A. A model
 an outside host serves (gpt-oss on Groq) is lettered for that host's speed.
 
+## How much evidence supports a grade?
+
+A **filled** letter is measured on every required input. A **solid outline**
+means partially measured. A **dashed outline** means estimated with no direct
+result for this category. Both outlined grades still rely on an estimate.
+Hover or focus the letter to see the available results, the missing inputs
+and how the catalog chose the letter.
+
+For example, GPQA Diamond alone cannot give a Knowledge rank. A model with
+only [Arena Text Factuality](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
+has related evidence and zero of the two required results. That test includes
+user preference and fact checks. Likewise, Arena Coding compares coding
+answers and cannot replace WebDev or Agent. Both supplemental scores carry
+zero weight. The Speed card distinguishes a timing on another route from
+a measurement on the catalog host. A run at another effort never counts
+as a direct measurement at the selected effort.
+
+The daily benchmark refresh reports coverage for the default catalog,
+lists gaps for each model and flags lost evidence. Only complete results
+enter the measured comparison group. A new complete pair automatically
+replaces the estimate on refresh.
+
 ## Input requirements
 
 Expand a model to see its image input support and largest reported context

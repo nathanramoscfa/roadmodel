@@ -13,7 +13,7 @@ name: Update benchmark layer (Epoch AI + LMArena)
 # PR body (and as a workflow warning) rather than failing the run — the row
 # shows dashes until someone maps it.
 #
-# The four derived ratings (update/derive_ratings.py) are re-applied to the
+# The five derived ratings (update/derive_ratings.py) are re-applied to the
 # selector in the same run, so a benchmark move that crosses a band ships the
 # letter change with the number that caused it — structured attributes only,
 # with the change table in the PR body. The best-for / headline-benchmarks
@@ -115,6 +115,10 @@ jobs:
           # (scripts/settle-letters.sh; #1820).
           scripts/settle-letters.sh
 
+      - name: Preview grade coverage
+        if: github.event.inputs.dry_run == 'true'
+        run: python update/grade_coverage.py >> "$GITHUB_STEP_SUMMARY"
+
       - name: Flag efforts not yet token-measured
         # docs/effort-tokens.json prices each model's efforts by the tokens it
         # was measured drawing there (update/measure_effort_tokens.py). The
@@ -177,6 +181,8 @@ jobs:
           # two refresh PRs open at once do not conflict on it (#1746).
           python update/keep_build_time.py
           python update/automation_integrity.py
+          # Count only rows admitted by the identity checks above.
+          python update/grade_coverage.py --base-docs "$base/docs" | tee "$RUNNER_TEMP/coverage.md" >> "$GITHUB_STEP_SUMMARY"
           if git diff --quiet -- docs/benchmarks.json docs/model-selector.txt docs/model-selector.md docs/catalog.json docs/effort-ratings.json docs/index-estimates.json update/benchmark-model-map.json service/app/engines.json; then
             echo "No benchmark or rating changes — nothing to commit."
             exit 0
@@ -209,6 +215,7 @@ jobs:
           print("\n".join(lines))
           EOF
           )"
+          notes="${notes}${nl}${nl}$(cat "$RUNNER_TEMP/coverage.md")"
           if grep -q '^| ' update/.last-ratings-report.md 2>/dev/null; then
             notes="${notes}${nl}${nl}$(cat update/.last-ratings-report.md)"
           fi

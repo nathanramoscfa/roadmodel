@@ -12,7 +12,8 @@
 import { test, expect } from "@playwright/test";
 
 import cases from "./fixtures/effort-index-cases.json";
-import { costTierForPrice, type ModelRow } from "../lib/catalog-fields";
+import { gradeBasis } from "../lib/grade-evidence";
+import { costTierForPrice, type Category, type ModelRow } from "../lib/catalog-fields";
 import { getModelRows } from "../lib/catalog-models";
 import { estimatedAaIndex, isLadderLevel, round1 } from "../lib/effort-index";
 import { effortLadder, formatAdjPrice, formatStepIndex } from "../lib/effort-ladder";
@@ -135,8 +136,7 @@ test("expanding a row adds one row per other effort, in the table's columns", as
     for (const [cat, rating] of Object.entries(letters)) {
       const badge = r.locator(`[data-testid="effort-row-letter"][data-category="${cat}"]`);
       await expect(badge).toHaveText(rating);
-      const measured = m.tiers_by_effort_measured?.[s.level]?.includes(cat as never) ?? false;
-      await expect(badge).toHaveAttribute("data-basis", measured ? "measured" : "estimated");
+      await expect(badge).toHaveAttribute("data-basis", gradeBasis(m, cat as Category, s.level));
     }
     // Every row lines up with the table's columns.
     expect(await r.locator("td").count()).toBe(await row.locator("td").count());

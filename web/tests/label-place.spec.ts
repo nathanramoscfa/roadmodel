@@ -167,3 +167,27 @@ test("names already on the chart stay put while new ones are placed round them",
   expect(second.size).toBe(first.size + extra.length);
   expect(problems(more, second, BOUNDS)).toEqual([]);
 });
+
+test("a crowded selection keeps names legible even if its leader must cross two fixed plates", () => {
+  // At the top edge there is no route around the two fixed frontier names.
+  // Treating two crossings as equal to one overlap used to stack the text.
+  const fixed = new Map<string, PlacedLabel>();
+  for (const y of [23, 40]) {
+    const text = `Frontier ${y}`;
+    fixed.set(text, {
+      text, anchor: "start", x: 13, y: y + 10.5, leader: null,
+      box: { x: 10, y, w: 120, h: LABEL_H },
+    });
+  }
+  const point = named("selected", 70, 12);
+  const bounds = { x: 0, y: 0, w: 140, h: 180 };
+  const placed = placeEveryLabel([point], bounds, [], () => 103, fixed);
+  const label = placed.get(point.id)!;
+  expect(inside(label.box, bounds)).toBe(true);
+  expect(label.leader).not.toBeNull();
+  expect(overlaps(label.box, dotBox(point))).toBe(false);
+  for (const [key, plate] of fixed) {
+    expect(placed.get(key)).toEqual(plate);
+    expect(overlaps(label.box, plate.box)).toBe(false);
+  }
+});

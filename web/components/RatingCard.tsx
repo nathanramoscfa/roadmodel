@@ -3,8 +3,8 @@ import {
   COMPOSITE_DERIVATION, DERIVATION_BANDS, ESTIMATE_CEILING, GRID_COLUMN_BY_KEY,
   RANK_OUT_OF, SPEED_BANDS, evidenceLabel, type BenchKey, type RatingRow,
 } from "@/lib/benchmark-grid";
-import { CATEGORY_DEFS, formatPrice, ratingBadge, type Category, type ModelRow, type Rating } from "@/lib/catalog-fields";
-import { gradeBasis, gradeEvidence, type GradeEvidence } from "@/lib/grade-evidence";
+import { BASIS_LABEL, CATEGORY_DEFS, formatPrice, ratingBadge, type Category, type ModelRow, type Rating } from "@/lib/catalog-fields";
+import { gradeCoverage, gradeEvidence, type GradeEvidence } from "@/lib/grade-evidence";
 import { effortWord } from "@/lib/pick-effort";
 
 const strong = "text-brand-slate-900 dark:text-brand-slate-50";
@@ -108,7 +108,9 @@ function RankMath({ evidence: e, cat }: {
 export function RatingCard({ model: m, category: cat, rating, market, level }: {
   model: ModelRow; category: Category; rating: Rating; market: readonly RatingRow[]; level?: string;
 }) {
-  const basis = gradeBasis(m, cat, level);
+  const { basis, direct, missing, related } = gradeCoverage(m, cat, level);
+  const lane = m.speed_lane === "openrouter" ? "OpenRouter" : m.speed_lane === "claude-code" ? "Claude Code" : m.speed_lane;
+  const missingNames = missing.map((k) => GRID_COLUMN_BY_KEY[k].label).join(" and ");
   const e = gradeEvidence(m, cat, market, level);
   const calculated = e.kind !== "missing";
   const inputs = COMPOSITE_DERIVATION[cat]?.parts ?? (e.kind === "gap" ? ["eci" as const]
@@ -118,17 +120,47 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className={"text-sm font-semibold " + strong}>{m.name}{level && ` · ${effortWord(level)}`}</div>
-          <span>{CATEGORY_DEFS[cat].fullName} · {basis === "measured" ? "Measured" : "Estimated"}</span>
+          <span>{CATEGORY_DEFS[cat].fullName} · {BASIS_LABEL[basis]}</span>
         </div>
         {rating && <span className={"px-3 py-1.5 rounded text-base font-bold " + ratingBadge(rating, basis)}>{rating}</span>}
       </div>
       <div data-testid="rating-evidence">
+        {basis === "partial" && (
+          <div className={panel} data-testid="rating-partial">
+            {cat === "speed" ? (
+              <>
+                <Line label={lane ?? "Other endpoint"}>{related} tokens/s{m.speed_runs && ` · ${m.speed_runs} runs`}</Line>
+                <p>Groq serves this model in the catalog. We have no timing for that endpoint.
+                  Throughput can vary by host, so the rate above carries zero weight in this grade.</p>
+              </>
+            ) : (
+              <>
+                <Line label={direct.length ? "Measured" : "Related test only"}>{direct.length} of {direct.length + missing.length} required tests</Line>
+                {direct.map(({ key, value }) => (
+                  <Line key={key} label={GRID_COLUMN_BY_KEY[key].label}>{figure(key, value)}</Line>
+                ))}
+                <p>Missing {missingNames}{level && ` at ${effortWord(level)}`}.</p>
+                {related != null && (
+                  <>
+                    <Line label={cat === "coding" ? "Arena Coding" : "Arena Text Factuality"}>{related} Elo</Line>
+                    <p>{cat === "coding"
+                      ? "This measures preference between coding answers."
+                      : "This combines answer preference with fact checks."} It carries zero weight in the grade.</p>
+                  </>
+                )}
+                <p>{level
+                  ? "The calculation below estimates the missing inputs at this effort."
+                  : "The two tests have equal weight. We cannot calculate a rank from an incomplete pair."}</p>
+              </>
+            )}
+          </div>
+        )}
         {e.kind === "missing" && (
           <div className={panel} data-testid="rating-limits">
             <Line label="Usual benchmark">{evidenceLabel(cat)}</Line>
             {cat === "speed" ? (
               m.speed_from_host
-                ? <p>An outside host serves this model and sets its speed. The catalog keeps the host-specific rating. Direct throughput cutoffs do not set this letter.</p>
+                ? <p>The catalog keeps its {rating} estimate for Groq until a Groq measurement is available.</p>
                 : m.speed_price_estimate ? (
                   <>
                     <p>With no timed result or measured predecessor, the catalog uses a price estimate.
@@ -143,16 +175,17 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
               <p>The snapshot records the grade at this effort without enough inputs to reproduce it.</p>
             ) : (
               <>
-                <p>Missing {e.missing.map((k) => GRID_COLUMN_BY_KEY[k].label).join(" and ")}.
-                  There is no complete result to rank.</p>
-                <p>The catalog keeps its previous assessment from published results or an earlier version.
-                  An unmeasured estimate stops at {ESTIMATE_CEILING}. The cap alone does not explain the exact letter.</p>
+                {basis === "estimated" && <p>Missing {missingNames}. There is no complete result to rank.</p>}
+                <p>Without a complete result or a launch estimate, we keep the existing catalog assessment.
+                  This estimate is capped at {ESTIMATE_CEILING}.</p>
+                <p className={strong}>Catalog grade {rating} · {rating === ESTIMATE_CEILING ? "at" : "below"} the cap → {rating}</p>
               </>
             )}
           </div>
         )}
-        {calculated && basis === "estimated" && !level && (
+        {calculated && basis !== "measured" && !level && (
           <p className="mt-2">
+            {basis === "estimated" && `Missing ${missingNames}. `}
             {m.aa_estimate_method === "prior"
               ? "This estimate uses measured peers at a similar price and role."
               : m.aa_estimate_method === "predecessor"
@@ -176,7 +209,7 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
         {e.kind === "speed" && (
           <div className={panel}>
             <Line label="Output speed">{e.speed} tokens/s</Line>
-            {m.speed_runs && <Line label="Timed runs">{m.speed_runs} · {m.speed_lane === "openrouter" ? "OpenRouter" : m.speed_lane === "claude-code" ? "Claude Code" : m.speed_lane}</Line>}
+            {m.speed_runs && <Line label="Timed runs">{m.speed_runs} · {lane}</Line>}
             <p>We divide total output tokens by total elapsed seconds across successful timed runs.
               Older runs without duration use the median reported speed.</p>
             <p className={"font-semibold " + strong} data-testid="rating-calculation">

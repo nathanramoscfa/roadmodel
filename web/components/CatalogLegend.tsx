@@ -29,6 +29,7 @@ import {
   COST_TIER_DEFS,
   COST_TIER_DOT,
   ESTIMATED_BADGE,
+  PARTIAL_BADGE,
   JURISDICTION_DEFS,
   RATING_COLORS,
   RATING_OUTLINE_COLORS,
@@ -143,7 +144,10 @@ export function CatalogLegend({ id }: { id?: string }) {
             benchmarks and first-party speed ({DERIVED_EVIDENCE}) and refresh with the data: {GAP_NAMES} as the
             gap to the category leader &mdash; {BAND_RULE} points, else D; {RANK_RULES}; speed is
             the measured output speed ({SPEED_RULE}). A
-            dashed-outline letter{" "}
+            solid outline{" "}
+            <span className={BADGE + " " + PARTIAL_BADGE + " " + RATING_OUTLINE_COLORS.A}>A</span>{" "}
+            means <em>partially measured</em>. We have a component, a related test or a timing from
+            another host. The letter still depends on an estimate. A dashed outline{" "}
             <span className={BADGE + " " + ESTIMATED_BADGE + " " + RATING_OUTLINE_COLORS.A}>A</span>{" "}
             is <em>estimated</em> from launch results or earlier versions. Where these give
             no result the estimate stops at {ESTIMATE_CEILING}. Hover a cell to see the evidence. A <strong>New</strong>{" "}

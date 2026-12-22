@@ -125,14 +125,23 @@ def test_a_plus_funded_pick_runs_at_the_fixed_level(task: scoring.Task) -> None:
 
 
 def test_a_plan_that_does_not_fix_effort_leaves_the_dial_free() -> None:
-    lad = scoring.ladder(scoring.Task("planning", "medium"), _only("X Subscription Premium", 30))
+    # A free dial is observable only on models that have one. Composer
+    # legitimately wins every rung on some benchmark snapshots.
+    tier = "X Subscription Premium"
+    no_dial = [
+        mid for mid in TIERS[tier]["models_included"] if not scoring.native_levels("cursor", mid)
+    ]
+    lad = scoring.ladder(
+        scoring.Task("planning", "medium"), _only(tier, 30), unavailable_models=no_dial
+    )
     assert lad is not None
     assert all(r.candidate.fixed_effort is None for r in lad.rungs.values())
-    natives = {r.native for r in lad.rungs.values() if r.native is not None}
-    assert natives, "Premium rungs carry the model's own levels"
+    assert lad.rungs
     for r in lad.rungs.values():
-        if r.native is not None:
-            assert r.native in scoring.native_levels("cursor", r.candidate.model_id)
+        assert r.candidate.platform_id == "cursor"
+        assert r.candidate.model_id in TIERS[tier]["models_included"]
+        assert r.native is not None
+        assert r.native in scoring.native_levels("cursor", r.candidate.model_id)
 
 
 def _cursor_pick() -> scoring.Candidate:

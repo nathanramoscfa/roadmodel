@@ -9,7 +9,7 @@ on:
       - Update Gemini thinking parameters
       - Update DeepSeek thinking parameters
       - Update vendor default efforts
-      - Update benchmark layer (Artificial Analysis)
+      - Update benchmark layer (Epoch AI + LMArena)
       - probe-availability
       - Update launch tables
       - Engine candidates

@@ -13,6 +13,7 @@ referenced by launch tables):
     FrontierMath Tier 4 v2, and MirrorCode.
 * LMArena (https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset, CC-BY 4.0):
   - Text overall Elo (`lmarena_text`), Text coding Elo (`lmarena_coding`),
+    Text Factuality Elo (`lmarena_factuality`, supplementary only),
     WebDev Arena Elo (`lmarena_webdev`), Agent score (`lmarena_agent`), and
     Vision overall Elo (`lmarena_vision`).
 
@@ -89,6 +90,7 @@ EPOCH_FIRST_PARTY_BENCHMARKS: tuple[tuple[str, str, str], ...] = (
 LMARENA_SERIES: tuple[tuple[str, str, str, str], ...] = (
     ("text", "overall", "rating", "lmarena_text"),
     ("text", "coding", "rating", "lmarena_coding"),
+    ("text_factuality", "overall", "rating", "lmarena_factuality"),
     ("webdev", "overall", "rating", "lmarena_webdev"),
     ("agent", "overall", "score", "lmarena_agent"),
     ("vision", "overall", "rating", "lmarena_vision"),
@@ -527,7 +529,10 @@ def build(
             for lv in ep_group.by_effort:
                 if lv in EFFORT_LEVELS:
                     observed_efforts.add(lv)
-        for hits in lm_matched.values():
+        for key, hits in lm_matched.items():
+            # Supplementary evidence must never move headline effort or price.
+            if key == "lmarena_factuality":
+                continue
             for lv in hits:
                 if lv in EFFORT_LEVELS:
                     observed_efforts.add(lv)
@@ -574,6 +579,8 @@ def build(
             )
             evaluations[eval_key] = hits[best_lv].value
             lmarena_names.setdefault(split, hits[best_lv].model_name)
+            if eval_key == "lmarena_factuality":
+                continue
             for lv, obs in hits.items():
                 if lv is not None and lv != best_lv:
                     effort_variants.setdefault(lv, {"evaluations": {}})["evaluations"][eval_key] = (

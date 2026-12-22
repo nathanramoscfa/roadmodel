@@ -321,11 +321,17 @@ export function placeEveryLabel(
     const b = label.box;
     const pad: Box = { x: b.x - 2, y: b.y - 1, w: b.w + 4, h: b.h + 2 };
     const leader = label.leader;
+    // At a dense edge, every route back to the mark can cross a leader.
+    // Keep the text and dots legible even when a line has to cross another.
+    const cover = 4 * (placed.size + dots.length + 1);
     let blocked = 0;
     for (const [id, other] of placed) {
       if (id === m.id) continue;
       const o = other.box;
-      if (b.x < o.x + o.w + 4 && o.x < b.x + b.w + 4 && b.y < o.y + o.h + 2 && o.y < b.y + b.h + 2) blocked += 4;
+      if (b.x < o.x + o.w + 4 && o.x < b.x + b.w + 4 && b.y < o.y + o.h + 2 && o.y < b.y + b.h + 2) {
+        const overlap = b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h;
+        blocked += overlap ? cover : 4;
+      }
       if (other.leader !== null && segmentHitsBox(other.leader, pad)) blocked += 2;
       if (leader !== null) {
         if (segmentHitsBox(leader, o)) blocked += 2;
@@ -340,7 +346,7 @@ export function placeEveryLabel(
       const over = d.x0 < b.x + b.w && b.x < d.x1 && d.y0 < b.y + b.h && b.y < d.y1;
       const through = leader !== null && segmentNearPoint(leader, d.m.cx, d.m.cy, d.m.r + 1.5);
       if (d.m.hard) {
-        blocked += (over ? 4 : 0) + (through ? 2 : 0);
+        blocked += (over ? cover : 0) + (through ? 2 : 0);
       } else if (over) {
         // Over the dot itself is far worse than inside the clearance round it:
         // a name may stand close to a quiet dot in a tight plot, where the
@@ -348,7 +354,7 @@ export function placeEveryLabel(
         const r = d.m.r;
         const onDot =
           d.m.cx - r < b.x + b.w && b.x < d.m.cx + r && d.m.cy - r < b.y + b.h && b.y < d.m.cy + r;
-        if (onDot) blocked += 4;
+        if (onDot) blocked += cover;
         else cost += 40;
       } else if (through) {
         cost += 10;
@@ -411,7 +417,7 @@ export function placeEveryLabel(
       turn,
       placed,
     );
-    return onOwnMark ? { ...spot, blocked: spot.blocked + 50 } : spot;
+    return onOwnMark ? { ...spot, blocked: spot.blocked + 8 * (placed.size + dots.length + 1) } : spot;
   };
 
   // The best spot for `m` among the labels in `placed`.

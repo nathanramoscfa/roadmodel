@@ -12,7 +12,7 @@
       },
       "high": {
         "coding": "S",
-        "planning": "S",
+        "planning": "A",
         "agentic": "S"
       },
       "xhigh": {
@@ -47,7 +47,7 @@
         "planning": "A"
       },
       "high": {
-        "coding": "A",
+        "coding": "S",
         "planning": "A",
         "agentic": "A"
       },
@@ -197,7 +197,7 @@
         "coding": "D",
         "planning": "B",
         "agentic": "D",
-        "knowledge": "B"
+        "knowledge": "C"
       }
     },
     "gpt-6.1-terra": {

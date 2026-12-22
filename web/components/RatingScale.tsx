@@ -55,7 +55,9 @@ export function RatingScale({ id, compact = false }: { id?: string; compact?: bo
         {" "}These {DERIVED.length} grades use public benchmarks and first-party speed
         measurements ({EVIDENCE}). For {GAP}, the distance to the leader sets the grade ({BANDS}
         points, else D). {RANKED}. Speed uses output throughput ({SPEED_RULE}).
-        Where measurements are missing in these five categories, a dashed outline marks an estimate.
+        Filled letters have all required results. A solid outline means partial evidence, such as
+        one test in a pair or a timing from a different host. A dashed outline means we have no
+        direct results for this category. Both outlines mark letters that rely on estimates.
         Estimates without supporting benchmarks are capped at {ESTIMATE_CEILING}.
       </p>
       <p className="mt-2 text-brand-slate-600 dark:text-brand-slate-300">
