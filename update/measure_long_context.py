@@ -535,13 +535,14 @@ def request_case(
     headers: dict[str, str], route: Route, case: Probe, hold: float, output: int
 ) -> dict[str, Any]:
     row: dict[str, Any] = {"usd": hold}
+    # A 32K/64K completion can take several minutes on slower routes.
+    timeout_seconds = 600 if output >= 32768 else 130
     try:
         response = requests.post(
             OR_CHAT_URL,
             headers=headers,
             json=payload(route, case, output),
-            # A 32K/64K completion can take several minutes on slower routes.
-            timeout=600 if output >= 32768 else 130,
+            timeout=timeout_seconds,
             allow_redirects=False,
         )
         response.raise_for_status()

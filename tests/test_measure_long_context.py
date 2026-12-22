@@ -129,7 +129,10 @@ def test_reserve_resume_retry_and_publish(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert sum(x["usd"] for x in json.loads((tmp_path / "usage.json").read_text()).values()) > 0.06
 
 
-def test_request_limits_and_transport_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("output,seconds", [(logs.OUTPUT, 130), (32768, 600), (65536, 600)])
+def test_request_limits_and_transport_failure(
+    monkeypatch: pytest.MonkeyPatch, output: int, seconds: int
+) -> None:
     case = logs.probe("lookup", 4096)
     payload = logs.payload(ROUTE, case)
     assert payload["provider"]["max_price"] == {"prompt": 1, "completion": 5, "request": 0}
@@ -138,10 +141,12 @@ def test_request_limits_and_transport_failure(monkeypatch: pytest.MonkeyPatch) -
 
     def timeout(*args: Any, **kwargs: Any) -> None:
         assert not kwargs["allow_redirects"]
+        assert kwargs["timeout"] == seconds
+        assert kwargs["json"]["max_tokens"] == output
         raise logs.requests.Timeout()
 
     monkeypatch.setattr(logs.requests, "post", timeout)
-    assert logs.request_case({}, ROUTE, case, 0.5, logs.OUTPUT) == {"usd": 0.5, "error": "Timeout"}
+    assert logs.request_case({}, ROUTE, case, 0.5, output) == {"usd": 0.5, "error": "Timeout"}
 
 
 def test_wrapped_and_numbered_lists_are_scored_once() -> None:
