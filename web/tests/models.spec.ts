@@ -29,7 +29,6 @@ import {
   compositeScores,
   RANK_DERIVATION,
   SPEED_BANDS,
-  SPEED_RULE,
   rankLetter,
   scoreFor,
   VALUE_HIGH,
@@ -783,7 +782,7 @@ test("measured letters match published bands and curated grades show available e
   await page.goto("/models");
 
   // Column order: chevron, model, provider, juris, input, output, Adj. price, AA index,
-  // effort, value, then coding, planning, agentic, multimodal, long-context, knowledge, speed.
+  // value, effort, then coding, planning, agentic, multimodal, long-context, knowledge, speed.
   const CODING_TD = 10;
   const KNOWLEDGE_TD = 10 + 5;
   const knowledgeComposite = COMPOSITE_DERIVATION.knowledge!;
@@ -903,10 +902,10 @@ test("measured letters match published bands and curated grades show available e
   }
 });
 
-test("agentic letters are each model's rank on Terminal-Bench 4.0, with the letter spread held fixed", async ({ page }) => {
+test("agentic letters are each model's rank on LMArena Agent, with the letter spread held fixed", async ({ page }) => {
   await page.goto("/models");
   // Column order: chevron, model, provider, juris, input, output, Adj. price,
-  // AA index, effort, value, then coding, planning, agentic, …
+  // AA index, value, effort, then coding, planning, agentic, …
   const AGENTIC_TD = 12;
   const shares = RANK_DERIVATION.agentic!;
   const ag = DERIVED_FIELD.lmarena_agent;
@@ -939,7 +938,7 @@ test("agentic letters are each model's rank on Terminal-Bench 4.0, with the lett
       .hover();
     const card = page.getByTestId("rating-card");
     await expect(card).toContainText("LMArena Agent");
-    await expect(card).toContainText("of every 40 measured models, the top 9 are S");
+    await expect(card.getByTestId("rating-scale")).toContainText("S<22.5%");
   }
   // Every measured model is lettered, and the leader is S.
   expect(Object.values(seen).reduce((a, b) => a + b, 0)).toBe(
@@ -949,10 +948,10 @@ test("agentic letters are each model's rank on Terminal-Bench 4.0, with the lett
   test.info().annotations.push({ type: "agentic spread", description: JSON.stringify(seen) });
 });
 
-test("coding letters are each model's rank on SciCode + Terminal-Bench 4.0, and only a launch-table estimate reaches S in a measured category", async ({ page }) => {
+test("coding letters are each model's rank on LMArena WebDev and Agent, and only a launch-table estimate reaches S in a measured category", async ({ page }) => {
   await page.goto("/models");
   // Column order: chevron, model, provider, juris, input, output, Adj. price,
-  // AA index, effort, value, then coding, planning, agentic, multimodal, long-context, knowledge, …
+  // AA index, value, effort, then coding, planning, agentic, multimodal, long-context, knowledge, …
   const TD: Record<string, number> = { coding: 10, planning: 11, agentic: 12, knowledge: 15 };
   const composite = COMPOSITE_DERIVATION.coding!;
   const scores = compositeScores(
@@ -1006,7 +1005,8 @@ test("coding letters are each model's rank on SciCode + Terminal-Bench 4.0, and 
     await rowOf(sampleCodingId).locator("td").nth(TD.coding).getByTestId("rating-trigger").hover();
     const card = page.getByTestId("rating-card");
     await expect(card).toContainText("LMArena WebDev + Agent");
-    await expect(card).toContainText("of every 40 measured models, the top 8 are S");
+    await expect(card.getByTestId("rating-scale")).toContainText("S<20%");
+    await expect(card.getByTestId("rating-component")).toHaveCount(2);
     await clearCodingCard();
   }
   if (sampleLaunchCell) {
@@ -1046,8 +1046,8 @@ test("speed letters are each model's measured tokens per second, and a host's or
     }
   }
   const says = {
-    measured: [SPEED_RULE, "Measured first-party"],
-    untimed: ["the version it follows"],
+    measured: ["total output tokens", ...SPEED_BANDS.map((b) => `${b.letter}≥${b.least}`)],
+    untimed: ["Estimated"],
     hosted: ["An outside host serves"],
   };
   for (const [kind, texts] of Object.entries(says) as [keyof typeof says, string[]][]) {
@@ -1061,7 +1061,7 @@ test("speed letters are each model's measured tokens per second, and a host's or
     await trigger.hover();
     const card = page.getByTestId("rating-card");
     for (const text of texts) await expect(card).toContainText(text);
-    await expect(card).toContainText(kind === "measured" ? "Measured evidence" : "Rating basis");
+    await expect(card).toContainText(kind === "measured" ? "Measured" : "Estimated");
     await page.mouse.move(2, 2);
     await expect(card).toHaveCount(0);
   }
@@ -1673,7 +1673,7 @@ test("sorting a category orders by letter, then AA Index", async ({ page }) => {
   await page.getByRole("button", { name: /^Sort by Knowledge/ }).click();
 
   // Column order: chevron, model, provider, juris, input, output, Adj. price,
-  // AA index, effort, value, then the seven categories — knowledge is the sixth category.
+  // AA index, value, effort, then the seven categories — knowledge is the sixth category.
   const KNOWLEDGE_TD = 10 + 5;
   const rows = page.getByTestId("model-row");
   const count = await rows.count();

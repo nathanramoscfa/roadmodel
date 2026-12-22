@@ -21,9 +21,6 @@ import { createContext, useContext, type ReactNode } from "react";
 
 import {
   blendedPrice,
-  DERIVATION_BANDS,
-  ESTIMATE_CEILING,
-  SPEED_RULE,
   formatBench,
   formatScore,
   formatSigned,
@@ -38,25 +35,15 @@ import {
   type ScoreFit,
 } from "@/lib/benchmark-grid";
 import {
-  CATEGORY_DEFS,
   COST_TIER_DEFS,
   COST_TIER_DOT,
   costTierForPrice,
-  ratingBadge,
-  type RatingBasis,
   formatPrice,
-  type Category,
   type CostTier,
   type ModelRow,
-  type Rating,
 } from "@/lib/catalog-fields";
-import { RATING_SCALE } from "@/lib/glossary";
 import { EFFORT_TOKEN_MULTIPLIER, effortLabel, effortPrice, effortWord, headlinePrice, headlineTokenShare, type EffortLevel } from "@/lib/pick-effort";
 import { effortLadder, formatAdjPrice, formatStepIndex, formatTokens } from "@/lib/effort-ladder";
-
-const RATING_MEANING: Record<string, string> = Object.fromEntries(
-  RATING_SCALE.map((r) => [r.rating, r.meaning]),
-);
 
 // Which models the frontier compares (lib/catalog-filter poolScope), as a
 // modifier for "every ___ model": null for the whole catalog, else "US + EU"
@@ -791,200 +778,6 @@ export function ScoreBreakdownCard({
 
       <div className="mt-3">
         <FrontierStatus model={m} leader={leader} />
-      </div>
-    </div>
-  );
-}
-
-export type RatingEvidence =
-  | {
-      kind: "rank";
-      benchmarkLabel: string;
-      detail: string;
-      rank: number;
-      tiedEnd?: number;
-      of: number;
-      ruleText: string;
-    }
-  | {
-      kind: "gap";
-      benchmarkLabel: string;
-      modelValue: string;
-      leaderName: string;
-      leaderValue: string;
-      gapPoints: number;
-    }
-  | {
-      kind: "speed";
-      modelValue: string;
-    }
-  | {
-      kind: "speed-estimated";
-      fromHost: boolean;
-    }
-  | {
-      kind: "launch-estimated";
-      benchmarkLabel: string;
-      launchFigures: { label: string; value: string }[];
-    }
-  | {
-      kind: "capped-estimated";
-      benchmarkLabel: string;
-      measuredCount: number;
-    }
-  | {
-      kind: "curated";
-    };
-
-// A category rating cell's hover card: the category + styled letter badge,
-// scale meaning, and the benchmark measurement (or estimation basis) behind it.
-export function RatingCard({
-  model: m,
-  category,
-  rating,
-  basis,
-  evidence,
-}: {
-  model: ModelRow;
-  category: Category;
-  rating: Rating;
-  basis: RatingBasis;
-  evidence: RatingEvidence;
-}) {
-  const def = CATEGORY_DEFS[category];
-  return (
-    <div className="w-[21rem] max-w-full" data-testid="rating-card-body">
-      <CardHeader name={m.name} tier={m.tier_cost} />
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className={"text-xs font-semibold " + STRONG}>{def.fullName}</span>
-          <span
-            className={
-              "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide " +
-              (basis === "measured"
-                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
-                : "bg-brand-slate-100 text-brand-slate-600 dark:bg-brand-slate-700 dark:text-brand-slate-300")
-            }
-          >
-            {basis === "measured" ? "Measured" : basis === "curated" ? "Curated" : "Estimated"}
-          </span>
-        </div>
-        <span
-          className={
-            "inline-flex min-w-[1.75rem] items-center justify-center rounded px-1.5 py-0.5 text-xs font-semibold " +
-            ratingBadge(rating, basis)
-          }
-        >
-          {rating}
-        </span>
-      </div>
-      <p className={"mt-1 text-xs leading-[1.125rem] " + MUTED}>
-        <span className={"font-semibold " + STRONG}>{rating}:</span> {RATING_MEANING[rating]}
-      </p>
-      <div
-        className="mt-2.5 rounded-md bg-brand-slate-50 px-3 py-2 text-xs leading-[1.125rem] dark:bg-brand-slate-900/70"
-        data-testid="rating-evidence"
-      >
-        <p className={"mb-1 text-[11px] font-semibold uppercase tracking-wide " + MUTED}>
-          {basis === "measured" ? "Measured evidence" : basis === "curated" ? "Published data" : "Rating basis"}
-        </p>
-        {evidence.kind === "rank" && (
-          <>
-            <Row label="Benchmark" value={evidence.benchmarkLabel} valueClass={STRONG} />
-            <Row label={m.name} value={evidence.detail} valueClass={STRONG} />
-            <Row
-              label="Catalog rank"
-              value={
-                evidence.tiedEnd
-                  ? `Tied #${evidence.rank}–${evidence.tiedEnd} of ${evidence.of}`
-                  : `#${evidence.rank} of ${evidence.of}`
-              }
-              valueClass={"font-semibold " + STRONG}
-            />
-            <div className={"my-1.5 border-t " + RULE} />
-            <p className={MUTED}>
-              Rule: {evidence.ruleText}
-              {evidence.tiedEnd ? ". Ties take their middle place." : "."}
-            </p>
-          </>
-        )}
-        {evidence.kind === "gap" && (
-          <>
-            <Row label="Benchmark" value={evidence.benchmarkLabel} valueClass={STRONG} />
-            <Row label={m.name} value={evidence.modelValue} valueClass={STRONG} />
-            <Row label={evidence.leaderName ? `Leader (${evidence.leaderName})` : "Market leader"} value={evidence.leaderValue} valueClass={STRONG} />
-            <Row
-              label="Gap to leader"
-              value={`${evidence.gapPoints.toFixed(1)} pts`}
-              valueClass={"font-semibold " + STRONG}
-            />
-            <div className={"my-1.5 border-t " + RULE} />
-            <p className={MUTED}>
-              Bands: {DERIVATION_BANDS.map((b) => `${b.letter} ≤ ${b.max}`).join(", ")} pts, else D.
-            </p>
-          </>
-        )}
-        {evidence.kind === "speed" && (
-          <>
-            <Row label="Output speed" value={`${evidence.modelValue} tokens/s`} valueClass={"font-semibold " + STRONG} />
-            <div className={"my-1.5 border-t " + RULE} />
-            <p className={MUTED}>
-              Rule: {SPEED_RULE}. Measured first-party on the model&rsquo;s API by roadmodel.
-            </p>
-          </>
-        )}
-        {evidence.kind === "speed-estimated" && (
-          <p className={MUTED}>
-            {evidence.fromHost
-              ? `An outside host serves ${m.name} and sets its speed, so the letter is for that host, not direct API timing.`
-              : `No direct API speed measurement for ${m.name} yet. Until measured, the letter comes from the measured speed of the version it follows (${SPEED_RULE}); with none, the daily catalog automation sets it, up to ${ESTIMATE_CEILING}.`}
-          </p>
-        )}
-        {evidence.kind === "launch-estimated" && (
-          <>
-            <Row label="Benchmark" value={evidence.benchmarkLabel} valueClass={STRONG} />
-            {evidence.launchFigures.map((f) => (
-              <Row key={f.label} label={`${f.label} (launch est.)`} value={f.value} valueClass={STRONG} />
-            ))}
-            <p className={(evidence.launchFigures.length > 0 ? "mt-1.5 border-t pt-1.5 " + RULE + " " : "") + MUTED}>
-              roadmodel placed {m.name}&rsquo;s launch benchmarks onto the open-benchmark scale and
-              lettered it by the same rule until published.
-            </p>
-          </>
-        )}
-        {evidence.kind === "capped-estimated" && (
-          <>
-            <Row label="Benchmark" value={evidence.benchmarkLabel} valueClass={STRONG} />
-            <Row label="Catalog measured" value={`${evidence.measuredCount} models`} valueClass={STRONG} />
-            <Row label="Unmeasured ceiling" value={ESTIMATE_CEILING} valueClass={STRONG} />
-            <p className={"mt-1.5 border-t pt-1.5 " + RULE + " " + MUTED}>
-              Estimated by the daily catalog automation from each provider&rsquo;s published results
-              until open benchmarks measure {m.name}; an unmeasured estimate stops at{" "}
-              {ESTIMATE_CEILING} because S takes a measurement.
-            </p>
-          </>
-        )}
-        {evidence.kind === "curated" && category === "multimodal" && (
-          <>
-            <Row label="LMArena Vision" value={m.bench?.values.lmarena_vision != null
-              ? `${m.bench.values.lmarena_vision} Elo` : "No result in this snapshot"} valueClass={STRONG} />
-            <p className={"mt-1.5 " + MUTED}>
-              Vision compares answers to image prompts in blind votes. The letter is a broader
-              assessment of non-text inputs from published results. It can carry over from an earlier version.
-            </p>
-          </>
-        )}
-        {evidence.kind === "curated" && category === "long-context" && (
-          <>
-            <Row label="Context window" value={m.context_window
-              ? `${m.context_window.toLocaleString("en-US")} tokens` : "No listed size"} valueClass={STRONG} />
-            <p className={"mt-1.5 " + MUTED}>
-              {m.context_window && "OpenRouter lists this maximum across routes. Your platform may set a lower limit. "}
-              The letter considers capacity and published results on using long inputs accurately.
-              Two models with the same window can earn different grades.
-            </p>
-          </>
-        )}
       </div>
     </div>
   );

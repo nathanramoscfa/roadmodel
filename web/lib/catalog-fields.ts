@@ -108,6 +108,11 @@ export interface ModelRow {
   // reads the uniform table (lib/pick-effort.ts EFFORT_TOKEN_MULTIPLIER).
   token_multiplier_by_effort?: Record<string, number>;
   token_evidence?: TokenEvidence;
+  // The inputs used to grade a lower effort against other models' headline runs.
+  grade_inputs?: Record<string, Partial<Record<BenchKey, { value: number; explanation?: string }>>>;
+  speed_runs?: number;
+  speed_lane?: string;
+  speed_price_estimate?: "A" | "D";
   // An open-weight host serves the model and sets its speed (gpt-oss on Groq),
   // so AA's tokens/s, another endpoint's, does not letter it and the speed
   // letter stays an estimate (update/derive_ratings.py HOST_METHODS).

@@ -7,6 +7,7 @@
 import catalog from "@/data/catalog.json";
 import contextWindows from "@/data/context-windows.json";
 import benchmarks from "@/data/benchmarks.json";
+import { effortGradeInputs, gradeRuns } from "@/lib/grade-inputs";
 import { tokenEvidence } from "@/lib/token-evidence";
 import effortTokens from "@/data/effort-tokens.json";
 import effortRatings from "@/data/effort-ratings.json";
@@ -45,6 +46,7 @@ interface RawModel {
   tiers: Record<string, string>;
   jurisdiction: string;
   headline_benchmarks?: string;
+  always_thinks?: boolean;
   pricing_notes?: string;
   best_for?: string;
   superseded_by?: string | null;
@@ -111,6 +113,7 @@ interface RawBench {
 }
 const BENCH = (benchmarks as { models?: Record<string, RawBench> }).models ?? {};
 
+const GRADE_RUNS = gradeRuns(BENCH);
 const INDEX_KEY = "eci";
 
 // roadmodel's day-one estimate of an unmeasured model's AA Index, from its
@@ -128,6 +131,7 @@ interface RawEstimate {
   // Its estimated letter figures (benchmarks.json keys, as fractions), from its
   // own launch table.
   figures?: Record<string, number>;
+  letters?: Partial<Record<Category, Rating>>;
 }
 const ESTIMATES = (indexEstimates as { models?: Record<string, RawEstimate> }).models ?? {};
 
@@ -342,6 +346,13 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
   const ladder = ladderIndex();
   const rows: ModelRow[] = liveModels(now).map((m) => {
     const prose = m.headline_benchmarks ?? "";
+    // src/roadmodel/estimate.py can record a price-based speed fallback.
+    // Only explain that heuristic when the snapshot actually records it.
+    const speedGuess = ESTIMATES[m.id]?.letters?.speed;
+    const speedPriceEstimate = speedGuess === m.tiers.speed && (
+      (speedGuess === "A" && m.output_price_per_1m < 8 && !m.always_thinks) ||
+      (speedGuess === "D" && m.output_price_per_1m >= 25)
+    ) ? speedGuess : undefined;
     const bench = benchRowFor(m.id);
     const measured = bench?.values.eci ?? null;
     const cited = measured === null ? extractAaIndex(prose) : null;
@@ -364,6 +375,12 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       open_weights: OPEN_WEIGHTS.has(m.id),
       context_window: (contextWindows.models as Record<string, number>)[m.id] ?? null,
       speed_from_host: HOST_SERVED.has(m.id),
+      speed_runs: TOKEN_DOC.speeds?.[m.id]?.runs,
+      speed_lane: TOKEN_DOC.speeds?.[m.id]?.lane,
+      speed_price_estimate: speedPriceEstimate,
+      grade_inputs: EFFORT_RATINGS[m.id]
+        ? effortGradeInputs(m.id, BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null, GRADE_RUNS)
+        : undefined,
       headline_benchmarks: prose,
       pricing_notes: m.pricing_notes ?? "",
       best_for: m.best_for ?? "",
@@ -385,7 +402,7 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       aa_estimate_via: estimate && estimate.via.length ? estimate.via.map(nameOf) : null,
       aa_estimated_categories: estimate ? estimatedCategories(m.id) : null,
       aa_estimated_figures: estimate
-        ? ((ESTIMATES[m.id]?.figures as Partial<Record<BenchKey, number>> | undefined) ?? null)
+        ? { ...ESTIMATES[m.id].figures, eci: ESTIMATES[m.id].index }
         : null,
       aa_index_by_effort: indexByEffort(m.id),
       aa_index_effort: measured !== null ? (BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null) : (estimate?.effort ?? null),

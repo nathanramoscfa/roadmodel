@@ -201,10 +201,8 @@ export const CATEGORY_FIGURE: Partial<Record<Category, BenchKey>> = Object.fromE
   GRID_COLUMNS.filter((c) => c.category).map((c) => [c.category, c.key]),
 );
 
-// The six categories whose letter is DERIVED from its evidence column by
-// update/derive_ratings.py for every model AA measures: by gap to the
-// category leader, in points (S ≤ 5, A ≤ 20, B ≤ 35, C ≤ 50, else D); for a
-// RANK_DERIVATION category, by rank; for speed, by SPEED_BANDS.
+// The five derived grades use the same gap, rank and speed rules as
+// update/derive_ratings.py. Curated grades have no numeric band.
 export const DERIVED_CATEGORIES: ReadonlySet<Category> = new Set<Category>([
   "coding",
   "planning",
@@ -284,53 +282,57 @@ export function evidenceLabel(cat: Category): string | null {
   return key ? GRID_COLUMN_BY_KEY[key].label : null;
 }
 
-// {id → composite} for every row measured on all of `parts`, exactly as
-// update/derive_ratings.py with_composites (a lone measured row scores 1).
-export function compositeScores(
-  rows: readonly { id: string; bench: Pick<BenchRow, "values"> | null }[],
-  parts: readonly BenchKey[],
-): Map<string, number> {
+export type RatingRow = { id: string; bench: { values: Partial<BenchRow["values"]> } | null };
+
+// Return the inputs along with the score, so the grade card and the scorer
+// use exactly the same population and give half credit for each tied peer.
+export function compositeBreakdown(rows: readonly RatingRow[], parts: readonly BenchKey[]) {
   const measured = rows.flatMap((r) => {
     const values = parts.map((p) => r.bench?.values[p] ?? null);
     return values.every((v) => v !== null) ? [{ id: r.id, values: values as number[] }] : [];
   });
-  const n = measured.length;
-  const out = new Map<string, number>();
-  for (const r of measured) {
-    const pcts = r.values.map((v, i) => {
-      if (n === 1) return 1;
-      let below = 0;
-      let tied = 0;
-      for (const o of measured) {
-        if (o.values[i] < v) below += 1;
-        else if (o.values[i] === v) tied += 1;
-      }
-      return (below + (tied - 1) / 2) / (n - 1);
+  const peers = measured.length - 1;
+  return measured.map((r) => {
+    const components = r.values.map((value, i) => {
+      const below = measured.filter((o) => o.values[i] < value).length;
+      const equal = measured.filter((o) => o.values[i] === value).length - 1;
+      const fraction = peers ? (below + equal / 2) / peers : 1;
+      return { key: parts[i], value, below, equal, peers, fraction };
     });
-    out.set(r.id, pcts.reduce((a, b) => a + b, 0) / pcts.length);
-  }
-  return out;
+    const score = components.reduce((a, b) => a + b.fraction, 0) / components.length;
+    return { id: r.id, components, score };
+  });
+}
+
+export function compositeScores(rows: readonly RatingRow[], parts: readonly BenchKey[]): Map<string, number> {
+  return new Map(compositeBreakdown(rows, parts).map(({ id, score }) => [id, score]));
 }
 
 // The letter a value earns by rank among a column's measured values (sorted
 // ascending), exactly as update/derive_ratings.py letter_for_rank: the centre
 // of the tie group's mean slot, (position + ½) / n, against the cumulative
 // shares, in integers (2·position + 1 = 2·better + tied).
-export function rankLetter(value: number, sortedAsc: readonly number[], shares: RankShares): Rating {
+export function rankBreakdown(value: number, sortedAsc: readonly number[], shares: RankShares) {
   let better = 0;
   let tied = 0;
   for (const v of sortedAsc) {
     if (v > value) better += 1;
     else if (v === value) tied += 1;
   }
-  if (better === 0) return shares[0].letter;
+  const of = sortedAsc.length;
   const slot = 2 * better + tied;
+  const fraction = slot / (2 * of);
   let cum = 0;
-  for (const share of shares) {
-    cum += share.count;
-    if (slot * RANK_OUT_OF < 2 * sortedAsc.length * cum) return share.letter;
-  }
-  return "D";
+  const bands = shares.map(({ letter, count }) => {
+    cum += count;
+    return { letter, limit: cum };
+  });
+  const match = bands.find(({ limit }) => better === 0 || slot * RANK_OUT_OF < 2 * of * limit);
+  return { better, tied, of, fraction, bands, letter: match?.letter ?? ("D" as const) };
+}
+
+export function rankLetter(value: number, sortedAsc: readonly number[], shares: RankShares): Rating {
+  return rankBreakdown(value, sortedAsc, shares).letter;
 }
 
 // "of every 40 measured models, the top 9 are S, the next 16 A, 7 B, 2 C,

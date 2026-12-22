@@ -47,7 +47,7 @@ export function effortPrice(row: SlimRow, level: EffortLevel): number {
 export interface EffortTokensDoc {
   settable?: Record<string, string[]>;
   models?: Record<string, { levels?: Record<string, { multiplier?: number }> }>;
-  speeds?: Record<string, { median_output_tokens_per_second?: number | null }>;
+  speeds?: Record<string, { median_output_tokens_per_second?: number | null; runs?: number; lane?: string }>;
   derived?: Record<string, Record<string, number>>;
 }
 

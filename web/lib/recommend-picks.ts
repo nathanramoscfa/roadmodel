@@ -114,7 +114,7 @@ export function picksData(
     keys[nameKey(m.name)] = m.id;
     keys[nameKey(m.id)] = m.id;
     const row = mine ? (mine.get(m.id) ?? { ...m, value_frontier: false, value_beaten_by: null }) : m;
-    rows[m.id] = { ...row, token_evidence: undefined, headline_benchmarks: "", pricing_notes: "", best_for: "" };
+    rows[m.id] = { ...row, token_evidence: undefined, grade_inputs: undefined, headline_benchmarks: "", pricing_notes: "", best_for: "" };
     basis[m.id] = measured.get(m.id) ?? [];
   }
   return { keys, rows, measured: basis, pool: pool ? [...pool].sort() : null, fit, snapshot };

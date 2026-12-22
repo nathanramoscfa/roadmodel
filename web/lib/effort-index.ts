@@ -28,7 +28,7 @@ function rank(level: string): number {
 }
 
 // statistics.median: the middle value, or the mean of the two middle ones.
-function median(values: number[]): number {
+export function median(values: number[]): number {
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return s.length % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
@@ -80,4 +80,22 @@ export function estimatedAaIndex(
     return null;
   }
   return round1(have[a] + median(shifts));
+}
+
+// Equal-weight isotonic regression for the two measurement series that
+// cannot decrease as effort rises (token usage and estimated grade inputs).
+export function monotoneBlocks(samples: { level: string; value: number }[]) {
+  const blocks: { levels: string[]; sum: number }[] = [];
+  for (const { level, value } of samples) {
+    const block = { levels: [level], sum: value };
+    while (blocks.length) {
+      const prev = blocks[blocks.length - 1];
+      if (prev.sum / prev.levels.length <= block.sum / block.levels.length) break;
+      blocks.pop();
+      block.levels.unshift(...prev.levels);
+      block.sum += prev.sum;
+    }
+    blocks.push(block);
+  }
+  return blocks.map(({ levels, sum }) => ({ levels, mean: sum / levels.length }));
 }
