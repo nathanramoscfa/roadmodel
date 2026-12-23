@@ -304,8 +304,8 @@ effort dial and, on a model that can turn thinking off such as Opus
 4.7, a thinking toggle, so the example emits `EFFORT` and `THINKING`
 and no `MAX MODE` line at all — Claude Code has no Max Mode control,
 and a dial a surface lacks is omitted rather than reported as `Off`.
-A model that always thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable
-models) has no thinking toggle on any surface, so its block carries
+A model that always thinks (Claude Opus, Sonnet and Haiku from 5.5 on, and
+the Fable models) has no thinking toggle on any surface, so its block carries
 `EFFORT` and no `THINKING`. Cursor sets effort per model, on the levels the
 model's own Grok Build page lists, so a Cursor block carries `EFFORT` for such a
 model (Grok 4.7) and `THINKING: On`, and only `THINKING: On` for a model whose

@@ -586,25 +586,27 @@ def test_effort_levels_fail_open(tmp_path: Path) -> None:
     assert by_id["claude-code"]["effort_levels_by_model"] == {"m2": ["low", "max"]}
 
 
-def test_always_thinks_marks_exactly_the_models_that_cannot_turn_thinking_off() -> None:
-    """Claude Code shows no Thinking switch on Opus 5.5, Sonnet 5.5, Haiku 5.5
-    and the Fable models (2.1.281 / 2.1.300; Fable 5 retired 2026-10-28). The selector marks them
-    `always-thinks="yes"`; the catalog carries it as a boolean on every model so
-    the display layer drops their Thinking row."""
+def test_always_thinks_marks_the_models_that_cannot_turn_thinking_off() -> None:
+    """Claude Code shows no Thinking switch on Opus, Sonnet and Haiku from 5.5
+    on and the Fable models. The selector marks them `always-thinks="yes"`; the
+    catalog carries it as a boolean on every model so the display layer drops
+    their Thinking row. That nothing else is marked is checked against the
+    docs' own list in test_effort_conformance.py."""
     catalog = json.loads(CATALOG_PATH.read_text())
     assert all(isinstance(m.get("always_thinks"), bool) for m in catalog["models"])
     marked = {m["id"] for m in catalog["models"] if m["always_thinks"]}
-    # Each leaves the catalog on its own retirement date (Fable 5.1 on
-    # 2026-12-01), so the check is against the ones still in it.
+    # Each leaves the catalog on its own retirement date, so the check is
+    # against the ones still in it.
     always = {
         "claude-opus-5-5",
+        "claude-opus-5-6",
         "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         "claude-haiku-5-5",
-        "claude-fable-5.1",
         "claude-fable-5.2",
     }
     assert marked
-    assert marked == always & {m["id"] for m in catalog["models"]}
+    assert always & {m["id"] for m in catalog["models"]} <= marked
 
 
 def test_a_model_leaves_on_the_sooner_of_its_supersession_clock_and_its_shutdown() -> None:

@@ -21,9 +21,10 @@ Two rules carry the weight, and they are worth restating because v1 broke both:
   `THINKING: Max` was the v1 bug this split exists to kill. The selector says
   a session-wide Ultracode as the **top value of `EFFORT`** (`EFFORT:
   Ultracode` = ultracode on at `xhigh`, what `claude --effort ultracode` sets).
-- **A model that always thinks has no Thinking toggle on any surface.** Opus
-  5.5, Sonnet 5.5, Haiku 5.5 and the Fable models (`always-thinks="yes"` in
-  the selector's `<model-options>`, `always_thinks` in `catalog.json`) cannot
+- **A model that always thinks has no Thinking toggle on any surface.** Claude
+  Opus, Sonnet and Haiku from 5.5 on, and the Fable models
+  (`always-thinks="yes"` in the selector's `<model-options>`,
+  `always_thinks` in `catalog.json`) cannot
   have extended thinking turned off: Claude Code shows "Thinking can't be
   turned off" in place of the switch (2.1.281) and its VS Code panel hides the
   toggle (2.1.300). Effort alone sets how much they think, so their settings

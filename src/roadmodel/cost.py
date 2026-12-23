@@ -491,8 +491,7 @@ def model_id_of(model_ref: str) -> str | None:
 def always_thinks(model_ref: str) -> bool:
     """Whether ``model_ref`` (an id or display name, with or without a leading
     "Claude ") is a model whose extended thinking cannot be turned off on any
-    surface — the selector's ``always-thinks="yes"`` (Opus 5.5, Sonnet 5.5,
-    Haiku 5.5, Fable). Such a model has no Thinking toggle to set. False on a
+    surface — the selector's ``always-thinks="yes"``. Such a model has no Thinking toggle to set. False on a
     catalog miss (never raises), which keeps the toggle the surface documents."""
     try:
         return bool(_resolve_model(model_ref or "", _load_catalog()).get("always_thinks"))

@@ -63,7 +63,7 @@ Concretely, for each roadmap step:
    the template defines. Every table carries Model / Backup / Platform /
    Conversation plus **only the dials the chosen surface actually exposes** — Claude Code →
    Effort + Thinking(On/Off), with Thinking `—` on a model that always thinks
-   (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable models), which has no toggle; Codex and the other reasoning-dial surfaces
+   (Claude Opus, Sonnet and Haiku from 5.5 on, and the Fable models), which has no toggle; Codex and the other reasoning-dial surfaces
    (ChatGPT app, provider APIs, Gemini CLI) → the effort dial under that
    surface's own label (Codex calls it Intelligence) + Thinking where it has a
    separate toggle; Cursor → Effort, only for a model whose Grok Build page
