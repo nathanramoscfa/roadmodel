@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime as dt
 import importlib.util
 import io
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -318,13 +319,29 @@ def test_hold_collapsed_preserves_dropped_metric_up_to_hold_days() -> None:
     assert fresh2["models"]["m0"]["evaluations"]["eci"] is None
 
 
+# Days a newly added model may stay unmapped: auto-mapping adds a model only
+# once Epoch AI or LMArena list it, and they take a while (Opus 5.6, 2026-12-23).
+NEW_MODEL_GRACE_DAYS = 30
+
+
+def _recently_added() -> set[str]:
+    catalog = json.loads(fob.CATALOG_PATH.read_text(encoding="utf-8"))
+    cutoff = dt.date.today() - dt.timedelta(days=NEW_MODEL_GRACE_DAYS)
+    return {
+        str(m["id"])
+        for m in catalog.get("models", [])
+        if m.get("added_on") and dt.date.fromisoformat(str(m["added_on"])) >= cutoff
+    }
+
+
 def test_committed_benchmark_map_covers_every_live_catalog_model() -> None:
     catalog_ids, names = fob.load_catalog()
     mapping = fob.load_map()
-    missing = [cid for cid in catalog_ids if cid not in mapping]
+    new = _recently_added()
+    missing = [cid for cid in catalog_ids if cid not in mapping and cid not in new]
     assert missing == [], f"Live catalog models missing from benchmark-model-map.json: {missing}"
     for cid in catalog_ids:
-        entry = mapping[cid]
+        entry = mapping.get(cid)
         if entry is None:
             continue
         for src_name in (entry.get("epoch"), entry.get("lmarena")):
