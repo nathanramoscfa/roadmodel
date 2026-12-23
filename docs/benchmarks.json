@@ -18,10 +18,10 @@
       "attribution": "LMArena leaderboard dataset (https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset), licensed under CC-BY 4.0."
     }
   ],
-  "generated_at_utc": "2026-12-22T22:05:05Z",
+  "generated_at_utc": "2026-12-23T22:05:19Z",
   "source_dates": {
-    "epoch_zip_utc": "2026-12-22T21:09:38Z",
-    "lmarena_agent": "2026-12-21",
+    "epoch_zip_utc": "2026-12-23T21:10:02Z",
+    "lmarena_agent": "2026-12-22",
     "lmarena_text": "2026-12-20",
     "lmarena_text_factuality": "2026-12-20",
     "lmarena_vision": "2026-12-20",
@@ -45,9 +45,9 @@
       "release_date": "2026-11-09",
       "effort": "max",
       "evaluations": {
-        "eci": 172.11,
-        "eci_ci_low": 168.85,
-        "eci_ci_high": 175.93,
+        "eci": 172.09,
+        "eci_ci_low": 168.64,
+        "eci_ci_high": 175.92,
         "gpqa_diamond": 0.9602,
         "simpleqa_verified": 0.94,
         "otis_mock_aime": 0.9972,
@@ -58,7 +58,7 @@
         "lmarena_coding": 1491.5,
         "lmarena_factuality": 1483.8,
         "lmarena_webdev": 1817.2,
-        "lmarena_agent": 0.3496,
+        "lmarena_agent": 0.3503,
         "lmarena_vision": 1306.9
       },
       "effort_variants": {}
@@ -76,8 +76,8 @@
       "effort": "max",
       "evaluations": {
         "eci": 160.05,
-        "eci_ci_low": 157.97,
-        "eci_ci_high": 162.32,
+        "eci_ci_low": 157.88,
+        "eci_ci_high": 162.42,
         "gpqa_diamond": 0.8965,
         "simpleqa_verified": 0.238,
         "otis_mock_aime": 0.9889,
@@ -88,7 +88,7 @@
         "lmarena_coding": 1454.1,
         "lmarena_factuality": 1428.1,
         "lmarena_webdev": 1595.1,
-        "lmarena_agent": 0.0124,
+        "lmarena_agent": 0.0116,
         "lmarena_vision": null
       },
       "effort_variants": {
@@ -113,8 +113,8 @@
       "effort": "max",
       "evaluations": {
         "eci": 168.29,
-        "eci_ci_low": 165.48,
-        "eci_ci_high": 171.56,
+        "eci_ci_low": 165.35,
+        "eci_ci_high": 171.53,
         "gpqa_diamond": 0.9407,
         "simpleqa_verified": 0.722,
         "otis_mock_aime": 1.0,
@@ -125,14 +125,14 @@
         "lmarena_coding": 1537.5,
         "lmarena_factuality": 1499.9,
         "lmarena_webdev": 1819.8,
-        "lmarena_agent": 0.2894,
+        "lmarena_agent": 0.2895,
         "lmarena_vision": 1319.9
       },
       "effort_variants": {
         "high": {
           "evaluations": {
             "mirrorcode": 0.7889,
-            "lmarena_agent": 0.1892
+            "lmarena_agent": 0.19
           }
         }
       }
@@ -150,9 +150,9 @@
       "release_date": "2026-09-28",
       "effort": "max",
       "evaluations": {
-        "eci": 165.92,
-        "eci_ci_low": 163.32,
-        "eci_ci_high": 168.8,
+        "eci": 165.94,
+        "eci_ci_low": 163.25,
+        "eci_ci_high": 168.92,
         "gpqa_diamond": 0.9558,
         "simpleqa_verified": 0.465,
         "otis_mock_aime": 1.0,
@@ -163,14 +163,14 @@
         "lmarena_coding": 1500.6,
         "lmarena_factuality": 1474.5,
         "lmarena_webdev": 1771.3,
-        "lmarena_agent": 0.1949,
+        "lmarena_agent": 0.1917,
         "lmarena_vision": 1284.6
       },
       "effort_variants": {
         "high": {
           "evaluations": {
             "lmarena_webdev": 1710.2,
-            "lmarena_agent": 0.1312
+            "lmarena_agent": 0.1317
           }
         }
       }
@@ -186,8 +186,8 @@
       "effort": "max",
       "evaluations": {
         "eci": 158.75,
-        "eci_ci_low": 156.7,
-        "eci_ci_high": 161.02,
+        "eci_ci_low": 156.64,
+        "eci_ci_high": 161.14,
         "gpqa_diamond": 0.9318,
         "simpleqa_verified": 0.425,
         "otis_mock_aime": 0.9944,
@@ -198,7 +198,7 @@
         "lmarena_coding": null,
         "lmarena_factuality": null,
         "lmarena_webdev": 1705.3,
-        "lmarena_agent": 0.0554,
+        "lmarena_agent": 0.0556,
         "lmarena_vision": null
       },
       "effort_variants": {}
@@ -215,8 +215,8 @@
       "release_date": "2026-07-21",
       "effort": "high",
       "evaluations": {
-        "eci": 145.57,
-        "eci_ci_low": 143.95,
+        "eci": 145.51,
+        "eci_ci_low": 143.87,
         "eci_ci_high": 147.2,
         "gpqa_diamond": 0.8333,
         "simpleqa_verified": null,
@@ -259,9 +259,9 @@
       "release_date": "2026-09-02",
       "effort": "high",
       "evaluations": {
-        "eci": 158.2,
-        "eci_ci_low": 156.35,
-        "eci_ci_high": 160.32,
+        "eci": 158.17,
+        "eci_ci_low": 156.17,
+        "eci_ci_high": 160.26,
         "gpqa_diamond": 0.9539,
         "simpleqa_verified": 0.697,
         "otis_mock_aime": 0.9889,
@@ -272,7 +272,7 @@
         "lmarena_coding": 1508.6,
         "lmarena_factuality": 1466.4,
         "lmarena_webdev": 1584.6,
-        "lmarena_agent": 0.0085,
+        "lmarena_agent": 0.009,
         "lmarena_vision": 1317.3
       },
       "effort_variants": {}
@@ -289,9 +289,9 @@
       "release_date": "2026-11-10",
       "effort": "high",
       "evaluations": {
-        "eci": 169.62,
-        "eci_ci_low": 166.61,
-        "eci_ci_high": 172.99,
+        "eci": 169.61,
+        "eci_ci_low": 166.55,
+        "eci_ci_high": 173.11,
         "gpqa_diamond": 0.9653,
         "simpleqa_verified": 0.777,
         "otis_mock_aime": 1.0,
@@ -302,7 +302,7 @@
         "lmarena_coding": 1549.0,
         "lmarena_factuality": 1518.4,
         "lmarena_webdev": 1759.2,
-        "lmarena_agent": 0.2158,
+        "lmarena_agent": 0.2162,
         "lmarena_vision": null
       },
       "effort_variants": {}
@@ -319,9 +319,9 @@
       "release_date": "2026-11-12",
       "effort": "xhigh",
       "evaluations": {
-        "eci": 165.64,
-        "eci_ci_low": 163.1,
-        "eci_ci_high": 168.57,
+        "eci": 165.63,
+        "eci_ci_low": 162.99,
+        "eci_ci_high": 168.51,
         "gpqa_diamond": 0.9678,
         "simpleqa_verified": 0.709,
         "otis_mock_aime": 1.0,
@@ -332,7 +332,7 @@
         "lmarena_coding": 1511.7,
         "lmarena_factuality": 1493.3,
         "lmarena_webdev": 1697.8,
-        "lmarena_agent": 0.1666,
+        "lmarena_agent": 0.1671,
         "lmarena_vision": null
       },
       "effort_variants": {}
@@ -349,9 +349,9 @@
       "release_date": "2026-11-18",
       "effort": "xhigh",
       "evaluations": {
-        "eci": 170.9,
-        "eci_ci_low": 167.74,
-        "eci_ci_high": 174.39,
+        "eci": 170.89,
+        "eci_ci_low": 167.62,
+        "eci_ci_high": 174.55,
         "gpqa_diamond": 0.9628,
         "simpleqa_verified": 0.752,
         "otis_mock_aime": 1.0,
@@ -362,7 +362,7 @@
         "lmarena_coding": 1548.5,
         "lmarena_factuality": 1505.9,
         "lmarena_webdev": 1761.3,
-        "lmarena_agent": 0.2385,
+        "lmarena_agent": 0.2386,
         "lmarena_vision": null
       },
       "effort_variants": {}
@@ -379,9 +379,9 @@
       "release_date": "2026-12-18",
       "effort": "xhigh",
       "evaluations": {
-        "eci": null,
-        "eci_ci_low": null,
-        "eci_ci_high": null,
+        "eci": 166.72,
+        "eci_ci_low": 163.64,
+        "eci_ci_high": 170.2,
         "gpqa_diamond": 0.9362,
         "simpleqa_verified": 0.727,
         "otis_mock_aime": 1.0,
@@ -392,7 +392,7 @@
         "lmarena_coding": 1539.2,
         "lmarena_factuality": 1499.7,
         "lmarena_webdev": 1756.2,
-        "lmarena_agent": 0.1834,
+        "lmarena_agent": 0.1843,
         "lmarena_vision": null
       },
       "effort_variants": {}
@@ -409,9 +409,9 @@
       "release_date": "2026-08-14",
       "effort": "max",
       "evaluations": {
-        "eci": 156.82,
-        "eci_ci_low": 154.91,
-        "eci_ci_high": 158.95,
+        "eci": 156.81,
+        "eci_ci_low": 154.83,
+        "eci_ci_high": 159.01,
         "gpqa_diamond": 0.9091,
         "simpleqa_verified": 0.41,
         "otis_mock_aime": 0.9111,
@@ -422,7 +422,7 @@
         "lmarena_coding": 1500.2,
         "lmarena_factuality": 1468.5,
         "lmarena_webdev": 1620.7,
-        "lmarena_agent": -0.0008,
+        "lmarena_agent": 0.0012,
         "lmarena_vision": null
       },
       "effort_variants": {}
@@ -440,9 +440,9 @@
       "release_date": "2026-08-20",
       "effort": "max",
       "evaluations": {
-        "eci": 153.45,
-        "eci_ci_low": 151.72,
-        "eci_ci_high": 155.28,
+        "eci": 153.42,
+        "eci_ci_low": 151.68,
+        "eci_ci_high": 155.32,
         "gpqa_diamond": 0.9015,
         "simpleqa_verified": null,
         "otis_mock_aime": 0.9389,
@@ -453,7 +453,7 @@
         "lmarena_coding": 1509.0,
         "lmarena_factuality": 1458.6,
         "lmarena_webdev": 1612.2,
-        "lmarena_agent": -0.0334,
+        "lmarena_agent": -0.0329,
         "lmarena_vision": 1297.2
       },
       "effort_variants": {}
@@ -471,9 +471,9 @@
       "release_date": "2026-09-22",
       "effort": "max",
       "evaluations": {
-        "eci": 156.81,
-        "eci_ci_low": 155.05,
-        "eci_ci_high": 158.75,
+        "eci": 156.86,
+        "eci_ci_low": 154.96,
+        "eci_ci_high": 158.83,
         "gpqa_diamond": 0.9047,
         "simpleqa_verified": 0.414,
         "otis_mock_aime": 0.9889,
@@ -490,12 +490,12 @@
       "effort_variants": {
         "low": {
           "evaluations": {
-            "lmarena_agent": -0.0858
+            "lmarena_agent": -0.086
           }
         },
         "medium": {
           "evaluations": {
-            "lmarena_agent": -0.0491
+            "lmarena_agent": -0.0488
           }
         }
       }
@@ -513,9 +513,9 @@
       "release_date": "2026-10-26",
       "effort": "max",
       "evaluations": {
-        "eci": 167.51,
-        "eci_ci_low": 164.66,
-        "eci_ci_high": 170.75,
+        "eci": 167.52,
+        "eci_ci_low": 164.51,
+        "eci_ci_high": 170.79,
         "gpqa_diamond": 0.9432,
         "simpleqa_verified": 0.573,
         "otis_mock_aime": 1.0,
@@ -526,13 +526,13 @@
         "lmarena_coding": 1475.8,
         "lmarena_factuality": 1459.8,
         "lmarena_webdev": 1694.4,
-        "lmarena_agent": 0.1375,
+        "lmarena_agent": 0.1373,
         "lmarena_vision": 1255.4
       },
       "effort_variants": {
         "medium": {
           "evaluations": {
-            "lmarena_agent": 0.0675
+            "lmarena_agent": 0.0679
           }
         }
       }
@@ -549,9 +549,9 @@
       "release_date": "2026-11-17",
       "effort": "max",
       "evaluations": {
-        "eci": 171.07,
-        "eci_ci_low": 167.85,
-        "eci_ci_high": 174.76,
+        "eci": 171.04,
+        "eci_ci_low": 167.78,
+        "eci_ci_high": 174.69,
         "gpqa_diamond": 0.9684,
         "simpleqa_verified": 0.785,
         "otis_mock_aime": 1.0,
@@ -562,7 +562,7 @@
         "lmarena_coding": 1449.0,
         "lmarena_factuality": 1458.5,
         "lmarena_webdev": 1780.2,
-        "lmarena_agent": 0.1494,
+        "lmarena_agent": 0.1502,
         "lmarena_vision": null
       },
       "effort_variants": {}
@@ -579,9 +579,9 @@
       "release_date": "2026-11-17",
       "effort": "max",
       "evaluations": {
-        "eci": 169.37,
-        "eci_ci_low": 166.35,
-        "eci_ci_high": 172.78,
+        "eci": 169.33,
+        "eci_ci_low": 166.13,
+        "eci_ci_high": 172.89,
         "gpqa_diamond": 0.9621,
         "simpleqa_verified": 0.708,
         "otis_mock_aime": 1.0,
@@ -592,7 +592,7 @@
         "lmarena_coding": 1451.2,
         "lmarena_factuality": 1462.0,
         "lmarena_webdev": 1755.7,
-        "lmarena_agent": 0.1218,
+        "lmarena_agent": 0.1219,
         "lmarena_vision": null
       },
       "effort_variants": {}
@@ -609,9 +609,9 @@
       "release_date": "2026-12-11",
       "effort": "max",
       "evaluations": {
-        "eci": 174.75,
-        "eci_ci_low": 170.83,
-        "eci_ci_high": 179.36,
+        "eci": 174.66,
+        "eci_ci_low": 170.54,
+        "eci_ci_high": 179.24,
         "gpqa_diamond": 0.9653,
         "simpleqa_verified": 0.764,
         "otis_mock_aime": 1.0,
@@ -622,13 +622,13 @@
         "lmarena_coding": 1566.5,
         "lmarena_factuality": 1544.5,
         "lmarena_webdev": 1939.5,
-        "lmarena_agent": 0.2966,
+        "lmarena_agent": 0.2962,
         "lmarena_vision": null
       },
       "effort_variants": {
         "medium": {
           "evaluations": {
-            "lmarena_agent": 0.2135
+            "lmarena_agent": 0.2134
           }
         }
       }
@@ -643,8 +643,8 @@
       "release_date": "2025-08-05",
       "effort": "high",
       "evaluations": {
-        "eci": 139.73,
-        "eci_ci_low": 137.89,
+        "eci": 139.69,
+        "eci_ci_low": 137.82,
         "eci_ci_high": 141.55,
         "gpqa_diamond": 0.7576,
         "simpleqa_verified": null,
@@ -670,8 +670,8 @@
       "release_date": "2025-08-05",
       "effort": "high",
       "evaluations": {
-        "eci": 134.76,
-        "eci_ci_low": 132.15,
+        "eci": 134.74,
+        "eci_ci_low": 132.17,
         "eci_ci_high": 137.17,
         "gpqa_diamond": 0.4596,
         "simpleqa_verified": null,
@@ -714,9 +714,9 @@
       "release_date": "2026-09-21",
       "effort": "xhigh",
       "evaluations": {
-        "eci": 156.23,
-        "eci_ci_low": 154.37,
-        "eci_ci_high": 158.26,
+        "eci": 156.2,
+        "eci_ci_low": 154.32,
+        "eci_ci_high": 158.23,
         "gpqa_diamond": 0.9274,
         "simpleqa_verified": 0.56,
         "otis_mock_aime": 0.9806,
@@ -727,7 +727,7 @@
         "lmarena_coding": 1424.7,
         "lmarena_factuality": 1439.3,
         "lmarena_webdev": 1639.3,
-        "lmarena_agent": 0.0016,
+        "lmarena_agent": 0.0038,
         "lmarena_vision": 1231.2
       },
       "effort_variants": {}
@@ -741,9 +741,9 @@
       "release_date": "2026-06-12",
       "effort": null,
       "evaluations": {
-        "eci": 151.0,
-        "eci_ci_low": 149.07,
-        "eci_ci_high": 153.01,
+        "eci": 151.02,
+        "eci_ci_low": 149.01,
+        "eci_ci_high": 153.07,
         "gpqa_diamond": 0.8788,
         "simpleqa_verified": 0.365,
         "otis_mock_aime": 0.9556,
@@ -771,9 +771,9 @@
       "release_date": "2026-07-16",
       "effort": "max",
       "evaluations": {
-        "eci": 158.37,
-        "eci_ci_low": 156.53,
-        "eci_ci_high": 160.5,
+        "eci": 158.36,
+        "eci_ci_low": 156.4,
+        "eci_ci_high": 160.52,
         "gpqa_diamond": 0.9312,
         "simpleqa_verified": 0.506,
         "otis_mock_aime": 0.9722,
@@ -784,7 +784,7 @@
         "lmarena_coding": 1505.0,
         "lmarena_factuality": 1469.8,
         "lmarena_webdev": 1659.4,
-        "lmarena_agent": -0.0002,
+        "lmarena_agent": 0.0006,
         "lmarena_vision": null
       },
       "effort_variants": {
@@ -816,8 +816,8 @@
       "effort": "high",
       "evaluations": {
         "eci": 153.9,
-        "eci_ci_low": 151.3,
-        "eci_ci_high": 156.53,
+        "eci_ci_low": 151.34,
+        "eci_ci_high": 156.51,
         "gpqa_diamond": 0.9015,
         "simpleqa_verified": 0.224,
         "otis_mock_aime": 0.9944,
@@ -828,7 +828,7 @@
         "lmarena_coding": 1463.0,
         "lmarena_factuality": 1423.1,
         "lmarena_webdev": 1569.1,
-        "lmarena_agent": -0.0749,
+        "lmarena_agent": -0.0761,
         "lmarena_vision": 1245.5
       },
       "effort_variants": {}
@@ -847,8 +847,8 @@
       "effort": "max",
       "evaluations": {
         "eci": 158.15,
-        "eci_ci_low": 156.22,
-        "eci_ci_high": 160.27,
+        "eci_ci_low": 156.19,
+        "eci_ci_high": 160.35,
         "gpqa_diamond": null,
         "simpleqa_verified": null,
         "otis_mock_aime": 0.9917,
@@ -859,7 +859,7 @@
         "lmarena_coding": 1510.3,
         "lmarena_factuality": 1479.5,
         "lmarena_webdev": 1651.0,
-        "lmarena_agent": 0.0172,
+        "lmarena_agent": 0.0171,
         "lmarena_vision": 1307.9
       },
       "effort_variants": {
@@ -885,9 +885,9 @@
       "release_date": "2026-10-12",
       "effort": "max",
       "evaluations": {
-        "eci": 161.67,
-        "eci_ci_low": 159.47,
-        "eci_ci_high": 164.09,
+        "eci": 161.66,
+        "eci_ci_low": 159.39,
+        "eci_ci_high": 164.2,
         "gpqa_diamond": null,
         "simpleqa_verified": null,
         "otis_mock_aime": 0.9944,
@@ -898,7 +898,7 @@
         "lmarena_coding": 1524.6,
         "lmarena_factuality": 1493.4,
         "lmarena_webdev": 1643.1,
-        "lmarena_agent": 0.0189,
+        "lmarena_agent": 0.0195,
         "lmarena_vision": null
       },
       "effort_variants": {}
@@ -916,9 +916,9 @@
       "release_date": "2026-06-09",
       "effort": "max",
       "evaluations": {
-        "eci": 163.64,
-        "eci_ci_low": 161.35,
-        "eci_ci_high": 166.24,
+        "eci": 163.62,
+        "eci_ci_low": 161.18,
+        "eci_ci_high": 166.31,
         "gpqa_diamond": 0.9388,
         "simpleqa_verified": 0.707,
         "otis_mock_aime": 0.9972,
@@ -929,7 +929,7 @@
         "lmarena_coding": 1518.5,
         "lmarena_factuality": 1483.7,
         "lmarena_webdev": 1625.6,
-        "lmarena_agent": 0.0822,
+        "lmarena_agent": 0.0848,
         "lmarena_vision": 1325.7
       },
       "effort_variants": {
@@ -961,9 +961,9 @@
       "release_date": "2026-09-01",
       "effort": "max",
       "evaluations": {
-        "eci": 166.24,
-        "eci_ci_low": 163.63,
-        "eci_ci_high": 169.19,
+        "eci": 166.26,
+        "eci_ci_low": 163.52,
+        "eci_ci_high": 169.16,
         "gpqa_diamond": null,
         "simpleqa_verified": 0.708,
         "otis_mock_aime": 1.0,
@@ -974,7 +974,7 @@
         "lmarena_coding": 1528.5,
         "lmarena_factuality": 1496.8,
         "lmarena_webdev": 1743.7,
-        "lmarena_agent": 0.1565,
+        "lmarena_agent": 0.1549,
         "lmarena_vision": 1322.0
       },
       "effort_variants": {
@@ -998,9 +998,9 @@
       "release_date": "2026-07-24",
       "effort": "max",
       "evaluations": {
-        "eci": 164.25,
-        "eci_ci_low": 161.77,
-        "eci_ci_high": 166.97,
+        "eci": 164.26,
+        "eci_ci_low": 161.76,
+        "eci_ci_high": 166.94,
         "gpqa_diamond": 0.9388,
         "simpleqa_verified": 0.599,
         "otis_mock_aime": 0.9889,
@@ -1011,7 +1011,7 @@
         "lmarena_coding": 1531.3,
         "lmarena_factuality": 1488.2,
         "lmarena_webdev": 1692.1,
-        "lmarena_agent": 0.0979,
+        "lmarena_agent": 0.0942,
         "lmarena_vision": 1317.3
       },
       "effort_variants": {
@@ -1043,9 +1043,9 @@
       "release_date": "2026-06-30",
       "effort": "max",
       "evaluations": {
-        "eci": 156.73,
-        "eci_ci_low": 154.88,
-        "eci_ci_high": 158.76,
+        "eci": 156.7,
+        "eci_ci_low": 154.79,
+        "eci_ci_high": 158.81,
         "gpqa_diamond": 0.803,
         "simpleqa_verified": 0.337,
         "otis_mock_aime": 0.8,
@@ -1056,7 +1056,7 @@
         "lmarena_coding": 1483.2,
         "lmarena_factuality": 1451.6,
         "lmarena_webdev": 1540.2,
-        "lmarena_agent": 0.0025,
+        "lmarena_agent": 0.0011,
         "lmarena_vision": 1271.6
       },
       "effort_variants": {
@@ -1081,8 +1081,8 @@
       "effort": "max",
       "evaluations": {
         "eci": 155.68,
-        "eci_ci_low": 153.88,
-        "eci_ci_high": 157.6,
+        "eci_ci_low": 153.8,
+        "eci_ci_high": 157.71,
         "gpqa_diamond": 0.9167,
         "simpleqa_verified": 0.5291,
         "otis_mock_aime": 0.9861,
@@ -1110,9 +1110,9 @@
       "release_date": "2026-10-13",
       "effort": "high",
       "evaluations": {
-        "eci": 166.49,
-        "eci_ci_low": 163.85,
-        "eci_ci_high": 169.39,
+        "eci": 166.5,
+        "eci_ci_low": 163.8,
+        "eci_ci_high": 169.61,
         "gpqa_diamond": 0.964,
         "simpleqa_verified": 0.76,
         "otis_mock_aime": 1.0,
@@ -1123,7 +1123,7 @@
         "lmarena_coding": 1544.6,
         "lmarena_factuality": 1491.1,
         "lmarena_webdev": 1684.2,
-        "lmarena_agent": 0.1306,
+        "lmarena_agent": 0.1295,
         "lmarena_vision": null
       },
       "effort_variants": {}
@@ -1140,9 +1140,9 @@
       "release_date": "2026-07-09",
       "effort": "max",
       "evaluations": {
-        "eci": 156.63,
-        "eci_ci_low": 154.88,
-        "eci_ci_high": 158.57,
+        "eci": 156.71,
+        "eci_ci_low": 154.85,
+        "eci_ci_high": 158.73,
         "gpqa_diamond": 0.916,
         "simpleqa_verified": 0.41,
         "otis_mock_aime": 0.9833,
@@ -1179,9 +1179,9 @@
       "release_date": "2026-07-09",
       "effort": "max",
       "evaluations": {
-        "eci": 162.89,
-        "eci_ci_low": 160.66,
-        "eci_ci_high": 165.4,
+        "eci": 162.92,
+        "eci_ci_low": 160.6,
+        "eci_ci_high": 165.55,
         "gpqa_diamond": 0.935,
         "simpleqa_verified": 0.697,
         "otis_mock_aime": 1.0,
@@ -1192,7 +1192,7 @@
         "lmarena_coding": 1495.2,
         "lmarena_factuality": 1476.2,
         "lmarena_webdev": 1615.5,
-        "lmarena_agent": 0.0474,
+        "lmarena_agent": 0.0483,
         "lmarena_vision": 1281.6
       },
       "effort_variants": {
@@ -1222,9 +1222,9 @@
       "release_date": "2026-07-09",
       "effort": "max",
       "evaluations": {
-        "eci": 160.52,
-        "eci_ci_low": 158.37,
-        "eci_ci_high": 162.84,
+        "eci": 160.56,
+        "eci_ci_low": 158.35,
+        "eci_ci_high": 163.09,
         "gpqa_diamond": 0.9331,
         "simpleqa_verified": 0.432,
         "otis_mock_aime": 0.9972,
@@ -1235,7 +1235,7 @@
         "lmarena_coding": 1484.8,
         "lmarena_factuality": 1469.0,
         "lmarena_webdev": 1520.8,
-        "lmarena_agent": -0.0334,
+        "lmarena_agent": -0.0321,
         "lmarena_vision": 1270.5
       },
       "effort_variants": {
@@ -1261,8 +1261,8 @@
       "effort": "max",
       "evaluations": {
         "eci": 169.43,
-        "eci_ci_low": 166.54,
-        "eci_ci_high": 172.73,
+        "eci_ci_low": 166.37,
+        "eci_ci_high": 172.84,
         "gpqa_diamond": 0.9577,
         "simpleqa_verified": 0.756,
         "otis_mock_aime": 1.0,
@@ -1273,7 +1273,7 @@
         "lmarena_coding": 1496.3,
         "lmarena_factuality": 1471.0,
         "lmarena_webdev": 1766.4,
-        "lmarena_agent": 0.1584,
+        "lmarena_agent": 0.159,
         "lmarena_vision": 1280.5
       },
       "effort_variants": {
@@ -1313,9 +1313,9 @@
       "release_date": "2026-09-22",
       "effort": "max",
       "evaluations": {
-        "eci": 163.79,
-        "eci_ci_low": 161.42,
-        "eci_ci_high": 166.43,
+        "eci": 163.85,
+        "eci_ci_low": 161.35,
+        "eci_ci_high": 166.57,
         "gpqa_diamond": 0.9432,
         "simpleqa_verified": 0.607,
         "otis_mock_aime": 1.0,
@@ -1326,7 +1326,7 @@
         "lmarena_coding": 1452.1,
         "lmarena_factuality": 1445.1,
         "lmarena_webdev": 1673.1,
-        "lmarena_agent": 0.0789,
+        "lmarena_agent": 0.077,
         "lmarena_vision": 1232.3
       },
       "effort_variants": {}
@@ -1344,9 +1344,9 @@
       "release_date": "2026-09-29",
       "effort": "max",
       "evaluations": {
-        "eci": 168.02,
-        "eci_ci_low": 165.2,
-        "eci_ci_high": 171.22,
+        "eci": 168.0,
+        "eci_ci_low": 165.1,
+        "eci_ci_high": 171.29,
         "gpqa_diamond": 0.9539,
         "simpleqa_verified": 0.739,
         "otis_mock_aime": 1.0,
@@ -1357,13 +1357,13 @@
         "lmarena_coding": 1492.5,
         "lmarena_factuality": 1471.8,
         "lmarena_webdev": 1750.0,
-        "lmarena_agent": 0.1368,
+        "lmarena_agent": 0.1366,
         "lmarena_vision": 1284.8
       },
       "effort_variants": {
         "medium": {
           "evaluations": {
-            "lmarena_agent": 0.1053
+            "lmarena_agent": 0.1051
           }
         }
       }
