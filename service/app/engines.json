@@ -38,30 +38,6 @@
       "notes": "Gemini's current Flash, thinking level low (roadmodel >= 0.2.56 maps budget 0 to the level). The second link in the fallback chain: a different provider from the default."
     },
     {
-      "hint": "anthropic-claude-sonnet-5-5",
-      "catalog_id": "claude-sonnet-5-5",
-      "provider": "anthropic",
-      "model": "claude-sonnet-5-5",
-      "thinking_budget": 0,
-      "max_output_tokens": 4096,
-      "ladder_max_output_tokens": 8192,
-      "temperature": null,
-      "menu": "founder",
-      "notes": "Effort low with adaptive thinking (Sonnet 5+ rejects temperature). The cached prompt reads at a tenth of the input price."
-    },
-    {
-      "hint": "anthropic-claude-opus-5-5",
-      "catalog_id": "claude-opus-5-5",
-      "provider": "anthropic",
-      "model": "claude-opus-5-5",
-      "thinking_budget": 0,
-      "max_output_tokens": 4096,
-      "ladder_max_output_tokens": 8192,
-      "temperature": null,
-      "menu": "founder",
-      "notes": "Thinking cannot be disabled on Opus 5.5; effort low keeps it brief. The most expensive engine on the menu."
-    },
-    {
       "hint": "openrouter-gpt-6-luna",
       "catalog_id": "gpt-6-luna",
       "provider": "openrouter",
@@ -180,6 +156,18 @@
       "temperature": null,
       "menu": "founder",
       "notes": "Added 2026-12-23 by scripts/engine_candidates.py (current low-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
+    },
+    {
+      "hint": "anthropic-claude-opus-5-6",
+      "catalog_id": "claude-opus-5-6",
+      "provider": "anthropic",
+      "model": "claude-opus-5-6",
+      "thinking_budget": 0,
+      "max_output_tokens": 4096,
+      "ladder_max_output_tokens": 8192,
+      "temperature": null,
+      "menu": null,
+      "notes": "Added 2026-12-23 by scripts/engine_candidates.py (successor of claude-opus-5-5). Off the menu until scripts/eval_recommend_engines.py passes it."
     }
   ]
 }
