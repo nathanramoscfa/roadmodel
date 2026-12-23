@@ -7,7 +7,7 @@
 import catalog from "@/data/catalog.json";
 import contextWindows from "@/data/context-windows.json";
 import benchmarks from "@/data/benchmarks.json";
-import { effortGradeInputs, gradeRuns } from "@/lib/grade-inputs";
+import { effortGradeInputs, estimatedGradeInputs, gradeRuns } from "@/lib/grade-inputs";
 import { tokenEvidence } from "@/lib/token-evidence";
 import effortTokens from "@/data/effort-tokens.json";
 import effortRatings from "@/data/effort-ratings.json";
@@ -114,6 +114,11 @@ interface RawBench {
 const BENCH = (benchmarks as { models?: Record<string, RawBench> }).models ?? {};
 
 const GRADE_RUNS = gradeRuns(BENCH);
+// Each measured model's headline effort, the run an unmeasured successor's
+// estimate is anchored to (update/derive_ratings.py effort_figures).
+const GRADE_HEADS = Object.fromEntries(
+  Object.entries(BENCH).map(([id, row]) => [id, row.effort ?? row.aa_effort ?? null]),
+);
 const INDEX_KEY = "eci";
 
 // roadmodel's day-one estimate of an unmeasured model's AA Index, from its
@@ -365,9 +370,10 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       speed_runs: TOKEN_DOC.speeds?.[m.id]?.runs,
       speed_lane: TOKEN_DOC.speeds?.[m.id]?.lane,
       speed_price_estimate: speedPriceEstimate,
-      grade_inputs: EFFORT_RATINGS[m.id]
-        ? effortGradeInputs(m.id, BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null, GRADE_RUNS)
-        : undefined,
+      grade_inputs: !EFFORT_RATINGS[m.id] ? undefined
+        : BENCH[m.id]
+          ? effortGradeInputs(m.id, BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null, GRADE_RUNS)
+          : estimatedGradeInputs(m.id, ESTIMATES[m.id], GRADE_HEADS, GRADE_RUNS, nameOf),
       headline_benchmarks: prose,
       pricing_notes: m.pricing_notes ?? "",
       best_for: m.best_for ?? "",
