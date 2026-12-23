@@ -29,6 +29,13 @@
       "xhigh",
       "max"
     ],
+    "Opus 5.6": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
     "Opus 5.5": [
       "low",
       "medium",
@@ -36,28 +43,7 @@
       "xhigh",
       "max"
     ],
-    "Sonnet 5.5": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
-    "Haiku 5.5": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
     "Opus 5": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
-    "Sonnet 5": [
       "low",
       "medium",
       "high",
@@ -72,6 +58,34 @@
       "max"
     ],
     "Opus 4.7": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "Sonnet 5.6": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "Sonnet 5.5": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "Sonnet 5": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "Haiku 5.5": [
       "low",
       "medium",
       "high",
@@ -93,7 +107,9 @@
   },
   "default_effort": {
     "Fable 5.2": "medium",
+    "Opus 5.6": "medium",
     "Opus 5.5": "medium",
+    "Sonnet 5.6": "medium",
     "Sonnet 5.5": "medium",
     "Haiku 5.5": "medium",
     "Opus 4.7": "xhigh",
@@ -135,13 +151,18 @@
       "MAX_THINKING_TOKENS=0"
     ],
     "cannot_disable_on": [
+      "Opus 5.6",
       "Opus 5.5",
+      "Sonnet 5.6",
       "Sonnet 5.5",
       "Haiku 5.5",
       "Fable 5.2",
       "Fable 5.1"
     ]
   },
-  "unexpected_models": [],
-  "section_sha256": "c7c1a42a337807d14dbda73d2dfd64e6a58712048dd25cf9187c035428b72520"
+  "unexpected_models": [
+    "Opus 5.6",
+    "Sonnet 5.6"
+  ],
+  "section_sha256": "02c9663cd2e1782e2d4866b91c5dfd196d768767e3cbb5b87093d525b7b1993e"
 }
