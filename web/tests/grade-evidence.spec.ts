@@ -3,7 +3,7 @@ import { getModelRows } from "../lib/catalog-models";
 import { CATEGORY_ORDER, type Category } from "../lib/catalog-fields";
 import { RANK_DERIVATION, compositeBreakdown, rankBreakdown } from "../lib/benchmark-grid";
 import { gradeBasis, gradeCoverage, gradeEvidence } from "../lib/grade-evidence";
-import { effortGradeInputs } from "../lib/grade-inputs";
+import { effortGradeInputs, estimatedGradeInputs } from "../lib/grade-inputs";
 
 const market = getModelRows();
 
@@ -192,4 +192,27 @@ test("expanded rows report input capabilities without inferring support from gra
     );
     await row.getByRole("button", { name: /hide details/i }).click();
   }
+});
+
+test("an unmeasured model's efforts stand on its predecessor's runs, moved by its estimate", () => {
+  // update/derive_ratings.py effort_figures: a later version on its
+  // predecessor's runs, each moved by the estimate's gap to the headline run.
+  const field = { "claude-opus-5-5": { high: { eci: 150, lmarena_agent: 0.3 }, medium: { eci: 148, lmarena_agent: 0.25 } } };
+  const inputs = estimatedGradeInputs(
+    "claude-opus-5-6", { index: 155, figures: { lmarena_agent: 0.33 } },
+    { "claude-opus-5-5": "high" }, field, () => "Opus 5.5",
+  );
+  expect(inputs.medium.eci?.value).toBe(153);
+  expect(inputs.medium.lmarena_agent?.value).toBe(0.28);
+  expect(inputs.medium.eci?.explanation).toContain("Estimated from Opus 5.5 at Medium (148), moved by 5 points");
+  expect(inputs.low).toBeUndefined();
+
+  // A new series stands on the estimate alone, at its top effort.
+  const fresh = estimatedGradeInputs(
+    "nova-1", { index: 160, effort: "high" }, { two: "high" },
+    { two: { high: { eci: 140 }, low: { eci: 136 } } },
+  );
+  expect(fresh.low.eci?.value).toBe(156);
+  expect(fresh.low.eci?.explanation).toMatch(/^High is estimated at 160\./);
+  expect(estimatedGradeInputs("nova-1", undefined, {}, {})).toEqual({});
 });
