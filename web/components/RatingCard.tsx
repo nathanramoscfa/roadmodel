@@ -191,6 +191,8 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
               : m.aa_estimate_method === "predecessor"
                 ? "This estimate uses the earlier model in this series."
                 : "We place the model’s launch benchmarks on the same scale as measured results."}
+            {cat === "coding" && m.webdev_carried_from &&
+              ` LMArena WebDev is ${m.webdev_carried_from}’s rating, used until LMArena rates this model.`}
             {" "}Only this model’s estimate enters the comparison.
           </p>
         )}

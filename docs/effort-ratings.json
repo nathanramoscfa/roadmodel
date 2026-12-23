@@ -66,10 +66,12 @@
         "planning": "S"
       },
       "high": {
+        "coding": "A",
         "planning": "S",
         "agentic": "A"
       },
       "xhigh": {
+        "coding": "S",
         "planning": "S",
         "agentic": "S",
         "knowledge": "A"
@@ -102,10 +104,12 @@
         "planning": "A"
       },
       "high": {
+        "coding": "A",
         "planning": "S",
         "agentic": "A"
       },
       "xhigh": {
+        "coding": "A",
         "planning": "S",
         "agentic": "A",
         "knowledge": "A"

@@ -47,11 +47,15 @@ letter was an editorial estimate that only an AI pass citing LMArena could
 move, and it disagreed with the index on 19 of 33 measured models (the
 GPT-6 family sat at a B placeholder while it ranked 4th, 5th and 9th of 54).
 
-A model AA has not measured is lettered on roadmodel's estimate of each
+A model not measured yet is lettered on roadmodel's estimate of each
 category's evidence, by the same rules among the same measured models
-(estimated_letters): the AA Index estimate and, from its own launch table, the
-HLE, AA-LCR, SciCode and Terminal-Bench 4.0 figures (docs/index-estimates.json,
-src/roadmodel/estimate.py). Tested by hiding the figures of the 35 measured
+(estimated_letters): the ECI estimate; from its own launch table, the GPQA
+Diamond, SimpleQA Verified and LMArena Agent figures; and the LMArena WebDev
+rating of the version it follows, which no launch table can place
+(docs/index-estimates.json, src/roadmodel/estimate.py CARRIED_FIGURES). Until
+2026-12-23 nothing stood in for WebDev, so every new model's coding letter
+stopped at the cap: Opus 5.6 showed A after Opus 5.5's S. On the benchmarks
+used before 2026-12-21 (HLE, AA-LCR, SciCode and Terminal-Bench 4.0), tested by hiding the figures of the 35 measured
 models with a launch table, the estimate gives the exact letter 96 times in
 122 and is never more than one letter off in 120, where a placeholder B is
 exact 21 times; an estimated S is truly S 22 times in 29 and the rest are A,

@@ -297,7 +297,9 @@ export function categoryInfo(cat: Category): ColumnInfo {
             text:
               cat === "speed"
                 ? "roadmodel applies the same rule to the measured speed of the version the model follows."
-                : "roadmodel places the model's launch benchmarks on the same scale and applies the same rule.",
+                : cat === "coding"
+                  ? "roadmodel places the model's launch benchmarks on the LMArena Agent scale, uses the version it follows for LMArena WebDev, and applies the same rule."
+                  : "roadmodel places the model's launch benchmarks on the same scale and applies the same rule.",
           },
           {
             term: "Otherwise",
