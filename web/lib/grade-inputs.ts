@@ -158,6 +158,11 @@ export function estimatedGradeInputs(
     effortHead = head;
     const name = nameOf(source);
     basis = (level, key) => {
+      // A launch table cannot place an Elo rating, so the estimate carries
+      // the earlier version's own (src/roadmodel/estimate.py CARRIED_FIGURES).
+      if (key === "lmarena_webdev" && guess[key] === anchor[key]) {
+        return `Carried over from ${name} at ${effortWord(level)} (${points(key, field[source][level]![key]!)}) until LMArena rates this model.`;
+      }
       const delta = points(key, guess[key]! - anchor[key]!);
       return `Estimated from ${name} at ${effortWord(level)} (${points(key, field[source][level]![key]!)}), moved by ${delta} points, the gap between this model's estimate (${points(key, guess[key]!)}) and ${name}'s headline run (${points(key, anchor[key]!)}).`;
     };

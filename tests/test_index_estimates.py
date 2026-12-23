@@ -320,6 +320,7 @@ def test_the_committed_estimates_pass_the_typed_check() -> None:
         (lambda e: e.__setitem__("effort", "Max effort!"), "index_estimates_entry"),
         (lambda e: e.__setitem__("figures", {"gpqa_diamond": 2}), "index_estimates_value"),
         (lambda e: e.__setitem__("figures", {"mmlu": 0.5}), "index_estimates_entry"),
+        (lambda e: e.__setitem__("figures", {"lmarena_webdev": 9000}), "index_estimates_value"),
         (lambda e: e.__setitem__("note", "extra"), "index_estimates_entry"),
     ],
 )
@@ -524,3 +525,34 @@ def test_every_live_catalog_model_has_index_and_non_placeholder_letters() -> Non
         assert measured is not None or mid in estimates, f"{mid} lacks measured index and estimate"
         tiers = model.get("tiers", {})
         assert set(tiers.values()) != {"B"}, f"{mid} still has all-B placeholder ratings"
+
+
+def test_a_later_version_carries_its_predecessors_webdev_rating() -> None:
+    """No launch table can place an Elo rating, so from 2026-12-21 every new
+    model's coding letter stopped at the cap: Opus 5.6 showed A after Opus
+    5.5's S (2026-12-23)."""
+    bench = {
+        "claude-opus-5": {"evaluations": {INDEX: 160.0, "lmarena_webdev": 1700.0}},
+        "claude-opus-5-5": {"evaluations": {INDEX: 168.0, "lmarena_webdev": 1819.8}},
+        "claude-sonnet-5-5": {"evaluations": {INDEX: 165.0, "lmarena_webdev": 1771.3}},
+    }
+    # The newest earlier version of its own series; a new series has none.
+    assert estimate.carried_figures("claude-opus-5-6", bench) == {"lmarena_webdev": 1819.8}
+    assert estimate.carried_figures("claude-nova-1", bench) == {}
+    bench["claude-opus-5-5"]["evaluations"].pop("lmarena_webdev")
+    assert estimate.carried_figures("claude-opus-5-6", bench) == {"lmarena_webdev": 1700.0}
+
+
+def test_the_webdev_rating_never_fell_between_versions() -> None:
+    """The ground for carrying it: a later version has always rated at least as
+    high. If one ever rates lower, the carried figure is no floor: revisit
+    estimate.CARRIED_FIGURES and what docs/benchmarks-and-ratings.md says."""
+    bench = json.loads((REPO / "docs" / "benchmarks.json").read_text())["models"]
+    steps = 0
+    for mid, row in bench.items():
+        own = (row.get("evaluations") or {}).get("lmarena_webdev")
+        before = estimate.carried_figures(mid, bench).get("lmarena_webdev")
+        if own is not None and before is not None:
+            steps += 1
+            assert own >= before, mid
+    assert steps >= 5

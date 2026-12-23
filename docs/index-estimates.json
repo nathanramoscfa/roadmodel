@@ -12,6 +12,7 @@
       "figures": {
         "gpqa_diamond": 0.9549,
         "lmarena_agent": 0.274,
+        "lmarena_webdev": 1819.8,
         "simpleqa_verified": 0.7417
       },
       "index": 174.9,
@@ -28,6 +29,7 @@
       "figures": {
         "gpqa_diamond": 0.949,
         "lmarena_agent": 0.2346,
+        "lmarena_webdev": 1771.3,
         "simpleqa_verified": 0.7329
       },
       "index": 172.2,

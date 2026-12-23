@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-23T05:53:54Z",
+  "generated_at_utc": "2026-12-23T18:32:10Z",
   "source_doc_sha256": {
-    "model-selector.txt": "ff253c4aa3ef21e1a27333c86d95f524eb5fb2b10ad8f33edf6b992c93b0771b",
+    "model-selector.txt": "99907f58d5c98789271f0ec7d20fbe6975b5bc58c7096ff8fe13bbc457f0273f",
     "model-tier-cost-scale.md": "49419b7e880e86f84fb398648076ead733c1069c7921106c0005429cffdcdac7"
   },
   "models": [
@@ -96,7 +96,7 @@
       "cache_read_per_1m": null,
       "tier_cost": "very-high",
       "tiers": {
-        "coding": "A",
+        "coding": "S",
         "planning": "S",
         "agentic": "S",
         "multimodal": "A",
@@ -107,7 +107,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Open benchmarks have not measured Opus 5.6 yet, so its letters are estimates",
       "pricing_notes": "Provider-direct Anthropic API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class planning, agentic work and long context, plus strong coding, multimodal input and knowledge, with fast output, at a very high price.",
+      "best_for": "Frontier-class coding, planning, agentic work and long context, plus strong multimodal input and knowledge, with fast output, at a very high price.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -150,7 +150,7 @@
       "cache_read_per_1m": null,
       "tier_cost": "low",
       "tiers": {
-        "coding": "A",
+        "coding": "S",
         "planning": "S",
         "agentic": "S",
         "multimodal": "A",
@@ -161,7 +161,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Open benchmarks have not measured Sonnet 5.6 yet, so its letters are estimates",
       "pricing_notes": "Provider-direct Anthropic API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for planning and agentic work.",
+      "best_for": "Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for coding, planning and agentic work.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -350,7 +350,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 170.9 (xhigh); LMArena WebDev 1761; LMArena Agent 23.8; GPQA Diamond 96.3%; SimpleQA Verified 75.2%",
       "pricing_notes": "Provider-direct Google API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.9 ranks 4th of 25 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for coding.",
+      "best_for": "Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.9 ranks 4th of 25 measured models, the highest of any model at its price or lower.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
