@@ -14,6 +14,7 @@ import { test, expect } from "@playwright/test";
 import cases from "./fixtures/effort-index-cases.json";
 import { gradeBasis } from "../lib/grade-evidence";
 import { costTierForPrice, type Category, type ModelRow } from "../lib/catalog-fields";
+import { currentModelIds } from "../lib/catalog-filter";
 import { getModelRows } from "../lib/catalog-models";
 import { estimatedAaIndex, isLadderLevel, round1 } from "../lib/effort-index";
 import { effortLadder, formatAdjPrice, formatStepIndex } from "../lib/effort-ladder";
@@ -77,11 +78,11 @@ test("an estimate between two measured efforts lies between their figures", () =
   }
 });
 
-// The model with the most efforts (Opus 5.5 where it is live): the row a reader
-// would expand to compare them.
+// The model with the most efforts among those /models lists: the row a reader
+// would expand to compare them. A superseded model has no row there.
 function richest(): ModelRow {
-  const opus = ROWS.find((r) => r.id === "claude-opus-5-5" && effortLadder(r).length > 2);
-  return opus ?? [...ROWS].sort((a, b) => effortLadder(b).length - effortLadder(a).length)[0];
+  const listed = currentModelIds(ROWS, null);
+  return ROWS.filter((r) => listed.has(r.id)).sort((a, b) => effortLadder(b).length - effortLadder(a).length)[0];
 }
 
 test("the Effort card lists every effort with its AA Index, tokens and Adj. price", async ({ page }) => {

@@ -110,24 +110,38 @@ test.describe("signed in with saved Settings", () => {
     await resetE2eState(page);
   });
 
-  // A real /api/recommend answer whose Quality pick is Sonnet 5.5 on Claude
-  // Code; its Cost and Balanced picks run on Google and OpenAI surfaces.
+  // A real /api/recommend answer whose Quality pick runs on Claude Code; its
+  // Cost and Balanced picks run on Google and OpenAI surfaces.
   const FIXTURE = readFileSync(path.join(__dirname, "fixtures", "recommend-response.json"), "utf8");
 
   test("the chart and the frontier marks are the viewer's own models", async ({ page }) => {
+    // The Quality pick is the viewer's highest-scoring model at the effort it
+    // scores that, which nothing beats, read from live data: the recorded one
+    // leaves the pool the day it is superseded.
+    const models = getModelRows();
+    const pool = viewerPool(models, reachableModelIds(["claude-max"], [], ALL))!;
+    const rows = picksData(models, { pool }).rows;
+    // An estimate stands on the frontier less its margin.
+    const counted = (r: (typeof rows)[string]) => r.aa_index! - (r.aa_index_margin ?? 0);
+    const [top] = [...pool].map((id) => rows[id]).filter((r) => r.aa_index !== null && r.aa_index_effort)
+      .sort((a, b) => counted(b) - counted(a));
+    const body = JSON.parse(FIXTURE);
+    const best = body.recommendations.find((r: { priority: string }) => r.priority === "best");
+    best.model = top.name;
+    best.settings.effort = top.aa_index_effort;
+
     await signInViaCallback(page);
     await page.getByLabel(/Claude Max.*\$200\/mo/i).check();
     await page.getByRole("button", { name: /Save and continue/i }).click();
     await expect(page).toHaveURL("/");
 
     await page.route("**/api/recommend", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: FIXTURE }),
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }),
     );
     await page.goto("/recommend");
     await page.getByPlaceholder(/Describe the task/i).fill("Refactor a data pipeline into typed modules.");
     await page.getByRole("button", { name: /^Recommend/ }).click();
 
-    const pool = viewerPool(getModelRows(), reachableModelIds(["claude-max"], [], ALL))!;
     const chart = page.getByTestId("picks-chart");
     await expect(page.getByTestId("picks-chart-scope")).toContainText("models you can use");
     await expect(chart).toContainText("Where the picks sit");
@@ -140,8 +154,8 @@ test.describe("signed in with saved Settings", () => {
     }
     await expect(chart).toContainText("On your frontier");
 
-    // Sonnet 5.5 at High is the top score at its price among the Claude Max
-    // models, and its card says so of the viewer's models.
+    // The pick is the top score among the Claude Max models, and
+    // its card says so of the viewer's models.
     const quality = page.locator('[data-priority="best"]');
     await expect(quality.getByTestId("pick-frontier")).toHaveText("On your frontier");
     await quality.getByTestId("pick-aa-index").hover();

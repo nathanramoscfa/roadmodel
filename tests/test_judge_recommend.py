@@ -335,11 +335,16 @@ def test_the_fact_sheet_shows_the_estimates_the_scorer_ranks_on(
     # 2026-12-13 (#1795): AA had not measured GPT-6.3 Astra, the scorer picked
     # it on roadmodel's estimate, and the sheet gave the judge its letter alone
     # (65*, beside a measured 87), so the judge rejected every such pick.
+    from roadmodel.series import series
+
     scoring = jr.scoring
     picked = next(
         r.candidate for r in world["table"]["coding/high"].rungs.values() if r.point.aa_index
     )
-    raw = {k: v for k, v in scoring._load_benchmarks().items() if k != picked.model_id}
+    # Drop its series' rows too: a model with no row of its own takes the
+    # previous version's effort levels, which carry no index to estimate.
+    line = series(picked.model_id)
+    raw = {k: v for k, v in scoring._load_benchmarks().items() if series(k) != line}
     monkeypatch.setattr(scoring, "_load_benchmarks", lambda: raw)
     monkeypatch.setattr(
         scoring, "_load_estimates", lambda: {picked.model_id: {"index": 55.0, "band": 4.0}}

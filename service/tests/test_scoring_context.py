@@ -8,7 +8,7 @@ read it back through the scorer itself.
 
 from __future__ import annotations
 
-from roadmodel import scoring  # type: ignore[import-untyped]
+from roadmodel import cost, scoring  # type: ignore[import-untyped]
 
 from app.funding import scoring_context_from_request
 
@@ -37,8 +37,12 @@ def test_declared_plans_and_keys_are_funded_for_the_scorer() -> None:
     assert "| claude.ai Max ($200) | $200 | Anthropic |" in text
     assert "| openai | Yes | |" in text
     funding = _funding(text)
-    assert funding["claude-opus-5-5"] == "subscription"
-    assert funding["gpt-6-luna"] == "subscription"
+    # Every model the plan's own surface lists, read from the catalog: a named one
+    # leaves the scorer's candidates the day it is superseded.
+    surfaces = {m["id"]: m["supports_models"] for m in cost._load_catalog()["access_methods"]}
+    for surface in ("claude-code", "codex-cli"):
+        on_plan = funding.keys() & set(surfaces[surface])
+        assert on_plan and {funding[m] for m in on_plan} == {"subscription"}, surface
     # Nothing the request did not declare is funded.
     assert all(f == "unfunded" for m, f in funding.items() if m.startswith("gemini"))
 
