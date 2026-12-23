@@ -1,7 +1,7 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-23T19:35:08Z",
+  "generated_at_utc": "2026-12-23T20:35:56Z",
   "source_doc_sha256": {
     "model-selector.txt": "2ee16d7c926f978ad6a17aec515f7073b72031c4380cb89e9005728535a66aa1",
     "model-tier-cost-scale.md": "49419b7e880e86f84fb398648076ead733c1069c7921106c0005429cffdcdac7"
@@ -842,7 +842,9 @@
         "claude-fable-5.2": "high",
         "claude-haiku-5-5": "medium",
         "claude-opus-5-5": "medium",
-        "claude-sonnet-5-5": "high"
+        "claude-opus-5-6": "medium",
+        "claude-sonnet-5-5": "high",
+        "claude-sonnet-5-6": "medium"
       }
     },
     {
