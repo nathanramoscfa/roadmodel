@@ -66,7 +66,9 @@ What the loop guarantees, independent of the project:
   keys — by the AI already open in your editor, at $0 marginal cost.
   Each phase also names the model and effort that write its roadmap,
   picked quality first, and `/roadmap-phase` checks the session
-  against them.
+  against them. Below each table, **When to run:** lists prerequisites
+  and parallel work. The **Suggested command** includes `--worktree`
+  for steps you can run in parallel, each in its own chat.
 - **"Done" means done.** A step ends with "Step N is complete. You
   can now move on to Step N+1." and nothing after it. Every finding
   the step surfaced has already been dispatched — roadmap edited,
@@ -75,7 +77,7 @@ What the loop guarantees, independent of the project:
 - **The roadmap on `main` is the ledger.** The step's own PR flips
   its `**Status:**` line to `Complete — PR #n`, so progress is
   recorded exactly when the work merges, and the next step refuses
-  to start until the previous one reads Complete.
+  to start until all its prerequisites read Complete.
 - **Security, release, and operations are per-step gates, not a
   final phase.** Every step runs the same pre-commit security gate,
   and a step that touches a deployed surface is done at post-deploy

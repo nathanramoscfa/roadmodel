@@ -272,8 +272,8 @@ complexity, novel or not; its Model rationale names them), then:
   changing what it names, write `CI` in each verification row's Model,
   and change no Status — a layout fix in every row, a Complete step's
   included, with no `Settings updated` line.
-- If it matches, leave the step exactly as it is, apart from the Runs
-  paragraph and rationale fix above.
+- If it matches, leave the step as it is apart from the Runs paragraph,
+  rationale and suggested command fixes in this section.
 - **Never touch a step that reads `Complete`.** Its settings are the
   record of what ran. Only the Summary Table's column fix reaches it,
   because it changes no value.
@@ -311,13 +311,36 @@ the option, as for a step.
 - A table that differs from the new pick ⇒ rewrite it and its why, and
   add `> Settings updated <YYYY-MM-DD> (refresh): was <old model> · <old effort>. <why>.`
   beneath it.
-- A table that matches ⇒ leave the phase exactly as it is, except
-  that a ladder written before roadmodel 0.2.93 becomes the ranked
-  ladder, as a step's does, its ladder takes the table layout, and its
-  Runs paragraph and why get the fix a step's do.
+- A table that matches ⇒ keep the picks, except that a ladder
+  written before roadmodel 0.2.93 becomes the ranked ladder.
+  Apply the same layout, Runs paragraph, rationale and suggested
+  command fixes as for steps.
 - **Never add, re-pick or rewrite the table of a phase whose roadmap
   exists.** Its table, or the lack of one, is the record of what wrote
   that roadmap, layout included.
+
+### Suggested commands
+
+After the moves and Settings updates, check every `Not started` step
+and every unwritten phase, even when the model picks are unchanged.
+Follow the templates for both ladder and single-column layouts. After
+Conversation and before the rationale, add or correct **When to run:**
+and one **Suggested command** on its own line. Move an old inline phase
+command here instead of duplicating it. A command-only change needs no
+`Settings updated` line. Leave written phases and In progress or Complete
+steps alone.
+
+- Use Sequencing & dependencies for phases and Execution Order for
+  steps. Name all prerequisites, including every branch at a join,
+  any other gates and any explicitly parallel peers. Say when there
+  are no prerequisites. Default to serial order. Only suggest worktrees
+  for steps explicitly drawn in parallel. Never run a suggestion.
+- Use the actual IDs and current paths. `/roadmap-phase 2` writes the
+  plan and accepts only an optional output path. `/roadmap-step 2 4`
+  executes a serial step. Use `/roadmap-step 2 4 --worktree` for each
+  explicitly parallel step in a separate chat. Use `--worktree=PATH`
+  only for a specified override. Append a repo-relative file path only
+  when the default would miss or misidentify the roadmap.
 
 Print the phase · was · now · changed table.
 
@@ -330,5 +353,4 @@ Then open the PR and take it through this project's own lifecycle — the
 same CI gates a step's PR passes — to merge. For git-excluded roadmaps,
 the edits are the delivery.
 
-Reply with the tables and the PR link. **Do not start any step** —
-the next one runs in a fresh conversation with `/roadmap-step <phase> <step>`.
+Reply with the tables and the PR link. **Do not start any step**.

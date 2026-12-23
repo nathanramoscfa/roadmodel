@@ -38,9 +38,11 @@ branch the primary checkout is on; git-excluded roadmaps (e.g.
 `private/`) are read on disk. Check it before touching anything:
 
 - **Step {{STEP}} already reads `Complete`** → stop. It has shipped;
-  re-running would redo merged work. Say so, name the PR, and suggest
-  `/roadmap-step {{PHASE}} {{STEP+1}}`. Proceed only if the operator
-  replies that they want the step redone.
+  re-running would redo merged work. Say so and name the PR. Suggest
+  only a `Not started` step whose prerequisites are complete. Use its
+  **Suggested command** if it matches Execution Order and the actual
+  paths. Never assume the next number is ready. Proceed only if the
+  operator replies that they want the step redone.
 - **Step {{STEP-1}} (or an upstream prerequisite) does not read `Complete`** →
   check every upstream prerequisite drawn feeding into
   `Step {{STEP}}` in the phase roadmap's **Execution Order** (by default
@@ -54,11 +56,11 @@ branch the primary checkout is on; git-excluded roadmaps (e.g.
   `gh pr list --state merged --head <prereq Branch line> --json
   number,mergedAt`, and report it. (Passing `--worktree` never bypasses
   this status gate for steps not drawn in parallel.) No merged PR → the
-  operator finishes that prerequisite first (`/roadmap-step {{PHASE}}
-  <prereq>`). Merged PR but no mark → the mark was skipped; when the
-  operator says to proceed, backfill that one line in THIS step's PR
-  (Stage 3) and continue. Never mark a step complete on your own
-  judgement of the git history.
+  operator finishes that prerequisite first. Point to its **When to run:**
+  and **Suggested command** if present. Merged PR but no mark → the
+  mark was skipped. When the operator says to proceed, backfill that
+  one line in THIS step's PR (Stage 3) and continue. Never mark a step
+  complete on your own judgement of the git history.
 - **No step in the roadmap carries a `**Status:**` line at all** →
   the roadmap predates roadmodel 0.2.37. Backfill once, as part of
   this step's PR: for every step, run the same `gh pr list --state

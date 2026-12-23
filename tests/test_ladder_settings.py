@@ -910,8 +910,14 @@ def test_rerank_gives_a_not_started_steps_ladder_this_releases_ranks(
     note names the classification, so the ladder is re-ranked without anyone
     re-reading the step; a Complete step keeps the ladder that ran."""
     fresh = _settings()["markdown"]
+    suggestion = (
+        "**When to run:** After Step 1 is complete. Can run alongside Step 3.\n\n"
+        "**Suggested command**\n\n`/roadmap-step 2 2 --worktree`"
+    )
     doc = (
-        _step(1, "Complete — PR #1", _stale(fresh)) + "\n" + _step(2, "Not started", _stale(fresh))
+        _step(1, "Complete — PR #1", _stale(fresh))
+        + "\n"
+        + _step(2, "Not started", _stale(fresh) + "\n\n" + suggestion)
     )
     result, after = _rerank(tmp_path, monkeypatch, doc)
     assert result.exit_code == 0, result.output
@@ -924,7 +930,7 @@ def test_rerank_gives_a_not_started_steps_ladder_this_releases_ranks(
     assert "(rerank, roadmodel " in note
     assert "Runner-up was" in note or "Backup was" in note
     assert "makers other than" not in note
-    assert todo.endswith("**Model rationale:** kept.\n")
+    assert todo.endswith(suggestion + "\n\n**Model rationale:** kept.\n")
     again, same = _rerank(tmp_path, monkeypatch, after, "--check")
     assert again.exit_code == 0 and "0 re-ranked, 1 unchanged" in again.output
     assert same == after
