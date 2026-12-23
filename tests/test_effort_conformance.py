@@ -1022,3 +1022,48 @@ def test_prompt_makes_removed_controls_drift_not_no_ops() -> None:
         in prompt
     )
     assert "must never offer `THINKING: Off` for those models" in prompt
+
+
+LIVE_MD_1223 = REPO_ROOT / "tests" / "fixtures" / "model-config-sample-2026-12-23.md"
+
+
+def test_extractor_reads_the_2026_12_23_docs() -> None:
+    """With Opus 5.6 and Sonnet 5.6 the docs grouped effort and thinking under
+    "## Effort and thinking", raised "Extended context" to "##", wrote ranges
+    ("Opus 4.7 and later") in place of each version, and listed the defaults
+    one bullet per level. The tracker stopped on the end heading, so no second
+    source named Opus 5.6 and the catalog held it back. A range covers every
+    version of the family at or above it that the page names anywhere."""
+    mod = _load_extractor()
+    snap = mod.build_snapshot(LIVE_MD_1223.read_text(), source_url="file://live")
+    for model in ("Opus 5.6", "Opus 5.5", "Opus 5", "Opus 4.8", "Opus 4.7", "Sonnet 5.6"):
+        assert snap["per_model_effort"][model] == ALL_LEVELS
+    assert snap["per_model_effort"]["Opus 4.6"] == ["low", "medium", "high", "max"]
+    assert "later" not in snap["per_model_effort"]
+    assert snap["default_effort"] == {
+        "*": "high",
+        "Fable 5.2": "medium",
+        "Opus 5.6": "medium",
+        "Opus 5.5": "medium",
+        "Sonnet 5.6": "medium",
+        "Sonnet 5.5": "medium",
+        "Haiku 5.5": "medium",
+        "Opus 4.7": "xhigh",
+    }
+    assert snap["extended_thinking"]["cannot_disable_on"] == [
+        "Opus 5.6",
+        "Opus 5.5",
+        "Sonnet 5.6",
+        "Sonnet 5.5",
+        "Haiku 5.5",
+        "Fable 5.2",
+        "Fable 5.1",
+    ]
+    assert snap["unexpected_models"] == ["Opus 5.6", "Sonnet 5.6"]
+
+
+def test_a_range_the_page_names_no_version_of_stops_the_run() -> None:
+    mod = _load_extractor()
+    table = "| Model | Levels |\n| :- | :- |\n| Nova 2 and later | `low` |\n| Opus 5.5 | `low` |\n"
+    with pytest.raises(mod.ExtractError, match="Nova 2 and later"):
+        mod.parse_effort_table(table)

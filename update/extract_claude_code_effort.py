@@ -59,11 +59,14 @@ FETCH_TIMEOUT = 30
 
 # The in-scope span is the contiguous region from the effort heading through
 # the end of the extended-thinking heading (i.e. everything before the next
-# unrelated "### Extended context" heading). Hashing/parsing only this span —
+# unrelated "Extended context" heading, "###" until 2026-12 and "##" since the
+# page grouped effort and thinking under "## Effort and thinking"). Hashing/parsing only this span —
 # not the whole page — lets a future docs-freshness cron detect effort/thinking
 # changes (via section_sha256) without firing on unrelated docs edits.
 IN_SCOPE_START_HEADING = "### Adjust effort level"
 IN_SCOPE_END_HEADING = "### Extended context"
+# The end heading at any of the levels the page has used ("##" or "###").
+IN_SCOPE_END_RE = re.compile(r"#{2,3} Extended context")
 
 # Canonical display order for the union of documented effort levels.
 EFFORT_ORDER = ("low", "medium", "high", "xhigh", "max")
@@ -160,7 +163,7 @@ def isolate_in_scope(markdown: str) -> str:
         stripped = line.strip()
         if start is None and stripped == IN_SCOPE_START_HEADING:
             start = i
-        elif start is not None and stripped == IN_SCOPE_END_HEADING:
+        elif start is not None and IN_SCOPE_END_RE.fullmatch(stripped):
             end = i
             break
     if start is None:
@@ -176,7 +179,45 @@ def verify_anchors(in_scope: str) -> None:
         raise ExtractError(f"expected docs anchors missing (restructure?): {missing}")
 
 
-def parse_effort_table(in_scope: str) -> dict[str, list[str]]:
+# A list of models: commas and "and", but never the "and" of "Opus 4.7 and later".
+_LIST_SPLIT_RE = re.compile(r",\s*(?:and\s+)?|\s+and\s+(?!later\b)")
+# "Opus 4.7 and later" (2026-12-23): every version of a family from this one up.
+_AND_LATER_RE = re.compile(r"(?P<family>[A-Z][A-Za-z]*) (?P<version>\d+(?:\.\d+)*) and later")
+
+
+def _version(text: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in text.split("."))
+
+
+def page_models(page: str) -> list[str]:
+    """Every model the page names ("Opus 5.6"), in first-mention order."""
+    names: dict[str, None] = {}
+    for m in re.finditer(r"\b([A-Z][A-Za-z]*) (\d+(?:\.\d+)*)\b", page):
+        if m.group(1) in {"Opus", "Sonnet", "Haiku", "Fable"}:
+            names[f"{m.group(1)} {m.group(2)}"] = None
+    return list(names)
+
+
+def _and_later(cell: str, models: Iterable[str]) -> list[str] | None:
+    """The models a "<family> <version> and later" cell covers, or None if the
+    cell is not one. The docs stopped listing each version in 2026-12, so the
+    versions come from the models named anywhere on the page."""
+    m = _AND_LATER_RE.fullmatch(cell)
+    if m is None:
+        return None
+    family, floor = m.group("family"), _version(m.group("version"))
+    found = [
+        name
+        for name in models
+        if name.startswith(family + " ") and _version(name.split(" ", 1)[1]) >= floor
+    ]
+    found.sort(key=lambda name: _version(name.split(" ", 1)[1]), reverse=True)
+    if not found:
+        raise ExtractError(f"the docs say {cell!r}, but the page names no such model")
+    return found
+
+
+def parse_effort_table(in_scope: str, page: str | None = None) -> dict[str, list[str]]:
     """Parse the ``| Model | Levels |`` per-model effort matrix.
 
     A model cell may name several models as a comma / "and" list — either
@@ -185,8 +226,10 @@ def parse_effort_table(in_scope: str) -> dict[str, list[str]]:
     Splitting on "and" alone mangled the comma form into one bogus name
     ("Sonnet 5, Opus 4.8,"), which the tracker then flagged daily as a new
     model — so split on both, mirroring ``parse_defaults``. Levels are the
-    backtick-wrapped tokens of the second cell.
+    backtick-wrapped tokens of the second cell. A "<family> <version> and
+    later" cell (2026-12) covers every such version ``page`` names.
     """
+    named = page_models(page if page is not None else in_scope)
     lines = in_scope.splitlines()
     header_idx = None
     for i, line in enumerate(lines):
@@ -209,10 +252,13 @@ def parse_effort_table(in_scope: str) -> dict[str, list[str]]:
         levels = [tok.lower() for tok in re.findall(r"`([^`]+)`", levels_cell)]
         if not levels:
             continue
-        for model in re.split(r",|\band\b", model_cell):
+        for model in _LIST_SPLIT_RE.split(model_cell):
             model = model.strip().strip(",").strip()
+            if model.startswith("and "):
+                model = model[4:].strip()
             if model:
-                for name in _family_members(model, in_scope):
+                later = _and_later(model, named)
+                for name in later if later is not None else _family_members(model, in_scope):
                     per_model[name] = levels
 
     if len(per_model) < 2:
@@ -242,7 +288,12 @@ def build_effort_levels(per_model: dict[str, list[str]]) -> list[str]:
     return ordered + extras
 
 
-def parse_defaults(in_scope: str) -> dict[str, str]:
+# "* `medium`: Fable 5.2, Opus 5.5 and later, ..." under "The model's default
+# effort:" (2026-12-23).
+_DEFAULT_BULLET_RE = re.compile(r"^\s*[*-]\s+`(\w+)`:\s+(.+?)\s*$", re.M)
+
+
+def parse_defaults(in_scope: str, models: Iterable[str] = ()) -> dict[str, str]:
     """Best-effort parse of the documented default effort level.
 
     Two shapes, because the docs changed form in 2026-08 without changing the
@@ -257,6 +308,31 @@ def parse_defaults(in_scope: str) -> dict[str, str]:
     page's level table before it reaches the snapshot.
     """
     defaults: dict[str, str] = {}
+    models = list(models)
+
+    # Bullet form (2026-12-23): one bullet per level, "and later" ranges
+    # expanded over the effort table's models.
+    heading = re.search(r"default effort:\s*\n", in_scope)
+    if heading:
+        for bm in _DEFAULT_BULLET_RE.finditer(in_scope, heading.end()):
+            if in_scope[heading.end() : bm.start()].strip(" *-`\n\t").count("\n\n") > 0:
+                break
+            level, scope = bm.group(1).lower(), bm.group(2).rstrip(".")
+            if re.match(r"other models\b", scope, re.I):
+                defaults["*"] = level
+                continue
+            for item in _LIST_SPLIT_RE.split(scope):
+                item = item.strip()
+                if item.startswith("and "):
+                    item = item[4:].strip()
+                later = _and_later(item, models)
+                if later is not None:
+                    for name in later:
+                        defaults.setdefault(name, level)
+                elif _MODEL_NAME_RE.fullmatch(item):
+                    defaults[item] = level
+        if defaults:
+            return defaults
 
     # Capture to end-of-line, not to the first ".", because model names carry
     # version dots (e.g. "Opus 4.8"). Strip only the trailing sentence period.
@@ -319,14 +395,14 @@ def parse_default_rows(in_scope: str) -> dict[str, str]:
     return rows
 
 
-def checked_defaults(in_scope: str) -> dict[str, str]:
+def checked_defaults(in_scope: str, models: Iterable[str] = ()) -> dict[str, str]:
     """The documented defaults, once two parts of the page agree on them.
 
     A refresh publishes these with no human step, so a misread must stop the
     run rather than ship: the sentence and the table are written independently,
     and one parser's slip does not reproduce in the other.
     """
-    defaults = parse_defaults(in_scope)
+    defaults = parse_defaults(in_scope, models)
     if not defaults:
         raise ExtractError("no default effort found in the docs (reworded?)")
     rows = parse_default_rows(in_scope)
@@ -421,14 +497,17 @@ def parse_extended_thinking(in_scope: str, models: Iterable[str] = ()) -> dict[s
     table = list(models)
     cannot: list[str] = []
     for match in _NO_DISABLE_RE.finditer(in_scope):
-        for item in re.split(r",|\bor\b|\band\b", match.group("models")):
+        for item in re.split(r",|\bor\b|\band\b(?!\s+later\b)", match.group("models")):
             item = item.strip().strip("`*").strip()
             if item.lower().startswith("the "):
                 item = item[4:].strip()
             if not item:
                 continue
             family = _FAMILY_RE.fullmatch(item)
-            if _MODEL_NAME_RE.fullmatch(item):
+            later = _and_later(item, table)
+            if later is not None:
+                names = later
+            elif _MODEL_NAME_RE.fullmatch(item):
                 names = [item]
             elif family:
                 names = _expand_family(family.group("family"), table)
@@ -465,7 +544,7 @@ def section_sha256(in_scope: str) -> str:
 def build_snapshot(markdown: str, *, source_url: str) -> dict[str, object]:
     in_scope = isolate_in_scope(markdown)
     verify_anchors(in_scope)
-    per_model = parse_effort_table(in_scope)
+    per_model = parse_effort_table(in_scope, markdown)
     # FLAG (never act on) a model the docs table introduces that this tracker
     # hasn't seen — new models are the catalog cron's lane.
     unexpected = sorted(set(per_model) - KNOWN_MODELS)
@@ -494,7 +573,7 @@ def build_snapshot(markdown: str, *, source_url: str) -> dict[str, object]:
         ],
         "effort_levels": build_effort_levels(per_model),
         "per_model_effort": per_model,
-        "default_effort": checked_defaults(in_scope),
+        "default_effort": checked_defaults(in_scope, per_model),
         "fallback_rule": "highest supported level at or below the requested level",
         "ultracode": parse_ultracode(in_scope),
         "ultrathink": parse_ultrathink(in_scope),
