@@ -8,6 +8,8 @@
 
 import { test, expect } from "@playwright/test";
 
+import catalog from "../data/catalog.json";
+import { getModelRows } from "../lib/catalog-models";
 import {
   fundingNoteForModel,
   personalizeComparison,
@@ -114,23 +116,32 @@ test("personalize: anon / no declared funding leaves rows unchanged", () => {
 
 // --- A plan that runs fewer models than its surface (Copilot Pro) ---
 
+// Claude models, one Copilot Pro runs and one only the larger plans run, read
+// from the catalog's own list for the plan: a model leaves the catalog on its
+// retirement date, so none is named here.
+const surface = (id: string) => new Set(catalog.access_methods.find((m) => m.id === id)!.supports_models);
+const PRO_RUNS = new Set(catalog.subscription_tiers.find((t) => t.tier === "Copilot Pro")!.models_included);
+const CLAUDE = getModelRows().filter((m) => ["anthropic-api", "copilot", "cursor"].every((s) => surface(s).has(m.id)));
+const RUNS = CLAUDE.find((m) => PRO_RUNS.has(m.id))!;
+const LEFT_OUT = CLAUDE.find((m) => !PRO_RUNS.has(m.id))!;
+
 test("Copilot Pro reaches only the models it runs on copilot", () => {
   const pro = reachableModelIds(["github-copilot-pro"], [], []);
-  expect(pro?.has("claude-haiku-5-5")).toBe(true);
-  expect(pro?.has("claude-opus-5-5")).toBe(false);
+  expect(pro?.has(RUNS.id)).toBe(true);
+  expect(pro?.has(LEFT_OUT.id)).toBe(false);
   const plus = reachableModelIds(["github-copilot-pro-plus"], [], []);
-  expect(plus?.has("claude-opus-5-5")).toBe(true);
+  expect(plus?.has(LEFT_OUT.id)).toBe(true);
   // A key reaches what the plan leaves out.
-  expect(reachableModelIds(["github-copilot-pro"], ["anthropic"], [])?.has("claude-opus-5-5")).toBe(true);
+  expect(reachableModelIds(["github-copilot-pro"], ["anthropic"], [])?.has(LEFT_OUT.id)).toBe(true);
 });
 
 test("no $0 note or funded row for a model Copilot Pro leaves out", () => {
-  expect(fundingNoteForModel("Opus 5.5", ["github-copilot-pro"], [])).toBeNull();
-  expect(fundingNoteForModel("Opus 5.5", ["github-copilot-pro-plus"], [])).toContain("$0 path");
-  expect(fundingNoteForModel("Haiku 5.5", ["github-copilot-pro"], [])).toContain("Copilot Pro");
-  const row = { platform_id: "copilot", model_id: "claude-opus-5-5", total_usd: 1 };
-  const [opus] = personalizeComparison([row], ["github-copilot-pro"], []);
-  expect(opus.funded).toBe(false);
+  expect(fundingNoteForModel(LEFT_OUT.name, ["github-copilot-pro"], [])).toBeNull();
+  expect(fundingNoteForModel(LEFT_OUT.name, ["github-copilot-pro-plus"], [])).toContain("$0 path");
+  expect(fundingNoteForModel(RUNS.name, ["github-copilot-pro"], [])).toContain("Copilot Pro");
+  const row = { platform_id: "copilot", model_id: LEFT_OUT.id, total_usd: 1 };
+  const [left] = personalizeComparison([row], ["github-copilot-pro"], []);
+  expect(left.funded).toBe(false);
   const [plus] = personalizeComparison([row], ["github-copilot-pro-plus"], []);
   expect(plus.funded).toBe(true);
 });
@@ -139,9 +150,9 @@ test("an X Subscription plan reaches its pool models, not third-party ones", () 
   const premium = "cursor-x-subscription-premium";
   const reached = reachableModelIds([premium], [], []);
   expect(reached?.has("grok-4.7")).toBe(true);
-  expect(reached?.has("claude-opus-5-5")).toBe(false);
-  expect(reachableModelIds(["cursor-ultra"], [], [])?.has("claude-opus-5-5")).toBe(true);
-  const row = { platform_id: "cursor", model_id: "claude-opus-5-5", total_usd: 1 };
-  const [opus] = personalizeComparison([row], [premium], []);
-  expect(opus.funded).toBe(false);
+  expect(reached?.has(LEFT_OUT.id)).toBe(false);
+  expect(reachableModelIds(["cursor-ultra"], [], [])?.has(LEFT_OUT.id)).toBe(true);
+  const row = { platform_id: "cursor", model_id: LEFT_OUT.id, total_usd: 1 };
+  const [thirdParty] = personalizeComparison([row], [premium], []);
+  expect(thirdParty.funded).toBe(false);
 });

@@ -43,7 +43,8 @@ def test_the_committed_snapshot_puts_its_models_on_claude_code() -> None:
     selector = (REPO_ROOT / "docs" / "model-selector.txt").read_text()
     snapshot = json.loads((REPO_ROOT / "update" / "claude-code-effort.json").read_text())
     ids = ccm.claude_code_ids(snapshot, selector)
-    assert "claude-opus-5-5" in ids
+    # Its table lists every model Claude Code runs, the current Opus included.
+    assert any(mid.startswith("claude-opus-") for mid in ids)
     synced, _ = merge_catalog.ensure_supported(selector, "claude-code", ids)
     methods = merge_catalog._method_supports_re("claude-code").search(synced)
     assert methods is not None

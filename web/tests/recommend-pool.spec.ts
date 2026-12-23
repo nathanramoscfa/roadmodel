@@ -8,8 +8,6 @@
 // frontier it carries, then the page for a signed-in Claude Max holder.
 
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import catalog from "../data/catalog.json";
 import { getModelRows } from "../lib/catalog-models";
@@ -17,6 +15,7 @@ import { headlinePrice } from "../lib/pick-effort";
 import { reachableModelIds } from "../lib/funding";
 import { picksData, viewerPool } from "../lib/recommend-picks";
 import { fundedSurfacesForSubscription } from "../lib/subscriptions";
+import { recordedAnswer } from "./fixtures/answers";
 import { resetE2eState, signInViaCallback } from "./fixtures/onboarding-auth";
 
 const ALL = ["us", "eu", "uk", "ca", "au", "jp", "kr", "cn"];
@@ -32,9 +31,8 @@ test("a plan reaches exactly the models its surfaces offer", () => {
   const reach = reachableModelIds(["claude-max"], [], ALL)!;
   const offered = offeredOn(fundedSurfacesForSubscription("claude-max"));
   expect(reach.size).toBeGreaterThan(0);
-  for (const id of reach) expect(offered.has(id)).toBe(true);
-  expect(reach.has("claude-opus-5-5")).toBe(true);
-  expect(reach.has("gpt-6-luna")).toBe(false);
+  expect([...reach].sort()).toEqual(getModelRows().map((m) => m.id).filter((id) => offered.has(id)).sort());
+  for (const id of offeredOn(["openai-api"])) expect(reach.has(id), `${id} is OpenAI's`).toBe(false);
 });
 
 test("an enabled API provider reaches its pay-per-token methods' models", () => {
@@ -44,7 +42,7 @@ test("an enabled API provider reaches its pay-per-token methods' models", () => 
       .filter((m) => m.provider === "openai" && ["per-token", "subscription-or-key"].includes(m.billing))
       .flatMap((m) => m.supports_models),
   );
-  expect(reach.has("gpt-6-luna")).toBe(true);
+  expect(reach.size).toBeGreaterThan(0);
   for (const id of reach) expect(offered.has(id)).toBe(true);
 });
 
@@ -112,7 +110,7 @@ test.describe("signed in with saved Settings", () => {
 
   // A real /api/recommend answer whose Quality pick runs on Claude Code; its
   // Cost and Balanced picks run on Google and OpenAI surfaces.
-  const FIXTURE = readFileSync(path.join(__dirname, "fixtures", "recommend-response.json"), "utf8");
+  const FIXTURE = recordedAnswer("recommend-response.json");
 
   test("the chart and the frontier marks are the viewer's own models", async ({ page }) => {
     // The Quality pick is the viewer's highest-scoring model at the effort it

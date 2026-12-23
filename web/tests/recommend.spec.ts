@@ -1,8 +1,5 @@
 import { ORIGIN_HEADERS } from "./fixtures/origin";
 // web/tests/recommend.spec.ts
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
 import { test, expect, type Page } from "@playwright/test";
 
 import registry from "../data/engines.json";
@@ -12,6 +9,7 @@ import { gradeBasis } from "../lib/grade-evidence";
 import { getModelRows } from "../lib/catalog-models";
 import { effortPrice } from "../lib/pick-effort";
 import { tokensAtEffort } from "../lib/effort-ladder";
+import { pickedModel, recordedAnswer } from "./fixtures/answers";
 import { openFreeText } from "./fixtures/lanes";
 import { E2E_AUTH_COOKIE, E2E_USER_ID, setE2eSessionCookie } from "./fixtures/onboarding-auth";
 
@@ -23,14 +21,14 @@ type Pick = Record<string, unknown> & { priority?: string };
 // A real /api/recommend answer (three picks, rationale sections, personalized
 // cost rows), captured from production and stripped of personal detail, with
 // the engine run the route now reports.
-const FIXTURE = readFileSync(path.join(__dirname, "fixtures", "recommend-response.json"), "utf8");
+const FIXTURE = recordedAnswer("recommend-response.json");
 
 // An answer as the service sends it now, captured from a local copy of the
 // service for a three-plan profile (Claude Max, ChatGPT Pro, Google AI Pro):
 // each pick ranked three deep (`ranks`), what the task was read as (`task`)
 // and the settings its ladder weighed (`points`), which the chart is drawn
 // over.
-const RANKED = readFileSync(path.join(__dirname, "fixtures", "recommend-ranked.json"), "utf8");
+const RANKED = recordedAnswer("recommend-ranked.json");
 const ranked = (): MultiRecommendResponse => JSON.parse(RANKED) as MultiRecommendResponse;
 const card = (page: Page, priority: "cheap" | "balanced" | "best") => page.locator(`[data-priority="${priority}"]`);
 
@@ -106,14 +104,15 @@ test("a pick carries its figures at the level it runs: AA Index, price, Score, r
   await openFreeText(page);
   await ask(page, "Refactor a 3,000-line Python data pipeline into typed modules with tests.");
   const quality = card(page, "best");
-  await expect(quality.getByTestId("pick-model")).toHaveText("Sonnet 5.5");
+  const model = pickedModel(FIXTURE, "best");
+  await expect(quality.getByTestId("pick-model")).toHaveText(model);
   await expect(quality.getByTestId("pick-platform")).toHaveText("Claude Code");
   await expect(quality.getByTestId("pick-level")).toHaveText("High");
   // The price is the list price with its output part scaled by the tokens
-  // Sonnet 5.5 writes at High: the figure a roadmap's ladder prints.
-  const sonnet = getModelRows().find((m) => m.name === "Sonnet 5.5")!;
-  await expect(quality.getByTestId("pick-price")).toHaveText(`$${effortPrice(sonnet, "high").toFixed(2)}`);
-  await expect(quality.getByTestId("pick-aa-index")).toHaveText(/^≈?\d+\.\d$/);
+  // the model writes at High: the figure a roadmap's ladder prints.
+  const row = getModelRows().find((m) => m.name === model)!;
+  await expect(quality.getByTestId("pick-price")).toHaveText(`$${effortPrice(row, "high").toFixed(2)}`);
+  await expect(quality.getByTestId("pick-aa-index")).toHaveText(/^≈?\d+(\.\d)?$/);
   await expect(quality.getByTestId("pick-score")).toHaveText(/^\d{1,3}%$/);
   await expect(page.getByTestId("pick-price")).toHaveCount(3);
   await expect(page.getByTestId("pick-score")).toHaveCount(3);
@@ -127,7 +126,7 @@ test("a pick carries its figures at the level it runs: AA Index, price, Score, r
   await page.mouse.move(2, 2);
   await expect(page.getByTestId("frontier-point-card")).toHaveCount(0);
   await quality.getByTestId("pick-price").hover();
-  const tokens = tokensAtEffort(sonnet, "high");
+  const tokens = tokensAtEffort(row, "high");
   await expect(page.getByTestId("price-card")).toContainText(`at High this one writes ${tokens}× the tokens a typical model writes at High`);
   await page.mouse.move(2, 2);
   await quality.getByTestId("pick-score").hover();
@@ -180,7 +179,7 @@ test("the chart plots the picks among the catalog", async ({ page }) => {
   // Signed out there are no saved Settings: the whole catalog's frontier.
   await expect(page.getByTestId("picks-chart-scope")).toContainText("measured models");
   // Each pick at the effort it runs.
-  await expect(page.getByRole("button", { name: /^Cost pick: Gemini 3\.8 Flash · Medium,/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: `Cost pick: ${pickedModel(FIXTURE, "cheap")} · Medium,` })).toHaveCount(1);
   // A model's efforts are joined for the selected pick alone, until a point is hovered.
   const selectedPath = chart.locator('[data-testid="picks-chart-effort-path"][data-path="selected"]');
   await expect(selectedPath).toHaveCount(1);
@@ -352,8 +351,8 @@ test("each pick's ECI is read at the effort it runs", async ({ page }) => {
   // A pick run below its headline effort reads that effort's ECI (measured or
   // estimated via effort-index), not the headline's.
   const rows = getModelRows();
-  const at = (id: string, level: string): string => {
-    const r = rows.find((m) => m.id === id)!;
+  const at = (priority: "cheap" | "balanced", level: string): string => {
+    const r = rows.find((m) => m.name === pickedModel(FIXTURE, priority))!;
     const measured = r.aa_index_by_effort?.[level];
     if (typeof measured === "number") return measured.toFixed(1);
     const est = r.aa_index_by_effort_estimated?.[level];
@@ -362,11 +361,11 @@ test("each pick's ECI is read at the effort it runs", async ({ page }) => {
   await fulfill(page, FIXTURE);
   await openFreeText(page);
   await ask(page);
-  // Gemini 3.8 Flash at Medium (its headline row is High); GPT-6 Luna at
-  // High on Codex's Intelligence dial (headline Max).
-  await expect(card(page, "cheap").getByTestId("pick-aa-index")).toHaveText(at("gemini-3.8-flash", "medium"));
+  // The Cost pick runs at Medium; the Balanced one at High on Codex's
+  // Intelligence dial.
+  await expect(card(page, "cheap").getByTestId("pick-aa-index")).toHaveText(at("cheap", "medium"));
   await expect(card(page, "cheap").getByTestId("pick-aa-effort")).toHaveText("at Medium");
-  await expect(card(page, "balanced").getByTestId("pick-aa-index")).toHaveText(at("gpt-6-luna", "high"));
+  await expect(card(page, "balanced").getByTestId("pick-aa-index")).toHaveText(at("balanced", "high"));
   await expect(card(page, "balanced").getByTestId("pick-aa-effort")).toHaveText("at High");
 });
 
@@ -518,13 +517,13 @@ test("a pick's letters move with its level, as its AA Index and price do", async
   await fulfill(page, RANKED);
   await openFreeText(page);
   await ask(page, "Refactor a 3,000-line Python data pipeline into typed modules with tests.");
-  const rows = getModelRows();
+  const rowOf = (priority: "cheap" | "best") => getModelRows().find((m) => m.name === pickedModel(RANKED, priority))!;
   const letters = (c: ReturnType<typeof card>) => c.getByTestId("pick-ratings").locator("[data-basis]");
-  // Cost runs Gemini Carbon at Low, below its headline effort: each category
+  // The Cost pick runs at Low, below its headline effort: each category
   // present in docs/effort-ratings.json moves to its Low-effort letter.
-  const carbon = rows.find((m) => m.id === "gemini-4-carbon")!;
-  const atLow = carbon.tiers_by_effort?.low;
-  expect(atLow, "docs/effort-ratings.json letters Gemini Carbon at Low").toBeTruthy();
+  const low = rowOf("cheap");
+  const atLow = low.tiers_by_effort?.low;
+  expect(atLow, `docs/effort-ratings.json letters ${low.name} at Low`).toBeTruthy();
   const cheap = letters(card(page, "cheap"));
   for (const [cat, letter] of Object.entries(atLow!) as [Category, string][]) {
     const cell = cheap.nth(CATEGORY_ORDER.indexOf(cat));
@@ -532,16 +531,16 @@ test("a pick's letters move with its level, as its AA Index and price do", async
     await expect(cell).toHaveAttribute("data-basis", "estimated");
     await expect(cell).toHaveAttribute("title", /at Low \(estimated\)$/);
   }
-  // Quality runs Opus 5.5 at XHigh: every category in docs/effort-ratings.json
+  // Quality runs at XHigh: every category in docs/effort-ratings.json
   // shows its XHigh letter, marked measured if directly run else estimated.
-  const opus = rows.find((m) => m.id === "claude-opus-5-5")!;
-  const atXhigh = opus.tiers_by_effort?.xhigh;
-  expect(atXhigh, "docs/effort-ratings.json letters Opus 5.5 at XHigh").toBeTruthy();
+  const strong = rowOf("best");
+  const atXhigh = strong.tiers_by_effort?.xhigh;
+  expect(atXhigh, `docs/effort-ratings.json letters ${strong.name} at XHigh`).toBeTruthy();
   const best = letters(card(page, "best"));
   for (const [cat, letter] of Object.entries(atXhigh!) as [Category, string][]) {
     const cell = best.nth(CATEGORY_ORDER.indexOf(cat));
     await expect(cell).toHaveText(letter);
-    await expect(cell).toHaveAttribute("data-basis", gradeBasis(opus, cat, "xhigh"));
+    await expect(cell).toHaveAttribute("data-basis", gradeBasis(strong, cat, "xhigh"));
   }
 });
 
@@ -560,7 +559,7 @@ test("the result says what the task was read as, and the ladder what it was rank
   await page.unroute("**/api/recommend");
   await fulfill(page, FIXTURE);
   await page.getByRole("button", { name: "Run again" }).click();
-  await expect(card(page, "best").getByTestId("pick-model")).toHaveText("Sonnet 5.5");
+  await expect(card(page, "best").getByTestId("pick-model")).toHaveText(pickedModel(FIXTURE, "best"));
   await expect(page.getByTestId("ladder-task")).toHaveCount(0);
   await expect(page.getByTestId("ladder-note")).not.toContainText("Ranked for");
 });

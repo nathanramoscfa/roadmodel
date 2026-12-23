@@ -24,6 +24,7 @@ import re
 from pathlib import Path
 
 import pytest
+from live_models import always_thinking
 
 from roadmodel.recommend import _structured_settings
 
@@ -38,6 +39,9 @@ _TABLE_RE = re.compile(
 # the platform has no such dial. Distinct from an explicit "Off"/"N/A" value,
 # which means the dial exists and reads that way.
 _ABSENT = "—"
+
+# The table's marker for any model the catalog marks as always thinking.
+_ALWAYS_THINKS = "*always thinks*"
 
 # Input columns, in table order, mapped to the parsed-block keys they drive.
 # MODEL matters because a model that always thinks has no Thinking toggle.
@@ -110,14 +114,23 @@ def test_the_table_covers_models_with_and_without_a_thinking_toggle() -> None:
     assert any(p == "Claude Code" for p, _ in toggle)
 
 
+def _names(model: dict[str, object]) -> tuple[str, ...]:
+    """Every way a block names a model: its name, its id, "Claude" and its name."""
+    return str(model["name"]), str(model["id"]), f"Claude {model['name']}"
+
+
 @pytest.mark.parametrize("row", _rows(), ids=_row_id)
 def test_documented_mapping_matches_structured_settings(row: Row) -> None:
     platform, block, expected = row
-    got = _structured_settings({"platform": platform, **block})
-    assert got == expected, (
-        f"docs/settings-display.md says {platform} / {block} -> {expected}, "
-        f"but _structured_settings returned {got}"
-    )
+    blocks = [block]
+    if block.get("model") == _ALWAYS_THINKS:
+        blocks = [{**block, "model": n} for m in always_thinking() for n in _names(m)]
+    for fields in blocks:
+        got = _structured_settings({"platform": platform, **fields})
+        assert got == expected, (
+            f"docs/settings-display.md says {platform} / {fields} -> {expected}, "
+            f"but _structured_settings returned {got}"
+        )
 
 
 def test_claude_code_never_surfaces_a_max_mode_or_orchestration_row() -> None:
@@ -135,10 +148,10 @@ def test_claude_code_never_surfaces_a_max_mode_or_orchestration_row() -> None:
 
 
 def test_a_model_that_always_thinks_gets_no_thinking_key() -> None:
-    """Claude Code 2.1.281 / 2.1.300: no Thinking switch on Opus 5.5, Sonnet 5.5,
-    Haiku 5.5 or Fable, and a saved "off" has no effect — so neither an engine's
-    On nor its Off may reach the display as a setting to apply."""
-    for model in ("Opus 5.5", "claude-opus-5-5", "Claude Fable 5.2", "Haiku 5.5"):
+    """Claude Code 2.1.281 / 2.1.300: no Thinking switch on a model that always
+    thinks, and a saved "off" has no effect — so neither an engine's On nor its
+    Off may reach the display as a setting to apply."""
+    for model in (name for m in always_thinking() for name in _names(m)):
         for thinking in ("On", "Off"):
             got = _structured_settings(
                 {"platform": "Claude Code", "model": model, "effort": "High", "thinking": thinking}

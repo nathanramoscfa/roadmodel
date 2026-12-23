@@ -20,7 +20,6 @@ _CATALOG: dict[str, Any] = json.loads(
 )
 PREMIUM = "cursor-x-subscription-premium"
 POOL = {"composer-2.5", "grok-4.7"}
-OPUS = "claude-opus-5-5"
 
 
 def test_the_plan_ids_are_the_sites() -> None:
@@ -35,21 +34,26 @@ def test_an_x_subscription_plan_reaches_only_its_pool_models() -> None:
     assert funding.accessible_model_ids([PREMIUM], [], catalog=_CATALOG) == POOL
 
 
-def test_a_legacy_cursor_plan_still_reaches_third_party_models() -> None:
+def test_a_legacy_cursor_plan_still_reaches_third_party_models(
+    claude_model: tuple[str, str],
+) -> None:
     reached = funding.accessible_model_ids(["cursor-ultra"], [], catalog=_CATALOG) or set()
-    assert OPUS in reached and POOL <= reached
+    assert claude_model[0] in reached and POOL <= reached
     tiers = _CATALOG["subscription_tiers"]
     assert funding._held_plan_models(tiers, {PREMIUM, "cursor-ultra"}) == {"cursor": None}
 
 
-def test_the_funding_guard_corrects_a_zero_cost_claim_for_claude() -> None:
+def test_the_funding_guard_corrects_a_zero_cost_claim_for_claude(
+    claude_model: tuple[str, str],
+) -> None:
+    name = f"Claude {claude_model[1]}"
     guard = funding.FundingGuard([PREMIUM], [], catalog=_CATALOG)
     claim = {"task": "Refactor.", "pick": "Strong coder.", "effort": "Runs at $0 on your plan."}
     _, kept = guard.sanitize("Cursor", None, claim, model="Grok 4.7")
     assert kept == claim
-    _, fixed = guard.sanitize("Cursor", None, claim, model="Claude Opus 5.5")
+    _, fixed = guard.sanitize("Cursor", None, claim, model=name)
     assert fixed is not None and fixed["effort"].startswith(
-        "Your X Subscription Premium plan does not include Claude Opus 5.5 on Cursor"
+        f"Your X Subscription Premium plan does not include {name} on Cursor"
     )
 
 

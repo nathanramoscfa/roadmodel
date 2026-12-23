@@ -6,11 +6,9 @@
 // in its own box with the model column pinned; the comparison matrix becomes
 // one card per pick; fields read 16px, so iOS Safari doesn't zoom on focus.
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
 import { test, expect, type Page } from "@playwright/test";
 
+import { recordedAnswer } from "./fixtures/answers";
 import { openFreeText } from "./fixtures/lanes";
 import { resetE2eState, signInViaCallback } from "./fixtures/onboarding-auth";
 
@@ -18,7 +16,7 @@ const PUBLIC_ROUTES = ["/", "/recommend", "/recommend/openrouter", "/docs", "/lo
 const SIGNED_IN_ROUTES = ["/onboarding", "/settings", "/history", "/roadmap"];
 // The narrowest and widest iPhones in use, around the project's own 393.
 const WIDTHS = [375, 430];
-const FIXTURE = readFileSync(path.join(__dirname, "fixtures", "recommend-response.json"), "utf8");
+const FIXTURE = recordedAnswer("recommend-response.json");
 
 async function pageWidths(page: Page) {
   return page.evaluate(() => ({
@@ -157,7 +155,7 @@ test("a recommendation reads as one card per pick, switched by tabs", async ({ p
 });
 
 test("a ranked recommendation fits a phone: every rank on the card, the chart inside the page", async ({ page }) => {
-  const ranked = readFileSync(path.join(__dirname, "fixtures", "recommend-ranked.json"), "utf8");
+  const ranked = recordedAnswer("recommend-ranked.json");
   await page.route("**/api/recommend", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: ranked }),
   );
