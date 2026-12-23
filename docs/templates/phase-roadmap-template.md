@@ -92,8 +92,9 @@ STYLE RULES (the AI MUST follow)
         never as a separate orchestration row. Thinking is a
         two-position toggle — On or Off — and NEVER
         carries an effort word; a model that always thinks
-        (Opus 5.5, Sonnet 5.5, Haiku 5.5 and the Fable models) has no
-        Thinking toggle, so its Thinking cell is `—`. NO
+        (Claude Opus, Sonnet and Haiku from 5.5 on, and the
+        Fable models) has no Thinking toggle, so its Thinking
+        cell is `—`. NO
         Max Mode row: Claude Code has no such dial.
       • Codex (single Platform covering both the CLI binary
         and the Cursor IDE extension — operator picks the
@@ -903,8 +904,8 @@ that owns it.}}
      Default On for any step where extended reasoning is
      desirable; Off only when the step is purely
      mechanical and latency matters. A model that always
-     thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5 and the Fable models) has
-     no toggle on any surface: its Thinking cell is `—`,
+     thinks (Claude Opus, Sonnet and Haiku from 5.5 on, and
+     the Fable models) has no toggle on any surface: its Thinking cell is `—`,
      and a mechanical step lowers Effort instead.
 
      INTELLIGENCE variant (use for Codex and the OpenAI
@@ -2152,7 +2153,9 @@ the step's Model rationale names as its best fit.
          LEVEL (Low/Medium/High/XHigh/Max/Ultracode);
          THINKING is a two-position toggle, On or Off,
          and NEVER carries an effort word; a model that
-         always thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5 and the Fable models) gets NO THINKING line. In a roadmap
+         always thinks (Claude Opus, Sonnet and Haiku from
+         5.5 on, and the Fable models) gets NO THINKING line.
+         In a roadmap
          table Codex's dial is labelled "Intelligence"
          after its own UI, but the block line is EFFORT.
        • Cursor → EFFORT (only for a model whose Grok

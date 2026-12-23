@@ -33,7 +33,7 @@ runs agreed; the flaky ones are called out.
 
 - **Thinking:** `Off` on trivial/speed prompts; `On` / an effort level on Claude
   Code picks (Opus) — and no Thinking at all on a model that always thinks
-  (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable models); **`N/A` on any Cursor or OpenAI-API pick** (those surfaces
+  (Claude Opus, Sonnet and Haiku from 5.5 on, and the Fable models); **`N/A` on any Cursor or OpenAI-API pick** (those surfaces
   don't expose the thinking dial). The finer `XHigh` vs `High` distinction lives
   in the rationale *text*, not the settings chip.
 - **Max Mode:** appears on no pick today. It was a Cursor-surface dial, and

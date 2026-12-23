@@ -1060,8 +1060,7 @@ def _structured_settings(base: dict[str, str]) -> dict[str, str]:
 
     The one thing this function must NEVER do is invent a dial: an absent MAX
     MODE line yields no ``max_mode`` key rather than a fabricated "OFF", and a
-    model that always thinks (``cost.always_thinks``: Opus 5.5, Sonnet 5.5,
-    Haiku 5.5, Fable) gets no ``thinking`` key, because no surface offers a
+    model that always thinks (``cost.always_thinks``) gets no ``thinking`` key, because no surface offers a
     Thinking toggle for it — even when the block carried a THINKING line.
     """
     plat = base["platform"].strip().lower()

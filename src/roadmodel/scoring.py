@@ -2878,7 +2878,7 @@ def _thinking_cell(c: Candidate, catalog: dict[str, Any]) -> str:
     """On where the surface has a Thinking toggle for the model, ``—`` where
     it has none: Codex and the OpenAI API carry reasoning in Intelligence,
     Cursor sets effort alone, and a model that always thinks (the catalog's
-    ``always_thinks``: Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable) has no toggle
+    ``always_thinks``) has no toggle
     on any surface — Claude Code shows no Thinking switch for it."""
     if c.platform_id in _DIAL_NAMES or c.platform_id in _NO_THINKING_TOGGLE:
         return "—"

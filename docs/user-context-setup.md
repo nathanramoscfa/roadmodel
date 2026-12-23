@@ -321,8 +321,8 @@ contract v2 keeps these as SEPARATE fields, so state them separately:
 - **`THINKING`** is a two-position toggle — `On` or `Off`, nothing else.
   It never carries an effort word: `THINKING: Max` is not a setting any
   surface can apply, which is why the level lives in `EFFORT`. A model
-  that always thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable models)
-  has no toggle at all — Claude Code shows "Thinking can't be turned
+  that always thinks (Claude Opus, Sonnet and Haiku from 5.5 on, and the
+  Fable models) has no toggle at all — Claude Code shows "Thinking can't be turned
   off" — so its block carries no `THINKING` line whatever you declare.
 - **`MAX MODE`** is emitted on no platform today. Cursor, the only surface
   that had it, offers Max Mode only on legacy request-based plans since it
