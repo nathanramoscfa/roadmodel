@@ -163,11 +163,19 @@ test("today's line is vintage-controlled, clock-invariant, heteroskedastic, and 
   expect(fit!.r2).toBeGreaterThan(0.7);
   expect(fit!.slope).toBeGreaterThan(3);
   expect(fit!.slope).toBeLessThan(12);
-  // Heteroskedastic spread narrows from cheap models to expensive flagships, with a noise floor.
-  const sigLow = sigmaAt(fit!, 0.25)!;
-  const sigHigh = sigmaAt(fit!, 40)!;
-  expect(sigLow).toBeGreaterThan(sigHigh);
-  expect(sigHigh).toBeGreaterThanOrEqual(fit!.measFloor);
+  // The spread varies with price, never below the noise floor. Which way it
+  // leans is the market's, and turns as models join and leave the catalog.
+  expect(fit!.sigmaSlope).not.toBe(0);
+  for (const price of [0.25, 40]) expect(sigmaAt(fit!, price)!).toBeGreaterThanOrEqual(fit!.measFloor);
+  // Where cheap models scatter widely and dear ones sit close to the line, it narrows with price.
+  const narrowing = fitScoreModel(
+    [0.25, 0.5, 1, 2, 4, 8, 16, 32].map((price, i) => ({
+      price,
+      index: 40 + 10 * Math.log10(price) + (i % 2 === 0 ? 1 : -1) * (24 - 3 * i),
+    })),
+  )!;
+  expect(narrowing.sigmaSlope).toBeLessThan(0);
+  expect(sigmaAt(narrowing, 0.25)!).toBeGreaterThan(sigmaAt(narrowing, 32)!);
   // Wall-clock invariance: shifting every release date by +30 days produces the identical fit.
   const shifted = fitScoreModel(
     catalog.models.map((m) => {

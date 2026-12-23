@@ -25,6 +25,7 @@ from typing import Any
 
 import pytest
 from click.testing import CliRunner
+from live_models import models_on
 
 from roadmodel import ladder_layout, recommend, scoring
 from roadmodel.cli import cli
@@ -857,7 +858,9 @@ def test_relayout_leaves_a_table_it_does_not_know() -> None:
 
 
 def test_relayout_command_prices_from_the_catalog_and_checks(tmp_path: Path) -> None:
-    table = RANKED_TABLE[RANKED_TABLE.index("| Rank") :]
+    # The recorded table's models have left the catalog or will: price one in it.
+    priced = models_on("claude-code")[0]["name"]
+    table = RANKED_TABLE[RANKED_TABLE.index("| Rank") :].replace("Opus 5.5", priced)
     roadmap = tmp_path / "ROADMAP.md"
     roadmap.write_text(
         f"### Phase 4: Written\n\n{table}\n### Phase 5: Later\n\n{table}", encoding="utf-8"

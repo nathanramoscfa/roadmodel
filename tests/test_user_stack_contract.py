@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from live_models import always_thinking
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_ROOT = REPO_ROOT / "src"
@@ -252,11 +253,12 @@ def test_ultracode_is_the_top_effort_rung(tmp_path: Path, monkeypatch: pytest.Mo
 def test_a_model_that_always_thinks_shows_no_thinking_toggle(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Claude Code has no Thinking switch on Opus 5.5 (2.1.281 CLI, 2.1.300 VS
-    Code), so a THINKING line the engine still emits must not reach the operator
-    as a setting to apply — whether it says On or Off."""
+    """Claude Code has no Thinking switch on a model that always thinks (2.1.281
+    CLI, 2.1.300 VS Code), so a THINKING line the engine still emits must not
+    reach the operator as a setting to apply — whether it says On or Off."""
+    model = always_thinking()[0]["name"]
     for thinking in ("On", "Off"):
-        block = V2_CLAUDE_CODE.replace("Opus 4.8", "Opus 5.5").replace(
+        block = V2_CLAUDE_CODE.replace("Opus 4.8", model).replace(
             "THINKING: On", f"THINKING: {thinking}"
         )
         _install(monkeypatch, block)

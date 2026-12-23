@@ -12,6 +12,7 @@ from __future__ import annotations
 from importlib import resources
 
 import pytest
+from live_models import models_on
 
 from roadmodel import cost, scoring
 from roadmodel import recommend as recommend_module
@@ -64,9 +65,10 @@ def test_the_cache_stays_bounded() -> None:
 
 def test_model_provider_uses_the_catalog_it_is_given(monkeypatch: pytest.MonkeyPatch) -> None:
     catalog = cost._load_catalog()
+    model = models_on("anthropic-api")[0]["id"]
 
     def no_reload() -> dict[str, object]:
         raise AssertionError("reloaded the catalog")
 
     monkeypatch.setattr(cost, "_load_catalog", no_reload)
-    assert cost.model_provider("claude-opus-5-5", catalog) == "anthropic"
+    assert cost.model_provider(model, catalog) == "anthropic"

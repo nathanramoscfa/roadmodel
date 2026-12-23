@@ -844,7 +844,7 @@ def _fake_returning(model: str, platform: str) -> Any:
 
 
 def test_recommend_populates_session_cost_for_resolvable_pick(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, claude_model: tuple[str, str]
 ) -> None:
     """Issue #164: the service now computes session_cost_estimate +
     comparison_table for the recommended pick (the cost panel was always
@@ -854,7 +854,7 @@ def test_recommend_populates_session_cost_for_resolvable_pick(
     monkeypatch.setattr(
         recommend_module,
         "recommend_structured",
-        _fake_returning("Opus 5.5", "Claude Code"),
+        _fake_returning(claude_model[1], "Claude Code"),
     )
     resp = recommend_module.recommend(
         recommend_module.RecommendRequest(task_description="refactor a python service")
@@ -1039,6 +1039,7 @@ def test_funding_context_is_threaded_to_recommend_structured(
 def test_platform_filter_is_enforced_end_to_end(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
+    claude_model: tuple[str, str],
 ) -> None:
     """Step A00 through the real request path: the operator excludes `cursor`,
     the engine picks an accessible model but routes it through Cursor anyway
@@ -1049,7 +1050,7 @@ def test_platform_filter_is_enforced_end_to_end(
 
     def _fake(prompt: str, config: Any, **_kwargs: Any) -> dict[str, Any]:
         payload = dict(_RECOMMEND_DICT)
-        payload["model"] = "Opus 5.5"  # reachable via BOTH cursor and claude-code
+        payload["model"] = claude_model[1]  # reachable via BOTH cursor and claude-code
         payload["platform"] = "Cursor"
         return payload
 
@@ -1064,7 +1065,7 @@ def test_platform_filter_is_enforced_end_to_end(
         "/v1/recommend", json={"task_description": "pick a model", "context": ctx}
     ).json()
 
-    assert body["model"] == "Opus 5.5"  # the MODEL itself was accessible
+    assert body["model"] == claude_model[1]  # the MODEL itself was accessible
     assert body["platform"] != "Cursor"
     assert body["platform"] == "Claude Code"
     assert "not in the operator's declared platform list" in body["rationale"]
@@ -1073,6 +1074,7 @@ def test_platform_filter_is_enforced_end_to_end(
 def test_absent_platform_filter_leaves_the_pick_alone(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
+    claude_model: tuple[str, str],
 ) -> None:
     """The same request WITHOUT a declared platform list is a no-op: an absent
     allowlist means "no opt-out declared", never "allow nothing"."""
@@ -1080,7 +1082,7 @@ def test_absent_platform_filter_leaves_the_pick_alone(
 
     def _fake(prompt: str, config: Any, **_kwargs: Any) -> dict[str, Any]:
         payload = dict(_RECOMMEND_DICT)
-        payload["model"] = "Opus 5.5"
+        payload["model"] = claude_model[1]
         payload["platform"] = "Cursor"
         return payload
 
@@ -1091,7 +1093,7 @@ def test_absent_platform_filter_leaves_the_pick_alone(
         "/v1/recommend", json={"task_description": "pick a model", "context": ctx}
     ).json()
 
-    assert body["model"] == "Opus 5.5"
+    assert body["model"] == claude_model[1]
     assert body["platform"] == "Cursor"
     assert "not in the operator's declared platform list" not in (body["rationale"] or "")
 

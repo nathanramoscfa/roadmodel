@@ -414,16 +414,21 @@ def test_conformance_gate_aggregator_set_mirrors_cost_module() -> None:
 def test_a_host_surface_never_decides_a_maker() -> None:
     """Antigravity is Google's, and it serves Claude models and gpt-oss-120b
     too. Counting it made those makers ambiguous (None), and would have let the
-    backup guard pair two models from the same real maker. The Claude models
-    come from the catalog, since a refresh retires them by rule."""
-    methods = {m["id"]: m for m in cost._load_catalog()["access_methods"]}
-    served = set(methods["antigravity"]["supports_models"])
-    claude = served & set(methods["anthropic-api"]["supports_models"])
-    assert claude, "Antigravity serves no Claude model to test with"
-    for model_id in sorted(claude):
-        assert cost.model_provider(model_id) == "anthropic"
-    assert cost.model_provider("gemini-3.8-flash") == "google"
-    assert cost.model_provider("gpt-oss-120b") not in {None, "google"}
+    backup guard pair two models from the same real maker. The Claude models it
+    is given here are the catalog's own: which ones it serves changes with
+    Google's docs, and it can be none."""
+    catalog = cost._load_catalog()
+    methods = {m["id"]: m for m in catalog["access_methods"]}
+    claude = methods["anthropic-api"]["supports_models"]
+    google = methods["google-api"]["supports_models"]
+    served = methods["antigravity"]["supports_models"]
+    assert claude and set(google) & set(served)
+    methods["antigravity"]["supports_models"] = sorted({*served, *claude})
+    for model_id in claude:
+        assert cost.model_provider(model_id, catalog) == "anthropic"
+    for model_id in set(google) & set(served):
+        assert cost.model_provider(model_id, catalog) == "google"
+    assert cost.model_provider("gpt-oss-120b", catalog) not in {None, "google"}
 
 
 def test_backup_substitution_skips_local_only_candidates(fixture_env: Path) -> None:
