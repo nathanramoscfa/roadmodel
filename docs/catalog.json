@@ -1,10 +1,10 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-22T21:09:59Z",
+  "generated_at_utc": "2026-12-23T05:53:54Z",
   "source_doc_sha256": {
-    "model-selector.txt": "c41a5f4996c39957a568663d8640fc00c10be402c7fb5e5788050700afc0dbf7",
-    "model-tier-cost-scale.md": "e014e64a59a1e33fa75dbff10369ac4bfb4c8a353d797270c5f81a95fe29cebb"
+    "model-selector.txt": "ff253c4aa3ef21e1a27333c86d95f524eb5fb2b10ad8f33edf6b992c93b0771b",
+    "model-tier-cost-scale.md": "49419b7e880e86f84fb398648076ead733c1069c7921106c0005429cffdcdac7"
   },
   "models": [
     {
@@ -89,6 +89,33 @@
       "retires_on": null
     },
     {
+      "id": "claude-opus-5-6",
+      "name": "Opus 5.6",
+      "input_price_per_1m": 4.0,
+      "output_price_per_1m": 20.0,
+      "cache_read_per_1m": null,
+      "tier_cost": "very-high",
+      "tiers": {
+        "coding": "A",
+        "planning": "S",
+        "agentic": "S",
+        "multimodal": "A",
+        "long-context": "S",
+        "knowledge": "A",
+        "speed": "A"
+      },
+      "jurisdiction": "us",
+      "headline_benchmarks": "Open benchmarks have not measured Opus 5.6 yet, so its letters are estimates",
+      "pricing_notes": "Provider-direct Anthropic API per-token pricing (not via the Cursor pool)",
+      "best_for": "Frontier-class planning, agentic work and long context, plus strong coding, multimodal input and knowledge, with fast output, at a very high price.",
+      "superseded_by": null,
+      "superseded_on": null,
+      "shutdown_on": null,
+      "added_on": "2026-12-23",
+      "always_thinks": false,
+      "retires_on": null
+    },
+    {
       "id": "claude-sonnet-5-5",
       "name": "Sonnet 5.5",
       "input_price_per_1m": 2.0,
@@ -113,6 +140,33 @@
       "shutdown_on": null,
       "added_on": null,
       "always_thinks": true,
+      "retires_on": null
+    },
+    {
+      "id": "claude-sonnet-5-6",
+      "name": "Sonnet 5.6",
+      "input_price_per_1m": 2.0,
+      "output_price_per_1m": 10.0,
+      "cache_read_per_1m": null,
+      "tier_cost": "low",
+      "tiers": {
+        "coding": "A",
+        "planning": "S",
+        "agentic": "S",
+        "multimodal": "A",
+        "long-context": "A",
+        "knowledge": "A",
+        "speed": "A"
+      },
+      "jurisdiction": "us",
+      "headline_benchmarks": "Open benchmarks have not measured Sonnet 5.6 yet, so its letters are estimates",
+      "pricing_notes": "Provider-direct Anthropic API per-token pricing (not via the Cursor pool)",
+      "best_for": "Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for planning and agentic work.",
+      "superseded_by": null,
+      "superseded_on": null,
+      "shutdown_on": null,
+      "added_on": "2026-12-23",
+      "always_thinks": false,
       "retires_on": null
     },
     {
@@ -296,7 +350,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 170.9 (xhigh); LMArena WebDev 1761; LMArena Agent 23.8; GPQA Diamond 96.3%; SimpleQA Verified 75.2%",
       "pricing_notes": "Provider-direct Google API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.9 ranks 4th of 25 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for coding, planning and agentic work.",
+      "best_for": "Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.9 ranks 4th of 25 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for coding.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -776,7 +830,9 @@
         "claude-fable-5.2",
         "claude-haiku-5-5",
         "claude-opus-5-5",
-        "claude-sonnet-5-5"
+        "claude-opus-5-6",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-6"
       ],
       "exposes_max_mode": "no",
       "exposes_thinking": "yes",
@@ -986,7 +1042,9 @@
         "claude-fable-5.2",
         "claude-haiku-5-5",
         "claude-opus-5-5",
+        "claude-opus-5-6",
         "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         "gemini-3.8-flash",
         "gemini-4-carbon",
         "gemini-4-hydrogen",
@@ -1016,7 +1074,9 @@
         "claude-fable-5.2",
         "claude-haiku-5-5",
         "claude-opus-5-5",
+        "claude-opus-5-6",
         "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         "composer-2.5",
         "gemini-3.5-flash-lite",
         "gemini-3.8-flash",
@@ -1052,6 +1112,20 @@
       ],
       "effort_levels_by_model": {
         "claude-fable-5.2": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "claude-opus-5-6": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "claude-sonnet-5-6": [
           "low",
           "medium",
           "high",
@@ -1152,6 +1226,8 @@
         ]
       },
       "default_effort_by_model": {
+        "claude-opus-5-6": "medium",
+        "claude-sonnet-5-6": "medium",
         "gemini-3.8-flash": "high",
         "gemini-4-carbon": "medium",
         "gemini-4-hydrogen": "high",
@@ -1391,7 +1467,9 @@
         "claude-fable-5.2",
         "claude-haiku-5-5",
         "claude-opus-5-5",
+        "claude-opus-5-6",
         "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         "deepseek-flash",
         "gemini-3.5-flash-lite",
         "gemini-3.8-flash",
@@ -1605,6 +1683,7 @@
       "models_included": [
         "claude-haiku-5-5",
         "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         "gemini-3.8-flash",
         "gemini-4-hydrogen",
         "gemini-helium",

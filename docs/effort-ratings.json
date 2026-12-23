@@ -58,6 +58,23 @@
         "knowledge": "A"
       }
     },
+    "claude-opus-5-6": {
+      "low": {
+        "planning": "S"
+      },
+      "medium": {
+        "planning": "S"
+      },
+      "high": {
+        "planning": "S",
+        "agentic": "A"
+      },
+      "xhigh": {
+        "planning": "S",
+        "agentic": "S",
+        "knowledge": "A"
+      }
+    },
     "claude-sonnet-5-5": {
       "low": {
         "planning": "A"
@@ -73,6 +90,23 @@
       "xhigh": {
         "coding": "A",
         "planning": "A",
+        "agentic": "A",
+        "knowledge": "A"
+      }
+    },
+    "claude-sonnet-5-6": {
+      "low": {
+        "planning": "A"
+      },
+      "medium": {
+        "planning": "A"
+      },
+      "high": {
+        "planning": "S",
+        "agentic": "A"
+      },
+      "xhigh": {
+        "planning": "S",
         "agentic": "A",
         "knowledge": "A"
       }

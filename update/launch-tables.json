@@ -1501,6 +1501,256 @@
       "checked_on": "2026-12-21",
       "attempts": 1,
       "spent_usd": 0.651
+    },
+    "claude-opus-5-6": {
+      "release_date": "2026-12-21",
+      "tables": [
+        {
+          "source": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+          "columns": [
+            "claude-opus-5-6",
+            "claude-sonnet-5-6",
+            "gpt-6.3-astra",
+            "gemini-4-neon",
+            "gemini-helium"
+          ],
+          "rows": [
+            {
+              "benchmark": "FrontierCode 2.0 Main",
+              "values": [
+                57.6,
+                52.1,
+                44.1,
+                46.2,
+                37.0
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Terminal-Bench 4.1",
+              "values": [
+                73.0,
+                67.9,
+                67.3,
+                65.2,
+                60.0
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Terminal-Bench-Science 0.1",
+              "values": [
+                79.3,
+                74.9,
+                78.9,
+                70.5,
+                61.0
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "AutomationBench 1.5",
+              "values": [
+                63.0,
+                50.0,
+                45.0,
+                71.0,
+                52.0
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "BenchCAD 2.1 (with tools)",
+              "values": [
+                91.4,
+                82.0,
+                null,
+                null,
+                null
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "RoboDojo Sim",
+              "values": [
+                82.2,
+                59.6,
+                75.5,
+                44.2,
+                null
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "CVE Rediscovery",
+              "values": [
+                91.2,
+                85.6,
+                null,
+                null,
+                null
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Computational materials science (internal benchmark)",
+              "values": [
+                56.6,
+                45.5,
+                null,
+                null,
+                null
+              ],
+              "higher_is_better": true
+            }
+          ]
+        },
+        {
+          "source": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+          "columns": [
+            "claude-opus-5-6",
+            "claude-opus-5-5",
+            "claude-fable-5.2",
+            "gpt-6.3-astra",
+            "gemini-4-neon"
+          ],
+          "rows": [
+            {
+              "benchmark": "FrontierCode 2.0 Main",
+              "values": [
+                57.6,
+                47.3,
+                50.2,
+                44.1,
+                46.2
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "AutomationBench 1.5",
+              "values": [
+                63.0,
+                27.0,
+                45.0,
+                45.0,
+                71.0
+              ],
+              "higher_is_better": true
+            }
+          ]
+        }
+      ],
+      "checked_on": "2026-12-23",
+      "attempts": 1,
+      "spent_usd": 0.763
+    },
+    "claude-sonnet-5-6": {
+      "release_date": "2026-12-21",
+      "tables": [
+        {
+          "source": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+          "columns": [
+            "claude-opus-5-6",
+            "claude-sonnet-5-6",
+            "gpt-6.3-astra",
+            "gemini-4-neon",
+            "gemini-helium"
+          ],
+          "rows": [
+            {
+              "benchmark": "FrontierCode 2.0 Main",
+              "values": [
+                57.6,
+                52.1,
+                44.1,
+                46.2,
+                37.0
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Terminal-Bench 4.1",
+              "values": [
+                73.0,
+                67.9,
+                67.3,
+                65.2,
+                60.0
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Terminal-Bench-Science 0.1",
+              "values": [
+                79.3,
+                74.9,
+                78.9,
+                70.5,
+                61.0
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "AutomationBench 1.5",
+              "values": [
+                63.0,
+                50.0,
+                45.0,
+                71.0,
+                52.0
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "BenchCAD 2.1 (with tools)",
+              "values": [
+                91.4,
+                82.0,
+                null,
+                null,
+                null
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "RoboDojo Sim",
+              "values": [
+                82.2,
+                59.6,
+                75.5,
+                44.2,
+                null
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "CVE Rediscovery",
+              "values": [
+                91.2,
+                85.6,
+                null,
+                null,
+                null
+              ],
+              "higher_is_better": true
+            },
+            {
+              "benchmark": "Computational materials science (internal benchmark)",
+              "values": [
+                56.6,
+                45.5,
+                null,
+                null,
+                null
+              ],
+              "higher_is_better": true
+            }
+          ]
+        }
+      ],
+      "checked_on": "2026-12-23",
+      "attempts": 1,
+      "spent_usd": 0.48
     }
   }
 }
