@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.138] — 2026-12-23
+
+- **Opus 5.6 and Sonnet 5.6 replace Opus 5.5 and Sonnet 5.5.**
+  Recommendations now name the new versions. Both run on Claude Code,
+  claude.ai, the Anthropic API, Cursor, GitHub Copilot and OpenRouter,
+  at the prices of the versions they follow. Opus 5.5 and Sonnet 5.5 are
+  superseded as of 2026-12-23 and leave the catalog on 2027-01-06. The
+  new models' letters are estimates for now, and each one is replaced as
+  its benchmark is published.
+- **No Thinking setting for Opus 5.6 or Sonnet 5.6.** Claude Code's docs
+  say thinking can't be turned off on either, so the catalog marks both
+  `always_thinks`: a recommendation gives an effort level and no
+  `THINKING` line. The selector's rules, the docs and the roadmap
+  templates listed such models by name and stopped at 5.5.
+- **A new version's coding letter starts from the version it follows.**
+  Until a new model has a coding rating of its own, its estimate now
+  carries the older version's LMArena WebDev rating. Opus 5.6 and Sonnet
+  5.6 read S for coding, where both read A before.
+- **The recommender's instructions no longer name models that are
+  superseded.** The rule on thinking listed Opus 5.5, Sonnet 5.5 and
+  others by name; it now points to the mark each model carries in the
+  catalog.
 - **Every recommendation now leads with one suggested model.** A line above
   each Settings table names the option its writer recommends overall:
   `**Suggested:** Opus 5.5 · XHigh on Claude Code (Quality Pick)`. The table
