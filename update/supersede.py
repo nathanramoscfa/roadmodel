@@ -16,7 +16,10 @@ A model is SUPERSEDED when another model in ``<model-options>``:
   once AA measures either model, the measurement decides;
 * is rated at least as high in each of the seven categories; and
 * is offered by every access method that offers the model, so the newer model
-  is always there to take its place; and
+  is always there to take its place. Resellers (AGGREGATOR_METHODS) and a
+  surface hosting another maker's models (HOST_METHODS) do not count where
+  the maker offers the model itself: Antigravity listed Claude Sonnet 5.5 and
+  not 5.6, on Google's schedule and not Anthropic's (2026-12-23); and
 * is available: a model benched in ``infra/model-availability.json`` (its
   provider withdrew or restricted access) displaces nothing, so a series keeps
   a recommendable model while its newest is benched (Fable 5 spent months
@@ -114,6 +117,9 @@ _TAG_ATTR_RE = re.compile(r'\s+(?:superseded-by|superseded-on|shutdown-on|retire
 
 # Resellers of other makers' models: a successor need not reach them first.
 AGGREGATOR_METHODS: Final[frozenset[str]] = frozenset({"copilot", "cursor", "openrouter", "ollama"})
+# A maker's surface that also hosts other makers' models: first-party for its
+# own maker's, a reseller for the rest. MUST equal roadmodel.cost._HOST_METHODS.
+HOST_METHODS: Final[frozenset[str]] = frozenset({"antigravity"})
 
 # Series parser mirrored verbatim from src/roadmodel/series.py (keep in sync).
 _SIZE_RE: Final = re.compile(r"(?<![a-z0-9.])a?\d+(?:\.\d+)?[bmk](?![a-z0-9])")
@@ -380,11 +386,14 @@ def _required_methods(
     offered: dict[str, set[str]],
     method_providers: dict[str, str],
     delisted: dict[str, set[str]],
+    maker: str | None,
 ) -> set[str]:
-    """Access methods a successor must cover: ignore aggregators when first-party
-    methods exist, and exclude provider-delisted channels."""
+    """Access methods a successor must cover: ignore aggregators, and surfaces
+    hosting another maker's model, when first-party methods exist, and exclude
+    provider-delisted channels."""
     where = offered.get(mid, set())
-    first_party = where - AGGREGATOR_METHODS
+    hosted = {m for m in where & HOST_METHODS if method_providers.get(m) != maker}
+    first_party = where - AGGREGATOR_METHODS - hosted
     req = first_party if first_party else where
     return {m for m in req if mid not in delisted.get(method_providers.get(m, ""), ())}
 
@@ -427,7 +436,7 @@ def successors(
         delisted = delisted_by_provider()
     out: dict[str, str] = {}
     for old in models:
-        req = _required_methods(old.id, offered, method_providers, delisted)
+        req = _required_methods(old.id, offered, method_providers, delisted, makers.get(old.id))
         best: Model | None = None
         for new in models:
             if new.id in leaving or not _beats(old, new, makers, unavailable):
@@ -490,7 +499,7 @@ def near_misses(
     for old in models:
         if old.id in superseded:
             continue
-        req = _required_methods(old.id, offered, method_providers, delisted)
+        req = _required_methods(old.id, offered, method_providers, delisted, makers.get(old.id))
         for new in models:
             if not _beats(old, new, makers, unavailable):
                 continue

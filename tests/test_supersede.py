@@ -508,6 +508,38 @@ def test_aggregators_are_ignored_when_first_party_exists_and_checked_when_absent
     assert supersede.successors(agg_text, supersede.parse_models(agg_text, {}), delisted={}) == {}
 
 
+def test_a_host_surface_holds_back_only_its_own_makers_models() -> None:
+    """Antigravity listed Claude Sonnet 5.5 and not 5.6 (2026-12-23). It is
+    Google's, so it stands aside for a Claude model and counts for a Gemini."""
+    methods = {
+        "anthropic-api": ("anthropic", ["claude-sonnet-5-5", "claude-sonnet-5-6"]),
+        "google-api": ("google", ["gemini-4-carbon", "gemini-4-neon"]),
+        "antigravity": ("google", ["claude-sonnet-5-5", "gemini-4-carbon"]),
+    }
+    text = _selector(
+        [
+            _model("claude-sonnet-5-5", 2, 10, 45),
+            _model("claude-sonnet-5-6", 2, 10, 52),
+            _model("gemini-4-carbon", 2, 10, 45),
+            _model("gemini-4-neon", 2, 10, 52),
+        ],
+        methods,
+    )
+    models = supersede.parse_models(text, {})
+    assert supersede.successors(text, models, delisted={}) == {
+        "claude-sonnet-5-5": "claude-sonnet-5-6"
+    }
+    assert [n.line() for n in supersede.near_misses(text, models, delisted={})] == [
+        "NEAR-MISS gemini-4-carbon -> gemini-4-neon: missing on antigravity"
+    ]
+
+
+def test_the_host_methods_match_the_packages() -> None:
+    from roadmodel import cost
+
+    assert supersede.HOST_METHODS == cost._HOST_METHODS
+
+
 def test_same_series_tolerance_transitive_head_and_immediate_retirement() -> None:
     methods = {"openai-api": ("openai", ["gpt-5.6-sol", "gpt-6-sol", "gpt-6.2-sol"])}
     # Newest costs more blended and has one lower category rating (long-context D vs S),

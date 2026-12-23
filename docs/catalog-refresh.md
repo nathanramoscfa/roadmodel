@@ -222,13 +222,18 @@ two so future maintainers can trace the recovery path:
 
 A model retires its predecessor only when it is offered on every access
 method that offers the predecessor (`update/supersede.py`), so each method's
-`supports-models` list has to keep up with launches. The daily catalog cron
-keeps them current in three ways:
+`supports-models` list has to keep up with launches. Resellers (Cursor,
+Copilot, OpenRouter, Ollama) do not count when the maker offers the model
+itself. Neither does Antigravity for a model Google did not make, since it
+adds other makers' models on Google's schedule. The daily catalog cron keeps
+the lists current in three ways:
 
 - **Synced from the surface's own list, in code.** After the curation pass,
   `update/merge_catalog.py --sync-method` adds every catalogued model a
   surface publishes: Codex's models page (`update/extract_codex_models.py`)
-  for `codex-cli` and `codex-api`; OpenRouter's public model list
+  for `codex-cli` and `codex-api`; the effort table in Claude Code's docs
+  (`update/claude_code_models.py`) for `claude-code` and `claude-web`;
+  OpenRouter's public model list
   (`update/extract_openrouter_models.py`, matched by normalized name, with
   the exceptions in `update/openrouter-model-map.json`) for `openrouter`;
   each provider's own price list for its `<provider>-api` method. Additive
