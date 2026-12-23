@@ -339,8 +339,8 @@ _SAAS_HEADER: Final = (
     "LEVEL (Low/Medium/High/XHigh/Max/Ultracode — Ultracode is the TOP rung, "
     "above Max). THINKING is a two-position toggle and takes ONLY 'On' or "
     "'Off' — never an effort word, never a number. 'THINKING: Max' is invalid.\n"
-    "- A model that always thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable "
-    'models — always-thinks="yes" in <model-options>) has NO thinking '
+    "- A model that always thinks "
+    '(always-thinks="yes" in <model-options>) has NO thinking '
     "toggle on any surface: emit EFFORT and NO THINKING line for it, and never "
     "'THINKING: Off' (for a speed task, lower EFFORT instead).\n"
     "- On a surface with no thinking dial (xAI API) emit NEITHER EFFORT "
@@ -451,8 +451,8 @@ _SAAS_LADDER_HEADER: Final = (
     "- EFFORT carries the reasoning LEVEL (Low/Medium/High/XHigh/Max/Ultracode, "
     "Ultracode topmost); THINKING is an On/Off toggle ONLY and never carries an "
     "effort word.\n"
-    "- A model that always thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable "
-    'models — always-thinks="yes" in <model-options>) has NO thinking '
+    "- A model that always thinks "
+    '(always-thinks="yes" in <model-options>) has NO thinking '
     "toggle on any surface: emit EFFORT and NO THINKING line for it, and never "
     "'THINKING: Off' (for a speed task, lower EFFORT instead).\n"
     "- Determine the QUALITY pick FIRST with NO budget cap: the highest-quality "
@@ -550,8 +550,8 @@ _SAAS_LADDER_TABLE_HEADER: Final = (
     "- Each block's EFFORT is the row's level for that tier, in the platform's own "
     "words (xhigh is XHigh). THINKING is an On/Off toggle only and never carries an "
     "effort word.\n"
-    "- A model that always thinks (Opus 5.5, Sonnet 5.5, Haiku 5.5, the Fable "
-    'models — always-thinks="yes" in <model-options>) has NO thinking '
+    "- A model that always thinks "
+    '(always-thinks="yes" in <model-options>) has NO thinking '
     "toggle on any surface: emit EFFORT and NO THINKING line for it, and never "
     "'THINKING: Off' (for a speed task, lower EFFORT instead).\n"
     "- Between PLATFORM and CONVERSATION each block emits ONLY the setting lines ITS "

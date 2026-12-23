@@ -587,7 +587,9 @@ def test_with_nothing_new_to_measure_the_top_ups_still_run(
     assert met.main(["--runs", str(tmp_path / "runs.jsonl"), "--out", str(out)]) == 0
     assert len(calls) == 1
     # Only ladder models are topped up, not a superseded one still in the runs.
-    assert calls[0] and "claude-opus-5-5" in calls[0]
+    models = json.loads((REPO_ROOT / "docs" / "catalog.json").read_text())["models"]
+    current = {m["id"] for m in models if not m["superseded_by"]}
+    assert calls[0] and calls[0] <= current
 
 
 def test_the_reference_is_kept_while_the_probe_set_is_unchanged() -> None:

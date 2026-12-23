@@ -22,6 +22,8 @@ from typing import Any
 import pytest
 import yaml
 
+from roadmodel.series import series
+
 REPO = Path(__file__).resolve().parent.parent
 
 
@@ -339,7 +341,10 @@ def test_the_fact_sheet_shows_the_estimates_the_scorer_ranks_on(
     picked = next(
         r.candidate for r in world["table"]["coding/high"].rungs.values() if r.point.aa_index
     )
-    raw = {k: v for k, v in scoring._load_benchmarks().items() if k != picked.model_id}
+    # Drop its series' rows too: a model with no row of its own takes the
+    # previous version's effort levels, which carry no index to estimate.
+    line = series(picked.model_id)
+    raw = {k: v for k, v in scoring._load_benchmarks().items() if series(k) != line}
     monkeypatch.setattr(scoring, "_load_benchmarks", lambda: raw)
     monkeypatch.setattr(
         scoring, "_load_estimates", lambda: {picked.model_id: {"index": 55.0, "band": 4.0}}
