@@ -36,6 +36,7 @@ longer a current catalog model. The workflow closes what it lists.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import os
 import re
@@ -176,16 +177,94 @@ def _gpt_name(slug: str) -> str:
     return " ".join([f"GPT-{version}", *(word.capitalize() for word in words)])
 
 
+# 2026-12-23: "#### Default effort level", then "The following models default
+# to `medium`:", a bullet per model, and "Every other model ... defaults to `high`".
+_ANTHROPIC_LIST_RE = re.compile(
+    r"The following models default to `(\w+)`:\s*\n((?:\s*\*\s+Claude [^\n]+\n)+)"
+    r"\s*Every other \[?model that supports effort\]?(?:\([^)]*\))? defaults to `(\w+)`"
+)
+# A model's own paragraph under "## Recommended effort levels" opens with its
+# bold, linked name: **[Claude Opus 5.6](...)** or **[Claude Fable 5.2](...) & [Claude Mythos 5.2](...)**.
+_ANTHROPIC_BLOCK_RE = re.compile(r"^\*\*\[Claude ", re.M)
+_ANTHROPIC_BLOCK_NAME_RE = re.compile(r"\[Claude ([^\]]+)\]")
+# The paragraph's default, in every form the page uses for it.
+_ANTHROPIC_BLOCK_DEFAULT_RES = (
+    re.compile(r"Start with `(\w+)`,? the default"),
+    re.compile(r"`(\w+)` is the default"),
+    re.compile(r"The API default is `(\w+)`"),
+    re.compile(r"defaults to `(\w+)`"),
+)
+
+
+def _anthropic_block_defaults(page: str) -> dict[str, str]:
+    """Each model's default as its own recommended-levels paragraph states it."""
+    section = re.search(r"^## Recommended effort levels$(.*?)(?=^## |\Z)", page, re.M | re.S)
+    if section is None:
+        return {}
+    body = section.group(1)
+    starts = [m.start() for m in _ANTHROPIC_BLOCK_RE.finditer(body)] + [len(body)]
+    found: dict[str, str] = {}
+    for begin, end in itertools.pairwise(starts):
+        block = body[begin:end]
+        names = _ANTHROPIC_BLOCK_NAME_RE.findall(block.splitlines()[0])
+        hits = [
+            (m.start(), m.group(1))
+            for rx in _ANTHROPIC_BLOCK_DEFAULT_RES
+            if (m := rx.search(block))
+        ]
+        if hits:
+            level = _level(min(hits)[1])
+            for name in names:
+                found[name] = level
+    return found
+
+
+def _parse_anthropic_list(page: str, slugs: list[str]) -> dict[str, str] | None:
+    """The 2026-12 bullet-list form, held against the per-model paragraphs."""
+    listed = _ANTHROPIC_LIST_RE.search(page)
+    if listed is None:
+        return None
+    lower, bullets, blanket = listed.groups()
+    named = {
+        line.strip().lstrip("*").strip().removeprefix("Claude ")
+        for line in bullets.splitlines()
+        if line.strip()
+    }
+    models = {_claude_name(slug) for slug in slugs}
+    if not named <= models:
+        raise ExtractError(f"{sorted(named - models)} are not on the supported-model list")
+    result = {name: _level(lower if name in named else blanket) for name in sorted(models)}
+    blocks = _anthropic_block_defaults(page)
+    missing = sorted(name for name in named if name not in blocks)
+    if missing:
+        raise ExtractError(
+            f"the default list names {missing}, but no model paragraph states their default"
+        )
+    clash = {
+        name: (result[name], level)
+        for name, level in blocks.items()
+        if name in result and result[name] != level
+    }
+    if clash:
+        raise ExtractError(f"the default list and the model paragraphs disagree: {clash}")
+    return result
+
+
 def parse_anthropic(page: str) -> dict[str, str]:
     """Every effort model at the page's blanket default, bar its exceptions.
 
-    The tip and the level table state the exceptions separately, so a page that
-    moves one without the other stops here.
+    Two parts of the page state the exceptions separately (to 2026-12 the tip
+    and the level table; since, the default list and each model's paragraph),
+    so a page that moves one without the other stops here.
     """
     frontmatter = _FRONTMATTER_RE.search(page)
     slugs = _SLUG_ITEM_RE.findall(frontmatter.group(1)) if frontmatter else []
     sentence = _ANTHROPIC_SENTENCE_RE.search(page)
     row = _ANTHROPIC_ROW_RE.search(page)
+    if slugs and (sentence is None or row is None):
+        listed = _parse_anthropic_list(page, slugs)
+        if listed is not None:
+            return listed
     if not slugs or sentence is None or row is None:
         raise ExtractError("the supported-model list or a default statement is missing")
     lower, named, blanket = sentence.groups()

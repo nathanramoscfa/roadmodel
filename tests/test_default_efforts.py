@@ -159,6 +159,76 @@ def test_anthropic_statements_that_disagree_stop_the_read(broken: str) -> None:
         ext.parse_anthropic(broken)
 
 
+ANTHROPIC_LIST = """---
+  supportedModels:
+    - claude-opus-5-6
+    - claude-opus-5-5
+    - claude-sonnet-5-5
+    - claude-opus-4-7
+  supportedPlatforms:
+---
+
+#### Default effort level
+
+The following models default to `medium`:
+
+* Claude Opus 5.6
+* Claude Opus 5.5
+
+Every other [model that supports effort](https://example.com#feature-availability) defaults to `high`. Setting it to the default is the same as omitting it.
+
+## Recommended effort levels
+
+**[Claude Opus 5.6](https://example.com/opus-5-6)** — *For long-running work*
+
+Claude Opus 5.6 supports all five effort levels. **Start with `medium`, the default.**
+
+**[Claude Opus 5.5](https://example.com/opus-5-5)**
+
+Claude Opus 5.5 supports all five effort levels. **Start with `medium`, the default.** Claude Opus 5 and earlier Opus models default to `high`.
+
+**[Claude Sonnet 5.5](https://example.com/sonnet-5-5)**
+
+Claude Sonnet 5.5 supports all five effort levels, and `high` is the default on the Claude API.
+
+**[Claude Opus 4.7](https://example.com/opus-4-7)**
+
+The API default is `high`.
+
+## Effort with tool use
+"""
+
+
+def test_anthropic_reads_the_2026_12_default_list() -> None:
+    """Since 2026-12-23 the page lists the `medium` models one per bullet; each
+    model's own paragraph states its default too, and the two must agree."""
+    assert ext.parse_anthropic(ANTHROPIC_LIST) == {
+        "Opus 4.7": "high",
+        "Opus 5.5": "medium",
+        "Opus 5.6": "medium",
+        "Sonnet 5.5": "high",
+    }
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        ANTHROPIC_LIST.replace("and `high` is the default on", "and `medium` is the default on"),
+        ANTHROPIC_LIST.replace("* Claude Opus 5.5\n", "* Claude Opus 5.5\n* Claude Sonnet 5.5\n"),
+        ANTHROPIC_LIST.replace("    - claude-opus-5-6\n", ""),
+        ANTHROPIC_LIST.replace(
+            "**[Claude Opus 5.6](https://example.com/opus-5-6)** — *For long-running work*\n\n"
+            "Claude Opus 5.6 supports all five effort levels. **Start with `medium`, the default.**\n\n",
+            "",
+        ),
+    ],
+)
+def test_anthropic_list_statements_that_disagree_stop_the_read(broken: str) -> None:
+    assert broken != ANTHROPIC_LIST
+    with pytest.raises(ext.ExtractError):
+        ext.parse_anthropic(broken)
+
+
 def test_openai_reads_both_guides_and_expands_a_family() -> None:
     names = ["GPT-5.6 Sol", "GPT-5.6 Luna", "GPT-6 Sol", "GPT-6 Astra"]
     assert ext.parse_openai(OPENAI_REASONING, OPENAI_LATEST, names) == {
