@@ -145,6 +145,13 @@ Claude Code, never
 single document does not need). A rule for roadmap-writing sessions in
 your user-context overrides that default.
 
+Below each table, **When to run:** names the prerequisites and any
+phases you can plan in parallel. Copy the **Suggested command** into
+a new chat once those prerequisites are met. For example,
+`/roadmap-phase 2` writes the Phase 2 roadmap. If that file already
+exists, go to its step tables. On Codex, substitute `$` for the
+leading slash, as in `$roadmap-phase 2`.
+
 Every roadmap lives in `docs/roadmap/`: `ROADMAP.md` and each
 `phaseNN-roadmap.md`, together, none at the repo root. A project that
 keeps its roadmaps git-excluded (`private/`) keeps them there. The
@@ -194,9 +201,15 @@ New chat in the project root — one step per conversation:
 /roadmap-step 1 3
 ```
 
-(phase 1, step 3; optional third argument: the roadmap path if it is
-not at `docs/` or `private/`). No copying the `<task>` block by hand.
-The command:
+This executes Phase 1, Step 3. Use the **Suggested command** below
+the step's Settings table. It includes the roadmap path when the
+filename needs it, as in
+`/roadmap-step 4.5 2 private/phase04.5-soak-roadmap.md`.
+Check **When to run:** against the current Status lines first.
+`/roadmap-refresh` adds these notes to older roadmaps for steps
+that have yet to start and phases whose plans are still unwritten.
+
+Here is how the step command works.
 
 1. **Finds the step** — `## Step 3 — …` in `docs/roadmap/phase01-roadmap.md`
    (or `private/`), and reads its `**Branch:**` line, `**Status:**`
@@ -204,8 +217,9 @@ The command:
 2. **Gates on status.** The roadmap on `main` is the ledger: each
    step's `**Status:**` line is `Not started` until the step's own PR
    flips it to `Complete — PR #n (date)`. Step 3 already Complete →
-   it stops (re-running would redo merged work). Step 2 not Complete
-   → it stops and says whether Step 2's PR is unmerged or its mark
+   it stops (re-running would redo merged work). If Step 3 depends
+   on Step 2 and Step 2 is incomplete, it stops and says whether
+   Step 2's PR is unmerged or its mark
    was skipped (`gh pr list --state merged --head <branch>`); you
    finish Step 2, or say "proceed" and it backfills that one line in
    Step 3's PR. It never marks a step complete from git history on
@@ -253,7 +267,7 @@ outstanding; nothing is silently carried. Then close the chat and
 ### Parallel steps in separate worktrees (`--worktree`)
 
 When a phase roadmap's **Execution Order** draws two or more steps in
-parallel (side by side with shared prerequisites), you can execute each
+parallel (branches with shared prerequisites), you can execute each
 one concurrently in its own dedicated chat tab without leaving your
 project window:
 
@@ -264,6 +278,11 @@ project window:
 # Chat tab 2 (Step 3's model and platform):
 /roadmap-step 1 3 --worktree
 ```
+
+If both depend on Step 1, wait for Step 1 to read `Complete` before
+starting either chat. If Step 4 needs both results, wait for **both**
+Status lines to read `Complete`, then use `/roadmap-step 1 4`.
+The flag isolates the work. It never skips a prerequisite.
 
 Pass `--worktree=<path>` to override the directory name, or plain
 `--worktree` to use the location recorded in the roadmap (defaulting to

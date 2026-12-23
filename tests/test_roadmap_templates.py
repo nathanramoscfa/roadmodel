@@ -694,7 +694,8 @@ def test_project_template_names_the_settings_that_write_each_phase_roadmap() -> 
         assert "✓" not in block, name
         assert "**Conversation:** New" in block, name
         assert "**Runs:**" not in block, name
-        assert "`/roadmap-phase " in section[settings:first_sub], name
+        number = name.split()[0]
+        _check_suggestion(block, f"/roadmap-phase {number}")
     # The rule: quality first, the deepest rung, never Ultracode, history kept.
     for phrase in _QUALITY_FIRST:
         assert phrase in flat
@@ -704,6 +705,49 @@ def test_project_template_names_the_settings_that_write_each_phase_roadmap() -> 
     assert "Once the phase roadmap exists, the table is history" in flat
     # The §4 checklist lists it between the badge and the sub-sections.
     assert "5. **Phase roadmap settings** — the model and dials" in flat
+
+
+def _check_suggestion(block: str, command: str) -> None:
+    """One copyable command outside the ladder, after the timing note."""
+    assert block.count("**When to run:**") == block.count("**Suggested command**") == 1
+    assert (
+        block.index("**Conversation:**")
+        < block.index("**When to run:**")
+        < block.index("**Suggested command**")
+    )
+    assert f"**Suggested command**\n\n`{command}`\n" in block
+
+
+def test_each_step_suggests_its_own_command_before_the_rationale() -> None:
+    steps = re.split(r"^## Step ", PHASE.read_text(), flags=re.M)[1:]
+    expected = {
+        "1": "/roadmap-step {{N}} 1",
+        "2": "/roadmap-step {{N}} 2 --worktree",
+        "{{N}}": "/roadmap-step {{N}} {{final step number}}",
+    }
+    assert len(steps) == len(expected)
+    for section in steps:
+        block = section[: section.index("**Model rationale:**")]
+        _check_suggestion(block, expected[section.split()[0]])
+    # Step 2 shares a prerequisite with Step 3. Step 4 needs both.
+    assert "After Step 1 is complete. You can run Step 3" in steps[1]
+    assert "Step 4 waits for both and uses `/roadmap-step 2 4`" in " ".join(
+        PHASE.read_text().split()
+    )
+
+
+def test_suggestions_follow_the_dependency_graph_even_when_picks_are_unchanged() -> None:
+    for path in (PROMPT_PHASE, PROMPT_PROJECT, REFRESH_COMMAND):
+        flat = " ".join(path.read_text().split())
+        assert "**When to run:**" in flat and "**Suggested command**" in flat
+        assert "Sequencing & dependencies" in flat
+        if path != PROMPT_PROJECT:
+            assert "Execution Order" in flat and "every branch at a join" in flat
+            assert "`/roadmap-step 2 4`" in flat and "`/roadmap-step 2 4 --worktree`" in flat
+    refresh = " ".join(REFRESH_COMMAND.read_text().split())
+    assert "every `Not started` step and every unwritten phase" in refresh
+    assert "even when the model picks are unchanged" in refresh
+    assert "Leave written phases and In progress or Complete steps alone" in refresh
 
 
 def test_project_prompt_picks_each_phase_roadmap_settings_quality_first() -> None:

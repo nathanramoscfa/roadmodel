@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Roadmap Markdown now includes **When to run:** and a **Suggested
+  command** below each phase and step Settings table. The command
+  includes `--worktree` for explicitly parallel steps. `/roadmap-refresh`
+  adds these notes to unwritten phases and steps that have yet to start.
+  The ladder table and `roadmodel ladder --output json` are unchanged.
+
 ## [0.2.136] — 2026-12-21
 
 - **Open CC-BY 4.0 benchmark layer replaces the retired Artificial Analysis v2 snapshot.** The benchmark snapshot (`docs/benchmarks.json`, now `schema_version: 3`) now refreshes daily from Epoch AI's Epoch Capabilities Index (ECI) and first-party benchmarks (`gpqa_diamond`, `simpleqa_verified`, `frontiermath_tiers_1_3`, `frontiermath_tier_4`, `otis_mock_aime`, `mirrorcode`) plus LMArena Parquet leaderboards (`text`, `coding`, `webdev`, `agent`, `vision`), covering 26 of 28 live models including launch-day LMArena WebDev and Agent scores for Gemini Helium. Derived letters now read ECI (`planning`, 5/15/25/35 gap bands), LMArena WebDev + Agent (`coding`), LMArena Agent (`agentic`), GPQA Diamond + SimpleQA Verified (`knowledge`), and first-party API throughput measured in `docs/effort-tokens.json` (`speed`); `long-context` stays curated from context-window size and vendor launch tables alongside `multimodal`. Partial-measured rows (launch-day LMArena without ECI yet) now merge cleanly with ECI estimates in the scorer. `roadmodel ladder --output json` now emits canonical `index` and `index_estimated` fields while keeping `aa_index` and `aa_estimated` as temporary aliases for one release.
