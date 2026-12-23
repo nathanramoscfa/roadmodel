@@ -14,6 +14,11 @@ Cursor to edit theirs: Gemini 4 Carbon sat undiscovered while every run said
 - ``tracker:<name>``: the model names a docs tracker has seen (the Gemini and
   Claude Code ``unexpected_models``, the vendor default-effort tables);
 - ``codex``: the models Codex lists (``--codex-ids``);
+- ``claude-code``: the catalogued models the committed Claude Code snapshot
+  lists, which the refresh copies onto the Claude Code and Claude apps
+  methods (update/claude_code_models.py). The ``tracker`` line reads the
+  docs page live, so it had already moved when the tracker committed Opus
+  5.6, and nothing copied the list (2026-12-23);
 - ``copilot``: the catalogued models GitHub Copilot prices
   (``--copilot-ids``, update/extract_copilot_models.py);
 - ``plans``: the models each narrowed plan runs, as this run's read of the
@@ -56,6 +61,11 @@ from pathlib import Path
 import requests
 
 UPDATE_DIR = Path(__file__).resolve().parent
+if str(UPDATE_DIR) not in sys.path:
+    sys.path.insert(0, str(UPDATE_DIR))
+
+from claude_code_models import claude_code_ids  # noqa: E402
+
 SOURCES_PATH = UPDATE_DIR / "sources.json"
 CACHE_DIR = UPDATE_DIR / ".cache"
 HASH_PATH = CACHE_DIR / "sources-hash"
@@ -143,6 +153,12 @@ def local_signature(
         if found:
             models = sorted({m for snap in found for m in tracker_models(snap, field)})
             lines[f"tracker:{name}"] = _sha(json.dumps(models).encode())
+    snapshot = update_dir / "claude-code-effort.json"
+    selector = update_dir.parent / "docs" / "model-selector.txt"
+    if snapshot.exists() and selector.exists():
+        listed = claude_code_ids(json.loads(snapshot.read_text()), selector.read_text())
+        if listed:
+            lines["claude-code"] = _sha("\n".join(sorted(listed)).encode())
     for key, ids_path in (("codex", codex_ids), ("copilot", copilot_ids)):
         if ids_path is not None and ids_path.exists():
             ids = sorted(x.strip() for x in ids_path.read_text().splitlines() if x.strip())
@@ -207,6 +223,7 @@ def summary(changed: list[str]) -> str:
     names = {
         "cursor": "Cursor's pricing page",
         "codex": "the Codex model list",
+        "claude-code": "Claude Code's model list",
         "copilot": "GitHub Copilot's model list",
         "plans": "a plan's model list",
         "lifecycle": "a model's leave day",

@@ -7,7 +7,7 @@
 import catalog from "@/data/catalog.json";
 import contextWindows from "@/data/context-windows.json";
 import benchmarks from "@/data/benchmarks.json";
-import { effortGradeInputs, estimatedGradeInputs, gradeRuns } from "@/lib/grade-inputs";
+import { effortGradeInputs, estimatedGradeInputs, gradePredecessor, gradeRuns } from "@/lib/grade-inputs";
 import { tokenEvidence } from "@/lib/token-evidence";
 import effortTokens from "@/data/effort-tokens.json";
 import effortRatings from "@/data/effort-ratings.json";
@@ -174,6 +174,15 @@ export function estimatedCategories(id: string): Category[] {
   return ESTIMATED_FIGURES.filter(([, keys]) => keys.every((k) => typeof figures[k] === "number")).map(
     ([cat]) => cat,
   );
+}
+
+// The earlier version whose LMArena WebDev rating an estimate carries
+// (src/roadmodel/estimate.py carried_figures).
+function webdevSource(id: string): string | null {
+  if (ESTIMATES[id]?.figures?.lmarena_webdev == null) return null;
+  const rated = Object.keys(BENCH).filter((m) => BENCH[m].evaluations?.lmarena_webdev != null);
+  const source = gradePredecessor(id, rated);
+  return source && nameOf(source);
 }
 
 // Each effort's output-token multiplier (docs/effort-tokens.json,
@@ -397,6 +406,7 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       aa_estimated_figures: estimate
         ? { ...ESTIMATES[m.id].figures, eci: ESTIMATES[m.id].index }
         : null,
+      webdev_carried_from: estimate ? webdevSource(m.id) : null,
       aa_index_by_effort: indexByEffort(m.id),
       aa_index_effort: measured !== null ? (BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null) : (estimate?.effort ?? null),
       token_multiplier_by_effort: resolveTokenMultipliers(m.id, TOKEN_DOC),

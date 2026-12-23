@@ -43,7 +43,7 @@ import math
 import re
 import statistics
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Final
 
 from roadmodel import series as _series
@@ -117,6 +117,13 @@ FIGURE_OPTIMISM: Final = {
     "simpleqa_verified": 2.5,
     "lmarena_agent": 3.5,
 }
+# Letter figures no launch table can place: LMArena WebDev is an Elo rating,
+# not a 0-100 benchmark row. A later version stands on the newest earlier
+# version's own until LMArena rates it, as the scorer already ranks it
+# (scoring.inherit_unmeasured). The rating rose in all 11 measured
+# version-to-version steps, so it is a floor: on those steps the coding letter
+# it gives is exact 9 times and one letter low twice, never high (2026-12).
+CARRIED_FIGURES: Final = ("lmarena_webdev",)
 # Legacy component tags accepted in update/launch-tables.json mapped to v3 keys.
 _COMPONENT_ALIASES: Final[dict[str, str]] = {"gpqa": "gpqa_diamond"}
 CORE_COMPONENTS: Final = ("gpqa_diamond", "lmarena_agent")
@@ -200,7 +207,8 @@ class Estimate:
     # (from_other_tables), earliest first.
     via: tuple[str, ...] = ()
     # Its estimated letter figures (FIGURE_OPTIMISM keys, as fractions like
-    # benchmarks.json), from its own launch table or fallbacks.
+    # benchmarks.json), from its own launch table or fallbacks, and its
+    # previous version's CARRIED_FIGURES as LMArena rates them.
     figures: dict[str, float] = field(default_factory=dict)
     # Estimated non-derived category letters ("multimodal", "speed").
     letters: dict[str, str] = field(default_factory=dict)
@@ -980,6 +988,23 @@ def estimated_extra_letters(
     return out
 
 
+def carried_figures(model_id: str, bench: Mapping[str, Any]) -> dict[str, float]:
+    """Each CARRIED_FIGURES score of the newest earlier version of
+    ``model_id``'s series that has one; none for a new series."""
+    out: dict[str, float] = {}
+    for key in CARRIED_FIGURES:
+        rated = {
+            m: v
+            for m, row in bench.items()
+            if isinstance(row, Mapping)
+            and (v := _number((row.get("evaluations") or {}).get(key))) is not None
+        }
+        older = [m for m in rated if _series.is_newer(m, model_id)]
+        if older:
+            out[key] = rated[max(older, key=lambda m: (_series.version(m), m))]
+    return out
+
+
 def _place_from_tables(
     model_id: str,
     tables: Mapping[str, Any],
@@ -1077,16 +1102,8 @@ def estimate_all(
             catalog_by_id,
             out[model_id],
         )
-        if extra:
-            e = out[model_id]
-            out[model_id] = Estimate(
-                index=e.index,
-                band=e.band,
-                method=e.method,
-                anchors=e.anchors,
-                rows=e.rows,
-                via=e.via,
-                figures=e.figures,
-                letters=extra,
-            )
+        e = out[model_id]
+        out[model_id] = replace(
+            e, figures={**carried_figures(model_id, bench), **e.figures}, letters=extra
+        )
     return out

@@ -25,7 +25,8 @@ import re
 from typing import Any
 
 # The index components a launch-table row may be tagged with, and the figures
-# an estimate may carry (benchmarks.json keys, as fractions).
+# an estimate may carry (benchmarks.json keys, as fractions; LMArena WebDev as
+# the Elo rating it is).
 COMPONENTS = (
     "gpqa_diamond",
     "gpqa",
@@ -42,6 +43,7 @@ FIGURES = (
     "gpqa_diamond",
     "simpleqa_verified",
     "lmarena_agent",
+    "lmarena_webdev",
     "hle",
     "lcr",
     "scicode",
@@ -172,7 +174,7 @@ def check_index_estimates(doc: Any, roster: set[str], catalog_ids: set[str]) -> 
     """Raise ValueError unless ``doc`` is a well-formed docs/index-estimates.json:
     one entry per catalog model, an index and its band in index points, a known
     method, anchors and placing launches named by roster ids, an effort level
-    name, and figures as fractions."""
+    name, and figures as fractions (LMArena WebDev as an Elo rating)."""
     if not isinstance(doc, dict) or set(doc) != {
         "schema_version",
         "about",
@@ -216,7 +218,8 @@ def check_index_estimates(doc: Any, roster: set[str], catalog_ids: set[str]) -> 
             raise ValueError("index_estimates_entry")
         for k, v in figures.items():
             lo = -0.5 if k == "lmarena_agent" else 0.0
-            if (n := _number(v)) is None or not lo <= n <= 1:
+            hi = 4000.0 if k == "lmarena_webdev" else 1.0
+            if (n := _number(v)) is None or not lo <= n <= hi:
                 raise ValueError("index_estimates_value")
         letters = e.get("letters", {})
         if not isinstance(letters, dict) or not set(letters) <= _LETTER_CATS:

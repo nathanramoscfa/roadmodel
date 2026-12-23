@@ -36,9 +36,12 @@ its first-party measured output tokens per second (S from 150, A from 100, B fro
 C from 25, else D). Planning reads ECI, Epoch AI's continuous cross-benchmark index,
 since no single benchmark tests planning alone. Until a model is measured, roadmodel
 letters it by the same rules on an estimate: its launch benchmarks placed on the same
-scale and, for speed, the measured speed of the version it follows. A category with
-neither keeps the letter the daily catalog automation gave it, at most A. A model
-an outside host serves (gpt-oss on Groq) is lettered for that host's speed.
+scale and, for speed, the measured speed of the version it follows. LMArena WebDev is an
+Elo rating that no launch benchmark maps to, so coding uses the rating of the version the
+model follows. That rating rose in all 11 version-to-version steps measured by December
+2026. A category with no estimate keeps the letter the daily catalog automation gave it,
+at most A. A model an outside host serves (gpt-oss on Groq) is lettered for that host's
+speed.
 
 ## How much evidence supports a grade?
 

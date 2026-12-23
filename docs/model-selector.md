@@ -890,10 +890,10 @@ Tier ratings:
 #### Opus 5.6 — `claude-opus-5-6`
 
 - **Pricing:** Input $4.00/M · Output $20.00/M
-- **Tier ratings:** Coding **A** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **S** · Knowledge **A** · Speed **A**
+- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **S** · Knowledge **A** · Speed **A**
 - **Headline benchmarks:** Open benchmarks have not measured Opus 5.6 yet, so its letters are estimates
 - **Pricing notes:** Provider-direct Anthropic API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class planning, agentic work and long context, plus strong coding, multimodal input and knowledge, with fast output, at a very high price.
+- **Best for:** Frontier-class coding, planning, agentic work and long context, plus strong multimodal input and knowledge, with fast output, at a very high price.
 
 ### High Cost Tier
 
@@ -903,7 +903,7 @@ Tier ratings:
 - **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
 - **Headline benchmarks:** Epoch Capabilities Index 170.9 (xhigh); LMArena WebDev 1761; LMArena Agent 23.8; GPQA Diamond 96.3%; SimpleQA Verified 75.2%
 - **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.9 ranks 4th of 25 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for coding.
+- **Best for:** Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.9 ranks 4th of 25 measured models, the highest of any model at its price or lower.
 
 #### Gemini Carbon — `gemini-4-carbon`
 
@@ -1312,10 +1312,10 @@ Tier ratings:
 #### Sonnet 5.6 — `claude-sonnet-5-6`
 
 - **Pricing:** Input $2.00/M · Output $10.00/M
-- **Tier ratings:** Coding **A** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
+- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
 - **Headline benchmarks:** Open benchmarks have not measured Sonnet 5.6 yet, so its letters are estimates
 - **Pricing notes:** Provider-direct Anthropic API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class planning and agentic work, plus strong coding, multimodal input, long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for planning and agentic work.
+- **Best for:** Frontier-class coding, planning and agentic work, plus strong multimodal input, long context and knowledge, with fast output, at a low price. It is the cheapest model in the catalog rated S for coding, planning and agentic work.
 
 #### Gemini 3 Pro — `gemini-3-pro`
 
@@ -1779,8 +1779,8 @@ Guardrails:
     context (opus-4.7 1M, opus-4.8 1M, claude-opus-5 1M, claude-opus-5-5 1M, gemini-3.1-pro 1M, gemini-3.5-flash-lite 1M) over forcing
     a smaller-context model into Max Mode truncation.
   - For PRIMARY = `coding` at S-tier requirement, the candidate set is
-    gemini-4-neon, claude-opus-5-5, claude-fable-5.2, gpt-6.3-astra; cost tie-breaker favors
-    gemini-4-neon when the ratings are equivalent for the prompt.
+    claude-sonnet-5-6, gemini-4-neon, claude-opus-5-5, claude-opus-5-6, claude-fable-5.2, gpt-6.3-astra; cost tie-breaker favors
+    claude-sonnet-5-6 when the ratings are equivalent for the prompt.
   - Default to composer-2.5 for routine multi-file implementation when a
     coding-A rating suffices; escalate only on a concrete capability
     gap.

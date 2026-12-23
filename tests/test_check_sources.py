@@ -107,6 +107,33 @@ def test_the_local_signature_signs_copilots_model_list(tmp_path: Path) -> None:
     assert "GitHub Copilot's model list" in cs.summary(["copilot"])
 
 
+def test_a_committed_claude_code_list_starts_a_refresh(tmp_path: Path) -> None:
+    """Opus 5.6, 2026-12-23: the live docs read had already moved the tracker's
+    line when the tracker committed the same names, so no later run copied them
+    onto claude-code and Opus 5.5 could not be superseded."""
+    update_dir = tmp_path / "update"
+    (update_dir / ".cache").mkdir(parents=True)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "model-selector.txt").write_text(
+        '<model id="claude-opus-5-5" name="Opus 5.5" />\n'
+        '<model id="claude-opus-5-6" name="Opus 5.6" />\n'
+    )
+    old = {"per_model_effort": {"Opus 5.5": []}, "unexpected_models": []}
+    new = {
+        "per_model_effort": {"Opus 5.6": [], "Opus 5.5": []},
+        "unexpected_models": ["Opus 5.6"],
+    }
+    committed = update_dir / "claude-code-effort.json"
+    committed.write_text(json.dumps(old))
+    (update_dir / ".cache" / "claude-code-effort.json").write_text(json.dumps(new))
+    before = cs.local_signature(update_dir, None)
+    committed.write_text(json.dumps(new))
+    after = cs.local_signature(update_dir, None)
+    assert after["tracker:claude-code-effort"] == before["tracker:claude-code-effort"]
+    assert cs.decide(before, after, False)[1] == ["claude-code"]
+    assert "Claude Code's model list" in cs.summary(["claude-code"])
+
+
 def test_default_effort_tables_name_their_models() -> None:
     snap = {"_comment": "x", "openai-api": {"GPT-6.1 Sol": "medium"}, "codex": {"a": "low"}}
     assert cs.tracker_models(snap, "*") == ["GPT-6.1 Sol", "a"]

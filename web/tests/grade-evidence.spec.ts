@@ -207,6 +207,16 @@ test("an unmeasured model's efforts stand on its predecessor's runs, moved by it
   expect(inputs.medium.eci?.explanation).toContain("Estimated from Opus 5.5 at Medium (148), moved by 5 points");
   expect(inputs.low).toBeUndefined();
 
+  // LMArena WebDev is the earlier version's own rating at each effort.
+  const rated = estimatedGradeInputs(
+    "claude-opus-5-6", { index: 155, figures: { lmarena_webdev: 1800 } }, { "claude-opus-5-5": "high" },
+    { "claude-opus-5-5": { high: { eci: 150, lmarena_webdev: 1800 }, medium: { eci: 148, lmarena_webdev: 1750 } } },
+    () => "Opus 5.5",
+  );
+  expect(rated.medium.lmarena_webdev).toEqual({
+    value: 1750, explanation: "Carried over from Opus 5.5 at Medium (1750) until LMArena rates this model.",
+  });
+
   // A new series stands on the estimate alone, at its top effort.
   const fresh = estimatedGradeInputs(
     "nova-1", { index: 160, effort: "high" }, { two: "high" },

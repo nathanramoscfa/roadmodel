@@ -79,6 +79,8 @@ export interface ModelRow {
   aa_estimated_categories?: Category[] | null;
   // Component figures from a launch-table estimate, keyed by benchmark column.
   aa_estimated_figures?: Partial<Record<BenchKey, number>> | null;
+  // The earlier version whose LMArena WebDev rating the estimate carries.
+  webdev_carried_from?: string | null;
   // The effort AA ran the headline figure at: the model's top measured effort
   // ("max", "xhigh", …); for an estimate, the top effort its dials offer, the
   // setting its launch table reports; null when AA names none or the figure
