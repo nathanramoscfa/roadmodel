@@ -11,6 +11,7 @@ disagree are errors, which keep the committed entry and queue a review.
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import sys
 from collections.abc import Callable
@@ -396,15 +397,23 @@ def test_main_writes_the_file_and_appends_what_it_settles(
 def test_the_committed_snapshot_is_well_formed() -> None:
     snap = json.loads((UPDATE_DIR / "cursor-effort.json").read_text())
     order = build_catalog.LEVEL_ORDER
-    names = {
-        m["name"] for m in json.loads((REPO_ROOT / "docs" / "catalog.json").read_text())["models"]
+    models = json.loads((REPO_ROOT / "docs" / "catalog.json").read_text())["models"]
+    by_key = {ce._key(m["name"]): m["name"] for m in models}
+    # A model the catalog added this week may still carry the page's title: the
+    # snapshot was read before the catalog had it, and the daily refresh
+    # respells it (Opus 5.6, 2026-12-23). build_catalog matches either way.
+    cutoff = dt.date.today() - dt.timedelta(days=7)
+    new = {
+        ce._key(m["name"])
+        for m in models
+        if m.get("added_on") and dt.date.fromisoformat(m["added_on"]) >= cutoff
     }
-    by_key = {ce._key(n): n for n in names}
     assert snap["per_model_effort"], "the reader found no model with levels"
     for name, levels in snap["per_model_effort"].items():
         # A model the catalog lacks keeps its page's title; one it has is
         # keyed by the catalog's spelling, which build_catalog matches on.
-        assert by_key.get(ce._key(name), name) == name, name
+        if ce._key(name) not in new:
+            assert by_key.get(ce._key(name), name) == name, name
         assert levels == sorted(set(levels), key=order.index), name
     assert {"Grok 4.7", "GPT-6.2 Sol"} <= set(snap["per_model_effort"])
     for name, default in snap["default_effort"].items():

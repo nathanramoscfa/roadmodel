@@ -51,12 +51,17 @@ def _only(tier: str, monthly: int) -> str:
 
 def test_cursor_carries_the_levels_and_defaults_grok_build_lists() -> None:
     cursor = METHODS["cursor"]
-    names = {m["id"]: m["name"] for m in CATALOG["models"]}
+    # Cursor's page writes "Claude Opus 5.6" for the catalog's "Opus 5.6":
+    # match names the way build_catalog does.
+    key = build_catalog._name_key
+    names = {m["id"]: key(m["name"]) for m in CATALOG["models"]}
+    levels_by_name = {key(n): v for n, v in SNAPSHOT["per_model_effort"].items()}
+    defaults_by_name = {key(n): v for n, v in SNAPSHOT["default_effort"].items()}
     assert cursor["effort_levels_by_model"]
     for model_id, levels in cursor["effort_levels_by_model"].items():
-        assert levels == SNAPSHOT["per_model_effort"][names[model_id]], model_id
+        assert levels == levels_by_name[names[model_id]], model_id
     for model_id, default in cursor["default_effort_by_model"].items():
-        assert default == SNAPSHOT["default_effort"][names[model_id]], model_id
+        assert default == defaults_by_name[names[model_id]], model_id
     # A model whose page lists no levels gets no dial on Cursor.
     assert "composer-2.5" in cursor["supports_models"]
     assert "composer-2.5" not in cursor["effort_levels_by_model"]
