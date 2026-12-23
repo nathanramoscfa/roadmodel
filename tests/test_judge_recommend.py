@@ -22,8 +22,6 @@ from typing import Any
 import pytest
 import yaml
 
-from roadmodel.series import series
-
 REPO = Path(__file__).resolve().parent.parent
 
 
@@ -337,6 +335,8 @@ def test_the_fact_sheet_shows_the_estimates_the_scorer_ranks_on(
     # 2026-12-13 (#1795): AA had not measured GPT-6.3 Astra, the scorer picked
     # it on roadmodel's estimate, and the sheet gave the judge its letter alone
     # (65*, beside a measured 87), so the judge rejected every such pick.
+    from roadmodel.series import series
+
     scoring = jr.scoring
     picked = next(
         r.candidate for r in world["table"]["coding/high"].rungs.values() if r.point.aa_index
