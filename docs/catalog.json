@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-23T18:32:10Z",
+  "generated_at_utc": "2026-12-23T19:35:08Z",
   "source_doc_sha256": {
-    "model-selector.txt": "99907f58d5c98789271f0ec7d20fbe6975b5bc58c7096ff8fe13bbc457f0273f",
+    "model-selector.txt": "2ee16d7c926f978ad6a17aec515f7073b72031c4380cb89e9005728535a66aa1",
     "model-tier-cost-scale.md": "49419b7e880e86f84fb398648076ead733c1069c7921106c0005429cffdcdac7"
   },
   "models": [
@@ -80,13 +80,13 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 168.3 (max); LMArena WebDev 1820; LMArena Agent 28.9; GPQA Diamond 94.1%; SimpleQA Verified 72.2%",
       "pricing_notes": "Requires Max Mode on legacy request-based plans; Fast mode (`claude-opus-5-5-fast`) requires Max Mode on legacy request-based plans; 20% cheaper than Claude Opus 5 on input and output; Prompt-cache reads are $0.20/M (0.05x input), down from 0.10x input on Claude Opus 5; Regional and US-only endpoints are priced 10% higher ($4.40/M input, $22/M output); Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)",
-      "best_for": "Frontier-class coding, agentic work and long context, plus strong planning, multimodal input and knowledge, with fast output, at a very high price. Its Epoch Capabilities Index of 168.3 ranks 7th of 25 measured models.",
-      "superseded_by": null,
-      "superseded_on": null,
+      "best_for": "Frontier-class coding, agentic work and long context, plus strong planning, multimodal input and knowledge, with fast output, at a very high price. Its Epoch Capabilities Index of 168.3 ranks 7th of 25 measured models. Superseded by Opus 5.6.",
+      "superseded_by": "claude-opus-5-6",
+      "superseded_on": "2026-12-23",
       "shutdown_on": null,
       "added_on": null,
       "always_thinks": true,
-      "retires_on": null
+      "retires_on": "2027-01-06"
     },
     {
       "id": "claude-opus-5-6",
@@ -134,13 +134,13 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 165.9 (max); LMArena WebDev 1771; LMArena Agent 19.5; GPQA Diamond 95.6%; SimpleQA Verified 46.5%",
       "pricing_notes": "Requires Max Mode on legacy request-based plans; Same per-token rates as Claude Sonnet 5; US-only endpoints are priced 10% higher ($2.20/M input, $11/M output); Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge)",
-      "best_for": "Strong coding, planning, agentic work, multimodal input, long context and knowledge, with fast output, at a low price. Its Epoch Capabilities Index of 165.9 ranks 9th of 25 measured models.",
-      "superseded_by": null,
-      "superseded_on": null,
+      "best_for": "Strong coding, planning, agentic work, multimodal input, long context and knowledge, with fast output, at a low price. Its Epoch Capabilities Index of 165.9 ranks 9th of 25 measured models. Superseded by Sonnet 5.6.",
+      "superseded_by": "claude-sonnet-5-6",
+      "superseded_on": "2026-12-23",
       "shutdown_on": null,
       "added_on": null,
       "always_thinks": true,
-      "retires_on": null
+      "retires_on": "2027-01-06"
     },
     {
       "id": "claude-sonnet-5-6",
@@ -895,7 +895,9 @@
         "claude-fable-5.2",
         "claude-haiku-5-5",
         "claude-opus-5-5",
-        "claude-sonnet-5-5"
+        "claude-opus-5-6",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-6"
       ],
       "exposes_max_mode": "no",
       "exposes_thinking": "yes",
@@ -930,7 +932,21 @@
           "xhigh",
           "max"
         ],
+        "claude-opus-5-6": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
         "claude-sonnet-5-5": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "claude-sonnet-5-6": [
           "low",
           "medium",
           "high",
@@ -942,7 +958,9 @@
         "claude-fable-5.2": "medium",
         "claude-haiku-5-5": "medium",
         "claude-opus-5-5": "medium",
-        "claude-sonnet-5-5": "medium"
+        "claude-opus-5-6": "medium",
+        "claude-sonnet-5-5": "medium",
+        "claude-sonnet-5-6": "medium"
       }
     },
     {
@@ -956,7 +974,9 @@
         "claude-fable-5.2",
         "claude-haiku-5-5",
         "claude-opus-5-5",
-        "claude-sonnet-5-5"
+        "claude-opus-5-6",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-6"
       ],
       "exposes_max_mode": "no",
       "exposes_thinking": "yes",
