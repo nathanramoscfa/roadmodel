@@ -168,6 +168,18 @@
       "temperature": null,
       "menu": null,
       "notes": "Added 2026-12-21 by scripts/engine_candidates.py (current medium-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
+    },
+    {
+      "hint": "anthropic-claude-sonnet-5-6",
+      "catalog_id": "claude-sonnet-5-6",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-6",
+      "thinking_budget": 0,
+      "max_output_tokens": 4096,
+      "ladder_max_output_tokens": 8192,
+      "temperature": null,
+      "menu": null,
+      "notes": "Added 2026-12-23 by scripts/engine_candidates.py (current low-cost model). Off the menu until scripts/eval_recommend_engines.py passes it."
     }
   ]
 }
