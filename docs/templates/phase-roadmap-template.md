@@ -67,7 +67,7 @@ STYLE RULES (the AI MUST follow)
     the next step in a fresh conversation), Deploys line
     (`**Deploys:**` — the surface and environment the step's
     merge reaches, or `nothing beyond merge`; see the Overview
-    "Deploy-and-verify rule"), Settings
+    "Deploy-and-verify rule"), Suggested line, Settings
     table, When to run, Suggested command, Model rationale
     paragraph, XML <task> prompt (which
     MUST carry a <security> block alongside its <lifecycle>
@@ -133,6 +133,17 @@ STYLE RULES (the AI MUST follow)
     a dial the table does not carry — no effort level for
     a Cursor model whose Grok Build page lists none, no
     thinking toggle for Cursor or Codex.
+  - Directly above every Settings table, on a line of its own,
+    write your one overall recommendation for the step:
+    `**Suggested:** <model> · <level> on <platform> (<column>
+    <rank>)`, e.g. `**Suggested:** Opus 5.5 · XHigh on Claude
+    Code (Quality Pick)`. It is the option that fits the step
+    best on its merits alone, the one the Model rationale
+    explains, copied from that option's cells in the ladder.
+    Leave out the level where the ladder shows `—`. The
+    operator may pick any other option from the table. A
+    single-column table has no columns or ranks: name its
+    model, level and platform and stop there.
   - After Conversation in the ladder or single-column table,
     add **When to run:** and one **Suggested command** before
     the rationale. Use Execution Order and the parent roadmap's
@@ -813,7 +824,10 @@ that owns it.}}
      operator picks the option (roadmodel 0.2.106 on). Paste
      the ladder exactly as `roadmodel ladder --category <c>
      --complexity <x> [--novel]` prints it for the step's
-     classification (MCP tool: `roadmap_settings`).
+     classification (MCP tool: `roadmap_settings`). The
+     command prints the options only. The Suggested line
+     above them is yours to write: which option you
+     recommend overall for this step.
      Layout (roadmodel 0.2.95 on): one table whose columns
      are Cost, Balanced and Quality. Each rank — **Pick**, **Runner‑up**,
      **Backup** — names the first of its rows from a column of
@@ -950,6 +964,8 @@ classification, pasted as printed. The three table shapes
 after it are the fallback where roadmodel cannot be
 reached}}):
 
+**Suggested:** {{Model}} · {{Level}} on {{Platform}} ({{Cost, Balanced or Quality}} {{Pick, Runner-up or Backup}})
+
 |               |          | Cost                  | Balanced              | Quality               |
 | ------------- | -------- | --------------------- | --------------------- | --------------------- |
 | **Pick**      | Model    | **{{Model}}**         | **{{Model}}**         | **{{Model}}**         |
@@ -1032,7 +1048,8 @@ With the ladder: the classification it was printed for
 (PRIMARY and SECONDARY category, complexity, novel or not)
 and why; then, on the step's merits alone, the option that
 fits it best (`On the step alone, the Balanced Pick fits
-best: …`) and what the other columns trade against it. The
+best: …`), the same option the **Suggested:** line names,
+and what the other columns trade against it. The
 operator picks the option, so never say which column runs,
 and never cite the Budget priority, a usage pool's state or
 which subscription has slack, nor follow a user-context rule
@@ -1420,6 +1437,8 @@ printed. Where roadmodel cannot be
 reached, the single-column variant that matches PLATFORM,
 carrying ONLY the rows that platform's panel exposes.}}
 
+**Suggested:** {{Model}} · {{Level}} on {{Platform}} ({{Cost, Balanced or Quality}} {{Pick, Runner-up or Backup}})
+
 |               |          | Cost                  | Balanced              | Quality               |
 | ------------- | -------- | --------------------- | --------------------- | --------------------- |
 | **Pick**      | Model    | **{{Model}}**         | **{{Model}}**         | **{{Model}}**         |
@@ -1578,6 +1597,8 @@ on merge.
 this step's classification, pasted as printed; where
 roadmodel cannot be reached, the
 single-column variant that matches PLATFORM.}}
+
+**Suggested:** {{Model}} · {{Level}} on {{Platform}} ({{Cost, Balanced or Quality}} {{Pick, Runner-up or Backup}})
 
 |               |          | Cost                  | Balanced              | Quality               |
 | ------------- | -------- | --------------------- | --------------------- | --------------------- |
@@ -2093,8 +2114,8 @@ corresponding row below.
 ## Summary Table
 
 <!-- One row per step and per verification check. Model is the
-     model of the option the step's Model rationale names as
-     its best fit (with a single-column Settings table, its
+     model of the option the step's **Suggested:** line
+     names (with a single-column Settings table, its
      Model); the operator still picks the option. The step's own
      Settings table carries the platform, the dials, the other
      ranks and the other two columns, so this table need not.
@@ -2135,7 +2156,7 @@ output format for ease of audit by a roadmodel script.
 Include this section if your project has a roadmodel
 audit tool that consumes the text format. Skip it if not.
 With ladder Settings tables, each block restates the option
-the step's Model rationale names as its best fit.
+the step's **Suggested:** line names.
 -->
 
 <!-- These blocks follow OUTPUT CONTRACT VERSION 2 of

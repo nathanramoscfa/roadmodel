@@ -211,6 +211,19 @@ complexity, novel or not; its Model rationale names them), then:
   layout and rationale fix, not a new pick: no `Settings updated` line.
   A Complete or In progress step keeps its Runs paragraph and rationale
   as the record of what ran or is running.
+- **The Suggested line.** Directly above every table of a step that has
+  not started, and of a phase not yet written, stands the one option its
+  rationale names as the best fit: `**Suggested:** <model> · <level> on
+  <platform> (<column> <rank>)`, copied from that option's cells
+  (`**Suggested:** Opus 5.5 · XHigh on Claude Code (Quality Pick)`).
+  Above a single-column table it names that table's model, level and
+  platform, with no column. `roadmodel rerank` below writes the line
+  wherever the rationale says which option fits best, and keeps it equal
+  to its cell when the ranks change. Where it prints `no suggestion`,
+  choose the best fit from the step yourself, write the line, and say why
+  in the rationale. The line and the rationale always name the same
+  option. Adding the line is no new pick: no `Settings updated` line. A
+  Complete or In progress step, and a written phase, get none.
 - Every single-column table carries a `Backup` row directly under `Model`, each cell
   a backup with its own platform and dial
   (`GPT-6.1 Sol — Codex · Intelligence Medium`), or `None`. A table
@@ -261,7 +274,7 @@ complexity, novel or not; its Model rationale names them), then:
   with its `> Ran` and `> Settings updated` lines beneath it, except the
   `&nbsp;`-indent display fix above.
 - Keep the step's selection block in the Model selection blocks equal
-  to the option its Model rationale names as the best fit (its `BACKUP:`
+  to the option its **Suggested:** line names (its `BACKUP:`
   line to that column's Backup), and its Summary Table row's Model to
   that option's model.
 - The Summary Table (roadmodel 0.2.93 on) has four columns: Step /
@@ -273,7 +286,7 @@ complexity, novel or not; its Model rationale names them), then:
   and change no Status — a layout fix in every row, a Complete step's
   included, with no `Settings updated` line.
 - If it matches, leave the step as it is apart from the Runs paragraph,
-  rationale and suggested command fixes in this section.
+  Suggested line, rationale and suggested command fixes in this section.
 - **Never touch a step that reads `Complete`.** Its settings are the
   record of what ran. Only the Summary Table's column fix reaches it,
   because it changes no value.
@@ -313,8 +326,8 @@ the option, as for a step.
   beneath it.
 - A table that matches ⇒ keep the picks, except that a ladder
   written before roadmodel 0.2.93 becomes the ranked ladder.
-  Apply the same layout, Runs paragraph, rationale and suggested
-  command fixes as for steps.
+  Apply the same layout, Runs paragraph, Suggested line, rationale and
+  suggested command fixes as for steps.
 - **Never add, re-pick or rewrite the table of a phase whose roadmap
   exists.** Its table, or the lack of one, is the record of what wrote
   that roadmap, layout included.

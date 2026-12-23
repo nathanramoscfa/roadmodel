@@ -83,7 +83,8 @@ ladder a step with that classification would carry: `roadmodel ladder`, or
 the `roadmap_settings` MCP tool, computed in code with no model call. It
 replies with:
 
-- the best fit on the prompt's merits, as `model · level on platform`;
+- **Suggested:** the one option it recommends overall, on the prompt's
+  merits, as `model · level on platform`;
 - the Cost / Balanced / Quality table, each column ranked Pick,
   Runner-up and Backup;
 - why: the classification, and what the other columns trade;

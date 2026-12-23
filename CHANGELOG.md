@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Every recommendation now leads with one suggested model.** A line above
+  each Settings table names the option its writer recommends overall:
+  `**Suggested:** Opus 5.5 · XHigh on Claude Code (Quality Pick)`. The table
+  is unchanged, for when you disagree. Phase and project roadmaps carry the
+  line on every step and phase, and `/roadmodel-recommend` opens with it in
+  place of **Best fit:**. `roadmodel rerank` adds it to steps not yet started
+  and phases not yet written where the rationale already says which option
+  fits best, keeps it equal to its table cell when the ranks change, and
+  lists the ladders that still need one. `/roadmap-refresh` fills those in.
+  `roadmodel ladder` and its JSON are unchanged.
+
 ## [0.2.137] — 2026-12-22
 
 - Roadmap Markdown now includes **When to run:** and a **Suggested

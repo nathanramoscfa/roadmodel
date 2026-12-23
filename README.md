@@ -66,7 +66,9 @@ What the loop guarantees, independent of the project:
   keys — by the AI already open in your editor, at $0 marginal cost.
   Each phase also names the model and effort that write its roadmap,
   picked quality first, and `/roadmap-phase` checks the session
-  against them. Below each table, **When to run:** lists prerequisites
+  against them. Above each table, **Suggested:** names the one option
+  the roadmap recommends overall; the table is there when you
+  disagree. Below it, **When to run:** lists prerequisites
   and parallel work. The **Suggested command** includes `--worktree`
   for steps you can run in parallel, each in its own chat.
 - **"Done" means done.** A step ends with "Step N is complete. You
@@ -95,8 +97,8 @@ roadmap starts from what exists.
 **A model for any prompt.** Work that is not a roadmap step gets the same
 Settings table. Open a new chat, put `/roadmodel-recommend` on the first line
 and your prompt below it. The agent classifies the prompt, shows the ladder a
-step of that classification would carry, names the best fit and how to switch
-to it in the agent you are using, and starts nothing: reply `go` to run the
+step of that classification would carry, suggests one option overall and how to
+switch to it in the agent you are using, and starts nothing: reply `go` to run the
 prompt there, or paste it into a new chat on the settings you picked.
 
 Setup is once per machine (`/roadmodel-upgrade` keeps every project's

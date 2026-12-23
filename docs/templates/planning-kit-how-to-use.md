@@ -85,6 +85,9 @@ reasoning rung — because a phase roadmap fixes every step after it. The
 operator picks the option; `prompts/phase-roadmap.md` checks the session is
 one of them before it writes anything.
 
+Above each table, **Suggested:** names the one option the roadmap's writer
+recommends overall. Run that, or pick another option from the table.
+
 Each table has a **When to run:** note and a **Suggested command**.
 Check the named prerequisites first. `/roadmap-phase 2` writes a plan.
 `/roadmap-step 2 4` executes a step. For steps explicitly drawn in

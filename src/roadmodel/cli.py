@@ -778,6 +778,11 @@ def rerank_command(
     Backup changes gains a `> Settings updated` line beneath it. Complete and
     In progress steps, and written phases, keep their ladder; a ladder whose
     classification stays unclear is reported and left as it is.
+
+    The Suggested line above each of those tables is kept equal to the column
+    and rank it names. A ladder without one gets it from the option its
+    rationale says fits best; one whose rationale names none is reported, for
+    whoever reads the step to choose.
     """
     import datetime as _dt
     from collections import Counter
@@ -819,6 +824,7 @@ def rerank_command(
     today = _dt.date.today().isoformat()
     pending = 0
     unresolved: list[str] = []
+    unsuggested: list[str] = []
     for path in paths:
         text = path.read_text(encoding="utf-8")
         lines = text.split("\n")
@@ -869,8 +875,23 @@ def rerank_command(
                 md = md.replace(
                     "**Conversation:** New", f"**Conversation:** {block.conversation}", 1
                 )
-            if md == "\n".join(lines[block.start : block.end]):
+            now = "\n".join(lines[block.start : block.end])
+            # The Suggested line above the table names a column and a rank:
+            # it moves with the cell it names, never to another one.
+            start, above = block.start, ""
+            if block.suggested is None:
+                unsuggested.append(f"{path}: {block.section or 'ladder'}")
+            else:
+                line = scoring.suggested_line(got, *block.suggested)
+                if block.suggested_at is None or lines[block.suggested_at] != line:
+                    counts["suggested"] += 1
+                    above = f"{line}\n\n"
+                    if block.suggested_at is not None:
+                        start = block.suggested_at
+            if md == now:
                 counts["unchanged"] += 1
+                if above:
+                    replacements[start] = (block.end, above + now)
                 continue
             # The line says what changed, never why: a release can move a
             # ladder for any reason (0.2.97 makers, 0.2.107 measured prices).
@@ -891,7 +912,7 @@ def rerank_command(
                     f"\n\n> Settings updated {today} (rerank, roadmodel "
                     f"{__version__}): {'; '.join(was)}."
                 )
-            replacements[block.start] = (block.end, md)
+            replacements[start] = (block.end, above + md)
             counts["reranked"] += 1
         if replacements and not check:
             path.write_text(ladder_layout.replace_ladders(text, replacements), encoding="utf-8")
@@ -900,9 +921,12 @@ def rerank_command(
             click.echo(
                 f"{path}: {counts['reranked']} re-ranked, {counts['unchanged']} unchanged, "
                 f"{counts['kept']} kept, {counts['unresolved']} unresolved"
+                + (f", {counts['suggested']} Suggested written" if counts["suggested"] else "")
             )
     for line in unresolved:
         click.echo(f"  unresolved {line}; pass --hint or run /roadmap-refresh")
+    for line in unsuggested:
+        click.echo(f"  no suggestion {line}; choose its best fit and write **Suggested:** above it")
     if check and pending:
         raise SystemExit(1)
 

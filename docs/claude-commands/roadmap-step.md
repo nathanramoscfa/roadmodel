@@ -118,7 +118,9 @@ the operator opened is the option they chose. Never choose a column for
 them, never move them off the option they opened, and never read the
 Usage-pool status table or the Budget priority to decide anything here:
 the operator tracks their own headroom, and pool states are
-informational.
+informational. The **Suggested:** line above a ladder is the roadmap's
+overall recommendation, not a requirement: a session on any other option
+of the ladder continues without a word about it.
 
 Print one line: `Step {{STEP}} requires: Model <M> · Platform <P> ·
 <the dials the table carries, e.g. Effort <E>[ · Thinking <T>], or
@@ -222,7 +224,8 @@ match named where the level could not be read. It records the
 operator's choice and gives no reason for it. When what ran is in none of
 its cells, or the table has a single column, and the model or effort you
 proceed with differs from the table, the step's own PR rewrites its
-Settings table to match (§5), with one line beneath it:
+Settings table to match (§5), and the **Suggested:** line above it if it
+has one, with one line beneath it:
 `> Settings updated <YYYY-MM-DD>: was <old model> · <old effort>. <why>.`
 The roadmap on `main` is the ledger, so it must say what actually ran.
 Never rewrite the table of a step that reads `Complete`: that is history.

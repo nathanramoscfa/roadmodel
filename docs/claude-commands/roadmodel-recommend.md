@@ -60,7 +60,9 @@ them, then stop. Never write a ladder by hand.
 
 Reply with these five parts, in this order, and nothing else:
 
-1. `**Best fit:** <model> · <level> on <platform> (<column> <rank>).`
+1. `**Suggested:** <model> · <level> on <platform> (<column> <rank>)`
+   This is your one overall recommendation, the best fit for the
+   prompt. The table under it is for an operator who disagrees.
    Name every option by its column and rank as the table does
    (`Quality Pick`, `Cost Runner-up`, `Balanced Backup`). Choose it on
    the prompt's merits alone, never on a usage pool's state, a Budget
@@ -69,7 +71,7 @@ Reply with these five parts, in this order, and nothing else:
 2. The ladder table and the note line under it, exactly as printed.
    Leave out its `**Conversation:**` line; part 5 covers it.
 3. `**Why:**` the classification (PRIMARY, any SECONDARY, complexity,
-   novel or not) and why, then why the best fit suits this prompt and
+   novel or not) and why, then why the suggested option suits this prompt and
    what the other columns trade against it. Four sentences at most.
 4. `**Here in <this agent>:**` each option of the ladder whose Platform
    is the agent you are running in, with its column and rank and how to

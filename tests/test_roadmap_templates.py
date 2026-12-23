@@ -422,6 +422,10 @@ def test_recommend_command_asks_for_the_ladder_a_roadmap_shows() -> None:
     assert text.count("$ARGUMENTS") == 1
     assert "never on a usage pool's state" in flat
     assert "do not carry out the prompt" in flat and "next message is `go`" in flat
+    # The answer opens with the one overall recommendation (2026-12-23).
+    answer = text.split("## 3. Answer", 1)[1]
+    assert re.search(r"^1\. `\*\*Suggested:\*\* <model> · <level> on <platform>", answer, re.M)
+    assert "Best fit:" not in text
 
 
 # A ladder table's row labels (roadmodel 0.2.95 on): each rank a bold group
@@ -716,6 +720,35 @@ def _check_suggestion(block: str, command: str) -> None:
         < block.index("**Suggested command**")
     )
     assert f"**Suggested command**\n\n`{command}`\n" in block
+
+
+# The line above every table: one overall recommendation, by column and rank.
+SUGGESTED_FORMAT = "`**Suggested:** <model> · <level> on <platform> (<column> <rank>)`"
+
+
+def test_every_ladder_stands_under_one_suggested_line() -> None:
+    """2026-12-23: the operator wants the AI's one overall recommendation with
+    every table, and the table for when they disagree. The line stands
+    directly above it and names the option by its column and rank."""
+    for path in (PHASE, PROJECT):
+        lines = path.read_text().splitlines()
+        heads = [i for i, ln in enumerate(lines) if re.match(r"^\|\s*\|\s*\|\s*Cost\b", ln)]
+        assert len(heads) == 3, path.name
+        for i in heads:
+            assert lines[i - 1] == "" and lines[i - 2].startswith("**Suggested:** "), path.name
+            assert " · " in lines[i - 2] and " on " in lines[i - 2], path.name
+
+
+def test_every_writer_of_settings_is_told_to_suggest_one_option() -> None:
+    for path in (PHASE, PROJECT, PROMPT_PHASE, PROMPT_PROJECT, REFRESH_COMMAND, RECOMMEND_COMMAND):
+        flat = re.sub(r"\s+", " ", path.read_text())
+        assert SUGGESTED_FORMAT in flat, path.name
+    refresh = re.sub(r"\s+", " ", REFRESH_COMMAND.read_text())
+    assert "The line and the rationale always name the same option" in refresh
+    assert "A Complete or In progress step, and a written phase, get none" in refresh
+    # It is advice: a session on another option of the ladder is never stopped.
+    step = re.sub(r"\s+", " ", STEP_COMMAND.read_text())
+    assert "overall recommendation, not a requirement" in step
 
 
 def test_each_step_suggests_its_own_command_before_the_rationale() -> None:
