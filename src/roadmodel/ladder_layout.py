@@ -25,6 +25,15 @@ a ladder only ever recommends it On, and every AA Index and price already
 assumes it, so /roadmap-step states the rule once instead. Since 2026-10-29
 the ladder names no column to run (its Runs paragraph is gone): the operator
 picks the option, and a pool's state never steers it.
+
+Since 2026-12-23 a line above the table gives the one option its writer
+recommends overall, on the work's merits; the table is there for an operator
+who disagrees:
+
+    **Suggested:** Opus 5.5 · XHigh on Claude Code (Quality Pick)
+
+Whoever classifies the work chooses it, so no code here does. It names a
+column and rank, so `roadmodel rerank` can keep it equal to the table's cell.
 """
 
 from __future__ import annotations
@@ -48,6 +57,7 @@ RUNS_MARK: Final[str] = "✓"
 STEP_MARK: Final[str] = "↓"
 # A figure estimated from the model's measured levels, not measured at this one.
 ESTIMATE_MARK: Final[str] = "≈"
+SUGGESTED: Final[str] = "**Suggested:**"
 WIDTH: Final[int] = 80
 NONE: Final[str] = "—"
 _SEP: Final[str] = " · "
@@ -113,6 +123,15 @@ def _cells(option: Option | None) -> list[str]:
         NONE if option.aa is None else option.aa,
         price_cell(option),
     ]
+
+
+def suggested_line(option: Option, tier: str, rank: str) -> str:
+    """The line above a ladder that names its writer's overall recommendation:
+    ``option``, which stands at ``rank`` (`pick`, `runner_up`, `backup`) of the
+    ``tier`` column. A surface with no dial has no level to name."""
+    level = "" if option.level == NONE else f"{_SEP}{option.level}"
+    label = next(name for name, key in RANKS if key == rank).replace("\u2011", "-")
+    return f"{SUGGESTED} {option.model}{level} on {option.platform} ({tier.capitalize()} {label})"
 
 
 def _grid(rows: list[list[str]]) -> list[str]:
@@ -546,13 +565,23 @@ _TABLE_RE: Final = re.compile(r"^\|\s*\|(?:\s*\|)?\s*Cost\b")
 _RANKED_FOR_RE: Final = re.compile(
     r"Ranked for ([a-z-]+), (low|medium|high) complexity(, novel)?\."
 )
+_CELL_NAME: Final[str] = "(Cost|Balanced|Quality) (Pick|Runner[-\u2011]up|Backup)"
+# The column and rank a Suggested line names, and the ones a Model rationale
+# written before it did (`the Quality Pick fits best: …`).
+_SUGGESTED_RE: Final = re.compile(rf"^\*\*Suggested:\*\* .*\({_CELL_NAME}\)\.?\s*$")
+_FITS_BEST_RE: Final = re.compile(rf"\bthe {_CELL_NAME} fits best\b")
 _SECTION_RE: Final = re.compile(r"^(?:## (Step \S+)|### (Phase [0-9A-Za-z.]+)|### (\S+))")
 
 
 @dataclass(frozen=True)
 class TableLadder:
     """A ladder table (0.2.95 on) in a roadmap, with the lines it spans: the
-    table, its note, its Conversation line and its Runs paragraph."""
+    table, its note, its Conversation line and its Runs paragraph.
+
+    ``suggested_at`` is the line of the Suggested line above it, None without
+    one. ``suggested`` is the column and rank that line names, else the ones
+    the rationale beneath the ladder says fit best; None when neither names
+    any."""
 
     start: int
     end: int
@@ -563,6 +592,34 @@ class TableLadder:
     ranks: tuple[tuple[str, ...], ...]
     ranked_for: tuple[str, str, bool] | None
     conversation: str | None
+    suggested_at: int | None = None
+    suggested: tuple[str, str] | None = None
+
+
+def _cell_named(match: re.Match[str] | None) -> tuple[str, str] | None:
+    """The column and rank key a Suggested line or a rationale names."""
+    if match is None:
+        return None
+    return match.group(1).lower(), _LIST_RANKS[match.group(2).replace("\u2011", "-")]
+
+
+def _suggestion(
+    lines: list[str], start: int, end: int
+) -> tuple[int | None, tuple[str, str] | None]:
+    """:class:`TableLadder`'s ``suggested_at`` and ``suggested`` for the ladder
+    spanning ``lines[start:end]``. The rationale is read up to the next
+    heading or ladder, joined, since its sentences wrap."""
+    k = start - 1
+    while k >= 0 and not lines[k].strip():
+        k -= 1
+    at = k if k >= 0 and lines[k].startswith(SUGGESTED) else None
+    named = None if at is None else _cell_named(_SUGGESTED_RE.match(lines[at]))
+    if named is None:
+        n = end
+        while n < len(lines) and not lines[n].startswith("#") and not _TABLE_RE.match(lines[n]):
+            n += 1
+        named = _cell_named(_FITS_BEST_RE.search(" ".join(" ".join(lines[end:n]).split())))
+    return at, named
 
 
 def _skip_blank(lines: list[str], i: int) -> int:
@@ -668,6 +725,7 @@ def table_ladders(
         pick = cells.get("Pick", {})
         picks = tuple(zip(pick.get("Model", []), pick.get("Level", []), strict=False))
         ranks = tuple(tuple(cells[r].get("Model", [])) for r in cells)
+        suggested_at, suggested = _suggestion(lines, i, end)
         out.append(
             TableLadder(
                 start=i,
@@ -681,6 +739,8 @@ def table_ladders(
                     (found.group(1), found.group(2), bool(found.group(3))) if found else None
                 ),
                 conversation=conv,
+                suggested_at=suggested_at,
+                suggested=suggested,
             )
         )
         i = end

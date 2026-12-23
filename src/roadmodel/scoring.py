@@ -3077,6 +3077,20 @@ def _layout_option(o: dict[str, Any] | None) -> _layout.Option | None:
     )
 
 
+def suggested_line(settings: dict[str, Any], tier: str, rank: str) -> str:
+    """The Suggested line (:func:`roadmodel.ladder_layout.suggested_line`)
+    naming ``rank`` of the ``tier`` column in ``settings``
+    (:func:`settings_ladder`); the column's Pick where that rank is empty."""
+    column = settings["columns"][tier]
+    ranked = None if rank == "pick" else _layout_option(column[rank])
+    if ranked is not None:
+        return _layout.suggested_line(ranked, tier, rank)
+    pick = _layout_option(column)
+    if pick is None:
+        raise ValueError(f"the ladder's {tier} column has no Pick")
+    return _layout.suggested_line(pick, tier, "pick")
+
+
 def _dial(c: Candidate, catalog: dict[str, Any]) -> list[str]:
     """The levels a ladder may set ``c`` at: its surface's own dial
     (:func:`native_levels`), else the levels the model's own API offers

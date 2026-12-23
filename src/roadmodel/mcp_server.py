@@ -122,7 +122,9 @@ brief is silent, read the project if you can; otherwise write "TBD" and the \
 question. Never invent a fact.
 3. For each step's Settings table, classify the step (category, complexity, \
 novel) and call this server's roadmap_settings tool. Paste its markdown as \
-returned. The operator picks the option, so name no column to run.
+returned. On a line above it, write your one overall recommendation for the \
+step: **Suggested:** <model> · <level> on <platform> (<column> <rank>). The \
+operator may pick any other option, so name no column to run.
 4. Save it as docs/roadmap/phase{number:02d}-roadmap.md, or where this project \
 keeps its roadmaps, unless the user asked for another place. Without file \
 access, reply with the whole document. It is long: write it in parts rather \
@@ -460,7 +462,9 @@ def create_app() -> Any:
         session that writes a phase roadmap: its Quality column runs at its
         deepest rung. ``budget`` is accepted for older callers and ignored.
         ``markdown`` is the ladder table to paste under the step (or phase);
-        same as `roadmodel ladder`.
+        same as `roadmodel ladder`. Above it, write the one option you
+        recommend overall on the work's merits, copied from its cells:
+        `**Suggested:** <model> · <level> on <platform> (<column> <rank>)`.
         """
         from roadmodel import scoring
 

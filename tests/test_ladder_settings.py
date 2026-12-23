@@ -963,6 +963,75 @@ def test_rerank_names_each_column_whose_pick_changed(
     assert "Balanced Pick was" not in after
 
 
+def _suggested(tier: str, rank: str) -> str:
+    return scoring.suggested_line(_settings(), tier, rank)
+
+
+def test_the_suggested_line_names_an_option_by_its_column_and_rank() -> None:
+    column = _settings()["columns"]["quality"]
+    assert _suggested("quality", "pick") == (
+        f"**Suggested:** {column['model']} · {column['level_cell']} on {column['platform']}"
+        " (Quality Pick)"
+    )
+    runner_up = column["runner_up"]
+    assert _suggested("quality", "runner_up").startswith(f"**Suggested:** {runner_up['model']} ·")
+    assert _suggested("quality", "runner_up").endswith("(Quality Runner-up)")
+    # A surface with no dial has no level to name, and an empty rank gives way
+    # to its column's Pick.
+    bare = ladder_layout.Option(model="Composer", platform="Cursor")
+    assert ladder_layout.suggested_line(bare, "cost", "backup") == (
+        "**Suggested:** Composer on Cursor (Cost Backup)"
+    )
+    settings = _settings()
+    settings["columns"]["cost"] = {**settings["columns"]["cost"], "backup": None}
+    assert scoring.suggested_line(settings, "cost", "backup") == _suggested("cost", "pick")
+
+
+def test_rerank_moves_the_suggested_line_with_the_cell_it_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The line keeps its column and rank and takes the model that stands
+    there now; a Complete step's line is the record of what it suggested."""
+    fresh = _settings()["markdown"]
+    old = "**Suggested:** Gone · Low on Nowhere (Quality Runner-up)"
+    ladder = f"{old}\n\n{_stale(fresh)}"
+    doc = _step(1, "Complete — PR #1", ladder) + "\n" + _step(2, "Not started", ladder)
+    result, after = _rerank(tmp_path, monkeypatch, doc)
+    assert result.exit_code == 0, result.output
+    assert "1 re-ranked, 0 unchanged, 1 kept, 0 unresolved, 1 Suggested written" in result.output
+    done, todo = after.split("## Step 2")
+    assert ladder in done
+    assert old not in todo and todo.count("**Suggested:**") == 1
+    assert f"\n\n{_suggested('quality', 'runner_up')}\n\n{fresh}\n" in todo
+    again, same = _rerank(tmp_path, monkeypatch, after, "--check")
+    assert again.exit_code == 0 and same == after, again.output
+
+
+def test_rerank_writes_the_suggested_line_its_rationale_already_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A roadmap written before the line says which option fits best only in
+    its rationale. Its line is written from there even where no rank changed;
+    a ladder whose rationale names none is listed, never guessed."""
+    fresh = _settings()["markdown"]
+    named = _step(2, "Not started", fresh).replace(
+        "kept.", "Medium planning. On the step alone, the\nBalanced Pick fits best: it is enough."
+    )
+    doc = named + "\n" + _step(3, "Not started", fresh)
+    checked, same = _rerank(tmp_path, monkeypatch, doc, "--check")
+    assert checked.exit_code == 1 and same == doc
+    result, after = _rerank(tmp_path, monkeypatch, doc)
+    assert result.exit_code == 0, result.output
+    assert "0 re-ranked, 2 unchanged, 0 kept, 0 unresolved, 1 Suggested written" in result.output
+    assert "phase09-roadmap.md: Step 3; choose its best fit" in result.output
+    assert "phase09-roadmap.md: Step 2; choose" not in result.output
+    line = _suggested("balanced", "pick")
+    assert after == doc.replace(fresh, f"{line}\n\n{fresh}", 1)
+    again, unmoved = _rerank(tmp_path, monkeypatch, after)
+    assert again.exit_code == 0 and unmoved == after
+    assert "Suggested written" not in again.output
+
+
 def test_rerank_infers_a_classification_from_the_picks_or_takes_a_hint(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
