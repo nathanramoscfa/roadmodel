@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.137] — 2026-12-22
+
 - Roadmap Markdown now includes **When to run:** and a **Suggested
   command** below each phase and step Settings table. The command
   includes `--worktree` for explicitly parallel steps. `/roadmap-refresh`
