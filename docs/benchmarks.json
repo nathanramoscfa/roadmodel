@@ -27,7 +27,7 @@
     "lmarena_vision": "2026-12-23",
     "lmarena_webdev": "2026-12-23"
   },
-  "model_count": 38,
+  "model_count": 40,
   "unmapped": [],
   "missing_entries": [],
   "mismatched": [],
@@ -137,6 +137,34 @@
         }
       }
     },
+    "claude-opus-5-6": {
+      "epoch_model": "Claude Opus 5.6",
+      "lmarena_names": {
+        "webdev": "Claude Opus 5.6 (High)",
+        "agent": "Claude Opus 5.6 (High)"
+      },
+      "creator": "Anthropic",
+      "release_date": "2026-12-21",
+      "effort": "max",
+      "evaluations": {
+        "eci": 174.7,
+        "eci_ci_low": 169.98,
+        "eci_ci_high": 180.18,
+        "gpqa_diamond": null,
+        "simpleqa_verified": 0.891,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": null,
+        "frontiermath_tier_4": null,
+        "mirrorcode": null,
+        "lmarena_text": null,
+        "lmarena_coding": null,
+        "lmarena_factuality": null,
+        "lmarena_webdev": 1852.9,
+        "lmarena_agent": 0.265,
+        "lmarena_vision": null
+      },
+      "effort_variants": {}
+    },
     "claude-sonnet-5-5": {
       "epoch_model": "Claude Sonnet 5.5",
       "lmarena_names": {
@@ -174,6 +202,33 @@
           }
         }
       }
+    },
+    "claude-sonnet-5-6": {
+      "epoch_model": "Claude Sonnet 5.6",
+      "lmarena_names": {
+        "agent": "Claude Sonnet 5.6 (Max)"
+      },
+      "creator": "Anthropic",
+      "release_date": "2026-12-21",
+      "effort": "max",
+      "evaluations": {
+        "eci": 168.94,
+        "eci_ci_low": 165.36,
+        "eci_ci_high": 172.79,
+        "gpqa_diamond": null,
+        "simpleqa_verified": 0.724,
+        "otis_mock_aime": 1.0,
+        "frontiermath_tiers_1_3": null,
+        "frontiermath_tier_4": null,
+        "mirrorcode": null,
+        "lmarena_text": null,
+        "lmarena_coding": null,
+        "lmarena_factuality": null,
+        "lmarena_webdev": null,
+        "lmarena_agent": 0.2412,
+        "lmarena_vision": null
+      },
+      "effort_variants": {}
     },
     "deepseek-flash": {
       "epoch_model": "DeepSeek V4.1 Flash 1017",

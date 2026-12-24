@@ -24,6 +24,10 @@
     "epoch": "Claude Opus 5.5",
     "lmarena": "Claude Opus 5.5"
   },
+  "claude-opus-5-6": {
+    "epoch": "Claude Opus 5.6",
+    "lmarena": "Claude Opus 5.6"
+  },
   "claude-sonnet-5": {
     "epoch": "Claude Sonnet 5",
     "lmarena": "Claude Sonnet 5"
@@ -31,6 +35,10 @@
   "claude-sonnet-5-5": {
     "epoch": "Claude Sonnet 5.5",
     "lmarena": "Claude Sonnet 5.5"
+  },
+  "claude-sonnet-5-6": {
+    "epoch": "Claude Sonnet 5.6",
+    "lmarena": "Claude Sonnet 5.6"
   },
   "composer-2.5": null,
   "deepseek-flash": {
