@@ -49,6 +49,19 @@
       "quality_pick_blended_per_1m": 8.02,
       "via": "service"
     },
+    "anthropic-claude-opus-5-6": {
+      "cached_share": 0.92,
+      "evaluated_on": "2026-12-24",
+      "healthy_ladder": 1.0,
+      "mean_cost_usd": 0.25195,
+      "mean_input_tokens": 300078,
+      "p50_latency_s": 6.3,
+      "parsed": 12,
+      "passed": 12,
+      "probes": 12,
+      "quality_pick_blended_per_1m": 14.02,
+      "via": "service"
+    },
     "anthropic-claude-sonnet-5-5": {
       "cached_share": 0.92,
       "evaluated_on": "2026-11-29",
@@ -258,5 +271,5 @@
       "via": "package"
     }
   },
-  "generated_at": "2026-12-23"
+  "generated_at": "2026-12-24"
 }
