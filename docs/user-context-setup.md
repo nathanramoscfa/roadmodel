@@ -165,10 +165,16 @@ and `X Subscription Ultra` for The X Subscription, all with provider
 Example row:
 
 ```
-| claude.ai Max | $200 | Anthropic | Opus / Sonnet / Haiku usage on
+| Claude Ultra | $200 | Anthropic | Opus / Sonnet / Haiku usage on
 claude.ai web, the Claude desktop apps, and Claude Code (CLI + IDE
-extension) under a shared monthly Max usage budget. |
+extension) under one shared weekly usage limit. |
 ```
+
+Anthropic's $200 plan has been called Ultra since 2026-10-30 (before
+that, Max 20x), and Max is the $100 plan. The table lists them as
+`claude.ai Max ($200)` and `claude.ai Max ($100)`. `Claude Ultra`,
+`Claude Max` and `claude.ai Max` all match, and the monthly price says
+which plan you hold.
 
 If you have no AI subscriptions, leave the table empty — the
 selector then defaults every recommendation to a per-token API path.

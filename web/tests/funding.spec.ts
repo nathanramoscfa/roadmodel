@@ -19,7 +19,7 @@ import {
 test("a held subscription that funds the model yields a $0 path", () => {
   const note = fundingNoteForModel("Claude Haiku 5.5", ["claude-max"], []);
   expect(note).toContain("$0 path");
-  expect(note).toContain("Claude Max");
+  expect(note).toContain("Claude Ultra");
   // The "($200)" disambiguator is stripped from the note.
   expect(note).not.toContain("($200)");
 });
@@ -80,7 +80,7 @@ const ANTHROPIC_API_ROW = {
 test("personalize: a held subscription marks the row $0 and funded", () => {
   const [row] = personalizeComparison([CLAUDE_CODE_ROW], ["claude-max"], []);
   expect(row.funded).toBe(true);
-  expect(row.your_cost).toBe("$0 · Claude Max");
+  expect(row.your_cost).toBe("$0 · Claude Ultra");
 });
 
 test("personalize: an enabled API provider shows a pay-per-token path", () => {
@@ -90,7 +90,7 @@ test("personalize: an enabled API provider shows a pay-per-token path", () => {
 });
 
 test("personalize: a path the user does not fund reads as not funded", () => {
-  // Holds Claude Max (funds claude-code) but not an Anthropic API key.
+  // Holds Claude Ultra (funds claude-code) but not an Anthropic API key.
   const [row] = personalizeComparison([ANTHROPIC_API_ROW], ["claude-max"], []);
   expect(row.funded).toBe(false);
   expect(row.your_cost).toBe("pay-per-token (not funded)");

@@ -129,7 +129,7 @@ test.describe("signed in with saved Settings", () => {
     best.settings.effort = top.aa_index_effort;
 
     await signInViaCallback(page);
-    await page.getByLabel(/Claude Max.*\$200\/mo/i).check();
+    await page.getByLabel(/Claude Ultra.*\$200\/mo/i).check();
     await page.getByRole("button", { name: /Save and continue/i }).click();
     await expect(page).toHaveURL("/");
 
@@ -162,7 +162,7 @@ test.describe("signed in with saved Settings", () => {
 
   test("before any answer the page draws the viewer's own frontier", async ({ page }) => {
     await signInViaCallback(page);
-    await page.getByLabel(/Claude Max.*\$200\/mo/i).check();
+    await page.getByLabel(/Claude Ultra.*\$200\/mo/i).check();
     await page.getByRole("button", { name: /Save and continue/i }).click();
     await expect(page).toHaveURL("/");
     await page.goto("/recommend");
@@ -193,7 +193,7 @@ test.describe("signed in with saved Settings", () => {
     expect(beaten, "a model in the pool off its frontier").toBeTruthy();
 
     await signInViaCallback(page);
-    await page.getByLabel(/Claude Max.*\$200\/mo/i).check();
+    await page.getByLabel(/Claude Ultra.*\$200\/mo/i).check();
     await page.getByLabel(/ChatGPT Pro.*\$200\/mo/i).check();
     await page.getByRole("button", { name: /Save and continue/i }).click();
     await expect(page).toHaveURL("/");

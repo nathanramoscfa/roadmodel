@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Claude Ultra is recognised.** Anthropic renamed its $200 Max plan to
+  Ultra on 2026-10-30, and Max is now the $100 plan. A user context that
+  says `Claude Ultra` or `Claude Max` matched no plan, so Claude Code was
+  priced per token for someone who pays a flat fee. Both names now match,
+  beside `claude.ai Max`, and the price tells the plans apart. The site
+  shows the current names; saved settings are unchanged.
 - **A benchmark row waiting for review no longer blocks the daily
   refresh.** When a new model's row was held, the part that shipped kept
   the old per-effort letters and index estimates beside the new numbers,

@@ -707,6 +707,18 @@ def test_unknown_platform_ids_are_reported_and_ignored_not_allow_nothing() -> No
     )
 
 
+def test_claude_ultra_rows_fund_and_bind_claude_code() -> None:
+    """A context written with the plan's name since 2026-10-30."""
+    text = _context(
+        subs="| Claude Ultra | $200 | Anthropic | Claude Code |",
+        pools="| Claude Ultra — weekly | 7 days | `tight` | Tue | |",
+    )
+    r = scoring.rank(scoring.Task("coding", "high"), text, catalog=CATALOG, benchmarks=BENCH)
+    opus = {c.model_id: c for c in r.candidates}["claude-opus-5"]
+    assert opus.platform_id == "claude-code"
+    assert opus.pool_state == "tight"
+
+
 def test_model_scoped_pool_row_applies_only_to_that_family() -> None:
     cat = json.loads(json.dumps(CATALOG))
     cat["models"].append(_model("claude-fable-5.1", "Fable 5.1", 10.0, 50.0, {"coding": "S"}))

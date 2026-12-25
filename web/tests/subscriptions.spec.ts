@@ -75,7 +75,7 @@ test("The X Subscription's plans fund cursor for Grok Build's own models only", 
 
 test("preserves the legacy ids for the original three tiers", () => {
   const byId = new Map(getSubscriptionOptions().map((o) => [o.id, o]));
-  expect(byId.get("claude-max")?.label).toBe("Claude Max ($200)");
+  expect(byId.get("claude-max")?.label).toBe("Claude Ultra");
   expect(byId.get("claude-max")?.provider).toBe("Anthropic");
   expect(byId.get("cursor-ultra")?.label).toBe("Cursor Ultra");
   expect(byId.get("chatgpt-pro")?.label).toBe("ChatGPT Pro ($200)");
@@ -92,8 +92,7 @@ test("cleans 'claude.ai Max' labels to 'Claude Max' and slugs the rest", () => {
 
 test("carries the structured monthly_usd price through to the options", () => {
   const byId = new Map(getSubscriptionOptions().map((o) => [o.id, o]));
-  // Both duplicate-name "Claude Max" tiers carry their distinct price (the
-  // basis for the price column that disambiguates them in the UI).
+  // Claude Ultra (saved as "claude-max") and Claude Max carry their own price.
   expect(byId.get("claude-max")?.monthly_usd).toBe(200);
   expect(byId.get("anthropic-claude-max-100")?.monthly_usd).toBe(100);
   // A unique-name tier carries its price too.
@@ -121,8 +120,7 @@ test("SUBSCRIPTION_IDS matches the derived options and funds map to surfaces", (
   expect(fundedSurfacesForSubscription("nonexistent-id")).toEqual([]);
 });
 
-// #446: three rows read "ChatGPT Pro" (and two "Claude Max", two "Google AI
-// Ultra") once the "($NNN)" disambiguator was stripped; only the price column
+// #446: three rows read "ChatGPT Pro" (and two "Google AI Ultra") once the "($NNN)" disambiguator was stripped; only the price column
 // told them apart. A name keeps its price where a sibling shares it.
 test("picker names stay unique within each provider", () => {
   const opts = getSubscriptionOptions();
@@ -133,7 +131,8 @@ test("picker names stay unique within each provider", () => {
   }
   const byId = new Map(opts.map((o) => [o.id, o.name]));
   expect(byId.get("chatgpt-pro")).toBe("ChatGPT Pro ($200)");
-  expect(byId.get("claude-max")).toBe("Claude Max ($200)");
+  expect(byId.get("claude-max")).toBe("Claude Ultra");
+  expect(byId.get("anthropic-claude-max-100")).toBe("Claude Max");
   // A unique name loses the disambiguator it does not need.
   expect(opts.find((o) => o.label === "ChatGPT Plus")?.name).toBe("ChatGPT Plus");
 });

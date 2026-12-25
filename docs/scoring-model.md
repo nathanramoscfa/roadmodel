@@ -82,7 +82,7 @@ the plan (`Copilot Pro does not include it`) when the held plan leaves the
 model out and nothing else funds it.
 
 A pool row matches a subscription when the row's name contains the tier's
-name minus its price tag (`claude.ai Max — weekly` ↔ `claude.ai Max ($200)`),
+name minus its price tag (`claude.ai Max — weekly` or `Claude Ultra — weekly` ↔ `claude.ai Max ($200)`),
 or names the provider together with a plan word (`Anthropic Max weekly`); a
 bare provider mention (an "Anthropic API budget" row) does not attach. A row
 that names a model family (`… Fable 50% sub-cap`) applies only to that

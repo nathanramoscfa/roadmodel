@@ -97,8 +97,8 @@ def test_lists_held_subscription_with_funded_surfaces() -> None:
     assert text is not None
     assert "## Active subscriptions" in text
     # Price disambiguator stripped to match the web Settings picker.
-    assert "Claude Max" in text
-    assert "Claude Max ($200)" not in text
+    assert "Claude Ultra" in text
+    assert "claude.ai Max" not in text
     # Funded surfaces appear by display name + id.
     assert "Claude Code (`claude-code`)" in text
     assert "claude.ai web / desktop (`claude-web`)" in text
@@ -463,7 +463,7 @@ def test_from_request_builds_against_real_catalog(monkeypatch: pytest.MonkeyPatc
         {"subscriptions": ["claude-max"], "api_providers": ["deepseek"]}
     )
     assert text is not None
-    assert "Claude Max" in text
+    assert "Claude Ultra" in text
     assert "claude-code" in text
     assert "DeepSeek" in text
 

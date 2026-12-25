@@ -272,6 +272,29 @@ def test_active_tier_matches_a_price_the_operator_rounded() -> None:
     assert cost_module._match_active_tier(tiers, [("Google AI Pro", "google", 25.0)]) is None
 
 
+@pytest.mark.parametrize(
+    ("name", "monthly", "tier"),
+    [
+        ("Claude Ultra", 200.0, "claude.ai Max ($200)"),
+        ("Claude Max", 100.0, "claude.ai Max ($100)"),
+        ("claude.ai Max (20x)", 200.0, "claude.ai Max ($200)"),
+    ],
+)
+def test_claude_plans_match_by_old_and_new_names(name: str, monthly: float, tier: str) -> None:
+    """Anthropic renamed Max 20x to Ultra on 2026-10-30; the catalog keeps
+    the old keys, so either name must fund Claude Code."""
+    from roadmodel import cost as cost_module
+
+    tiers = [
+        {"provider": "Anthropic", "tier": "claude.ai Max ($100)", "monthly_usd": 100.0},
+        {"provider": "Anthropic", "tier": "claude.ai Max ($200)", "monthly_usd": 200.0},
+    ]
+    matched = cost_module._match_active_tier(tiers, [(name, "anthropic", monthly)])
+    assert matched is not None and matched["tier"] == tier
+    # Another maker's plan of the same word stays its own.
+    assert cost_module._match_active_tier(tiers, [("Copilot Max", "github", 100.0)]) is None
+
+
 def _staying_models() -> list[dict[str, object]]:
     """Catalog models with no leave date. Each test picks its examples here, so
     a retirement (Fable 5.1 and GPT-6.1 Sol left on 2026-12-01 and 12-03) never

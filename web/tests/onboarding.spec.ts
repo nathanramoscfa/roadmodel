@@ -38,7 +38,7 @@ test("save-and-continue persists prefs and surfaces budget priority", async ({
   page,
 }) => {
   await signInViaCallback(page);
-  await page.getByLabel(/Claude Max.*\$200\/mo/i).check();
+  await page.getByLabel(/Claude Ultra.*\$200\/mo/i).check();
   await page.getByLabel(/Cursor Ultra/i).check();
   await page.getByRole("radio", { name: /^Quality$/i }).check();
 
@@ -106,8 +106,8 @@ test("renders a consistent monthly price for every subscription tier", async ({
   // ...and tiers a vendor sells at several prices under one name keep their
   // price in the name, so no two rows of a provider read alike (#446): the
   // price column alone left three rows reading "ChatGPT Pro".
-  await expect(page.getByLabel(/Claude Max \(\$100\).*\$100\/mo/i)).toBeVisible();
-  await expect(page.getByLabel(/Claude Max \(\$200\).*\$200\/mo/i)).toBeVisible();
+  await expect(page.getByLabel(/Claude Max.*\$100\/mo/i)).toBeVisible();
+  await expect(page.getByLabel(/Claude Ultra.*\$200\/mo/i)).toBeVisible();
   await expect(page.getByLabel(/ChatGPT Pro \(\$500\).*\$500\/mo/i)).toBeVisible();
   // A name unique within its provider carries no parenthetical price.
   await expect(page.getByText(/(Cursor Ultra|Claude Pro|ChatGPT Plus) \(\$/)).toHaveCount(0);
@@ -146,7 +146,7 @@ test("forwards held subscriptions + enabled API providers to the recommender (Ph
 }) => {
   await signInViaCallback(page);
   // Declare a held subscription AND an enabled API provider.
-  await page.getByLabel(/Claude Max.*\$200\/mo/i).check();
+  await page.getByLabel(/Claude Ultra.*\$200\/mo/i).check();
   await page.getByLabel("DeepSeek").check();
   await page.getByRole("button", { name: /Save and continue/i }).click();
   await expect(page).toHaveURL("/");
@@ -168,7 +168,7 @@ test("forwards held subscriptions + enabled API providers to the recommender (Ph
   // echoes it back, proving subscriptions + api_providers reach the upstream
   // (where the real service builds the per-user user-context that biases model
   // SELECTION). The lowercase ids appear ONLY in the echo — the T2a edge note
-  // uses the display label "Claude Max", so matching "claude-max"/"deepseek"
+  // uses the display label "Claude Ultra", so matching "claude-max"/"deepseek"
   // specifically confirms the forwarded payload. The echo rides in the selected
   // pick's rationale, rendered in the detail panel beside the matrix.
   const why = page.getByRole("region", { name: /Why this model/i });
@@ -181,7 +181,7 @@ test("cost table is personalized to the signed-in user's funding (Phase 4.8 T3)"
   page,
 }) => {
   await signInViaCallback(page);
-  await page.getByLabel(/Claude Max.*\$200\/mo/i).check();
+  await page.getByLabel(/Claude Ultra.*\$200\/mo/i).check();
   // Opt into the low-risk restriction so cn is excluded and the mock returns
   // its deterministic western per-budget picks (cheap = Claude 4.5 Haiku),
   // keeping the cost-table assertions below unambiguous. This test is about
@@ -204,13 +204,13 @@ test("cost table is personalized to the signed-in user's funding (Phase 4.8 T3)"
   await expect(card.getByText(/Claude 4\.5 Haiku/i)).toBeVisible();
   // The cost table reflects THIS user's funding, not the bundled founder
   // context: the column is "Your cost" and the Claude Code row is $0 via the
-  // user's held Claude Max subscription. It renders in the selected pick's
+  // user's held Claude Ultra subscription. It renders in the selected pick's
   // detail panel (beside the matrix), so scope the table assertions to the page.
   await expect(
     page.getByRole("columnheader", { name: "Your cost" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("cell", { name: /\$0 · Claude Max/i }),
+    page.getByRole("cell", { name: /\$0 · Claude Ultra/i }),
   ).toBeVisible();
 });
 

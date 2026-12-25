@@ -1163,7 +1163,7 @@ def _pool_state_for(
     model_low = model_name.lower()
     worst, worst_notes = "headroom", ""
     for name, state, notes in pools:
-        low = name.lower()
+        low = _cost.catalog_plan_names(name.lower())
         tokens = set(re.split(r"[^a-z0-9.]+", low))
         by_stem = bool(stem) and stem in low
         by_provider = bool(provider) and provider in tokens and bool(tokens & _PLAN_WORDS)

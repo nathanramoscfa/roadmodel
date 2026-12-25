@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
 // Onboard first (subscriptions + budget), then settings must pre-fill them.
 async function onboardWith(page: import("@playwright/test").Page) {
   await signInViaCallback(page);
-  await page.getByLabel(/Claude Max.*\$200\/mo/i).check();
+  await page.getByLabel(/Claude Ultra.*\$200\/mo/i).check();
   await page.getByLabel(/Cursor Ultra/i).check();
   await page.getByLabel("DeepSeek").check();
   await page.getByRole("radio", { name: /^Quality$/i }).check();
@@ -37,7 +37,7 @@ test("/settings pre-fills the saved preferences", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: /^Settings$/i }),
   ).toBeVisible();
-  await expect(page.getByLabel(/Claude Max.*\$200\/mo/i)).toBeChecked();
+  await expect(page.getByLabel(/Claude Ultra.*\$200\/mo/i)).toBeChecked();
   await expect(page.getByLabel(/Cursor Ultra/i)).toBeChecked();
   await expect(page.getByLabel(/ChatGPT Pro.*\$200\/mo/i)).not.toBeChecked();
   // API-access selection (Phase 4.8) pre-fills too.
@@ -77,7 +77,7 @@ test("pinning a priority as default on /recommend persists and Settings reflects
   // Onboard with a subscription + Balanced so we can prove the default-emphasis
   // change is a true MERGE (it must not reset subscriptions to defaults).
   await signInViaCallback(page);
-  await page.getByLabel(/Claude Max.*\$200\/mo/i).check();
+  await page.getByLabel(/Claude Ultra.*\$200\/mo/i).check();
   await page.getByRole("radio", { name: /^Balanced$/i }).check();
   await page.getByRole("button", { name: /Save and continue/i }).click();
   await expect(page).toHaveURL("/");
@@ -127,7 +127,7 @@ test("pinning a priority as default on /recommend persists and Settings reflects
   // Settings reflects the change — no need to re-pick it there.
   await page.goto("/settings");
   await expect(page.getByRole("radio", { name: /^Quality$/i })).toBeChecked();
-  await expect(page.getByLabel(/Claude Max.*\$200\/mo/i)).toBeChecked();
+  await expect(page.getByLabel(/Claude Ultra.*\$200\/mo/i)).toBeChecked();
 });
 
 test("removing Cursor updates the table, frontier, filters and initial HTML together", async ({ page }) => {
