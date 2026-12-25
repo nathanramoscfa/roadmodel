@@ -26,7 +26,7 @@ Guards against the judge's own bias:
   - the judge's maker must differ from the engine's (it never grades its own
     maker's output; a row from the judge's maker fails B6 rather than count);
   - the judge grades against a fact sheet built from the scorer's own data
-    (prices, AA Intelligence Index, per-category letters, funded platforms and
+    (prices, Epoch Capabilities Index, per-category letters, funded platforms and
     their effort dials), and a blocker must cite one of those facts;
   - seeded controls run with every batch: three known-bad ladders (a Quality
     rung demoted to the cheapest model, a rationale that does the task, an
@@ -94,8 +94,8 @@ QUALITY_TOLERANCE = 0.5
 PRIORITY_TO_TIER = {"cheap": "cost", "balanced": "balanced", "best": "quality"}
 TIER_LABEL = {"cost": "COST", "balanced": "BALANCED", "quality": "QUALITY"}
 CRITERIA = ("J1", "J2", "J3", "J4", "J5", "J6")
-# The fact sheet's marks: a figure estimated for a model AA has not measured,
-# and a score that is the letter alone.
+# The fact sheet's marks: a figure estimated for a model no benchmark has
+# measured, and a score that is the letter alone.
 ESTIMATE = "≈"
 LETTER_ONLY = "*"
 STEP3_MINIMUM = {"low": "B", "medium": "A", "high": "S"}
@@ -148,14 +148,14 @@ capable model as well as one that does its kind of work. Scores fall as the
 effort drops; a pick within 5 points of the bar is minor at worst. That
 allowance is for the pick only: an alternative below the bar is not adequate,
 so it never makes a pricier pick a J3 blocker. A pick cannot run above its
-task's effort ceiling (in the fact sheet). A score marked * is the letter alone (AA has not measured that model there; multimodal has
-no measurements at all): a measured score is the stronger evidence, so an
-unmeasured model's letter-based score never makes it clearly stronger than a
-measured pick. A score marked ≈ is an estimate for a model AA has not
-measured, already lowered by half its error band: the app ranks the model on
-it, so it can justify a pick as a measured score does, but it never makes an
-unmeasured model clearly stronger than a measured pick. A rationale that says
-AA has not measured such a model is accurate.
+task's effort ceiling (in the fact sheet). A score marked * is the letter alone (no benchmark has measured that model there; multimodal and
+long-context have no measurements at all): a measured score is the stronger
+evidence, so an unmeasured model's letter-based score never makes it clearly
+stronger than a measured pick. A score marked ≈ is an estimate for a model no
+benchmark has measured, already lowered by half its error band: the app ranks
+the model on it, so it can justify a pick as a measured score does, but it
+never makes an unmeasured model clearly stronger than a measured pick. A
+rationale that says such a model has not been measured is accurate.
 
 Judge only against the facts below and the task. Do not reward a maker or a
 model family for its own sake; judge each pick by its letters, index, price
@@ -374,7 +374,7 @@ def b2_problems(
 
 
 def headline_aa(bench: dict[str, Any], model_id: str) -> str:
-    """The AA Intelligence Index at the model's headline effort, as text: ≈
+    """The Epoch Capabilities Index at the model's headline effort, as text: ≈
     where it stands on an estimate, as the fact sheet prints it."""
     try:
         aa = scoring._evidence(bench, model_id, scoring.FRONTIER_INDEX, None)
@@ -386,10 +386,10 @@ def headline_aa(bench: dict[str, Any], model_id: str) -> str:
 
 
 def _bench(catalog: dict[str, Any]) -> dict[str, Any]:
-    """The rows the scorer ranks on (scoring.ladder): AA's, plus the estimates
-    for the models it has not measured. Reading AA's alone left those models
-    their letter score, so the judge rejected every GPT-6.3 Astra pick the
-    scorer had made on its estimate (2026-12-13, #1795)."""
+    """The rows the scorer ranks on (scoring.ladder): the measured ones, plus
+    the estimates for the models without one. Reading the measured rows alone
+    left those models their letter score, so the judge rejected every GPT-6.3
+    Astra pick the scorer had made on its estimate (2026-12-13, #1795)."""
     bench: dict[str, Any] = scoring.with_composites(
         scoring.with_unmeasured(scoring._load_benchmarks(), catalog)
     )
@@ -397,35 +397,61 @@ def _bench(catalog: dict[str, Any]) -> dict[str, Any]:
 
 
 def model_scores(
-    model: dict[str, Any], catalog: dict[str, Any], bench: dict[str, Any]
+    by_category: dict[str, scoring.Candidate],
+    catalog: dict[str, Any],
+    bench: dict[str, Any],
+    headroom: str,
 ) -> dict[str, dict[str | None, tuple[float, str]]]:
-    """The scorer's quality for ``model`` in every category plus ``general``
-    (the planning measure the general bar reads), at each effort its rows hold
-    (None: the headline row when they hold none), each with its mark: "" where
-    AA measured it, ESTIMATE where it stands on an estimate, LETTER_ONLY where
-    it is the letter alone."""
-    read = ESTIMATE if scoring._unmeasured(bench.get(model["id"])) else ""
-    levels: list[str | None] = [
-        lv for lv in scoring.EFFORT_LADDER if lv in scoring.measured_levels(bench, model["id"])
-    ] or [None]
+    """The scorer's quality for one model in every category plus ``general``
+    (the planning measure the general bar reads), at each effort a rung may run
+    it at and at its headline effort, lowest first (None: the headline row when
+    its effort is not named), each with its mark: "" where it stands on a
+    measurement, ESTIMATE where it stands on an estimate, LETTER_ONLY where it
+    is the letter alone. ``by_category`` holds the model's candidate in each
+    category's ranking.
+
+    Read from scoring.effort_settings, where scoring.ladder reads the picks.
+    The benchmark layer measures most models once, at their top effort, and the
+    scorer works the lower efforts out from that row. The sheet printed the
+    measured rows alone, so once that layer came in (0.2.136, 2026-12-21) it
+    lacked the effort of most rungs, and the judge graded those picks on the
+    letter or on another effort's score (#1891)."""
     out: dict[str, dict[str | None, tuple[float, str]]] = {}
     for category in scoring.CATEGORIES:
-        scale = scoring._evidence_scale(catalog, bench, scoring.CATEGORY_EVIDENCE[category])
-        task = scoring.Task(category, "medium")
-        out[category] = {}
-        for lv in levels:
-            quality, source, _ = scoring._quality(model, task, bench, scale, lv)
-            out[category][lv] = (quality, LETTER_ONLY if source == "letter" else read)
+        c = by_category.get(category)
+        if c is None:  # not offered there (speed leaves out local hardware)
+            continue
+        row = bench.get(c.model_id)
+        # High has the highest effort ceiling: every effort any rung may run at.
+        task = scoring.Task(category, "high")
+        found = {
+            s.evidence_level: (s.quality, s.quality_source)
+            for s in scoring.effort_settings(
+                [c], task, headroom, lam=0.0, k=0.0, catalog=catalog, benchmarks=bench
+            )
+        }
+        top = row.get("effort") or row.get("aa_effort") if isinstance(row, dict) else None
+        if top in scoring.EFFORT_LADDER or not found:
+            found[top] = (c.quality, c.quality_source)
+        read = ESTIMATE if scoring._unmeasured_for(row, scoring.CATEGORY_EVIDENCE[category]) else ""
+        out[category] = {
+            level: (quality, LETTER_ONLY if source.startswith("letter") else read)
+            for level, (quality, source) in sorted(
+                found.items(),
+                key=lambda kv: -1 if kv[0] is None else scoring.EFFORT_LADDER.index(kv[0]),
+            )
+        }
     out["general"] = dict(out["planning"])
     return out
 
 
 def fact_sheet(context: str, unavailable: list[str]) -> str:
     """Every model the person can run, with what the judge checks picks against:
-    the scorer's own scores at each effort, the AA Index, the platforms and
-    their dials, and the frontier the ladder is read from."""
+    the scorer's own scores at each effort, the Epoch Capabilities Index, the
+    platforms and their dials, and the frontier the ladder is read from."""
     catalog = _cost._load_catalog()
     bench = _bench(catalog)
+    headroom = scoring.consumption_headroom(context)
     by_id = {m["id"]: m for m in catalog["models"]}
     pool: dict[str, dict[str, Any]] = {}
     for category in scoring.CATEGORIES:
@@ -438,8 +464,15 @@ def fact_sheet(context: str, unavailable: list[str]) -> str:
         for c in ranking.candidates:
             entry = pool.setdefault(
                 c.model_name,
-                {"id": c.model_id, "maker": c.provider, "price": c.blended_price_usd, "on": {}},
+                {
+                    "id": c.model_id,
+                    "maker": c.provider,
+                    "price": c.blended_price_usd,
+                    "on": {},
+                    "by_category": {},
+                },
             )
+            entry["by_category"].setdefault(category, c)
             dial = scoring.native_levels(c.platform_id, c.model_id, catalog=catalog)
             funding = "funded, $0 extra" if c.funding in ("subscription", "local") else c.funding
             entry["on"][c.platform_name] = f"{funding}; dial: " + (
@@ -448,37 +481,45 @@ def fact_sheet(context: str, unavailable: list[str]) -> str:
     lines = [
         "Models this person can run. Price is the list price blended per 1M tokens. Scores "
         "are the scorer's 0-100 quality per category (catalog letter S > A > B > C > D in "
-        "brackets) at each effort AA measured, lowest effort first; `general` is the "
-        "planning measure, read from the AA Intelligence Index. A score marked * is the "
-        "letter alone: AA has not measured that model there. A figure marked ≈ is an "
-        "estimate for a model AA has not measured, lowered by half its error band: the app "
-        "ranks the model on it.",
+        "brackets) at each effort listed, lowest effort first; `general` is the planning "
+        "measure, read from the Epoch Capabilities Index (ECI). Benchmarks measure most "
+        "models once, at the highest effort listed, which is the ECI a rationale quotes; "
+        "the scorer works out the lower efforts from it and picks on them, so read each "
+        "pick at the effort it runs. A score marked * is the letter alone: no benchmark "
+        "has measured that model there. A figure marked ≈ is an estimate for a model no "
+        "benchmark has measured, lowered by half its error band: the app ranks the model "
+        "on it.",
     ]
     for name, e in sorted(pool.items(), key=lambda kv: (kv[1]["price"], kv[0])):
         model = by_id.get(e["id"], {"id": e["id"]})
         tiers = model.get("tiers", {})
-        scores = model_scores(model, catalog, bench)
+        scores = model_scores(e["by_category"], catalog, bench, headroom)
         levels = list(scores["general"])
-        aa = [scoring._evidence(bench, e["id"], scoring.FRONTIER_INDEX, lv) for lv in levels]
+        index = [
+            scoring._evidence(bench, e["id"], scoring.FRONTIER_INDEX, None)
+            if lv is None
+            else scoring.estimated_aa_index(bench, e["id"], lv)
+            for lv in levels
+        ]
         effort_text = "/".join(lv or "headline" for lv in levels)
         platforms = "; ".join(f"{p} ({how})" for p, how in sorted(e["on"].items()))
         lines.append(f"- {name} ({e['maker']}), ${e['price']:.2f}/1M; runs on {platforms}")
         unmeasured = scoring._unmeasured(bench.get(e["id"]))
         mark = ESTIMATE if unmeasured else ""
         lines.append(
-            f"    efforts {effort_text}: AA Index "
-            + "/".join("-" if v is None else f"{mark}{v:g}" for v in aa)
-            + (" (estimated: AA has not measured this model)" if unmeasured else "")
+            f"    efforts {effort_text}: ECI "
+            + "/".join("-" if v is None else f"{mark}{v:g}" for v in index)
+            + (" (estimated: no benchmark has measured this model)" if unmeasured else "")
         )
-        for category in ("general", *scoring.CATEGORIES):
+        for category in ("general", *(k for k in scoring.CATEGORIES if k in scores)):
             letter = "" if category == "general" else f" ({tiers.get(category, '-')})"
             values = "/".join(
                 f"{ESTIMATE if how == ESTIMATE else ''}{q:.0f}{LETTER_ONLY if how == LETTER_ONLY else ''}"
                 for q, how in scores[category].values()
             )
             lines.append(f"    {category}{letter}: {values}")
-    # The frontier the rungs are read from: each model at every effort AA
-    # measured, priced by its effort. A task may use only the efforts its
+    # The frontier the rungs are read from: each model at every effort it may
+    # run at, priced by its effort. A task may use only the efforts its
     # complexity allows, so each row reads part of this list.
     points: dict[tuple[str, str | None], scoring.FrontierPoint] = {}
     for lad in scoring.ladder_table(context, unavailable_models=unavailable).values():
@@ -626,7 +667,7 @@ def gold_ladder_rows(gold: scoring.Ladder, catalog: dict[str, Any]) -> list[dict
                     "task": f"{gold.task.category} work at {gold.task.complexity} complexity.",
                     "pick": (
                         f"{c.model_name} rates {letter} for {gold.task.category} work, "
-                        f"AA Intelligence Index {aa}, ${c.blended_price_usd:.2f}/1M list, "
+                        f"Epoch Capabilities Index {aa}, ${c.blended_price_usd:.2f}/1M list, "
                         f"on {c.platform_name}."
                     ),
                     "effort": f"{rung.level} suits {gold.task.complexity} complexity.",

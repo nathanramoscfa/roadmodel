@@ -258,7 +258,7 @@ def test_the_controls_cover_both_directions(world: dict[str, Any]) -> None:
 
 def test_the_fact_sheet_and_prompt_carry_no_engine_name(world: dict[str, Any]) -> None:
     system = jr.system_prompt(world["context"], [])
-    assert "<fact-sheet>" in system and "AA Intelligence Index" in system
+    assert "<fact-sheet>" in system and "Epoch Capabilities Index" in system
     _, gold = _gold(world, "coding-cli")
     message = jr.render_ladder("task", jr.gold_ladder_rows(gold, world["catalog"]))
     assert "engine" not in message.lower()
@@ -329,6 +329,26 @@ def _sheet_block(sheet: str, name: str) -> list[str]:
     return lines[start:end]
 
 
+def _scores(
+    world: dict[str, Any], bench: dict[str, Any], model_id: str
+) -> dict[str, dict[str | None, tuple[float, str]]]:
+    """The sheet's scores for one model, from its candidate in each category."""
+    scoring = jr.scoring
+    found = {}
+    for category in scoring.CATEGORIES:
+        ranking = scoring.rank(
+            scoring.Task(category, "medium"), world["context"], effort_aware=False
+        )
+        for c in ranking.candidates:
+            if c.model_id == model_id:
+                found.setdefault(category, c)
+    headroom = scoring.consumption_headroom(world["context"])
+    scores: dict[str, dict[str | None, tuple[float, str]]] = jr.model_scores(
+        found, world["catalog"], bench, headroom
+    )
+    return scores
+
+
 def test_the_fact_sheet_shows_the_estimates_the_scorer_ranks_on(
     world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -350,8 +370,8 @@ def test_the_fact_sheet_shows_the_estimates_the_scorer_ranks_on(
         scoring, "_load_estimates", lambda: {picked.model_id: {"index": 55.0, "band": 4.0}}
     )
     block = _sheet_block(jr.fact_sheet(world["context"], []), picked.model_name)
-    index = next(ln for ln in block if "AA Index" in ln)
-    assert "AA has not measured this model" in index
+    index = next(ln for ln in block if "ECI" in ln)
+    assert "no benchmark has measured this model" in index
     # Ranked at the estimate less half its band, as the scorer reads it.
     assert "≈53" in index
     general = next(ln for ln in block if ln.strip().startswith("general"))
@@ -361,8 +381,7 @@ def test_the_fact_sheet_shows_the_estimates_the_scorer_ranks_on(
     bench = jr._bench(world["catalog"])
     ranked = scoring.rank(scoring.Task("planning", "medium"), world["context"], effort_aware=False)
     want = next(c.quality for c in ranked.candidates if c.model_id == picked.model_id)
-    model = next(m for m in world["catalog"]["models"] if m["id"] == picked.model_id)
-    scores = jr.model_scores(model, world["catalog"], bench)["general"]
+    scores = _scores(world, bench, picked.model_id)["general"]
     assert any(q == pytest.approx(want, abs=0.01) for q, _ in scores.values())
     assert jr.headline_aa(bench, picked.model_id).startswith("≈")
     assert "A score marked ≈ is an estimate" in jr.RUBRIC.replace("\n", " ")
@@ -378,9 +397,7 @@ def test_measured_figures_carry_no_mark(world: dict[str, Any]) -> None:
         and jr.headline_aa(bench, m["id"]) != "not measured"
     )
     assert not jr.headline_aa(bench, measured["id"]).startswith("≈")
-    marks = {
-        how for _, how in jr.model_scores(measured, world["catalog"], bench)["general"].values()
-    }
+    marks = {how for _, how in _scores(world, bench, measured["id"])["general"].values()}
     assert marks == {""}
 
 
@@ -435,3 +452,45 @@ def test_the_fact_sheets_effort_ceilings_are_the_scorers(world: dict[str, Any]) 
     assert ceilings in jr.fact_sheet(world["context"], [])
     # The rubric's 5-point allowance softens the pick, never an alternative.
     assert "allowance is for the pick only" in jr.RUBRIC.replace("\n", " ")
+
+
+def test_the_sheet_scores_every_pick_as_the_scorer_does(world: dict[str, Any]) -> None:
+    """The benchmark layer of 0.2.136 measures most models once, at their top
+    effort, and the scorer works the lower efforts out from that row. The sheet
+    printed the measured rows alone, so 72 of the table's 84 rungs ran at an
+    effort it had no score for and the judge graded them on the letter: it held
+    GPT-6 Luna at 45 for knowledge where the scorer reads 12, and rejected every
+    dearer COST pick (2026-12-22 to 2026-12-25, #1891)."""
+    bench = jr._bench(world["catalog"])
+    sheet = jr.fact_sheet(world["context"], [])
+    scores: dict[str, Any] = {}
+    checked = 0
+    for key, lad in world["table"].items():
+        category = lad.task.category
+        picks = [r.candidate for r in lad.rungs.values()]
+        picks += [r.backup.candidate for r in lad.rungs.values() if r.backup]
+        for c in [*picks, *(p.candidate for p in lad.points)]:
+            if c.model_id not in scores:
+                scores[c.model_id] = _scores(world, bench, c.model_id)
+            level = c.evidence_level
+            assert level in scores[c.model_id][category], (key, c.model_name, level)
+            shown, _ = scores[c.model_id][category][level]
+            assert shown == pytest.approx(c.quality, abs=0.01), (key, c.model_name, level)
+            checked += 1
+    assert checked > len(world["table"]) * 3
+    # And the sheet prints them, each under the effort it belongs to.
+    for lad in world["table"].values():
+        c = lad.rungs["cost"].candidate
+        block = _sheet_block(sheet, c.model_name)
+        efforts = next(ln for ln in block if ln.strip().startswith("efforts "))
+        levels = efforts.strip().removeprefix("efforts ").split(":")[0].split("/")
+        line = next(ln for ln in block if ln.strip().startswith(f"{lad.task.category} ("))
+        value = line.split(": ")[1].split("/")[levels.index(c.evidence_level or "headline")]
+        assert float(value.strip("≈*")) == pytest.approx(c.quality, abs=0.51)
+
+
+def test_the_judge_reads_the_index_under_the_name_the_app_gives_it() -> None:
+    # The app's rationales quote the Epoch Capabilities Index; a sheet that still
+    # called it the AA Index had the judge mark every one of them mislabelled.
+    source = (REPO / "scripts" / "judge_recommend.py").read_text(encoding="utf-8")
+    assert "AA Index" not in source and "AA Intelligence Index" not in source
