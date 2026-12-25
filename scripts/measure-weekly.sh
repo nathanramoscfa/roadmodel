@@ -242,11 +242,14 @@ if git diff --quiet -- docs/effort-tokens.json; then
 fi
 
 # The cost tier goes by the effort-adjusted price, which these measurements
-# move: re-place the models, then regenerate what the selector feeds.
-python update/merge_catalog.py --retier
-python update/render_md.py
-python update/build_catalog.py --audit
-python update/keep_build_time.py
+# move: re-place the models, rewrite the prose that names their price, then
+# regenerate what the selector feeds. macOS has no bare `python`, so these go
+# through uv too; they need only the stdlib.
+uv run --quiet --no-project python update/merge_catalog.py --retier
+uv run --quiet --no-project python update/model_prose.py --write
+uv run --quiet --no-project python update/render_md.py
+uv run --quiet --no-project python update/build_catalog.py --audit
+uv run --quiet --no-project python update/keep_build_time.py
 
 # The job runs more than once a day. Reusing a merged branch can make
 # gh pr view return the old PR, leaving the new commit without CI.
