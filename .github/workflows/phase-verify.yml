@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ (matrix.phase == '03' || matrix.phase == '04' || matrix.phase == '046' || matrix.phase == '0411') && '3.12' || '3.11' }}
       - name: Run phase verify script (--fast)
@@ -62,7 +62,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ (matrix.phase == '03' || matrix.phase == '04' || matrix.phase == '046' || matrix.phase == '0411') && '3.12' || '3.11' }}
           # setup-python's built-in pip cache handles macOS
