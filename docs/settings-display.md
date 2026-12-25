@@ -91,6 +91,12 @@ read in that order: effort, ultracode, thinking.
 
 - **Intelligence = the `EFFORT` value**, falling back to the `THINKING` value on
   a v1 block. No Max Mode row, no separate Thinking row.
+- Codex's levels are `Low`, `Medium`, `High`, `XHigh` ("Extra high" in its
+  picker), `Max` and `Ultra`. `Ultra` is `Max` with automatic task delegation,
+  and only some models offer it (GPT-6.2 Sol does, GPT-6 Luna stops at `Max`).
+- **`EFFORT: Ultracode` → Intelligence `Ultra`.** The selector writes Codex's
+  `ultra` as `Ultracode`, the word it shares with Claude Code; no OpenAI surface
+  shows that word.
 - Applies to both Codex and the direct **OpenAI API** — OpenAI's reasoning
   surfaces expose a reasoning-effort dial (surfaced as Intelligence), never Max
   Mode. (ChatGPT the consumer app has no fine dial and stays in the catch-all.)
@@ -159,6 +165,9 @@ legacy shape kept alive for cached responses and older releases.
 | Claude Code | — | Off | — | Off | None | effort=Low; thinking=Off |
 | Claude Code | — | Off | — | N/A | None | effort=Low; thinking=Off |
 | Codex | — | — | XHigh | On | None | intelligence=XHigh |
+| Codex | — | — | Max | On | None | intelligence=Max |
+| Codex | — | — | Ultra | On | None | intelligence=Ultra |
+| Codex | — | — | Ultracode | On | None | intelligence=Ultra |
 | Codex | — | Off | — | High | None | intelligence=High |
 | Codex | — | Off | — | XHigh | None | intelligence=XHigh |
 | OpenAI API | — | — | High | On | None | intelligence=High |

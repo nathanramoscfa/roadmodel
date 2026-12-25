@@ -103,8 +103,10 @@ _STOPPED_NAMING_RE = re.compile(
 _GROQ_SECTION_RE = re.compile(r"^### \[Options for Reasoning Effort \((.+?)\)\]", re.M)
 _GROQ_ROW_RE = re.compile(r"^\|\s*(\w+)\s*\|[^|\n]*This is the default\.", re.M)
 _ZAI_AVAILABLE_RE = re.compile(r"Available values: `(\w+)` \(default")
-_ZAI_ONLY_RE = re.compile(r"For ([^,]+), only `")
-_ZAI_LISTED_RE = re.compile(r"For ([^,]+), the supported options are `(\w+)` \(default")
+# One family or a list of them: "For GLM-5.4, GLM-5.3 and GLM-5.3-Flash, only `max`".
+_ZAI_NAMES = r"For (GLM-[^`\n]+?)"
+_ZAI_ONLY_RE = re.compile(_ZAI_NAMES + r", only `")
+_ZAI_LISTED_RE = re.compile(_ZAI_NAMES + r", the supported options are `(\w+)` \(default")
 # "If you omit `reasoning_effort`, Mistral Large 4 uses `high`." Its table's
 # "Recommended default" is advice, not what the API does, so it is not read.
 _MISTRAL_OMIT_RE = re.compile(r"If you omit `reasoning_effort`, ([^`\n]+?) uses? `(\w+)`")

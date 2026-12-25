@@ -101,7 +101,9 @@ STYLE RULES (the AI MUST follow)
         surface): Model / Platform / Intelligence /
         Conversation. Intelligence is Codex's own label for
         the reasoning-effort dial; values are Low / Medium
-        / High / Extra High. NO Max Mode row and no
+        / High / Extra High / Max / Ultra (Ultra only on a
+        model whose Codex picker lists it; never written
+        "Ultracode" there). NO Max Mode row and no
         separate Thinking row — Intelligence is the only
         dial that panel exposes.
       • Other reasoning-dial surfaces (ChatGPT app,
@@ -930,10 +932,16 @@ that owns it.}}
      thinking toggle, and it has no Max Mode dial. Table
      rows: Model / Backup / Platform / Intelligence /
      Conversation.
-     INTELLIGENCE values: Low / Medium / High / Extra High.
+     INTELLIGENCE values: Low / Medium / High / Extra High /
+     Max / Ultra. Ultra is Max with automatic task
+     delegation, on the models whose Codex picker lists it;
+     a block's `EFFORT: Ultracode` reads Ultra here.
      Map from overall complexity per `<thinking-context>`:
      Low → Low, Medium → Medium, High → High, S-tier
-     coding / cross-file multi-step proof → Extra High.
+     coding / cross-file multi-step proof → Extra High,
+     ceiling-class tasks demanding the highest available
+     reasoning budget → Max, and Ultra for a session-wide
+     ceiling run.
      NOTE ON VOCABULARY: "Intelligence" is the label Codex
      shows in its own UI, which is what a roadmap table
      must mirror. The selection BLOCK still carries the
@@ -1019,7 +1027,7 @@ rows}}):
 | Model        | {{Model name}}                 |
 | Backup       | {{Backup model — its platform · its dial, or None}} |
 | Platform     | Codex                          |
-| Intelligence | {{Low/Medium/High/Extra High}} |
+| Intelligence | {{Low/Medium/High/Extra High/Max — or Ultra, where the model lists it}} |
 | Conversation | **{{New or Continue}}**        |
 
 Settings table — Cursor variant ({{use this shape when

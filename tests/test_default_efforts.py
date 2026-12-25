@@ -318,6 +318,20 @@ def test_zai_reads_the_overall_and_the_per_family_statement() -> None:
     assert ext.parse_zai(ZAI) == {"GLM-5.2": "max", "GLM-5.3": "max", "GLM-5.3-FLASH": "max"}
 
 
+def test_zai_reads_a_list_of_three_families() -> None:
+    """Since 2026-12-02 the page names three models before "only", commas
+    included, and the reader dropped all three (#1713, #1714)."""
+    page = ZAI.replace(
+        "For GLM-5.3 and GLM-5.3-FLASH, only", "For GLM-5.4, GLM-5.3 and GLM-5.3-Flash, only"
+    )
+    assert ext.parse_zai(page) == {
+        "GLM-5.2": "max",
+        "GLM-5.3": "max",
+        "GLM-5.3-Flash": "max",
+        "GLM-5.4": "max",
+    }
+
+
 def test_zai_with_no_stated_default_stops_the_read() -> None:
     with pytest.raises(ext.ExtractError):
         ext.parse_zai(

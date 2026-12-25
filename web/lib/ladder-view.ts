@@ -177,6 +177,8 @@ function levelWord(raw: string | null | undefined): { word: string | null; effor
   const text = (raw ?? "").trim();
   if (!isShown(text)) return { word: null, effort: null };
   const effort = pickEffort({ effort: text });
+  // Codex's top rung: its figures are read at max, its name is its own.
+  if (text.toLowerCase() === "ultra") return { word: "Ultra", effort };
   if (effort) return { word: effortLabel(effort), effort };
   return { word: formatSettingValue(text), effort: null };
 }

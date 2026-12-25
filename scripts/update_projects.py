@@ -48,7 +48,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PureWindowsPath
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 from urllib.parse import urlsplit
 from xml.sax.saxutils import escape
 
@@ -1520,7 +1520,7 @@ def _sync_antigravity_trust(projects: list[Path], dry_run: bool) -> list[str]:
 
 def _sync_json_mcp(path: Path, argv: Optional[list[str]], label: str, dry_run: bool) -> list[str]:
     """Add the roadmodel stdio server to a JSON settings file that carries an
-    ``mcpServers`` map (Gemini CLI, OpenCode), leaving everything else intact."""
+    ``mcpServers`` map (Gemini CLI, Antigravity), leaving everything else intact."""
     if not argv:
         return [f"{label} mcp: SKIPPED (nothing to mirror)"]
     raw = path.read_text(encoding="utf-8") if path.exists() else ""
@@ -1541,6 +1541,51 @@ def _sync_json_mcp(path: Path, argv: Optional[list[str]], label: str, dry_run: b
     if not dry_run:
         _replace_bytes(path, (json.dumps(data, indent=2) + "\n").encode("utf-8"))
     return [f"{label} mcp: added roadmodel"]
+
+
+def _sync_opencode_mcp(path: Path, argv: Optional[list[str]], dry_run: bool) -> list[str]:
+    """Add the roadmodel stdio server to OpenCode's config, under its own
+    ``mcp`` key: OpenCode ignores ``mcpServers``, so the entry this wrote there
+    before (#951) never started a server, and it is removed.
+
+    ``mcp.<name>`` is the shape 1.x reads, and 2.x reads it too (checked on
+    1.18.35 and 2.0.20). ``mcp.servers.<name>`` is what 2.x writes itself and
+    1.x cannot read, so it is used only where the file already has that map."""
+    label = "opencode"
+    if not argv:
+        return [f"{label} mcp: SKIPPED (nothing to mirror)"]
+    raw = path.read_text(encoding="utf-8") if path.exists() else ""
+    try:
+        data = json.loads(raw) if raw.strip() else {}
+    except ValueError:
+        return [f"{label} mcp: SKIPPED (unparseable {path})"]
+    if not isinstance(data, dict):
+        return [f"{label} mcp: SKIPPED (unexpected shape in {path})"]
+    mcp = data.setdefault("mcp", {})
+    if not isinstance(mcp, dict):
+        return [f"{label} mcp: SKIPPED (mcp is not an object)"]
+
+    done: list[str] = []
+    servers = mcp.get("servers")
+    nested = isinstance(servers, dict) and "type" not in servers
+    if MCP_SERVER_NAME not in mcp and not (nested and MCP_SERVER_NAME in servers):
+        entry: dict[str, Any] = {"type": "local", "command": list(argv)}
+        if nested:
+            servers[MCP_SERVER_NAME] = entry
+        else:
+            mcp[MCP_SERVER_NAME] = {**entry, "enabled": True}
+        done.append("added roadmodel")
+    stale = data.get("mcpServers")
+    if isinstance(stale, dict) and MCP_SERVER_NAME in stale:
+        del stale[MCP_SERVER_NAME]
+        if not stale:
+            del data["mcpServers"]
+        done.append("removed the mcpServers entry OpenCode ignores")
+    if not done:
+        return [f"{label} mcp: present"]
+    if not dry_run:
+        _replace_bytes(path, (json.dumps(data, indent=2) + "\n").encode("utf-8"))
+    return [f"{label} mcp: {'; '.join(done)}"]
 
 
 def _sync_claude_defaults(anchor: bool, dry_run: bool) -> list[str]:
@@ -1635,7 +1680,7 @@ def sync_agent_runtime(
         report += _sync_antigravity_trust(projects or [], dry_run)
         report += _sync_antigravity_defaults(anchor, dry_run)
     if "opencode" in agents:
-        report += _sync_json_mcp(OPENCODE_DIR / "opencode.json", argv, "opencode", dry_run)
+        report += _sync_opencode_mcp(OPENCODE_DIR / "opencode.json", argv, dry_run)
     if not report:
         report.append("nothing to sync")
     return report

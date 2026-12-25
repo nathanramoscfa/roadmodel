@@ -20,6 +20,7 @@ A hand-written doc rots. These pin every row of its conformance table to the rea
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -192,3 +193,60 @@ def test_openai_api_surfaces_intelligence_not_max_mode() -> None:
     )
     assert got == {"intelligence": "High"}
     assert "max_mode" not in got
+
+
+# --- Codex's dial, everywhere it is described (#700) --------------------------
+
+_ROOT = DOC.parent.parent
+_CODEX_LEVELS: list[str] = json.loads(
+    (_ROOT / "update" / "codex-reasoning.json").read_text(encoding="utf-8")
+)["reasoning_effort"]
+# Codex's own labels (`reasoning_effort_label` in its TUI, v0.179.0).
+_CODEX_LABELS = {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "xhigh": "Extra High",
+    "max": "Max",
+    "ultra": "Ultra",
+}
+
+
+def _between(path: str, start: str, end: str) -> str:
+    text = (_ROOT / path).read_text(encoding="utf-8")
+    assert text.count(start) == 1, f"{path}: {start!r} is not there exactly once"
+    return " ".join(text.split(start)[1].split(end)[0].split())
+
+
+def test_every_codex_level_has_a_label() -> None:
+    assert set(_CODEX_LEVELS) == set(_CODEX_LABELS), (
+        "Codex's dial changed: add the label its picker shows, then name the "
+        "level in settings-display.md, the phase template and the example context"
+    )
+
+
+@pytest.mark.parametrize("level", _CODEX_LEVELS)
+@pytest.mark.parametrize(
+    ("path", "start", "end"),
+    [
+        ("docs/settings-display.md", "- Codex's levels are", ". `Ultra` is"),
+        ("docs/templates/phase-roadmap-template.md", "the reasoning-effort dial; values are", "("),
+        ("docs/templates/phase-roadmap-template.md", "INTELLIGENCE values:", ". Ultra is"),
+        ("docs/templates/phase-roadmap-template.md", "| Intelligence |", "|"),
+        ("docs/user-context.example.md", "Exposes Intelligence as the only", ")"),
+    ],
+)
+def test_each_description_of_codex_names_every_level(
+    path: str, start: str, end: str, level: str
+) -> None:
+    listed = {
+        w.strip(" `").lower() for w in re.split(r"[/,(){}—]| and | or ", _between(path, start, end))
+    }
+    label = _CODEX_LABELS.get(level, level)
+    assert {label.lower(), label.lower().replace("extra ", "x")} & listed, f"{path}: no {label}"
+
+
+def test_codex_never_shows_claude_codes_word() -> None:
+    for platform in ("Codex", "OpenAI API"):
+        got = _structured_settings({"platform": platform, "effort": "Ultracode", "thinking": "On"})
+        assert got == {"intelligence": "Ultra"}
