@@ -140,6 +140,8 @@
     "claude-opus-5-6": {
       "epoch_model": "Claude Opus 5.6",
       "lmarena_names": {
+        "text": "Claude Opus 5.6 (Medium)",
+        "text_factuality": "Claude Opus 5.6 (Medium)",
         "webdev": "Claude Opus 5.6 (High)",
         "agent": "Claude Opus 5.6 (High)"
       },
@@ -156,9 +158,9 @@
         "frontiermath_tiers_1_3": null,
         "frontiermath_tier_4": null,
         "mirrorcode": null,
-        "lmarena_text": null,
-        "lmarena_coding": null,
-        "lmarena_factuality": null,
+        "lmarena_text": 1467.9,
+        "lmarena_coding": 1484.6,
+        "lmarena_factuality": 1477.6,
         "lmarena_webdev": 1852.9,
         "lmarena_agent": 0.265,
         "lmarena_vision": null
@@ -206,6 +208,8 @@
     "claude-sonnet-5-6": {
       "epoch_model": "Claude Sonnet 5.6",
       "lmarena_names": {
+        "text": "Claude Sonnet 5.6 (Medium)",
+        "text_factuality": "Claude Sonnet 5.6 (Medium)",
         "agent": "Claude Sonnet 5.6 (Max)"
       },
       "creator": "Anthropic",
@@ -221,9 +225,9 @@
         "frontiermath_tiers_1_3": null,
         "frontiermath_tier_4": null,
         "mirrorcode": null,
-        "lmarena_text": null,
-        "lmarena_coding": null,
-        "lmarena_factuality": null,
+        "lmarena_text": 1458.4,
+        "lmarena_coding": 1465.7,
+        "lmarena_factuality": 1470.1,
         "lmarena_webdev": null,
         "lmarena_agent": 0.2412,
         "lmarena_vision": null
