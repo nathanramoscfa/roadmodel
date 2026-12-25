@@ -3,7 +3,7 @@
 // Server-side Supabase auth helpers for Phase 4 Step 1. The browser
 // half of the integration uses createBrowserClient directly from
 // @supabase/ssr inside client components (see web/app/(auth)/login/
-// LoginForm.tsx). The middleware path lives in web/middleware.ts and
+// LoginForm.tsx). The proxy path lives in web/proxy.ts and
 // uses a NextRequest-cookies adapter rather than next/headers, so the
 // createSupabaseServerClient helper here is the right pick anywhere
 // you would otherwise reach for cookies() in App Router code.
@@ -48,7 +48,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient> {
         },
         setAll(cookiesToSet) {
           // Setting cookies from a Server Component throws; the
-          // middleware refreshes the session cookie on every
+          // proxy refreshes the session cookie on every
           // request, so this no-op is safe in that context.
           try {
             for (const { name, value, options } of cookiesToSet) {

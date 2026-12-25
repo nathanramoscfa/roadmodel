@@ -33,7 +33,7 @@ const nextConfig = {
   //   - Referrer-Policy: don't leak full URLs (which can carry the gate
   //     `next=` param / ids) to cross-origin destinations.
   //   - Permissions-Policy: deny powerful features the app never uses.
-  // The Content-Security-Policy is set per-request in web/middleware.ts (it
+  // The Content-Security-Policy is set per-request in web/proxy.ts (it
   // needs a per-request nonce so Next's inline bootstrap/streaming scripts +
   // our inline theme script execute under a strict, no-'unsafe-inline' policy)
   // — it can't live here in the static header set. Defense-in-depth; no XSS

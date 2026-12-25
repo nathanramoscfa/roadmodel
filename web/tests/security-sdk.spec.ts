@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
 import { Ratelimit } from "@upstash/ratelimit";
 import { NextRequest } from "next/server";
-import { middleware } from "../middleware";
+import { proxy } from "../proxy";
 import * as rl from "../lib/ratelimit";
 
 test("actual Supabase SSR refresh and rejection preserve cookies, forwarded headers and cache policy", async () => {
@@ -51,7 +51,7 @@ test("actual Supabase SSR refresh and rejection preserve cookies, forwarded head
     for (const [path, nextMode] of [["/api/profile", "refresh"], ["/api/profile", "invalid"], ["/history", "invalid"]] as const) {
       mode = nextMode;
       const req = new NextRequest("https://contract.invalid" + path, { headers: { cookie: old } });
-      const res = await middleware(req);
+      const res = await proxy(req);
       const cookies = res.cookies.getAll();
       expect(cookies.length).toBeGreaterThanOrEqual(1);
       expect(cookies.every((c) => c.path === "/" && c.sameSite === "lax" && c.secure === true)).toBe(true);

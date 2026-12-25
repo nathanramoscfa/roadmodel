@@ -429,7 +429,7 @@ launch, not a side effect of any other step.
   - Resolve or explicitly defer every reported blocker
     before scheduling the lift.
 - Lift the gate in a single PR that:
-  - Removes `web/middleware.ts`, `web/app/gate/`,
+  - Removes `web/proxy.ts`, `web/app/gate/`,
     `web/app/api/gate/`, `web/lib/gate.ts`.
   - Removes `robots: { index: false, follow: false }` from
     `web/app/layout.tsx`.
@@ -483,7 +483,7 @@ explicit, fail-closed decision made before any AI provider is called:
   representative sample on production with pre/post numbers
   recorded.
 - The pre-launch site gate has been lifted via a deliberate
-  Public-Readiness-Gate PR: middleware and noindex removed,
+  Public-Readiness-Gate PR: proxy and noindex removed,
   `robots.txt` set to launch-mode policy, `SITE_PASSWORD`
   env var purged from all hosting environments, sitemap
   submitted to Search Console, attribution and copy audits

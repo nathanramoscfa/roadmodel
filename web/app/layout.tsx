@@ -41,7 +41,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // CSP nonce set by middleware.ts; applied to the inline theme script below so
+  // CSP nonce set by proxy.ts; applied to the inline theme script below so
   // it executes under the strict (no 'unsafe-inline') script-src policy.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (

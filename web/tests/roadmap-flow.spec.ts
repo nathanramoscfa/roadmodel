@@ -162,7 +162,7 @@ test(
         ],
       },
     });
-    // The middleware answers a signed-out caller before the route runs.
+    // The proxy answers a signed-out caller before the route runs.
     expect(res.status()).toBe(401);
     await ctx.dispose();
   },

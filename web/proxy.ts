@@ -1,4 +1,4 @@
-// web/middleware.ts
+// web/proxy.ts
 //
 // Three concerns, processed in order:
 //
@@ -142,7 +142,7 @@ function loginRewrite(
   return res;
 }
 
-export async function middleware(req: NextRequest): Promise<NextResponse> {
+export async function proxy(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
 
   // Per-request nonce + CSP, attached to every return path below.
