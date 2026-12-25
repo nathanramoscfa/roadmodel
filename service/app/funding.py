@@ -485,15 +485,18 @@ def _slugify(value: str) -> str:
 
 
 def _clean_label(tier: str) -> str:
-    # Mirror web/lib/subscriptions.ts cleanLabel(): "claude.ai Max" -> "Claude Max".
+    # Mirror web/lib/subscriptions.ts cleanLabel(): "claude.ai Max" -> "Claude
+    # Max", and the $200 plan by its name since 2026-10-30, Claude Ultra.
+    if tier == "claude.ai Max ($200)":
+        return "Claude Ultra"
     return re.sub(r"claude\.ai Max", "Claude Max", tier, flags=re.IGNORECASE)
 
 
 def _display_label(tier: str) -> str:
     # Clean label + strip the " ($NNN)" price disambiguator for display, matching
     # the web Settings picker (web/lib/funding.ts SUB_LABEL). The price tier does
-    # not affect funded surfaces, so "Claude Max ($100)"/"($200)" both read as
-    # "Claude Max" — what the user actually chose in Settings.
+    # not affect funded surfaces, so "ChatGPT Pro ($100)"/"($200)" both read as
+    # "ChatGPT Pro" — what the user actually chose in Settings.
     return re.sub(r"\s*\(\$[\d.,]+\)\s*$", "", _clean_label(tier))
 
 
@@ -1037,7 +1040,7 @@ _FUNDED_CLAIM_RE = re.compile(
     r"|\bfunded\b"
     r"|\$0\b"
     r"|\bsubscription pool\b"
-    r"|\bclaude\.ai max\b"
+    r"|\bclaude\.ai max\b|\bclaude ultra\b"
     r"|\bincluded (?:in|with) your\b",
     re.IGNORECASE,
 )

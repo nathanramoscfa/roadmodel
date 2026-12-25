@@ -62,7 +62,10 @@ function slugify(value: string): string {
 }
 
 // Display cleanup to official branding (the catalog stores "claude.ai Max").
+// Anthropic has sold the $200 Max plan as Ultra since 2026-10-30; the catalog
+// keeps the old key so saved profiles and user contexts still match it.
 function cleanLabel(tier: string): string {
+  if (tier === "claude.ai Max ($200)") return "Claude Ultra";
   return tier.replace(/claude\.ai Max/i, "Claude Max");
 }
 
@@ -94,8 +97,8 @@ export function getSubscriptionOptions(): SubscriptionOption[] {
 }
 
 // The catalog bakes a "($NNN)" price disambiguator into tiers a vendor sells at
-// several prices under one name (ChatGPT Pro $100 / $200 / $500, Claude Max
-// $100 / $200, Google AI Ultra $100 / $200). The picker shows a name without
+// several prices under one name (ChatGPT Pro $100 / $200 / $500, Google AI
+// Ultra $100 / $200). The picker shows a name without
 // it where the name is unique within its provider, and keeps it where it is
 // not: stripped everywhere, three rows read "ChatGPT Pro" and only the price
 // column told them apart (#446).

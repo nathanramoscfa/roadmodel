@@ -727,7 +727,20 @@ def _canonical_tier_name(name: str) -> str:
         # Only the last opening can begin a non-nested final suffix.
         if opening >= 0 and ")" not in value[opening + 1 : -1]:
             value = value[:opening].rstrip()
-    return value.lower()
+    return catalog_plan_names(value.lower())
+
+
+# Anthropic renamed its plans on 2026-10-30: Max 20x is now Ultra ($200), and
+# Max alone is the $100 plan. The catalog keeps its "claude.ai Max ($100)" and
+# "claude.ai Max ($200)" keys, so a context written with either name matches;
+# the price tells the two plans apart.
+_CLAUDE_MAX_NAMES_RE = re.compile(r"\bclaude(?:\.ai)? (?:max|ultra)\b")
+
+
+def catalog_plan_names(text: str) -> str:
+    """``text`` (lower case) with a renamed plan's names in the catalog's
+    wording: "claude ultra" and "claude max" read as "claude.ai max"."""
+    return _CLAUDE_MAX_NAMES_RE.sub("claude.ai max", text)
 
 
 def _parse_active_subscriptions(text: str) -> list[tuple[str, str, float | None]]:
