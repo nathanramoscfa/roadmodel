@@ -366,34 +366,6 @@
     },
     {
       "disposition": "false-positive",
-      "id": "bandit-self-built-allowlisted-wheel",
-      "max_occurrences": 1,
-      "proof": {
-        "confidence": "HIGH",
-        "context_sha256": "c12230c19bca934fe8483e745d52a426f7d29171f9850e2b18a1df60aed35143",
-        "finding_sha256": "ac326d24e3f7663c290b8d78cbd2ba4d22b1ea4fc7932a02bb6d9be3df22efb5",
-        "profile_sha256": "3a9b00b24a251658d04feb8955fa3b5562f7f4ae1345035aa8ac1404d24cf11f",
-        "rule_id": "B202",
-        "severity": "HIGH",
-        "source": {
-          "col_offset": 8,
-          "end_col_offset": 37,
-          "line_number": 140,
-          "line_range": [
-            140
-          ],
-          "line_sha256": "fe92193f628b0e24f2c5abeac63540750959b929998c715c215d5e63ea0e374b",
-          "mode": "100644",
-          "path": "tests/test_packaging.py",
-          "sha256": "6b2f03cb0b2098932ecc779306a60aa6b704ed53230dd5567cadb06d646fa162"
-        },
-        "tool_sha256": "55ca4306cb50feaec28aefe4e224597a74e9033d29de2aedc0fd29f2cef16d85"
-      },
-      "rationale": "Archive is built by this test from the explicit repository source allowlist and verified before extraction into a disposable tree. No externally supplied archive is accepted.",
-      "reviewed_revision": "2fb6a96a820ca61964d95702048f009fe4a558ec"
-    },
-    {
-      "disposition": "false-positive",
       "id": "bandit-intentional-bidi-rejection",
       "max_occurrences": 1,
       "proof": {
