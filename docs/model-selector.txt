@@ -1082,17 +1082,6 @@
              pricing-notes="Hidden by default; Requires data retention approval for Enterprise customers, Teams and individual customers with Privacy Mode enabled; Anthropic stores agent input and output data for harm-prevention processes; this data is not used to train or improve Anthropic models or products; Requests that trip a security guardrail are automatically routed to Claude Opus; About 2x the cost of Claude Opus 5; Requires Max Mode on legacy request-based plans"
              prose-generated="best-for"
              best-for="Frontier-class coding, agentic work and multimodal input, plus strong planning, long context and knowledge, at a very high price. Its AA Intelligence Index of 49.6 ranks 9th of 59 measured models. Weakest at speed (D). Superseded by Fable 5.1." superseded-by="claude-fable-5.1" superseded-on="2026-09-24" retired-on="2026-10-28"/>
-      <model id="claude-opus-5-6" name="Opus 5.6"
-             input-price-per-1m="$4.00" output-price-per-1m="$20.00"
-             jurisdiction="us"
-             always-thinks="yes"
-             tier-coding="S" tier-planning="S" tier-agentic="S"
-             tier-multimodal="A" tier-long-context="S" tier-knowledge="A"
-             tier-speed="A"
-             headline-benchmarks="Open benchmarks have not measured Opus 5.6 yet, so its letters are estimates"
-             pricing-notes="Provider-direct Anthropic API per-token pricing (not via the Cursor pool)"
-             prose-generated="best-for headline-benchmarks"
-             best-for="Frontier-class coding, planning, agentic work and long context, plus strong multimodal input and knowledge, with fast output, at a very high price." added-on="2026-12-23"/>
     </tier>
     <tier cost="high">
 
@@ -1228,6 +1217,17 @@
              pricing-notes="Provider-direct OpenAI API per-token pricing (not via the Cursor pool)"
              prose-generated="best-for headline-benchmarks"
              best-for="Frontier-class coding, planning, agentic work, long context and knowledge at a medium price. Its Epoch Capabilities Index of 174.8 is the highest in the catalog. Weakest at speed (C)." added-on="2026-12-12"/>
+      <model id="claude-opus-5-6" name="Opus 5.6"
+             input-price-per-1m="$4.00" output-price-per-1m="$20.00"
+             jurisdiction="us"
+             always-thinks="yes"
+             tier-coding="S" tier-planning="S" tier-agentic="S"
+             tier-multimodal="A" tier-long-context="S" tier-knowledge="A"
+             tier-speed="A"
+             headline-benchmarks="Open benchmarks have not measured Opus 5.6 yet, so its letters are estimates"
+             pricing-notes="Provider-direct Anthropic API per-token pricing (not via the Cursor pool)"
+             prose-generated="best-for headline-benchmarks"
+             best-for="Frontier-class coding, planning, agentic work and long context, plus strong multimodal input and knowledge, with fast output, at a medium price." added-on="2026-12-23"/>
     </tier>
     <tier cost="low">
       <model id="gemini-3.5-flash" name="Gemini 3.5 Flash"

@@ -264,7 +264,6 @@ the two agree.
 | Model (file id)       | Input | Output | Adj. price | Correct Tier | Current Tier | Status |
 | --------------------- | ----- | ------ | ---------- | ------------ | ------------ | ------ |
 | claude-opus-5-5       | $4.00 | $20.00 | $39.08     | Very High    | Very High    | ✓      |
-| claude-opus-5-6       | $4.00 | $20.00 | $39.08     | Very High    | Very High    | ✓      |
 | claude-fable-5.2      | $8.00 | $40.00 | $34.61     | Very High    | Very High    | ✓      |
 | gpt-6.2-astra         | $8.00 | $40.00 | $25.23     | Very High    | Very High    | ✓      |
 | gemini-4-carbon       | $4.00 | $20.00 | $22.57     | High         | High         | ✓      |
@@ -272,8 +271,9 @@ the two agree.
 | gpt-6.3-astra         | $8.00 | $40.00 | $13.05     | Medium       | Medium       | ✓      |
 | muse-wonder           | $4.00 | $20.00 | $11.67     | Medium       | Medium       | ✓      |
 | gemini-4-hydrogen     | $1.50 | $7.50  | $10.65     | Medium       | Medium       | ✓      |
+| claude-opus-5-6       | $4.00 | $20.00 | $10.46     | Medium       | Medium       | ✓      |
+| claude-sonnet-5-6     | $2.00 | $10.00 | $9.60      | Low          | Low          | ✓      |
 | claude-sonnet-5-5     | $2.00 | $10.00 | $7.86      | Low          | Low          | ✓      |
-| claude-sonnet-5-6     | $2.00 | $10.00 | $7.86      | Low          | Low          | ✓      |
 | gemini-helium         | $1.50 | $7.50  | $7.78      | Low          | Low          | ✓      |
 | kimi-k3               | $3.00 | $15.00 | $7.60      | Low          | Low          | ✓      |
 | grok-4.7              | $2.00 | $6.00  | $7.32      | Low          | Low          | ✓      |

@@ -1,10 +1,10 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-23T22:05:00Z",
+  "generated_at_utc": "2026-12-25T01:44:16Z",
   "source_doc_sha256": {
-    "model-selector.txt": "2022978dc836a45139c721e72faafadab60dcd12ca4cfcf7554d2e88682b277b",
-    "model-tier-cost-scale.md": "49419b7e880e86f84fb398648076ead733c1069c7921106c0005429cffdcdac7"
+    "model-selector.txt": "f61e7ed93a264a244adbd660d9e2f8dcb038ccc62456f754c7bf9fafbe64f138",
+    "model-tier-cost-scale.md": "74f321811cf377635fecc3297a499c168170e047d13dacfe98c07f9f1d29567c"
   },
   "models": [
     {
@@ -94,7 +94,7 @@
       "input_price_per_1m": 4.0,
       "output_price_per_1m": 20.0,
       "cache_read_per_1m": null,
-      "tier_cost": "very-high",
+      "tier_cost": "medium",
       "tiers": {
         "coding": "S",
         "planning": "S",
@@ -107,7 +107,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Open benchmarks have not measured Opus 5.6 yet, so its letters are estimates",
       "pricing_notes": "Provider-direct Anthropic API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class coding, planning, agentic work and long context, plus strong multimodal input and knowledge, with fast output, at a very high price.",
+      "best_for": "Frontier-class coding, planning, agentic work and long context, plus strong multimodal input and knowledge, with fast output, at a medium price.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
