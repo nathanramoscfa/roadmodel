@@ -1008,7 +1008,7 @@
         "language": "javascript-typescript",
         "rule_id": "js/insufficient-password-hash",
         "rule_sha256": "be450b52b48c5219aa316346a04f2300c37b6826603dc91627907194d7eea165",
-        "run_configuration_sha256": "73a9f88be9bc078d67e3326b747e816dfe2128bcb96fb404158ce34e49304015",
+        "run_configuration_sha256": "9fabe452beaabba542c4d1c1062a91a24800fd6ff08cf961ea2de3b4ed0f8524",
         "sources": [
           {
             "mode": "100644",
@@ -1069,7 +1069,7 @@
         "language": "javascript-typescript",
         "rule_id": "js/insufficient-password-hash",
         "rule_sha256": "be450b52b48c5219aa316346a04f2300c37b6826603dc91627907194d7eea165",
-        "run_configuration_sha256": "73a9f88be9bc078d67e3326b747e816dfe2128bcb96fb404158ce34e49304015",
+        "run_configuration_sha256": "9fabe452beaabba542c4d1c1062a91a24800fd6ff08cf961ea2de3b4ed0f8524",
         "sources": [
           {
             "mode": "100644",
@@ -1130,7 +1130,7 @@
         "language": "javascript-typescript",
         "rule_id": "js/insufficient-password-hash",
         "rule_sha256": "be450b52b48c5219aa316346a04f2300c37b6826603dc91627907194d7eea165",
-        "run_configuration_sha256": "73a9f88be9bc078d67e3326b747e816dfe2128bcb96fb404158ce34e49304015",
+        "run_configuration_sha256": "9fabe452beaabba542c4d1c1062a91a24800fd6ff08cf961ea2de3b4ed0f8524",
         "sources": [
           {
             "mode": "100644",
@@ -1209,7 +1209,7 @@
         "language": "javascript-typescript",
         "rule_id": "js/insufficient-password-hash",
         "rule_sha256": "be450b52b48c5219aa316346a04f2300c37b6826603dc91627907194d7eea165",
-        "run_configuration_sha256": "73a9f88be9bc078d67e3326b747e816dfe2128bcb96fb404158ce34e49304015",
+        "run_configuration_sha256": "9fabe452beaabba542c4d1c1062a91a24800fd6ff08cf961ea2de3b4ed0f8524",
         "sources": [
           {
             "mode": "100644",
@@ -1270,7 +1270,7 @@
         "language": "javascript-typescript",
         "rule_id": "js/insufficient-password-hash",
         "rule_sha256": "be450b52b48c5219aa316346a04f2300c37b6826603dc91627907194d7eea165",
-        "run_configuration_sha256": "73a9f88be9bc078d67e3326b747e816dfe2128bcb96fb404158ce34e49304015",
+        "run_configuration_sha256": "9fabe452beaabba542c4d1c1062a91a24800fd6ff08cf961ea2de3b4ed0f8524",
         "sources": [
           {
             "mode": "100644",
@@ -1331,7 +1331,7 @@
         "language": "javascript-typescript",
         "rule_id": "js/insufficient-password-hash",
         "rule_sha256": "be450b52b48c5219aa316346a04f2300c37b6826603dc91627907194d7eea165",
-        "run_configuration_sha256": "73a9f88be9bc078d67e3326b747e816dfe2128bcb96fb404158ce34e49304015",
+        "run_configuration_sha256": "9fabe452beaabba542c4d1c1062a91a24800fd6ff08cf961ea2de3b4ed0f8524",
         "sources": [
           {
             "mode": "100644",
@@ -1392,7 +1392,7 @@
         "language": "javascript-typescript",
         "rule_id": "js/insufficient-password-hash",
         "rule_sha256": "be450b52b48c5219aa316346a04f2300c37b6826603dc91627907194d7eea165",
-        "run_configuration_sha256": "73a9f88be9bc078d67e3326b747e816dfe2128bcb96fb404158ce34e49304015",
+        "run_configuration_sha256": "9fabe452beaabba542c4d1c1062a91a24800fd6ff08cf961ea2de3b4ed0f8524",
         "sources": [
           {
             "mode": "100644",
@@ -1435,7 +1435,7 @@
         "language": "javascript-typescript",
         "rule_id": "js/insufficient-password-hash",
         "rule_sha256": "be450b52b48c5219aa316346a04f2300c37b6826603dc91627907194d7eea165",
-        "run_configuration_sha256": "73a9f88be9bc078d67e3326b747e816dfe2128bcb96fb404158ce34e49304015",
+        "run_configuration_sha256": "9fabe452beaabba542c4d1c1062a91a24800fd6ff08cf961ea2de3b4ed0f8524",
         "sources": [
           {
             "mode": "100644",
@@ -1496,7 +1496,7 @@
         "language": "javascript-typescript",
         "rule_id": "js/insufficient-password-hash",
         "rule_sha256": "be450b52b48c5219aa316346a04f2300c37b6826603dc91627907194d7eea165",
-        "run_configuration_sha256": "73a9f88be9bc078d67e3326b747e816dfe2128bcb96fb404158ce34e49304015",
+        "run_configuration_sha256": "9fabe452beaabba542c4d1c1062a91a24800fd6ff08cf961ea2de3b4ed0f8524",
         "sources": [
           {
             "mode": "100644",
@@ -1566,7 +1566,7 @@
         "language": "javascript-typescript",
         "rule_id": "js/insufficient-password-hash",
         "rule_sha256": "be450b52b48c5219aa316346a04f2300c37b6826603dc91627907194d7eea165",
-        "run_configuration_sha256": "73a9f88be9bc078d67e3326b747e816dfe2128bcb96fb404158ce34e49304015",
+        "run_configuration_sha256": "9fabe452beaabba542c4d1c1062a91a24800fd6ff08cf961ea2de3b4ed0f8524",
         "sources": [
           {
             "mode": "100644",
