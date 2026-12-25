@@ -29,6 +29,10 @@ updates:
       # the move to Next 16.
       - dependency-name: eslint
         versions: [">= 10.0.0"]
+      # Types follow the Node that runs the site (web/.nvmrc, 24): newer types
+      # would accept APIs it does not have. Raise this with .nvmrc.
+      - dependency-name: "@types/node"
+        versions: [">= 25.0.0"]
   - package-ecosystem: pip
     directories: [/, /service, /tests, /update, /.github]
     schedule:
