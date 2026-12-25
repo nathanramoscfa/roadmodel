@@ -48,7 +48,7 @@ const CARD_CLASS =
   "fixed z-50 max-w-[calc(100vw-16px)] rounded-lg border border-brand-slate-200 bg-white p-3.5 text-left text-[13px] font-normal normal-case leading-5 tracking-normal text-brand-slate-700 shadow-xl shadow-brand-slate-900/10 dark:border-brand-slate-600 dark:bg-brand-slate-800 dark:text-brand-slate-200 dark:shadow-black/40";
 
 // Ensures at most one interactive HoverCard/GlossaryTerm popup is open across the page at a time.
-let closeActiveHoverCard: (() => void) | null = null;
+let activePopup: { id: string; close: () => void } | null = null;
 
 function sameRect(a: AnchorRect | null, b: AnchorRect | null): boolean {
   if (a === b) return true;
@@ -280,37 +280,37 @@ export function useHoverPopup<T extends HTMLElement = HTMLButtonElement>() {
   const closeImmediate = useCallback(() => {
     cancelClose();
     lastInsidePointerDownAt.current = 0;
-    if (closeActiveHoverCard === closeImmediate) {
-      closeActiveHoverCard = null;
+    if (activePopup?.id === id) {
+      activePopup = null;
     }
     setOpenedByTouch(false);
     setOpen(false);
-  }, [cancelClose]);
+  }, [cancelClose, id]);
 
   const openNow = useCallback(
     (touch = false) => {
       cancelClose();
-      if (closeActiveHoverCard && closeActiveHoverCard !== closeImmediate) {
-        closeActiveHoverCard();
+      if (activePopup && activePopup.id !== id) {
+        activePopup.close();
       }
-      closeActiveHoverCard = closeImmediate;
+      activePopup = { id, close: closeImmediate };
       setOpenedByTouch(touch);
       setOpen(true);
     },
-    [cancelClose, closeImmediate],
+    [cancelClose, closeImmediate, id],
   );
 
   const scheduleClose = useCallback(() => {
     cancelClose();
     closeTimer.current = setTimeout(() => {
       closeTimer.current = null;
-      if (closeActiveHoverCard === closeImmediate) {
-        closeActiveHoverCard = null;
+      if (activePopup?.id === id) {
+        activePopup = null;
       }
       setOpenedByTouch(false);
       setOpen(false);
     }, CLOSE_DELAY_MS);
-  }, [cancelClose, closeImmediate]);
+  }, [cancelClose, id]);
 
   const toggleTouch = useCallback(() => {
     if (open) closeImmediate();
@@ -329,11 +329,11 @@ export function useHoverPopup<T extends HTMLElement = HTMLButtonElement>() {
   useEffect(() => {
     return () => {
       cancelClose();
-      if (closeActiveHoverCard === closeImmediate) {
-        closeActiveHoverCard = null;
+      if (activePopup?.id === id) {
+        activePopup = null;
       }
     };
-  }, [cancelClose, closeImmediate]);
+  }, [cancelClose, id]);
 
   // A tap/click inside the popup records a grace timestamp so a blur on the
   // trigger (e.g. Linux WebKit focusing a tapped button and blurring on card
@@ -365,7 +365,6 @@ export function useHoverPopup<T extends HTMLElement = HTMLButtonElement>() {
   }, [open, isWithinPopup, closeImmediate]);
 
   const triggerProps = {
-    ref: triggerRef,
     "aria-describedby": open ? id : undefined,
     onPointerEnter: (e: ReactPointerEvent<T>) => {
       pointer.current = e.pointerType;
@@ -426,7 +425,7 @@ export function useHoverPopup<T extends HTMLElement = HTMLButtonElement>() {
     },
   };
 
-  return { open, cardProps, triggerProps };
+  return { open, triggerRef, cardProps, triggerProps };
 }
 
 // A focusable trigger that shows `card` on hover (mouse), tap (touch/pen), or
@@ -448,7 +447,7 @@ export function HoverCard({
   cardTestId?: string;
   children: ReactNode;
 }) {
-  const { open, cardProps, triggerProps } = useHoverPopup<HTMLButtonElement>();
+  const { open, triggerRef, cardProps, triggerProps } = useHoverPopup<HTMLButtonElement>();
 
   return (
     <>
@@ -456,6 +455,7 @@ export function HoverCard({
         type="button"
         aria-label={label}
         data-testid={triggerTestId}
+        ref={triggerRef}
         {...triggerProps}
         className={
           "cursor-help rounded-sm border-b border-dotted border-brand-slate-400 outline-none focus-visible:ring-2 focus-visible:ring-brand-accent dark:border-brand-slate-500 " +

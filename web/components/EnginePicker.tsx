@@ -62,9 +62,16 @@ export function EnginePicker({
   const listId = useId();
   const current = options.find((o) => o.hint === value) ?? options[0];
 
+  // The highlight starts on the current engine each time the menu opens, and
+  // returns to it if the engines or the choice change under an open menu.
+  const [shown, setShown] = useState({ open, options, value });
+  if (shown.open !== open || shown.options !== options || shown.value !== value) {
+    setShown({ open, options, value });
+    if (open) setActive(Math.max(0, options.findIndex((o) => o.hint === value)));
+  }
+
   useEffect(() => {
     if (!open) return;
-    setActive(Math.max(0, options.findIndex((o) => o.hint === value)));
     list.current?.focus();
     const away = (e: PointerEvent) => {
       if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
@@ -78,10 +85,7 @@ export function EnginePicker({
   // right edge. Measure it once it is open and move it left just enough to
   // keep a gutter on both sides (and again if the window is resized).
   useLayoutEffect(() => {
-    if (!open) {
-      setShift(0);
-      return;
-    }
+    if (!open) return;
     const GUTTER = 16;
     const place = () => {
       const anchor = wrap.current?.getBoundingClientRect();

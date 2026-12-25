@@ -24,7 +24,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MultiRecommendResponse } from "@/lib/api";
 import type { KeylessAgreement, KeylessResponse, KeylessTask } from "@/lib/keyless";
 import type { EngineOption } from "@/lib/recommend-engines";
-import { takeVisitorKeyHandoff, useVisitorKey } from "@/lib/use-visitor-key";
+import { clearVisitorKeyHandoff, useVisitorKey, waitingVisitorKey } from "@/lib/use-visitor-key";
 import { KEY_PREFIX_HINT, PROVIDER_LABEL, type VisitorProvider } from "@/lib/visitor-key";
 import type { PicksData } from "@/lib/recommend-picks";
 import { saveEnginePref } from "@/lib/recommend-prefs";
@@ -174,8 +174,11 @@ export function RecommendWorkspace({
   const saved = useSavedRecommendations(owner);
   const top = useRef<HTMLDivElement>(null);
   const visitor = useVisitorKey();
-  const [keyOpen, setKeyOpen] = useState(false);
-  const [visitorEngine, setVisitorEngine] = useState(() => visitorDefaultHint(visitorEngines.openai));
+  // A key "Connect OpenRouter" just returned (app/recommend/openrouter) pays
+  // from the first render on (useVisitorKey), and the panel opens to say so.
+  const [keyOpen, setKeyOpen] = useState(() => waitingVisitorKey() !== null);
+  useEffect(() => clearVisitorKeyHandoff(), []);
+  const [visitorEngine, setVisitorEngine] = useState(() => visitorDefaultHint(visitorEngines[visitor.provider]));
   // A key in use: the menu, the chosen engine and "Run again" are its own.
   const keyed = visitor.active && visitor.valid;
   // The lane chooser, for a keyless viewer holding no key; Quick pick first.
@@ -191,9 +194,11 @@ export function RecommendWorkspace({
   const rerunHint = keyed ? visitorEngine : rerunEngine;
 
   // A new provider opens on its own default engine.
-  useEffect(() => {
+  const [engineFor, setEngineFor] = useState({ provider: visitor.provider, visitorEngines });
+  if (engineFor.provider !== visitor.provider || engineFor.visitorEngines !== visitorEngines) {
+    setEngineFor({ provider: visitor.provider, visitorEngines });
     setVisitorEngine(visitorDefaultHint(visitorEngines[visitor.provider]));
-  }, [visitor.provider, visitorEngines]);
+  }
 
   const generation = useRef(0);
   const previousOwner = useRef(owner);
@@ -228,16 +233,7 @@ export function RecommendWorkspace({
     };
   }, [owner, router, forget]);
 
-  // A key "Connect OpenRouter" just returned (app/recommend/openrouter): it
-  // pays from here on, and the panel opens to say so.
-  const { setProvider: setKeyProvider, setKey } = visitor;
-  useEffect(() => {
-    const connected = takeVisitorKeyHandoff();
-    if (!connected) return;
-    setKeyProvider(connected.provider);
-    setKey(connected.key);
-    setKeyOpen(true);
-  }, [setKeyProvider, setKey]);
+  const { setProvider: setKeyProvider } = visitor;
 
   function chooseLane(choice: LaneChoice) {
     if (choice === "key" || choice === "openrouter") {

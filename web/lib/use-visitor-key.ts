@@ -11,8 +11,9 @@
 // "Connect OpenRouter" returns a key on another page (/recommend/openrouter).
 // That page hands it over in module memory (handOffVisitorKey) and moves to
 // /recommend by client-side navigation, which keeps this module alive, and
-// RecommendWorkspace takes it on mount (takeVisitorKeyHandoff). The handoff
-// is held for that one navigation and cleared as it is read.
+// the holder starts with it (waitingVisitorKey). The handoff is held for that
+// one navigation: RecommendWorkspace clears it as soon as it has mounted
+// (clearVisitorKeyHandoff).
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
@@ -39,8 +40,8 @@ export interface VisitorKey {
 }
 
 export function useVisitorKey(initialProvider: VisitorProvider = "openai"): VisitorKey {
-  const [provider, setProvider] = useState<VisitorProvider>(initialProvider);
-  const [key, setKey] = useState("");
+  const [provider, setProvider] = useState<VisitorProvider>(() => waitingVisitorKey()?.provider ?? initialProvider);
+  const [key, setKey] = useState(() => waitingVisitorKey()?.key ?? "");
   const trimmed = key.trim();
   const active = trimmed.length > 0;
   const valid = active && visitorKeyLooksValid(provider, trimmed);
@@ -63,9 +64,12 @@ export function handOffVisitorKey(provider: VisitorProvider, key: string): void 
   handoff = { provider, key };
 }
 
-// The waiting key, once: reading it clears it.
-export function takeVisitorKeyHandoff(): { provider: VisitorProvider; key: string } | null {
-  const taken = handoff;
+// The waiting key, if any. Reading it changes nothing, so React may render
+// twice; the reader clears it once mounted.
+export function waitingVisitorKey(): { provider: VisitorProvider; key: string } | null {
+  return handoff;
+}
+
+export function clearVisitorKeyHandoff(): void {
   handoff = null;
-  return taken;
 }

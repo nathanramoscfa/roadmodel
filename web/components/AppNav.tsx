@@ -65,6 +65,9 @@ function SignOut() {
       return;
     }
     announce({ type: "signout" });
+    // A full page load on purpose: it empties everything this tab held while
+    // signed in, which moving there with the router would keep.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/");
   }
 
@@ -115,7 +118,11 @@ export function AppNav({ roadmapEnabled }: { roadmapEnabled: boolean }) {
   const pathname = usePathname();
   // Below `md` the links fold behind a Menu button; following one closes it.
   const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => setMenuOpen(false), [pathname]);
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+  }
   const onAppSurface =
     pathname === "/" ||
     APP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

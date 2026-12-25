@@ -26,6 +26,27 @@ import { visitorKeyLooksValid } from "@/lib/visitor-key";
 const NOT_CONNECTED =
   "OpenRouter did not connect this time. Go back to Recommend and choose Connect OpenRouter again, or paste an OpenRouter key.";
 
+// Steps 1 to 3 above: the key, or null when any of them fails.
+async function exchangeCode(): Promise<string | null> {
+  const code = new URLSearchParams(window.location.search).get("code");
+  window.history.replaceState(null, "", OPENROUTER_CALLBACK_PATH);
+  const verifier = takeVerifier();
+  if (!code || !verifier) return null;
+  try {
+    const res = await fetch(OPENROUTER_EXCHANGE_PATH, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, code_verifier: verifier }),
+      cache: "no-store",
+    });
+    const body = (await res.json().catch(() => ({}))) as { key?: unknown };
+    const key = typeof body.key === "string" ? body.key : "";
+    return res.ok && visitorKeyLooksValid("openrouter", key) ? key : null;
+  } catch {
+    return null;
+  }
+}
+
 export function OpenRouterCallback() {
   const router = useRouter();
   const started = useRef(false);
@@ -35,33 +56,14 @@ export function OpenRouterCallback() {
     // Once per arrival (React runs effects twice in development).
     if (started.current) return;
     started.current = true;
-    const code = new URLSearchParams(window.location.search).get("code");
-    window.history.replaceState(null, "", OPENROUTER_CALLBACK_PATH);
-    const verifier = takeVerifier();
-    if (!code || !verifier) {
-      setFailed(true);
-      return;
-    }
-    void (async () => {
-      try {
-        const res = await fetch(OPENROUTER_EXCHANGE_PATH, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code, code_verifier: verifier }),
-          cache: "no-store",
-        });
-        const body = (await res.json().catch(() => ({}))) as { key?: unknown };
-        const key = typeof body.key === "string" ? body.key : "";
-        if (!res.ok || !visitorKeyLooksValid("openrouter", key)) {
-          setFailed(true);
-          return;
-        }
-        handOffVisitorKey("openrouter", key);
-        router.replace("/recommend");
-      } catch {
+    void exchangeCode().then((key) => {
+      if (key === null) {
         setFailed(true);
+        return;
       }
-    })();
+      handOffVisitorKey("openrouter", key);
+      router.replace("/recommend");
+    });
   }, [router]);
 
   if (failed) {
