@@ -25,8 +25,8 @@ updates:
       # API that typescript-eslint (<6.1), Next's build and two specs call.
       - dependency-name: typescript
         versions: [">= 7.0.0"]
-      # eslint-config-next 15 supports ESLint 9 at most; ESLint 10 comes with
-      # the move to Next 16.
+      # eslint-config-next 16 allows ESLint 10, but the react, import and
+      # jsx-a11y plugins it loads support ESLint 9 at most.
       - dependency-name: eslint
         versions: [">= 10.0.0"]
       # Types follow the Node that runs the site (web/.nvmrc, 24): newer types

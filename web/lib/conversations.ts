@@ -20,7 +20,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createSupabaseServerClient } from "./auth";
-import { isE2eAuthEnabled } from "./e2e-mode";
+import { e2eStore, isE2eAuthEnabled } from "./e2e-mode";
 import type {
   ConversationDetail,
   ConversationSummary,
@@ -59,9 +59,9 @@ interface RoadmapRow {
 // E2E in-memory store
 // ---------------------------------------------------------------
 
-const e2eConversations = new Map<string, ConversationRow>();
-const e2eMessages = new Map<string, MessageRow[]>();
-const e2eRoadmaps = new Map<string, RoadmapRow>();
+const e2eConversations = e2eStore<ConversationRow>("conversations");
+const e2eMessages = e2eStore<MessageRow[]>("messages");
+const e2eRoadmaps = e2eStore<RoadmapRow>("roadmaps");
 
 export function e2eClearConversations(userId?: string): void {
   // When no userId is passed, clear everything. With a userId, only

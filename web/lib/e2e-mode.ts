@@ -23,3 +23,14 @@ export function isE2eAuthEnabled(): boolean {
   }
   return process.env.ROADMODEL_E2E_AUTH === "1";
 }
+
+/**
+ * An in-memory E2E store shared by the whole server process. Next 16 bundles
+ * pages and Route Handlers separately, so a module-level Map gives each its
+ * own copy, and a page would not see what a test seeded through an API route.
+ */
+export function e2eStore<V>(name: string): Map<string, V> {
+  const holder = globalThis as { __roadmodelE2e?: Record<string, Map<string, unknown>> };
+  const stores = (holder.__roadmodelE2e ??= {});
+  return (stores[name] ??= new Map<string, unknown>()) as Map<string, V>;
+}
