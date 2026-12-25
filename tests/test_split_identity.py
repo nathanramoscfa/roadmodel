@@ -223,6 +223,108 @@ def test_new_benchmark_rows_wait_and_known_rows_ship() -> None:
     )
 
 
+def _refresh_with_a_held_row(root: Path) -> str:
+    """A benchmark refresh that moves a known model's figures and brings a row
+    for a model base has none for, as on 2026-12-24; returns the held id. The
+    files derived from the numbers follow the whole candidate, held row too."""
+    selector = (root / ai.SELECTOR).read_text()
+    doc = json.loads((root / ai.BENCH).read_text())
+    rows = doc["models"]
+    live = si.derive_ratings.live_ids(selector)
+    held = min(live - rows.keys(), default=None)
+    if held is None:
+        pytest.skip("every live model has a benchmark row")
+    index = {m: r["evaluations"].get("eci") for m, r in rows.items() if m in live}
+    ranked = sorted((m for m, v in index.items() if v is not None), key=lambda m: -index[m])
+    # The field's second model drops far enough to change its letters, and the
+    # held row leads the field, so its presence moves everyone else's gap.
+    moved = rows[ranked[1]]["evaluations"]
+    moved["eci"] = round(moved["eci"] - 12, 2)
+    rows[held] = json.loads(json.dumps(rows[ranked[0]]))
+    rows[held]["epoch_model"] = held
+    rows[held]["evaluations"]["eci"] = index[ranked[0]] + 20
+    doc["model_count"] = len(rows)
+    (root / ai.BENCH).write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+    selector = si.settle(selector, (root / ai.BENCH).read_text())
+    (root / ai.SELECTOR).write_text(selector)
+    _regenerate(root)
+    return held
+
+
+def _drift(root: Path) -> list[str]:
+    """The derived files that disagree with the numbers beside them: what
+    update/derive_ratings.py --check, update/build_index_estimates.py --check
+    and tests/test_doc_schema.py's tier test would refuse in CI."""
+    selector = (root / ai.SELECTOR).read_text()
+    bench_text = (root / ai.BENCH).read_text()
+    bench = json.loads(bench_text)["models"]
+    estimates = (root / ai.INDEX_ESTIMATES).read_text()
+    rows = json.loads(estimates)["models"]
+    derive, builder = si.derive_ratings, si.build_index_estimates
+    prices = build_catalog.PriceData.from_texts(
+        bench_text, estimates, (root / ai.EFFORT_TOKENS).read_text()
+    )
+    fresh = builder.render(
+        builder.build(
+            (root / ai.LAUNCH_TABLES).read_bytes(),
+            bench,
+            json.loads((root / ai.CATALOG).read_text()),
+        )
+    )
+    letters = derive.render_effort_ratings(derive.effort_letters(selector, bench, rows))
+    checks = {
+        "letters": derive.plan_changes(selector, bench, rows)[0] == [],
+        "tiers": si.merge_catalog.apply_tier_moves(selector, prices)[1] == [],
+        ai.INDEX_ESTIMATES: estimates == fresh,
+        ai.EFFORT_RATINGS: (root / ai.EFFORT_RATINGS).read_text() == letters,
+    }
+    return [name for name, ok in checks.items() if not ok]
+
+
+def test_a_held_row_leaves_nothing_stale_in_the_part_that_ships(work: dict[str, Path]) -> None:
+    """One held row must not stop the rest (#1924, #1932): the split took the
+    effort letters and index estimates back to base's copies, which no longer
+    matched the numbers that shipped, so every refresh PR failed CI."""
+    root = work["work"]
+    held = _refresh_with_a_held_row(root)
+    full = {p: (root / p).read_text() for p in (*si.DERIVED, ai.BENCH)}
+
+    reason = si.split(work["base"], work["hold"], [*PATHS, ai.BENCH, *si.DERIVED], DAY)
+
+    assert reason == "benchmark_identity_requires_review"
+    _render(root)
+    ai.validate_documents(_reader(work["base"]), _reader(root), DAY)
+    shipped = json.loads((root / ai.BENCH).read_text())["models"]
+    assert held not in shipped
+    assert shipped != json.loads((work["base"] / ai.BENCH).read_text())["models"]
+    assert _drift(root) == []
+    # Its own letters: neither base's nor the candidate's, which the held row moved.
+    ratings = (root / ai.EFFORT_RATINGS).read_text()
+    assert ratings != (work["base"] / ai.EFFORT_RATINGS).read_text()
+    assert ratings != full[ai.EFFORT_RATINGS]
+    # The review PR still gets the whole candidate, and names what differs.
+    assert {p: (work["hold"] / p).read_text() for p in full} == full
+    report = (root / "update" / ".last-held.md").read_text()
+    assert f"row for `{held}`" in report
+    assert f"- `{ai.EFFORT_RATINGS}` changed (held with the rest)" in report
+
+
+def test_a_typed_part_that_cannot_settle_is_refused(
+    work: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Letters that keep moving stop the run; they never ship half-derived."""
+    selector = (work["work"] / ai.SELECTOR).read_text()
+    flips = iter("SASASASA")
+    mid = next(iter(ai.models(selector)[0]))
+    monkeypatch.setattr(
+        si.derive_ratings,
+        "plan_changes",
+        lambda *_: ([{"id": mid, "category": "coding", "to": next(flips)}], {}),
+    )
+    with pytest.raises(ValueError, match="typed_letters_did_not_settle"):
+        si.settle(selector, (work["work"] / ai.BENCH).read_text())
+
+
 def test_both_refresh_workflows_split_before_the_gate() -> None:
     for name in ("update-models.yml", "update-benchmarks.yml"):
         text = (REPO_ROOT / ".github" / "workflows" / name).read_text()

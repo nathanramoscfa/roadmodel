@@ -20,7 +20,7 @@ with its provider snapshot. Otherwise:
 2. it rewrites the working tree to the typed part, built the way the gate
    builds its own expectation, so the gate admits it by construction:
    - every other file the refresh touched goes back to its base copy
-     (provider snapshots, context windows, effort ratings, the AA map);
+     (provider snapshots, context windows, launch tables, the benchmark map);
    - the selector keeps only the typed values of the models base already has,
      with provider-direct prices forced back to base's snapshots (tests hold
      the selector to the committed snapshot);
@@ -29,6 +29,11 @@ with its provider snapshot. Otherwise:
    - benchmarks and availability keep only rows for models base already has;
    - a plan's model list (update/plan-models.json) ships when it holds against
      that typed part, and otherwise goes back to its base copy;
+   - what a refresh derives from those is derived again over the typed part:
+     letters, cost tiers, index estimates and per-effort letters. Until
+     2026-12 the last two went back to base with the held rows, so base's
+     copies shipped beside newer numbers and every refresh PR failed its drift
+     tests while anything was held (#1924, #1932);
    - prose and catalog.json are regenerated from those; the workflow then
      runs update/render_md.py, the one writer of the selector markdown;
 3. it writes ``update/.last-held.md``, naming what waits for review and the
@@ -57,6 +62,7 @@ if str(UPDATE) not in sys.path:
 
 import automation_integrity as ai  # noqa: E402
 import build_catalog  # noqa: E402
+import build_index_estimates  # noqa: E402
 import derive_ratings  # noqa: E402
 import merge_catalog  # noqa: E402
 import model_prose  # noqa: E402
@@ -70,6 +76,10 @@ _TABLE_ROW = re.compile(r"[ \t]*\|[^\n]*\|[ \t]*\n?")
 _ALLOWED_CELLS = {"Input", "Cache Write", "Cache Read", "Output", "Monthly", "Annual"}
 _TIERS = {"Low", "Medium", "High", "Very High"}
 _DASHES = {"–", "—", "-"}
+# Files a refresh derives from the numbers it ships (settle()). The typed part
+# gets its own; base's copies match only base's numbers.
+DERIVED = (ai.EFFORT_RATINGS, ai.INDEX_ESTIMATES)
+SETTLE_PASSES = 3
 
 
 def typed_selector(base: str, proposed: str) -> str:
@@ -197,6 +207,33 @@ def typed_availability(base: str, proposed: str, selector: str) -> str:
     return json.dumps(new, indent=2, ensure_ascii=False) + "\n"
 
 
+def settle(selector: str, bench_text: str) -> str:
+    """``selector`` with its letters and cost tiers derived from ``bench_text``,
+    writing the DERIVED files that go with it. Letters read the estimates, and
+    the estimates read the catalog those letters are in, so this repeats until
+    nothing moves, as scripts/settle-letters.sh does for the whole refresh."""
+    bench = json.loads(bench_text)["models"]
+    tables = (ROOT / ai.LAUNCH_TABLES).read_bytes()
+    tokens = (ROOT / ai.EFFORT_TOKENS).read_text(encoding="utf-8")
+    for _ in range(SETTLE_PASSES):
+        _write(ai.SELECTOR, selector)
+        estimates = build_index_estimates.render(
+            build_index_estimates.build(tables, bench, build_catalog.build_catalog())
+        )
+        rows = json.loads(estimates)["models"]
+        changes, _ = derive_ratings.plan_changes(selector, bench, rows)
+        settled = derive_ratings.apply_changes(selector, changes)
+        prices = build_catalog.PriceData.from_texts(bench_text, estimates, tokens)
+        settled, _ = merge_catalog.apply_tier_moves(settled, prices)
+        if settled == selector:
+            _write(ai.INDEX_ESTIMATES, estimates)
+            letters = derive_ratings.effort_letters(selector, bench, rows)
+            _write(ai.EFFORT_RATINGS, derive_ratings.render_effort_ratings(letters))
+            return selector
+        selector = settled
+    raise ValueError("typed_letters_did_not_settle")
+
+
 def _supports(selector: str) -> dict[str, set[str]]:
     return {
         mid: {x.strip() for x in ids.split(",") if x.strip()}
@@ -280,16 +317,10 @@ def split(base_dir: Path, hold: Path, paths: list[str], day: dt.date) -> str | N
             shutil.copyfile(ROOT / path, hold / path)
 
     # The data a held model brings with it waits with it: the provider
-    # snapshots, context windows and effort ratings go back to base too.
+    # snapshots, context windows and launch tables go back to base too.
     held_data = [
         p
-        for p in (
-            *ai.PROVIDER_SNAPSHOTS,
-            ai.CONTEXT_WINDOWS,
-            ai.EFFORT_RATINGS,
-            ai.LAUNCH_TABLES,
-            ai.INDEX_ESTIMATES,
-        )
+        for p in (*ai.PROVIDER_SNAPSHOTS, ai.CONTEXT_WINDOWS, ai.LAUNCH_TABLES)
         if (base_dir / p).exists() and head_text(p) != base_text(p)
     ]
     for path in [*others, *held_data]:
@@ -306,10 +337,10 @@ def split(base_dir: Path, hold: Path, paths: list[str], day: dt.date) -> str | N
     seed = typed_selector(base[ai.SELECTOR], full[ai.SELECTOR])
     seed, _, _ = merge_catalog.apply_price_overlay(seed, prices)
     # Letters by rank are taken over the live models. The candidate's were
-    # derived over its own field, which a held retirement narrowed, so the
-    # typed part derives them again over the models it keeps.
-    changes, _ = derive_ratings.plan_changes(seed, json.loads(bench_text)["models"])
-    seed = derive_ratings.apply_changes(seed, changes)
+    # derived over its own field, which a held row or retirement changed, so
+    # the typed part derives them again over the models it keeps, with the
+    # tiers, estimates and per-effort letters that follow from them.
+    seed = settle(seed, bench_text)
     selector, _ = model_prose.apply(seed, bench, day)
     selector = derive_ratings.regenerate_coding_enumeration(selector)
     selector = derive_ratings.regenerate_multimodal_enumeration(selector)
@@ -337,7 +368,8 @@ def split(base_dir: Path, hold: Path, paths: list[str], day: dt.date) -> str | N
     # The typed part is admitted, its markdown as update/render_md.py writes it next.
     rendered = render_md.render(selector)
     ai.validate_documents(base_text, lambda p: rendered if p == ai.MARKDOWN else head_text(p), day)
-    REPORT.write_text(held_report(base, full, [*others, *held_data], reason), encoding="utf-8")
+    held = [*others, *held_data, *(p for p in DERIVED if head_text(p) != full[p])]
+    REPORT.write_text(held_report(base, full, held, reason), encoding="utf-8")
     return reason
 
 

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **A benchmark row waiting for review no longer blocks the daily
+  refresh.** When a new model's row was held, the part that shipped kept
+  the old per-effort letters and index estimates beside the new numbers,
+  so its PR failed CI every day until someone admitted the row.
+  `update/split_identity.py` now derives both files, and the cost tiers,
+  again from the numbers that ship.
+
 ## [0.2.138] — 2026-12-23
 
 - **Opus 5.6 and Sonnet 5.6 replace Opus 5.5 and Sonnet 5.5.**
