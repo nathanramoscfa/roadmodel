@@ -53,7 +53,7 @@ concurrency:
 env:
   SERVICE_URL: https://roadmodel-api.vercel.app
   MAX_USD: "10"
-  MONTH_MAX_USD: "25"
+  MONTH_MAX_USD: "50"
 
 jobs:
   refresh:

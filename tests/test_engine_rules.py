@@ -425,7 +425,7 @@ def test_the_daily_run_tests_new_engines_within_its_budget() -> None:
     for flag in ("--via-service", "--max-usd", "--month-max-usd", "--summary-json"):
         assert flag in read["run"]
     assert "secrets." not in read["run"]
-    assert float(data["env"]["MONTH_MAX_USD"]) <= 25 and float(data["env"]["MAX_USD"]) <= 10
+    assert float(data["env"]["MONTH_MAX_USD"]) <= 50 and float(data["env"]["MAX_USD"]) <= 10
     # The token reaches the step as an environment variable, never in the script text.
     secret = test["env"]["ROADMODEL_INTERNAL_TOKEN"]
     assert secret == "${{ secrets.ROADMODEL_INTERNAL_TOKEN }}"  # noqa: S105 - a reference
