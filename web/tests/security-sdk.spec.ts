@@ -91,9 +91,11 @@ test("actual Supabase SSR refresh and rejection preserve cookies, forwarded head
 
 test("actual Upstash timeout shape fails closed at every admission position and bounds remaining reads", async () => {
   const old = process.env.VERCEL; process.env.VERCEL = "1";
-  // The installed SDK accepts this exact Redis command subset. No HTTP transport.
+  // The installed SDK accepts this exact Redis command subset; since 2.2.4 it
+  // calls eval, not evalsha, on a client that is not @upstash/redis itself.
   const never = async (): Promise<never> => new Promise(() => {});
-  const timeout = new Ratelimit({ redis: { evalsha: never, get: never, set: never }, limiter: Ratelimit.slidingWindow(1, "1 m"), timeout: 10 });
+  const redis = { eval: never, evalsha: never, get: never, set: never };
+  const timeout = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(1, "1 m"), timeout: 10 });
   const actual = await timeout.limit("synthetic");
   expect(actual.success).toBe(true); expect(actual.reason).toBe("timeout"); expect(actual.pending).toBeInstanceOf(Promise);
   const allow = {
