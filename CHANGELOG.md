@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The Claude plans' facts are current.** The $200 plan, now sold as
+  Ultra, has 10x Pro's weekly usage, not 20x, and Pro pays for Fable with
+  usage credits. The Claude Code notes add that fast mode always bills
+  usage credits on a subscription, that it no longer runs on Opus 4.8,
+  and that an organization can lock the effort level
+  (`lockedEffortLevel`).
 - **Claude Ultra is recognised.** Anthropic renamed its $200 Max plan to
   Ultra on 2026-10-30, and Max is now the $100 plan. A user context that
   says `Claude Ultra` or `Claude Max` matched no plan, so Claude Code was
