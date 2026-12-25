@@ -784,9 +784,9 @@ state.
 Phase 4 Step 1 (2026-05-21) stood up Supabase Auth on the
 `roadmodel-data` project. Sign-in flows: magic-link (email OTP)
 and GitHub OAuth. Sessions are HTTP-only cookies refreshed in
-`web/middleware.ts` on every request that traverses a protected
+`web/proxy.ts` on every request that traverses a protected
 route. The Phase 3 password gate (`SITE_PASSWORD`) sits **in
-front of** auth — see [web/middleware.ts](../web/middleware.ts):
+front of** auth — see [web/proxy.ts](../web/proxy.ts):
 gate branch first, auth branch second. Step 8 of Phase 4 lifts
 the gate; Step 1 must not remove it.
 
@@ -796,7 +796,7 @@ Two distinct Supabase keys, two distinct trust boundaries:
 
 | Key                              | Env var                            | Where it can appear                                            | Role                                      |
 | -------------------------------- | ---------------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
-| Publishable (formerly `anon` JWT) | `NEXT_PUBLIC_SUPABASE_ANON_KEY`    | Browser bundle (`NEXT_PUBLIC_`), server, middleware            | Anonymous reads, scoped by RLS            |
+| Publishable (formerly `anon` JWT) | `NEXT_PUBLIC_SUPABASE_ANON_KEY`    | Browser bundle (`NEXT_PUBLIC_`), server, proxy                 | Anonymous reads, scoped by RLS            |
 | Secret (formerly `service_role`)  | `SUPABASE_SERVICE_ROLE_KEY`        | **Server-side only** — Vercel env vars, never browser-shipped  | Bypasses RLS (audit-log writer uses this) |
 
 Supabase renamed the keys in 2026; the env var names stay legacy

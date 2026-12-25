@@ -13,7 +13,7 @@ export const GATE_COOKIE = "roadmodel_gate";
  * store the raw shared password in the cookie — instead we store
  * sha256("roadmodel-gate-v1:" + password) so a stolen cookie does not
  * leak the password itself. Same input always produces the same hash,
- * so middleware can verify by re-deriving.
+ * so the proxy can verify by re-deriving.
  */
 export async function deriveGateToken(password: string): Promise<string> {
   const data = new TextEncoder().encode(`roadmodel-gate-v1:${password}`);

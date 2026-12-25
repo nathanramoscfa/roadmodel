@@ -11,7 +11,7 @@
 // HTTP status alone), writes no audit row, and marks every answer
 // Cache-Control: no-store. It takes a same-origin POST only, 10 a minute per
 // IP (lib/ratelimit.ts), behind the site gate like every other route
-// (middleware.ts). OpenRouter's PKCE docs (2026-10-04):
+// (proxy.ts). OpenRouter's PKCE docs (2026-10-04):
 // https://openrouter.ai/docs/use-cases/oauth-pkce
 
 import { sameOrigin, readJson, BodyError, bodyFailure, noStore } from "@/lib/http-boundaries";

@@ -1,7 +1,7 @@
 // web/tests/csp.spec.ts
 //
 // Regression guard for the nonce-based Content-Security-Policy set in
-// web/middleware.ts. Loads pages in a real browser and asserts (a) the CSP
+// web/proxy.ts. Loads pages in a real browser and asserts (a) the CSP
 // header carries a per-request nonce and (b) nothing is CSP-blocked — a missing
 // or mis-propagated nonce would surface as "Refused to execute…" console
 // errors when the browser blocks Next's inline bootstrap/streaming scripts.

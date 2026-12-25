@@ -134,10 +134,10 @@ run_static_checks() {
     record_fail 3 "login page + signout route exist" "missing"
   fi
 
-  if [[ -f web/middleware.ts ]] && grep -Eq "getServerSession|getUser|session" web/middleware.ts; then
-    record_pass 4 "web/middleware.ts carries session validation"
+  if [[ -f web/proxy.ts ]] && grep -Eq "getServerSession|getUser|session" web/proxy.ts; then
+    record_pass 4 "web/proxy.ts carries session validation"
   else
-    record_fail 4 "web/middleware.ts carries session validation" "missing or no session branch"
+    record_fail 4 "web/proxy.ts carries session validation" "missing or no session branch"
   fi
 
   if [[ -f web/lib/env.ts ]] && grep -Fq "NEXT_PUBLIC_SUPABASE_ANON_KEY" web/lib/env.ts; then

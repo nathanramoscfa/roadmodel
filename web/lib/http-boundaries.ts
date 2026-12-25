@@ -1,4 +1,4 @@
-// Shared HTTP boundaries. This module also runs in middleware and the browser.
+// Shared HTTP boundaries. This module also runs in the proxy and the browser.
 export function sameOrigin(req: Request, machineBypass = false): boolean {
   const origin = req.headers.get("origin");
   const site = req.headers.get("sec-fetch-site");

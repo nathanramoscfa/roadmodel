@@ -58,7 +58,7 @@ test.describe("login page", () => {
   });
 });
 
-test.describe("middleware auth gate", () => {
+test.describe("proxy auth gate", () => {
   test("signed-out POST /api/profile returns 401", async ({ request }) => {
     const response = await request.post("/api/profile", { headers: ORIGIN_HEADERS,
       data: { display_name: "anon" },
@@ -72,7 +72,7 @@ test.describe("middleware auth gate", () => {
   test("signed-out GET /history rewrites to /login?next=/history", async ({
     page,
   }) => {
-    // The middleware rewrites (not redirects), so the URL bar stays
+    // The proxy rewrites (not redirects), so the URL bar stays
     // on /history but the rendered content is the /login page.
     await page.goto("/history");
     await expect(
@@ -81,7 +81,7 @@ test.describe("middleware auth gate", () => {
   });
 
   // Round-trip for the signed-in 200 case lands in Step 4 alongside
-  // the actual /api/profile route handler. The middleware contract
+  // the actual /api/profile route handler. The proxy contract
   // (401 when no session, fall-through when session present) is
   // covered by the test above plus the Step 4 PR's coverage of the
   // route itself.
@@ -97,7 +97,7 @@ test.describe("password gate precedence", () => {
   // structural check below confirms /login is reachable when
   // SITE_PASSWORD is unset; the gate's interception when it IS set
   // is covered by Phase 3's manual smoke + the gate's existence
-  // unchanged in this PR's diff to web/middleware.ts.
+  // unchanged in this PR's diff to web/proxy.ts.
   test("auth branch only fires once gate branch is satisfied or unset", async ({
     page,
   }) => {

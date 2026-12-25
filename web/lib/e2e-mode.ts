@@ -1,7 +1,7 @@
 // web/lib/e2e-mode.ts
 //
 // Defense-in-depth gate for E2E-only code paths: the auth-bypass
-// branch in web/middleware.ts, the in-memory profile store in
+// branch in web/proxy.ts, the in-memory profile store in
 // web/lib/profile.ts, the /api/test/* routes, the rate-limit
 // fail-open fallback, and the mock recommender swap in
 // /api/recommend.
