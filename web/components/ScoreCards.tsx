@@ -25,6 +25,7 @@ import {
   formatScore,
   formatSigned,
   GRID_COLUMN_BY_KEY,
+  hasOpenBenchmark,
   scoreBreakdown,
   scoreFor,
   VALUE_HIGH,
@@ -388,7 +389,7 @@ export function IndexCard({
                     : `roadmodel's estimate, within about ${m.aa_index_band} points: ${m.aa_estimate_via ? `${m.name}'s scores in the launch benchmarks of ${listNames(m.aa_estimate_via)}` : `${m.name}'s launch benchmarks`} set beside ${listNames(m.aa_estimate_anchors ?? [])}, which Epoch AI has measured, until it measures ${m.name} too${m.aa_estimate_via ? "" : ", and adjusted by how its maker's earlier launch benchmarks compared with Epoch AI's measurements"}. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 3.5) * 5) / 10} points lower for its uncertainty.`
               : `From the snapshot of ${snapshot}.`}
       </p>
-      {m.bench && (
+      {m.bench && hasOpenBenchmark(m.bench) && (
         <p className={"mt-1 text-xs leading-[1.125rem] " + MUTED} data-testid="index-measured-as">
           Measured as <span className={STRONG}>{m.bench.aa_name}</span>
           {m.bench.release_date ? `, released ${m.bench.release_date}` : ""}.

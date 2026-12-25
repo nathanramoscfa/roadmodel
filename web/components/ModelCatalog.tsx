@@ -68,6 +68,7 @@ import {
   VALUE_HIGH,
   VALUE_LOW,
   GRID_COLUMNS,
+  hasOpenBenchmark,
   indexEvidence,
   QUALITY_BAND_WIDTH,
   qualityBand,
@@ -1238,7 +1239,7 @@ function NewTag({ model: m }: { model: ModelRow }) {
                   : ""}
               .
             </span>{" "}
-            {m.bench ? (
+            {hasOpenBenchmark(m.bench) ? (
               <>
                 Its open-benchmark figures are launch-window results. A solid outline marks
                 partial evidence and a dashed outline marks an estimate without a direct result.
