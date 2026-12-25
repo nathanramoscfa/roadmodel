@@ -115,7 +115,11 @@ export function AppNav({ roadmapEnabled }: { roadmapEnabled: boolean }) {
   const pathname = usePathname();
   // Below `md` the links fold behind a Menu button; following one closes it.
   const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => setMenuOpen(false), [pathname]);
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+  }
   const onAppSurface =
     pathname === "/" ||
     APP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

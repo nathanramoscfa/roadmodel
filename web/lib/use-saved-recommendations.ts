@@ -35,10 +35,16 @@ export function useSavedRecommendations(owner: string) {
   const [runs, setRuns] = useState<SavedRun[]>([]);
   const [status, setStatus] = useState<SavedStatus | null>(null);
 
-  useEffect(() => {
-    let current = true;
+  // Another account's list never shows, not even for one render.
+  const [shownFor, setShownFor] = useState(owner);
+  if (shownFor !== owner) {
+    setShownFor(owner);
     setRuns([]);
     setStatus(null);
+  }
+
+  useEffect(() => {
+    let current = true;
     const reload = () => listSaved(owner).then((list) => { if (current) setRuns(list); });
     void adoptLegacy(owner).then(reload);
     const off = onSavedMessage((message) => {

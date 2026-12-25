@@ -28,7 +28,7 @@ const BASE_CLASS =
   "inline-block border-b border-dotted border-brand-slate-400 outline-none focus-visible:ring-2 focus-visible:ring-brand-accent dark:border-brand-slate-500";
 
 export function GlossaryTerm({ definition, card: body, url, children }: GlossaryTermProps) {
-  const { open, cardProps, triggerProps } = useHoverPopup<HTMLElement>();
+  const { open, triggerRef, cardProps, triggerProps } = useHoverPopup<HTMLElement>();
 
   const card = (
     <div className={(body ? "w-[21rem]" : "w-72") + " max-w-full text-xs leading-snug"}>
@@ -53,15 +53,8 @@ export function GlossaryTerm({ definition, card: body, url, children }: Glossary
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          ref={triggerProps.ref as RefObject<HTMLAnchorElement | null>}
-          aria-describedby={triggerProps["aria-describedby"]}
-          onPointerEnter={triggerProps.onPointerEnter}
-          onPointerLeave={triggerProps.onPointerLeave}
-          onPointerDown={triggerProps.onPointerDown}
-          onClick={triggerProps.onClick}
-          onFocus={triggerProps.onFocus}
-          onBlur={triggerProps.onBlur}
-          onKeyDown={triggerProps.onKeyDown}
+          ref={triggerRef as RefObject<HTMLAnchorElement | null>}
+          {...triggerProps}
           className={`${BASE_CLASS} cursor-pointer hover:border-brand-accent`}
         >
           {children}
@@ -69,15 +62,8 @@ export function GlossaryTerm({ definition, card: body, url, children }: Glossary
       ) : (
         <span
           tabIndex={0}
-          ref={triggerProps.ref as RefObject<HTMLSpanElement | null>}
-          aria-describedby={triggerProps["aria-describedby"]}
-          onPointerEnter={triggerProps.onPointerEnter}
-          onPointerLeave={triggerProps.onPointerLeave}
-          onPointerDown={triggerProps.onPointerDown}
-          onClick={triggerProps.onClick}
-          onFocus={triggerProps.onFocus}
-          onBlur={triggerProps.onBlur}
-          onKeyDown={triggerProps.onKeyDown}
+          ref={triggerRef as RefObject<HTMLSpanElement | null>}
+          {...triggerProps}
           className={`${BASE_CLASS} cursor-help`}
         >
           {children}

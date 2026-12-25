@@ -9,7 +9,7 @@
 
 import Link from "next/link";
 import { AlertTriangle, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import type { LadderTask } from "@/lib/api";
 import { fundedZero, type LadderView } from "@/lib/ladder-view";
@@ -71,10 +71,13 @@ export function LadderResult({
   const [selected, setSelected] = useState<BudgetPriority>(view.primary);
   const [persisting, setPersisting] = useState(false);
 
-  useEffect(() => {
+  // A new answer opens on its own primary pick.
+  const [shownView, setShownView] = useState(view);
+  if (shownView !== view) {
+    setShownView(view);
     setPrimary(view.primary);
     setSelected(view.primary);
-  }, [view]);
+  }
 
   function setDefault(priority: BudgetPriority) {
     setPrimary(priority);

@@ -1,24 +1,29 @@
 // web/components/ThemeToggle.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
 // Light/dark theme toggle (T4). Flips the `dark` class on <html> and persists
 // the choice to localStorage; the no-flash script in layout.tsx re-applies it
 // before paint on the next load. Dark is the default — a user only gets light
-// by explicitly toggling. Initial state is read from the live class, so it
-// tracks whatever the no-flash script already applied.
-export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
+// by explicitly toggling. The button reads the live class, so it tracks
+// whatever the no-flash script already applied.
+function subscribe(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
 
-  // Sync initial state from the class the no-flash script already applied.
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
-  }, []);
+const isDark = () => document.documentElement.classList.contains("dark");
+// The server cannot see the class; the browser's answer replaces this one.
+const isDarkOnServer = () => false;
+
+export function ThemeToggle() {
+  const dark = useSyncExternalStore(subscribe, isDark, isDarkOnServer);
 
   function toggle() {
-    const next = !document.documentElement.classList.contains("dark");
+    const next = !isDark();
     document.documentElement.classList.toggle("dark", next);
     try {
       localStorage.setItem("theme", next ? "dark" : "light");
@@ -26,7 +31,6 @@ export function ThemeToggle() {
       // localStorage unavailable (private mode / SSR) — the toggle still works
       // for the current session; it just won't persist.
     }
-    setDark(next);
   }
 
   return (
