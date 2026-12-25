@@ -257,6 +257,19 @@
       "quality_pick_blended_per_1m": 8.02,
       "via": "service"
     },
+    "openai-gpt-6.3-astra": {
+      "cached_share": 0.97,
+      "evaluated_on": "2026-12-25",
+      "healthy_ladder": 1.0,
+      "mean_cost_usd": 0.24179,
+      "mean_input_tokens": 194845,
+      "p50_latency_s": 7.7,
+      "parsed": 12,
+      "passed": 12,
+      "probes": 12,
+      "quality_pick_blended_per_1m": 10.68,
+      "via": "service"
+    },
     "openrouter-gpt-6-luna": {
       "cached_share": 0.92,
       "evaluated_on": "2026-10-04",
@@ -271,5 +284,5 @@
       "via": "package"
     }
   },
-  "generated_at": "2026-12-24"
+  "generated_at": "2026-12-25"
 }
