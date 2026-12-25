@@ -13,6 +13,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   usage credits on a subscription, that it no longer runs on Opus 4.8,
   and that an organization can lock the effort level
   (`lockedEffortLevel`).
+- **OpenCode gets the roadmodel tools.** `roadmodel-upgrade` wrote the MCP
+  entry under `mcpServers`, a key OpenCode ignores, so the server never
+  started there. It now writes `mcp.roadmodel`, which OpenCode 1.x and 2.x
+  both read, and removes the entry it left behind (#951).
+- **Codex's Max and Ultra are named everywhere.** The display rules, the
+  phase template and the example context stopped at Extra High. A Codex pick
+  the selector calls `Ultracode` now shows as Intelligence `Ultra`, Codex's
+  own label, and the site no longer shows Ultra as Max. Tests hold each
+  description to the levels Codex documents (#700).
+- **The daily soak accepts Cursor's Thinking value.** Its B4 check wanted
+  `N/A` on Cursor, where the package always shows `On`, so any Cursor pick
+  would have failed it. It now requires `On` (#1023).
+- **Z.ai's default effort is read again.** Its page now lists three models
+  in one sentence, and the reader dropped all three (#1713, #1714).
 - **Claude Ultra is recognised.** Anthropic renamed its $200 Max plan to
   Ultra on 2026-10-30, and Max is now the $100 plan. A user context that
   says `Claude Ultra` or `Claude Max` matched no plan, so Claude Code was

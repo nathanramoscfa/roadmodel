@@ -1130,7 +1130,7 @@ def _structured_settings(base: dict[str, str]) -> dict[str, str]:
         return {}
 
     # OpenAI's reasoning surfaces — Codex AND the direct OpenAI API — expose the
-    # reasoning-effort dial (minimal/low/medium/high/xhigh) and NO Max Mode.
+    # reasoning-effort dial (low to max, and ultra on Codex) and NO Max Mode.
     # Surface it as Intelligence (the GPT-family reasoning row). Without the
     # explicit `openai api` case a GPT pick fell through to the Max-Mode fallback
     # below, so a Cost pick on the OpenAI API showed a spurious "Max Mode: On" and
@@ -1138,6 +1138,10 @@ def _structured_settings(base: dict[str, str]) -> dict[str, str]:
     # EFFORT; v1 hid it in THINKING.
     if plat == "codex" or plat.endswith(" codex") or plat == "openai api":
         intelligence = effort_raw or thinking_raw
+        # The selector writes Codex's top rung (native `ultra`) as Ultracode,
+        # the word it shares with Claude Code. Codex's own picker says "Ultra".
+        if intelligence.lower() == "ultracode":
+            intelligence = "Ultra"
         return {"intelligence": intelligence} if intelligence else {}
 
     max_label = "ON" if max_mode_on() else "OFF"

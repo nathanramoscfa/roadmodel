@@ -135,6 +135,14 @@ test("an answer from before the ranks keeps its Pick and its one backup, read fr
   expect(view.frontier.served).toBe(false);
 });
 
+test("Codex's top rung keeps Codex's name, with its figures read at max", () => {
+  const view = engineLadder(
+    DATA,
+    answer([rec("best", { model: "Beta", platform: "Codex", settings: { intelligence: "Ultra", budget_priority: "best", rationale: "x" } })]),
+  );
+  expect(view.columns[0].pick).toMatchObject({ level: "Ultra", effort: "max", dial: "Intelligence" });
+});
+
 test("a level reads as the dials word it; a surface with no dial shows none and is still read at one", () => {
   const view = engineLadder(
     DATA,

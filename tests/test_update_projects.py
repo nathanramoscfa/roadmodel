@@ -780,6 +780,55 @@ def test_json_mcp_sync_preserves_the_rest_of_the_file(up: ModuleType, tmp_path: 
     assert up._sync_json_mcp(settings, _ARGV, "gemini", dry_run=False) == ["gemini mcp: present"]
 
 
+def test_opencode_mcp_goes_under_its_own_key(up: ModuleType, tmp_path: Path) -> None:
+    """OpenCode ignores `mcpServers` (#951). `mcp.<name>` is read by 1.18.35
+    and 2.0.20 alike; the entry the old writer left is cleared."""
+    import json as _json
+
+    path = tmp_path / "opencode.json"
+    path.write_text(
+        _json.dumps({"shell": "zsh", "mcpServers": {"roadmodel": {"command": "x", "args": []}}}),
+        encoding="utf-8",
+    )
+    before = path.read_bytes()
+    assert "added roadmodel" in up._sync_opencode_mcp(path, _ARGV, dry_run=True)[0]
+    assert path.read_bytes() == before
+    up._sync_opencode_mcp(path, _ARGV, dry_run=False)
+    assert _json.loads(path.read_text(encoding="utf-8")) == {
+        "shell": "zsh",
+        "mcp": {"roadmodel": {"type": "local", "command": _ARGV, "enabled": True}},
+    }
+    assert up._sync_opencode_mcp(path, _ARGV, dry_run=False) == ["opencode mcp: present"]
+
+
+def test_opencode_mcp_keeps_what_the_user_has(up: ModuleType, tmp_path: Path) -> None:
+    import json as _json
+
+    path = tmp_path / "opencode.json"
+    # 2.x's own shape: join the map it already has, and leave the rest alone.
+    other = {"type": "remote", "url": "https://example.com/mcp"}
+    path.write_text(
+        _json.dumps({"mcp": {"servers": {"other": other}}, "mcpServers": {"mine": {}}}),
+        encoding="utf-8",
+    )
+    up._sync_opencode_mcp(path, _ARGV, dry_run=False)
+    data = _json.loads(path.read_text(encoding="utf-8"))
+    assert data["mcp"] == {
+        "servers": {"other": other, "roadmodel": {"type": "local", "command": _ARGV}}
+    }
+    assert data["mcpServers"] == {"mine": {}}
+    assert up._sync_opencode_mcp(path, _ARGV, dry_run=False) == ["opencode mcp: present"]
+    # A hand-made 1.x entry stays exactly as written.
+    mine = '{"mcp": {"roadmodel": {"type": "local", "command": ["py"], "enabled": false}}}'
+    path.write_text(mine, encoding="utf-8")
+    assert up._sync_opencode_mcp(path, _ARGV, dry_run=False) == ["opencode mcp: present"]
+    assert path.read_text(encoding="utf-8") == mine
+    for bad in ("{ // comment\n}", "[]", '{"mcp": []}'):
+        path.write_text(bad, encoding="utf-8")
+        assert "SKIPPED" in up._sync_opencode_mcp(path, _ARGV, dry_run=False)[0]
+        assert path.read_text(encoding="utf-8") == bad
+
+
 def test_claude_defaults_unpin_both_places_and_keep_every_ceiling(
     up: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -140,7 +140,7 @@ two heavy-use providers and Cursor's pool absorbs the rest.
    Cursor with inline diff accept/reject); operator picks whichever
    surface fits the task — same engine, same dials, same funding.
    Exposes Intelligence as the only reasoning dial (Low / Medium /
-   High / Extra High); no Max Mode or Thinking field on this
+   High / Extra High / Max / Ultra); no Max Mode or Thinking field on this
    surface. Primary GPT surface, accounting for ~9% of total token
    volume.
 3. **Cursor** for any model in Cursor's catalog (frontier models

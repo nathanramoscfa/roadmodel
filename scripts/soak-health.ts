@@ -45,3 +45,14 @@ export function healthLine(h: ServiceHealth): string {
 // The soak's exit code: 3 when the recommender is down (the workflow fails
 // the run), else the quality bar's own 0 (met) or 1 (missed, report-only).
 export const EXIT_DOWN = 3;
+
+// B4: what a pick shows for Thinking on a surface with no toggle. Cursor's
+// models reason and the IDE has no switch, so the package always shows "On"
+// there, and an effort word means the two dials were mixed up
+// (docs/settings-display.md; until #1023 this check wanted N/A, which the
+// package never shows). The xAI API documents no thinking control: no value.
+export function thinkingOffSpec(platform: string | null, thinking: string | null): boolean {
+  if (platform === "Cursor") return thinking !== "On";
+  if (platform === "xAI API") return thinking !== null && thinking !== "N/A";
+  return false;
+}
