@@ -885,14 +885,6 @@ Tier ratings:
 - **Pricing notes:** Hidden by default; Requires data retention approval for Enterprise customers, Teams and individual customers with Privacy Mode enabled; Anthropic stores agent input and output data for harm-prevention processes; this data is not used to train or improve Anthropic models or products; Requests that trip a security guardrail are automatically routed to Claude Opus; About 2x the cost of Claude Opus 5; Requires Max Mode on legacy request-based plans
 - **Best for:** Frontier-class coding, agentic work and multimodal input, plus strong planning, long context and knowledge, at a very high price. Its AA Intelligence Index of 49.6 ranks 9th of 59 measured models. Weakest at speed (D). Superseded by Fable 5.1.
 
-#### Opus 5.6 — `claude-opus-5-6`
-
-- **Pricing:** Input $4.00/M · Output $20.00/M
-- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **S** · Knowledge **A** · Speed **A**
-- **Headline benchmarks:** Open benchmarks have not measured Opus 5.6 yet, so its letters are estimates
-- **Pricing notes:** Provider-direct Anthropic API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class coding, planning, agentic work and long context, plus strong multimodal input and knowledge, with fast output, at a very high price.
-
 ### High Cost Tier
 
 #### Gemini Neon — `gemini-4-neon`
@@ -1000,6 +992,14 @@ Tier ratings:
 - **Headline benchmarks:** Epoch Capabilities Index 174.8 (max); LMArena WebDev 1940; LMArena Agent 29.7; GPQA Diamond 96.5%; SimpleQA Verified 76.4%
 - **Pricing notes:** Provider-direct OpenAI API per-token pricing (not via the Cursor pool)
 - **Best for:** Frontier-class coding, planning, agentic work, long context and knowledge at a medium price. Its Epoch Capabilities Index of 174.8 is the highest in the catalog. Weakest at speed (C).
+
+#### Opus 5.6 — `claude-opus-5-6`
+
+- **Pricing:** Input $4.00/M · Output $20.00/M
+- **Tier ratings:** Coding **S** · Planning **S** · Agentic **S** · Multimodal **A** · Long-context **S** · Knowledge **A** · Speed **A**
+- **Headline benchmarks:** Open benchmarks have not measured Opus 5.6 yet, so its letters are estimates
+- **Pricing notes:** Provider-direct Anthropic API per-token pricing (not via the Cursor pool)
+- **Best for:** Frontier-class coding, planning, agentic work and long context, plus strong multimodal input and knowledge, with fast output, at a medium price.
 
 ### Low Cost Tier
 
