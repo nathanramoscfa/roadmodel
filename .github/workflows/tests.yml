@@ -475,7 +475,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
-          # Immutable action pin binds linked CLI 2.27.6; default recommended can drift.
+          # Immutable action pin binds linked CLI 2.27.7; default recommended can drift.
           tools: linked
           queries: security-extended
       - id: codeql_analyze
