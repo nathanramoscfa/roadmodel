@@ -143,7 +143,7 @@ def test_wrapper_scopes_extras_preserves_argv_and_exit(
     assert result.returncode == 7
     assert json.loads(result.stdout) == args
     names = [json.loads(line)[2] for line in lookups.read_text().splitlines()]
-    assert len(names) == len(set(names)) == 11
+    assert len(names) == len(set(names)) == 10
     assert "roadmodel/POOL_SYNC_REFRESH_TOKEN" not in names
 
 
@@ -156,7 +156,7 @@ def test_wrapper_default_secret_set_is_unchanged(
     )
     assert result.returncode == 0
     names = [json.loads(line)[2] for line in lookups.read_text().splitlines()]
-    assert len(names) == len(set(names)) == 10
+    assert len(names) == len(set(names)) == 9
     assert "roadmodel/ROADMODEL_IP_SALT" not in names
     assert "roadmodel/POOL_SYNC_REFRESH_TOKEN" not in names
 
