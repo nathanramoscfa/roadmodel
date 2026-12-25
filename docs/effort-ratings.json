@@ -12,7 +12,7 @@
       },
       "high": {
         "coding": "S",
-        "planning": "A",
+        "planning": "S",
         "agentic": "S"
       },
       "xhigh": {
@@ -47,7 +47,7 @@
         "planning": "A"
       },
       "high": {
-        "coding": "S",
+        "coding": "A",
         "planning": "A",
         "agentic": "A"
       },
@@ -60,21 +60,20 @@
     },
     "claude-opus-5-6": {
       "low": {
-        "planning": "S"
+        "planning": "S",
+        "agentic": "A"
       },
       "medium": {
-        "planning": "S"
+        "planning": "S",
+        "agentic": "A"
       },
       "high": {
-        "coding": "A",
+        "coding": "S",
         "planning": "S",
         "agentic": "A"
       },
       "xhigh": {
-        "coding": "S",
-        "planning": "S",
-        "agentic": "S",
-        "knowledge": "A"
+        "planning": "S"
       }
     },
     "claude-sonnet-5-5": {
@@ -98,21 +97,19 @@
     },
     "claude-sonnet-5-6": {
       "low": {
-        "planning": "A"
+        "planning": "A",
+        "agentic": "A"
       },
       "medium": {
-        "planning": "A"
+        "planning": "A",
+        "agentic": "A"
       },
       "high": {
-        "coding": "A",
-        "planning": "S",
+        "planning": "A",
         "agentic": "A"
       },
       "xhigh": {
-        "coding": "A",
-        "planning": "S",
-        "agentic": "A",
-        "knowledge": "A"
+        "planning": "A"
       }
     },
     "deepseek-flash": {
@@ -170,6 +167,17 @@
       }
     },
     "gemini-4-neon": {
+      "low": {
+        "planning": "A"
+      },
+      "medium": {
+        "planning": "A"
+      },
+      "high": {
+        "planning": "S"
+      }
+    },
+    "gemini-helium": {
       "low": {
         "planning": "A"
       },
@@ -304,7 +312,7 @@
       },
       "medium": {
         "planning": "S",
-        "agentic": "S"
+        "agentic": "A"
       },
       "high": {
         "coding": "S",
