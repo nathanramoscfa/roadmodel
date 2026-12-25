@@ -871,6 +871,12 @@ export function benchSortValue(row: Pick<BenchRow, "values"> | null, key: BenchK
   return v === undefined ? null : v;
 }
 
+// Whether an open benchmark has measured the model. roadmodel times output speed
+// itself, so a row holding only a speed figure does not count.
+export function hasOpenBenchmark(row: Pick<BenchRow, "values"> | null): boolean {
+  return GRID_COLUMNS.some((c) => c.key !== "median_output_tokens_per_second" && benchSortValue(row, c.key) !== null);
+}
+
 // Where a value stands among a column's measured values (sorted ascending):
 // its rank from the top (1 = highest; tied values share the better rank), the
 // number of measured models, and its mid-rank percentile, 0–100.

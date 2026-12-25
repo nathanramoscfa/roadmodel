@@ -22,6 +22,7 @@ import {
   formatScore,
   GRID_COLUMN_BY_KEY,
   GRID_COLUMNS,
+  hasOpenBenchmark,
   indexEvidence,
   newUntil,
   paretoFrontier,
@@ -1502,6 +1503,17 @@ test("a model released in the last two weeks carries a New tag that says when it
     );
     await page.mouse.move(0, 0);
     await expect(card).toHaveCount(0);
+  }
+});
+
+// roadmodel times output speed itself, so it can land before any open benchmark.
+test("a speed measurement alone is not an open-benchmark result", async () => {
+  const none = Object.fromEntries(GRID_COLUMNS.map((c) => [c.key, null])) as BenchRow["values"];
+  expect(hasOpenBenchmark(null)).toBe(false);
+  expect(hasOpenBenchmark({ values: { ...none, median_output_tokens_per_second: 90 } })).toBe(false);
+  expect(hasOpenBenchmark({ values: { ...none, eci: 170 } })).toBe(true);
+  for (const m of getModelRows()) {
+    expect(hasOpenBenchmark(m.bench), m.id).toBe(m.id in benchmarks.models);
   }
 });
 
