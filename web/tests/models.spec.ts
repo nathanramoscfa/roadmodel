@@ -1001,7 +1001,14 @@ test("coding letters are each model's rank on LMArena WebDev and Agent, and only
   }
   if (sampleLaunchCell) {
     await rowOf(sampleLaunchCell.id).locator("td").nth(sampleLaunchCell.td).getByTestId("rating-trigger").hover();
-    await expect(page.getByTestId("rating-card")).toContainText("launch benchmarks");
+    // The card names how that model was estimated (components/RatingCard.tsx):
+    // once every model with a launch table is measured, only the others remain.
+    const how = getModelRows().find((m) => m.id === sampleLaunchCell!.id)?.aa_estimate_method;
+    await expect(page.getByTestId("rating-card")).toContainText(
+      how === "prior" ? "measured peers at a similar price and role"
+        : how === "predecessor" ? "the earlier model in this series"
+        : "launch benchmarks",
+    );
     await clearCodingCard();
   }
   if (sampleCappedCell) {

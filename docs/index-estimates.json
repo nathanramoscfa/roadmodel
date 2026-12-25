@@ -2,73 +2,22 @@
   "about": "roadmodel's estimate of each unmeasured catalog model's Epoch Capabilities Index (ECI), from its launch table, or from later launch tables that list it when its own is too thin (src/roadmodel/estimate.py). Shown \u2248 on /models until Epoch AI measures the model. Regenerate with update/build_index_estimates.py.",
   "launch_tables_sha256": "8b96b6f987f9a19378ff8f7337be034da6c7ee99ec9e13d06e26b172ffa76186",
   "models": {
-    "claude-opus-5-6": {
-      "anchors": [
-        "gemini-4-neon",
-        "gpt-6.3-astra"
-      ],
-      "band": 3.0,
-      "effort": "max",
-      "figures": {
-        "gpqa_diamond": 0.9549,
-        "lmarena_agent": 0.274,
-        "lmarena_webdev": 1819.8,
-        "simpleqa_verified": 0.7417
-      },
-      "index": 174.9,
-      "method": "anchors",
-      "rows": 5
-    },
-    "claude-sonnet-5-6": {
-      "anchors": [
-        "gemini-4-neon",
-        "gpt-6.3-astra"
-      ],
-      "band": 3.0,
-      "effort": "max",
-      "figures": {
-        "gpqa_diamond": 0.949,
-        "lmarena_agent": 0.2346,
-        "lmarena_webdev": 1771.3,
-        "simpleqa_verified": 0.7329
-      },
-      "index": 172.2,
-      "method": "anchors",
-      "rows": 5
-    },
     "composer-2.5": {
       "anchors": [],
       "band": 6.0,
       "effort": null,
-      "index": 157.9,
+      "index": 158.5,
       "letters": {
         "speed": "A"
       },
       "method": "prior",
       "rows": 0
     },
-    "gemini-helium": {
-      "anchors": [
-        "claude-sonnet-5-5",
-        "gemini-4-hydrogen",
-        "gpt-6.1-terra"
-      ],
-      "band": 3.0,
-      "effort": "xhigh",
-      "figures": {
-        "gpqa_diamond": 0.959,
-        "lmarena_agent": 0.1595,
-        "simpleqa_verified": 0.6896
-      },
-      "index": 166.5,
-      "method": "anchors",
-      "rows": 7
-    },
     "mistral-small-4": {
       "anchors": [],
       "band": 6.0,
       "effort": null,
-      "index": 145.1,
+      "index": 145.0,
       "method": "prior",
       "rows": 0
     }
