@@ -65,6 +65,9 @@ function SignOut() {
       return;
     }
     announce({ type: "signout" });
+    // A full page load on purpose: it empties everything this tab held while
+    // signed in, which moving there with the router would keep.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/");
   }
 
