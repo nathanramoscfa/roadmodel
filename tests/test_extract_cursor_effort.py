@@ -284,6 +284,24 @@ def test_a_current_model_whose_page_stops_stating_levels_queues_a_review() -> No
     ]
 
 
+def test_a_model_the_catalog_just_added_is_not_reported_as_losing_its_dial() -> None:
+    """A page's model is kept under the page's own name until the catalog has
+    it. The run after that moves the entry to the catalog's name, and that
+    rename is not a page that stopped stating levels (#1920, #1921)."""
+    page = """# Claude Opus 5.6
+
+Claude Opus 5.6 supports three effort levels: low, medium (default), and high.
+"""
+    fetch = _fetcher({"claude-opus-5-6": page})
+    before, review = ce.refresh({}, fetch, ["Grok 4.7"], ["Grok 4.7"])
+    assert list(before["per_model_effort"]) == ["Claude Opus 5.6"]
+    assert review == []
+    after, review = ce.refresh(before, fetch, ["Opus 5.6"], ["Opus 5.6"])
+    assert after["per_model_effort"] == {"Opus 5.6": ["low", "medium", "high"]}
+    assert after["default_effort"] == {"Opus 5.6": "medium"}
+    assert review == []
+
+
 def test_a_retired_model_dropping_out_queues_nothing() -> None:
     snapshot, review = ce.refresh(PREVIOUS, _fetcher(), CATALOG_NAMES, ["Grok 4.7"])
     assert review == []

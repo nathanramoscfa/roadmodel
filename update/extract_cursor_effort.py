@@ -292,7 +292,10 @@ def refresh(
             levels[name] = stated
             if default is not None:
                 defaults[name] = default
+    stated_keys = {_key(name) for name in levels}
     for name in sorted(set(prev_levels) - set(levels)):
+        if _key(name) in stated_keys:
+            continue  # the same model under the catalog's name, now that it has one
         if live is not None and _key(name) not in live:
             print(
                 f"extract_cursor_effort: no levels for {name}, which the catalog "

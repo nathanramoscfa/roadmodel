@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   priced per token for someone who pays a flat fee. Both names now match,
   beside `claude.ai Max`, and the price tells the plans apart. The site
   shows the current names; saved settings are unchanged.
+- **The recommender's instructions know Opus 5.6 and Sonnet 5.6 reach
+  `Max`.** The three passages that say which Claude models have a `max`
+  step listed them by name and stopped at 5.5, beside a rule never to
+  give `Max` to a model without one. They now say Opus from 4.7 on,
+  Sonnet from 5 on, Haiku from 5.5 on and the Fable models.
 - **A benchmark row waiting for review no longer blocks the daily
   refresh.** When a new model's row was held, the part that shipped kept
   the old per-effort letters and index estimates beside the new numbers,
