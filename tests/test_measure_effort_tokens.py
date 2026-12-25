@@ -735,6 +735,54 @@ def test_measure_weekly_script_fetches_tags_and_enforces_weekly_cap() -> None:
     assert 'git push -q -u origin "$BRANCH"' in script
 
 
+def _python_calls_outside_uv(script: str) -> list[str]:
+    """Shell lines that call ``python``/``python3`` without ``uv run`` before it."""
+    joined = script.replace("\\\n", " ")
+    code = [line for line in joined.splitlines() if not line.lstrip().startswith("#")]
+    call = re.compile(r"(?<![\w./-])python[\d.]*(?=\s|$)")
+    return [
+        line.strip()
+        for line in code
+        for match in call.finditer(line)
+        if not re.search(r"\buv run\b[^|;&]*$", line[: match.start()])
+    ]
+
+
+def test_measure_weekly_script_runs_python_only_through_uv() -> None:
+    # The Mac has no `python` on launchd's PATH: a bare call exits 127 (#1919).
+    script = (REPO_ROOT / "scripts" / "measure-weekly.sh").read_text(encoding="utf-8")
+    assert "python update/merge_catalog.py --retier" in script
+    assert _python_calls_outside_uv(script) == []
+
+
+def test_measure_weekly_script_rewrites_prose_between_retier_and_render() -> None:
+    # A re-tiered model's best-for names its price, so the prose must follow it.
+    script = (REPO_ROOT / "scripts" / "measure-weekly.sh").read_text(encoding="utf-8")
+    steps = [
+        "update/merge_catalog.py --retier",
+        "update/model_prose.py --write",
+        "update/render_md.py",
+        "update/build_catalog.py --audit",
+        "update/keep_build_time.py",
+    ]
+    positions = [script.index(step) for step in steps]
+    assert positions == sorted(positions)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "python update/render_md.py",
+        "  python3 update/render_md.py",
+        'X="$(python update/render_md.py)"',
+        "uv run --quiet python a.py && python b.py",
+        "env FOO=1 \\\n  python update/render_md.py",
+    ],
+)
+def test_bare_python_calls_are_caught(line: str) -> None:
+    assert _python_calls_outside_uv(line)
+
+
 def test_speed_metrics_are_aggregated_per_level_and_model() -> None:
     runs = [
         {**_run("a", "low", p, 100), "output_tokens_per_second": 120.0, "ttft_s": 0.4}
