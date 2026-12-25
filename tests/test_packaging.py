@@ -137,7 +137,11 @@ def test_dirty_tree_artifacts_and_sdist_rebuild(source_tree: Path, tmp_path: Pat
             == (REPO_ROOT / "src/roadmodel/private_files.py").read_bytes()
         )
         extracted = tmp_path / "installed"
-        archive.extractall(extracted)  # noqa: S202 - wheel built from the test's allowlisted fixture
+        for name in archive.namelist():
+            target = (extracted / name).resolve()
+            assert target.is_relative_to(extracted.resolve())
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(archive.read(name))
         assert (extracted / "roadmodel/data/engines.json").read_bytes() == (
             REPO_ROOT / "service/app/engines.json"
         ).read_bytes()

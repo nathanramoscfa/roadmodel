@@ -26,7 +26,8 @@ export function slugifyTitle(input: string | undefined | null): string {
   }
   const slug = text
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    // Runs are one dash by now, so at most one is left at each end.
+    .replace(/^-|-$/g, "")
     .slice(0, 80);
   return slug || "roadmap";
 }
