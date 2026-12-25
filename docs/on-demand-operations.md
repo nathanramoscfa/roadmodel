@@ -69,6 +69,8 @@ sign-ins, and the rest run on OpenRouter with the key in its keychain
 - `scripts/measure-weekly.sh --install` installs the 2-hour launchd job
   (`ai.roadmodel.measure-weekly`; log
   `~/Library/Logs/roadmodel-measure-weekly.log`). `--uninstall` removes it.
+  After a failure, runs with nothing new to try are skipped for 12 hours and
+  exit 1, so launchd keeps showing the job as failed until a run succeeds.
 - OpenRouter spend is bounded by both `ROADMODEL_MEASURE_MAX_USD` per run
   (default $3) and `ROADMODEL_MEASURE_MAX_WEEKLY_USD` over any rolling 7 days
   (default $6). Subscription lanes (`claude-code`, `codex`) cost no cash.

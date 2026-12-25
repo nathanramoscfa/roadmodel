@@ -13,7 +13,9 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -733,6 +735,52 @@ def test_measure_weekly_script_fetches_tags_and_enforces_weekly_cap() -> None:
     assert 'BRANCH="chore/effort-tokens-$DAY-$(date +%H%M%S)-$$"' in script
     assert 'gh pr view "$BRANCH"' not in script
     assert 'git push -q -u origin "$BRANCH"' in script
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the job runs on macOS")
+@pytest.mark.parametrize(
+    ("age", "sha", "code"), [(60, "abc", 1), (60, "old", 0), (43300, "abc", 0)]
+)
+def test_a_backoff_skip_exits_non_zero(tmp_path: Path, age: int, sha: str, code: int) -> None:
+    # launchd shows only the last run: a skip that exits 0 hides the failure.
+    cache = tmp_path / ".cache" / "roadmodel"
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / "private").mkdir()
+    cache.mkdir(parents=True)
+    fail_file = cache / "measure-last-fail"
+    fail_file.write_text(f"{int(time.time()) - age}|{sha}|model-a\n", encoding="utf-8")
+    before = fail_file.read_text(encoding="utf-8")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    stubs = {
+        "git": 'if [ "$1" = rev-parse ]; then echo abc; fi',
+        "uv": 'case "$*" in *--unmeasured*) echo "model-a: high" ;; esac',
+        "gh": f'echo "$*" >> "{tmp_path}/gh-calls"',
+        "npm": "exit 0",
+    }
+    for name, body in stubs.items():
+        stub = bin_dir / name
+        stub.write_text(f"#!/bin/bash\n{body}\n", encoding="utf-8")
+        stub.chmod(0o755)
+    run = subprocess.run(
+        ["/bin/bash", str(REPO_ROOT / "scripts" / "measure-weekly.sh"), "--auto"],
+        env={
+            "HOME": str(tmp_path),
+            "PATH": f"{bin_dir}:/usr/bin:/bin",
+            "ROADMODEL_MEASURE_CLONE": str(clone),
+        },
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert run.returncode == code, run.stdout + run.stderr
+    assert ("backoff active" in run.stdout) == (code == 1)
+    assert not (cache / "measure-weekly.lock").exists()
+    if code == 1:
+        assert fail_file.read_text(encoding="utf-8") == before
+        assert not (tmp_path / "gh-calls").exists()
 
 
 def _python_calls_outside_uv(script: str) -> list[str]:

@@ -199,8 +199,11 @@ if [ "$MODE" = "auto" ]; then
       now_ts="$(date +%s)"
       if [ "$fail_sha" = "$MAIN_SHA" ] && [ "$fail_models" = "$UNMEASURED_MODELS" ] \
         && [ -n "$fail_ts" ] && [ "$((now_ts - fail_ts))" -lt 43200 ]; then
-        say "backoff active after recent failure on $MAIN_SHA ($UNMEASURED_MODELS); skipping"
-        exit 0
+        # Exit non-zero: launchd shows only the last run, so a skip that exits 0
+        # hides the failure it is backing off from. `exit` does not fire the ERR
+        # trap, so the backoff clock and the failure issue stay as they are.
+        say "backoff active after recent failure on $MAIN_SHA ($UNMEASURED_MODELS); skipping (exit 1)"
+        exit 1
       fi
     fi
     refresh_subscription_clis "$UNMEASURED_MODELS"
