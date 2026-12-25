@@ -373,11 +373,9 @@
     - Claude (Anthropic API, Claude Code, claude.ai): per-session
       `/effort` level with documented values `low`, `medium`, `high`,
       `xhigh`, `max` (shown in the UI as Low / Medium / High / Extra
-      High / Max). Not every model supports every level — Opus 5,
-      Opus 5.5, Opus 4.7, Opus 4.8, Sonnet 5, Sonnet 5.5, Fable 5, Fable 5.1,
-      and Fable 5.2 expose the full low/medium/high/xhigh/max range, as
-      does Haiku 5.5;
-      Opus 4.6 and
+      High / Max). Not every model supports every level — Opus from
+      4.7 on, Sonnet from 5 on, Haiku from 5.5 on, and the Fable models
+      expose the full low/medium/high/xhigh/max range; Opus 4.6 and
       Sonnet 4.6 top out at `max` without an `xhigh` step. An effort
       level a model does not support falls back to the highest
       supported level at or below it. A model's default effort belongs
@@ -597,10 +595,8 @@
       `high` → `High`; `xhigh` → `XHigh`
       (the "Extra High" UI label); `max` → `Max` (the top "Max" UI
       level, ABOVE "Extra High") ONLY on models whose documented row
-      exposes a `max` step above `xhigh` — Opus 5, Opus 5.5, Opus 4.7,
-      Opus 4.8, Sonnet 5, Sonnet 5.5, Haiku 5.5, Fable 5, Fable 5.1, and
-      Fable 5.2.
-      On models that reach
+      exposes a `max` step above `xhigh` — Opus from 4.7 on, Sonnet from
+      5 on, Haiku from 5.5 on, and the Fable models. On models that reach
       `max` with NO `xhigh` step (Opus 4.6, Sonnet 4.6), `max` is their
       Extra-High top and maps to `XHigh`, not `Max`. Extended thinking
       disabled (Option+T / Alt+T, `MAX_THINKING_TOKENS=0`, or
@@ -707,10 +703,9 @@
       cross-cutting scope → bump EFFORT up at least one level
       (`Low` → `Medium`, `Medium` → `High`, `High` → `XHigh`).
     - Ceiling — `Max`: the top per-call level, used ONLY on models whose
-      `<model-options>` row exposes a `max` step ABOVE `xhigh` (Opus 5,
-      Opus 5.5, Opus 4.7, Opus 4.8, Sonnet 5, Sonnet 5.5, Haiku 5.5,
-      Fable 5, Fable 5.1, Fable 5.2). On such
-      a model, prefer `Max` over `XHigh` when the appended user-context
+      `<model-options>` row exposes a `max` step ABOVE `xhigh` (Opus from
+      4.7 on, Sonnet from 5 on, Haiku from 5.5 on, and the Fable models).
+      On such a model, prefer `Max` over `XHigh` when the appended user-context
       declares a Quality (`best`) budget posture, or for the most demanding
       tasks (the `XHigh` conditions above taken to their limit). Under a
       Cost (`cheap`) budget posture, never emit `Max` and do not exceed the
