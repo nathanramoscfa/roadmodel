@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizePools, type PoolObservation } from "./pools";
 
 import { createSupabaseServerClient } from "./auth";
-import { isE2eAuthEnabled } from "./e2e-mode";
+import { e2eStore, isE2eAuthEnabled } from "./e2e-mode";
 
 export { isE2eAuthEnabled };
 
@@ -98,7 +98,7 @@ export class ProfileMissingError extends Error {
   }
 }
 
-const e2eProfiles = new Map<string, Profile>();
+const e2eProfiles = e2eStore<Profile>("profiles");
 
 export function e2eGetProfile(userId: string): Profile | null {
   return e2eProfiles.get(userId) ?? null;
