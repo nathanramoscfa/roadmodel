@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-21T23:02:07Z",
+  "generated_at_utc": "2026-12-25T02:07:31Z",
   "source": "Measured by update/measure_effort_tokens.py: output tokens (reasoning included) per probe on a fixed set of short tasks, at every ladder effort the model's lane can set.",
   "probe_set_sha256": "db1a808e774b2c1afd25f380c9641b83ccacae87f1ead88fc7307f2c539aa4a0",
   "probes": 8,
-  "samples_per_probe": 8,
+  "samples_per_probe": 2,
   "reference": {
     "level": "high",
     "mean_output_tokens": 673.0,
@@ -226,6 +226,53 @@
       "median_output_tokens_per_second": 106.0,
       "speed_runs": 6
     },
+    "claude-opus-5-6": {
+      "lane": "claude-code",
+      "levels": {
+        "low": {
+          "mean_output_tokens": 440.9,
+          "runs": 16,
+          "truncated": 0,
+          "ci90": 0.025,
+          "multiplier": 0.655,
+          "median_output_tokens_per_second": 109.5
+        },
+        "medium": {
+          "mean_output_tokens": 452.9,
+          "runs": 16,
+          "truncated": 0,
+          "ci90": 0.037,
+          "multiplier": 0.673,
+          "median_output_tokens_per_second": 111.0
+        },
+        "high": {
+          "mean_output_tokens": 499.5,
+          "runs": 16,
+          "truncated": 0,
+          "ci90": 0.014,
+          "multiplier": 0.742,
+          "median_output_tokens_per_second": 109.0
+        },
+        "xhigh": {
+          "mean_output_tokens": 573.4,
+          "runs": 16,
+          "truncated": 0,
+          "ci90": 0.08,
+          "multiplier": 0.852,
+          "median_output_tokens_per_second": 116.5
+        },
+        "max": {
+          "mean_output_tokens": 1004.5,
+          "runs": 16,
+          "truncated": 0,
+          "ci90": 0.098,
+          "multiplier": 1.493,
+          "median_output_tokens_per_second": 121.7
+        }
+      },
+      "median_output_tokens_per_second": 114.9,
+      "speed_runs": 80
+    },
     "claude-sonnet-5": {
       "lane": "claude-code",
       "levels": {
@@ -308,6 +355,53 @@
       },
       "median_output_tokens_per_second": 146.9,
       "speed_runs": 6
+    },
+    "claude-sonnet-5-6": {
+      "lane": "claude-code",
+      "levels": {
+        "low": {
+          "mean_output_tokens": 408.8,
+          "runs": 16,
+          "truncated": 0,
+          "ci90": 0.045,
+          "multiplier": 0.607,
+          "median_output_tokens_per_second": 132.5
+        },
+        "medium": {
+          "mean_output_tokens": 428.8,
+          "runs": 16,
+          "truncated": 0,
+          "ci90": 0.024,
+          "multiplier": 0.637,
+          "median_output_tokens_per_second": 131.8
+        },
+        "high": {
+          "mean_output_tokens": 535.1,
+          "runs": 16,
+          "truncated": 0,
+          "ci90": 0.076,
+          "multiplier": 0.795,
+          "median_output_tokens_per_second": 134.0
+        },
+        "xhigh": {
+          "mean_output_tokens": 847.9,
+          "runs": 16,
+          "truncated": 0,
+          "ci90": 0.108,
+          "multiplier": 1.26,
+          "median_output_tokens_per_second": 143.9
+        },
+        "max": {
+          "mean_output_tokens": 2181.4,
+          "runs": 16,
+          "truncated": 0,
+          "ci90": 0.091,
+          "multiplier": 3.241,
+          "median_output_tokens_per_second": 159.1
+        }
+      },
+      "median_output_tokens_per_second": 147.0,
+      "speed_runs": 80
     },
     "deepseek-flash": {
       "lane": "openrouter",
@@ -1677,9 +1771,19 @@
       "runs": 6,
       "lane": "claude-code"
     },
+    "claude-opus-5-6": {
+      "median_output_tokens_per_second": 114.9,
+      "runs": 80,
+      "lane": "claude-code"
+    },
     "claude-sonnet-5-5": {
       "median_output_tokens_per_second": 146.9,
       "runs": 6,
+      "lane": "claude-code"
+    },
+    "claude-sonnet-5-6": {
+      "median_output_tokens_per_second": 147.0,
+      "runs": 80,
       "lane": "claude-code"
     },
     "deepseek-flash": {
@@ -1836,14 +1940,14 @@
       "xhigh",
       "max"
     ],
-    "claude-opus-5-5": [
+    "claude-opus-5-6": [
       "low",
       "medium",
       "high",
       "xhigh",
       "max"
     ],
-    "claude-sonnet-5-5": [
+    "claude-sonnet-5-6": [
       "low",
       "medium",
       "high",
@@ -1964,10 +2068,10 @@
   },
   "typical": {
     "high": 1.0,
-    "low": 0.58,
-    "medium": 0.787,
+    "low": 0.593,
+    "medium": 0.795,
     "xhigh": 1.405,
-    "max": 2.002
+    "max": 2.044
   },
   "derived": {
     "mistral-large-4": {
