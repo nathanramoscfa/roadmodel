@@ -25,7 +25,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { EXIT_DOWN, healthLine, serviceHealth } from "./soak-health";
+import { EXIT_DOWN, healthLine, serviceHealth, thinkingOffSpec } from "./soak-health";
 
 // Model display-name → cost tier (very-high/high/medium/low), from the bundled
 // catalog. Used by the B7 tier-stability check. Resolved relative to this
@@ -236,9 +236,9 @@ function score(rows: Row[]): Check[] {
   );
   checks.push({ id: "watch:platform-funded", bar: "B3", pass: true, detail: platErr.map((r) => r.id).join(",") || "clean" });
 
-  // B4 — THINKING N/A on no-thinking surfaces (structured field).
-  const thinkErr = ok.filter((r) => NO_THINK_PLATFORMS.has(r.platform ?? "") && r.thinking !== null && r.thinking !== "N/A");
-  checks.push({ id: "thinking-na-cursor", bar: "B4", pass: thinkErr.length === 0, detail: thinkErr.map((r) => r.id).join(",") || "clean" });
+  // B4 — the Thinking value a surface with no toggle shows (structured field).
+  const thinkErr = ok.filter((r) => thinkingOffSpec(r.platform, r.thinking));
+  checks.push({ id: "thinking-no-toggle", bar: "B4", pass: thinkErr.length === 0, detail: thinkErr.map((r) => r.id).join(",") || "clean" });
 
   // B5 — no dropped output field (conversation present on every 200).
   const noConv = ok.filter((r) => r.conversation === null);

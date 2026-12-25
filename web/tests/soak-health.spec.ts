@@ -6,7 +6,7 @@
 
 import { test, expect } from "@playwright/test";
 
-import { DOWN_SHARE, EXIT_DOWN, healthLine, serviceHealth } from "../../scripts/soak-health";
+import { DOWN_SHARE, EXIT_DOWN, healthLine, serviceHealth, thinkingOffSpec } from "../../scripts/soak-health";
 
 test("every request failing is down, with the failing statuses named", () => {
   const h = serviceHealth(Array(36).fill(500));
@@ -31,4 +31,12 @@ test("all answering is up; no requests at all is not an outage", () => {
     "SERVICE_HEALTH: UP (0 of 36 requests failed)",
   );
   expect(serviceHealth([]).down).toBe(false);
+});
+
+test("B4: a Cursor pick shows Thinking On, as the package does, and nothing else", () => {
+  expect(thinkingOffSpec("Cursor", "On")).toBe(false);
+  for (const wrong of ["N/A", "Off", "High", null]) expect(thinkingOffSpec("Cursor", wrong)).toBe(true);
+  expect(thinkingOffSpec("xAI API", null)).toBe(false);
+  expect(thinkingOffSpec("xAI API", "High")).toBe(true);
+  expect(thinkingOffSpec("Claude Code", "Off")).toBe(false);
 });

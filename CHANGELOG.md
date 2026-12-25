@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the selector calls `Ultracode` now shows as Intelligence `Ultra`, Codex's
   own label, and the site no longer shows Ultra as Max. Tests hold each
   description to the levels Codex documents (#700).
+- **The daily soak accepts Cursor's Thinking value.** Its B4 check wanted
+  `N/A` on Cursor, where the package always shows `On`, so any Cursor pick
+  would have failed it. It now requires `On` (#1023).
 - **Z.ai's default effort is read again.** Its page now lists three models
   in one sentence, and the reader dropped all three (#1713, #1714).
 - **Claude Ultra is recognised.** Anthropic renamed its $200 Max plan to
