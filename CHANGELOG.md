@@ -35,6 +35,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   open with a `<stage_0>` block before `<lifecycle>`. Phase and step
   headings, Status, Branch and Suggested lines, and the ladder tables are
   unchanged.
+- **A known model's new LMArena board no longer waits for a review.** LMArena
+  adds a model to its boards over days, at whichever effort it ran, and the
+  daily refresh held each new name until a maintainer admitted it. It now
+  ships one that is the model's exact name in
+  `update/benchmark-model-map.json`, alone or with one plain effort level.
+  New models, near matches, dated names and changed labels still wait.
 
 ## [0.2.139] — 2026-12-26
 
