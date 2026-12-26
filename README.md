@@ -213,6 +213,11 @@ It uses the catalog **bundled in the installed wheel**, so refresh with
 of each phase. Flags: `--dest <subdir>`, `--force` (overwrite an existing
 kit `user-context.md`), `--user-context <path>`.
 
+**Check a project's setup.** `roadmodel setup-check [PATH]` reports PASS,
+FAIL or SKIP for what a roadmap's steps assume: a git repository, an
+`origin` remote, a pre-commit hook, CI, an agent-instructions file. It
+works offline and changes nothing.
+
 **Shell alternative.** From a reviewed checkout, the bash wrapper uses a
 security-fixed released CLI (0.2.81+), bootstrapping it in a temporary venv
 if necessary. It does not install into the target project's environment:

@@ -174,6 +174,16 @@ STYLE RULES (the AI MUST follow)
     step's PR), and its Summary Table carries a Status column
     mirroring each step's Status line. Same Status rule, same
     Stage-3 commits.
+  - Project setup rule (Phase 1 only). When the parent
+    roadmap's Phase 1 carries `#### 1.1 Project setup`, Step 1
+    of this phase is the setup step and nothing else: its
+    deliverables are that table's rows, its acceptance criteria
+    the "Proved by" column, and its `<task>` opens with the
+    `<stage_0>` block shown in the comment above Step 1's
+    prompt. Every other step of the phase depends on it, so the
+    Execution Order draws none in parallel with it. In every
+    other phase, leave the block and its criteria out. The
+    `<lifecycle>` copies stay six stages in every phase.
   - Findings surfaced while executing a step are classified
     per the Overview "Triage rule" before they are acted on;
     a step's PR contains the step plus blocking fixes only.
@@ -1085,6 +1095,93 @@ none). Never justify a dial the surface does
 not expose. Close with why the conversation is new or
 continued (almost always "New per phase-boundary
 hygiene").}}
+
+<!--
+KEEP NONE OF THESE COMMENTS IN THE FINAL DOC.
+
+PHASE 1 STEP 1 ONLY (Project setup rule). Title the step
+"Project setup", name every row of the parent's §1.1 in its
+Goal, and open its `<task>` with this block, above
+`<lifecycle>`:
+
+  <stage_0>
+    Runs once per project, BEFORE
+    Stage 1, and only when no
+    repository exists (`git
+    rev-parse --show-toplevel`
+    finds none). It is the one
+    exception to the branch-first
+    rule. Otherwise go straight to
+    Stage 1 and audit every row.
+
+    1. Visibility: {{private |
+       public | not set}}. If it is
+       not set, STOP and ask the
+       operator: a public remote
+       publishes the roadmap on
+       the first push.
+    2. `git init -b main`, then
+       write `.gitignore` (the
+       environment, local env
+       files,
+       `planning/user-context.md`).
+    3. Stage `.gitignore` and the
+       tracked roadmaps by name,
+       never `git add -A`. Run the
+       secret scan on them by hand:
+       the hook does not exist yet.
+       Commit straight to `main`.
+       No later commit skips a PR.
+    4. Create `origin` with that
+       visibility and push `main`.
+    5. Apply the parent roadmap's
+       §1.1 repo settings.
+       Required checks wait for
+       this step's PR, once its CI
+       has run.
+
+    A repository with no commit on
+    `main`, or no `origin`,
+    finishes only the missing
+    parts, under the same
+    visibility rule. Then run
+    Stages 1-6 below.
+  </stage_0>
+
+Add this requirement to its `<requirements>`:
+
+    <requirement>
+      Until the environment
+      exists, install nothing.
+      After that, install through
+      its own interpreter, called
+      by path
+      (`<env>/bin/python -m pip`;
+      `.venv\Scripts\python -m
+      pip` on Windows), never bare
+      `pip`: this shell can
+      resolve that to another
+      environment.
+    </requirement>
+
+And use these acceptance criteria, one per "Proved by" cell,
+with the project's own commands filled in, before the final
+security one:
+
+  - A fresh clone bootstraps with `{{bootstrap command}}`
+    alone, on {{each supported OS}}.
+  - The remote reports the visibility §1.1 records.
+  - A new editor terminal and a new agent session at the root
+    both resolve the environment's interpreter and package
+    manager, not global ones.
+  - The pre-commit gate blocks a planted test secret, which is
+    never committed.
+  - This step's PR shows the gate's mirror and the tests as
+    required checks. (Where the plan has no branch protection,
+    they ran green and §1.1 records that.)
+  - `roadmodel setup-check`, where roadmodel is installed,
+    reports no FAIL.
+-->
 
 ```xml
 <task>

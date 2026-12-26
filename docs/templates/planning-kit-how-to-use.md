@@ -95,6 +95,13 @@ parallel, use each step's `--worktree` command in a separate chat.
 Wait for all incoming branches before starting a step that needs
 their results. In Codex use `$roadmap-step 2 4` for the same step.
 
+Phase 1 opens with **Project setup** (`#### 1.1`): the repository,
+environment, activation, pre-commit gate and CI every other step assumes.
+`/roadmap-step 1 1` builds it, creating the repository first where there is
+none, and the other steps wait for it. Defaults come from the brief, then
+from `## Project setup defaults` in `user-context.md`. Where `roadmodel` is
+installed, `roadmodel setup-check` reports what is missing.
+
 ## Paste-prompt
 
 Do not type the ask each time. Open `prompts/phase-roadmap.md` (or

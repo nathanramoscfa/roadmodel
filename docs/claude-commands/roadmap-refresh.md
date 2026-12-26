@@ -161,6 +161,15 @@ A heading that gains or loses ` ✅` gets a new anchor (GitHub renders
 hyphen). Update every link in the repo's Markdown that points at the old
 anchor.
 
+**Project setup.** Where the project roadmap's Phase 1 has no
+`#### 1.1 Project setup` sub-section, no step on record created the
+repository, environment, pre-commit gate, CI and activation that the steps
+assume. Report that once, as a finding in one line of the final reply, not
+once per phase or step. Where `roadmodel setup-check` runs, name its FAILs
+in that line. It never blocks the refresh, and you do not add the
+sub-section, a step or a Status for it: whether to add one is the
+operator's call.
+
 Print the phase · step · status table.
 
 ## 3. Settings — re-select every step that has not shipped, and every phase roadmap not yet written
