@@ -612,6 +612,28 @@ test("the chart is drawn over the answer's own frontier, and every pick sits on 
   expect(cheapest.pick).toBe("cheap");
 });
 
+test("where no point on the line meets the bar, the chart says the picks come from off it", async ({ page }) => {
+  await fulfill(page, RANKED);
+  await openFreeText(page);
+  await ask(page);
+  await expect(page.getByTestId("picks-chart")).toHaveAttribute("data-served", "1");
+  await expect(page.getByTestId("picks-chart-off-line")).toHaveCount(0);
+  // The same answer with a harder bar: everything on the line falls short of
+  // it, and a point off the line still meets it.
+  const answer = ranked();
+  let top = -Infinity;
+  const at = (p: { aa_index: number; margin: number }) => p.aa_index - p.margin;
+  for (const p of [...answer.points!].sort((x, y) => x.price_usd_per_1m - y.price_usd_per_1m || at(y) - at(x))) {
+    p.adequate = at(p) <= top;
+    top = Math.max(top, at(p));
+  }
+  expect(answer.points!.some((p) => p.adequate)).toBe(true);
+  await fulfill(page, JSON.stringify(answer));
+  await page.getByRole("button", { name: "Run again" }).click();
+  await expect(page.getByTestId("picks-chart-off-line")).toContainText("No point on that line meets the task’s bar");
+  await expect(page.getByText("The picks are read from that line")).toHaveCount(0);
+});
+
 test("an estimate is plotted where the recommender counts it, and its card says so", async ({ page }) => {
   // The Cost pick's AA Index is roadmodel's estimate: the frontier counts it a
   // margin lower, and the point's card shows both figures.

@@ -546,9 +546,11 @@ def test_the_real_catalog_and_user_context_example_yield_a_full_table() -> None:
         prices = [lad.rungs[t].point.price_usd for t in scoring.LADDER_TIERS]
         assert prices == sorted(prices), "COST <= BALANCED <= QUALITY in price"
         # The picks are read off the frontier over each model at its measured
-        # efforts; a category specialist is the one pick that may stand off it.
+        # efforts; a category specialist may stand off it, and COST and BALANCED
+        # do only where nothing on the frontier meets the bar.
         on_frontier = {p.candidate.model_id for p in lad.points}
-        assert all(r.candidate.model_id in on_frontier or r.specialist for r in lad.rungs.values())
+        for r in lad.rungs.values():
+            assert r.candidate.model_id in on_frontier or r.specialist or lad.bar_off_frontier
     # Claude Max + ChatGPT Pro, no Google plan: Opus 5.5 tops the multimodal
     # frontier at an A, and Fable (S for multimodal) takes QUALITY. Its latest
     # version wherever one runs: Fable 5.2, standing on Fable 5.1's AA row

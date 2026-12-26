@@ -18,7 +18,9 @@
 //   - each pick is a lettered marker (C, B, Q), and its name is set in the
 //     accent colour, as are the names along the selected pick's line;
 //   - a point below the task's bar is hollow, so Cost reads as what it is:
-//     the cheapest filled point on the line;
+//     the cheapest filled point on the line. Where the whole line is hollow,
+//     Cost and Balanced come from the filled points off it, and the text
+//     under the chart says so;
 //   - a model's efforts are joined only for the selected pick (the blue
 //     line, which the key names) and for the point under the pointer.
 // /models plots each model once, at its headline figures.
@@ -118,6 +120,9 @@ export function PicksChart({
   const below = all.length - pts.length;
   // The answer says which points meet its task's bar, and some do not.
   const barShown = useMemo(() => frontier.served && pts.some((p) => !p.adequate), [frontier.served, pts]);
+  // Nothing on the line meets the task's bar while a point off it does: Cost
+  // and Balanced were then read from the points that do (scoring.ladder).
+  const barOffLine = barShown && !line.some((p) => p.adequate) && all.some((p) => p.adequate);
 
   const pickPts = useMemo(() => {
     const placed = picks.flatMap(({ priority, option: o }): PickPoint[] => {
@@ -764,7 +769,12 @@ export function PicksChart({
           </strong>{" "}
           The dotted line joins them, so its height at any price is the top ECI that price buys
           {yours ? " you" : ""}.{" "}
-          {hasPicks ? (
+          {hasPicks && barOffLine ? (
+            <span data-testid="picks-chart-off-line">
+              No point on that line meets the task&rsquo;s bar, so the picks are read from the points that do (the
+              filled dots): Cost is the cheapest, Quality the strongest, and Balanced the best value between them.
+            </span>
+          ) : hasPicks ? (
             <>
               The picks are read from that line: Cost is the cheapest point that meets the task&rsquo;s bar
               {barShown ? " (a filled dot)" : ""}, Quality the strongest, and Balanced the best value between
