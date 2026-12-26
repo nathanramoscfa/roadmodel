@@ -118,14 +118,22 @@ def test_project_template_status_ledger() -> None:
     [
         (PROMPT_PHASE, "OPEN THE PR, THEN MARK THE STEP"),
         (PROMPT_PROJECT, "Open the PR, then mark the step"),
+        (PROMPT_PHASE, 'its STYLE RULES have no "Project setup rule"'),
+        (
+            PROMPT_PROJECT,
+            "Phase 1 does not open with `#### 1.1 Project setup` (the Project setup rule)",
+        ),
     ],
-    ids=["phase-prompt", "project-prompt"],
+    ids=["phase-prompt", "project-prompt", "phase-prompt-setup", "project-prompt-setup"],
 )
 def test_prompt_currency_check_covers_stage_3(path: Path, phrase: str) -> None:
     """Step 0 of each paste-prompt stops on a stale kit. It must check the
     Stage-3 wording too, or a pre-0.2.37 kit (no Status lines) passes the
-    Stage-6 check and bakes the old lifecycle into every step."""
-    assert phrase in path.read_text()
+    Stage-6 check and bakes the old lifecycle into every step. A kit without
+    the Project setup rule writes a roadmap whose steps assume a repository
+    nothing creates (#1789)."""
+    step_0 = path.read_text().split("Step 0 — ", 1)[1].split("Step 0b — ", 1)[0]
+    assert phrase in re.sub(r"\s+", " ", step_0)
 
 
 def test_roadmap_step_command_gates_on_status() -> None:
@@ -997,3 +1005,153 @@ def test_templates_align_worktree_merge_and_cleanup_for_parallel_steps() -> None
         assert "detached at a commit `origin/main` contains" in flat, path.name
         assert "checkout --quiet --detach origin/main" in flat, path.name
         assert "say so in the final response" in flat, path.name
+
+
+# ---------------------------------------------------------------------------
+# Project setup (#1789): every step assumes a repository, an environment, a
+# pre-commit gate, CI and activation, and on 2026-12-11 a roadmap written into
+# a folder with no repository had no step that created them. Phase 1 opens
+# with the sub-section that does, and its Step 1 builds it.
+# ---------------------------------------------------------------------------
+
+SETUP_HEADING = "#### 1.1 Project setup"
+SETUP_ITEMS = [
+    "Environment",
+    "Repository",
+    "Terminal activation",
+    "Agent instructions",
+    "Security gate",
+    "CI",
+    "Repo hygiene",
+    "Repo settings",
+    "Registration",
+]
+
+
+def _flat(path: Path) -> str:
+    return re.sub(r"\s+", " ", path.read_text(encoding="utf-8"))
+
+
+def _setup_section() -> str:
+    text = PROJECT.read_text(encoding="utf-8")
+    return text.split(SETUP_HEADING + "\n", 1)[1].split("\n#### 1.2", 1)[0]
+
+
+def test_phase_1_opens_with_project_setup() -> None:
+    text = PROJECT.read_text(encoding="utf-8")
+    flat = _flat(PROJECT)
+    assert "Project setup rule. Phase 1's first sub-section is always" in flat
+    assert "An existing project audits every row and fixes what is missing" in flat
+    # The first sub-section of Phase 1, and of no other phase.
+    phase_1 = text.split("\n### Phase 1 ", 1)[1].split("\n### Phase 2 ", 1)[0]
+    assert re.findall(r"^#### .*$", phase_1, re.M)[0] == SETUP_HEADING
+    assert text.count("\n" + SETUP_HEADING + "\n") == 1
+    # Nine rows, each with what proves it.
+    rows = [
+        [cell.strip() for cell in line.strip("|").split("|")]
+        for line in _setup_section().splitlines()
+        if line.startswith("|")
+    ]
+    assert rows[0] == ["Item", "What Step 1 sets up", "Proved by"]
+    assert [row[0] for row in rows[2:]] == SETUP_ITEMS
+    assert all(len(row) == 3 and row[2] for row in rows)
+    criteria = re.sub(r"\s+", " ", phase_1.split("**Acceptance criteria**", 1)[1])
+    assert "a fresh clone bootstraps with one command" in criteria
+    assert "a new editor terminal and a new agent session at the root" in criteria
+    assert "the gate blocks a planted test secret" in criteria
+
+
+def test_project_setup_activates_agents_shells_too() -> None:
+    """2026-12-12: editor terminals had the environment active while Claude
+    Code's own shell resolved bare `pip` to another environment's."""
+    flat = re.sub(r"\s+", " ", _setup_section())
+    assert "a SessionStart hook in a tracked `.claude/settings.json`" in flat
+    assert "`$CLAUDE_ENV_FILE`" in flat
+    # Where the hook does not reach.
+    assert "never a hook that itself runs in PowerShell" in flat
+    assert "only when every line is a plain assignment" in flat
+    for path in (PROJECT, PHASE):
+        flat = _flat(path)
+        assert re.search(r"[Uu]ntil the environment exists, install nothing", flat), path.name
+        assert "`<env>/bin/python -m pip`; `.venv\\Scripts\\python -m pip` on Windows" in flat
+        assert "never bare `pip`" in flat
+
+
+def test_stage_0_creates_a_repository_only_where_there_is_none() -> None:
+    text = PROJECT.read_text(encoding="utf-8")
+    lifecycle = text.split("#### Step lifecycle", 1)[1].split("#### Worktree strategy", 1)[0]
+    # A preface: it stands before Stage 1, and the numbered stages stay six.
+    assert lifecycle.index("**Stage 0 — ") < lifecycle.index("1. **Create the branch.**")
+    assert len(re.findall(r"^\d\. \*\*[^*]+\.\*\*(?: |$)", lifecycle, re.M)) >= 6
+    assert "six-stage lifecycle" in lifecycle
+    for flat in (re.sub(r"\s+", " ", lifecycle), _flat(PHASE), _flat(STEP_COMMAND)):
+        assert re.search(
+            r"only when no repository exists"
+            r"|`git rev-parse --show-toplevel` finds no repository",
+            flat,
+        )
+        assert "`git init -b main`" in flat
+        assert re.search(r"secret scan [^.:]{0,40}by hand", flat)
+        assert re.search(r"[Vv]isibility", flat)
+        assert re.search(r"[Ss](?:top|TOP) and ask|ask when neither", flat)
+    # Never sweep the operator's private kit file into the first commit.
+    assert "never `git add -A`" in lifecycle
+    assert "`planning/user-context.md`" in lifecycle
+
+
+def test_phase_1_step_1_is_the_setup_step() -> None:
+    template = _flat(PHASE)
+    assert "Project setup rule (Phase 1 only)" in template
+    assert "<stage_0>" in template and "</stage_0>" in template
+    assert "The `<lifecycle>` copies stay six stages in every phase" in template
+    # Every "Proved by" cell has its acceptance criterion.
+    for proof in (
+        "A fresh clone bootstraps with",
+        "The remote reports the visibility",
+        "A new editor terminal and a new agent session at the root both resolve",
+        "The pre-commit gate blocks a planted test secret",
+        "as required checks",
+    ):
+        assert proof in template, proof
+    # The block is guidance for one step, never part of the Step 1 skeleton
+    # other phases copy.
+    skeletons = re.sub(r"<!--.*?-->", "", PHASE.read_text(encoding="utf-8"), flags=re.S)
+    assert "stage_0" not in skeletons
+    prompt = _flat(PROMPT_PHASE)
+    assert "Step 1 is the setup step, by the template's Project setup rule" in prompt
+    assert "none is drawn in parallel with it" in prompt
+
+
+def test_setup_defaults_come_from_the_user_context() -> None:
+    """The templates name no one's defaults, and nobody guesses visibility:
+    a public remote publishes the roadmap on the first push."""
+    heading = "## Project setup defaults"
+    example = (ROOT / "docs" / "user-context.example.md").read_text(encoding="utf-8")
+    assert f"\n{heading}\n" in example
+    for path in (PROJECT, PROMPT_PROJECT, STEP_COMMAND):
+        assert f"`{heading}`" in _flat(path), path.name
+    assert "Never choose the visibility yourself" in _flat(PROJECT)
+
+
+def test_roadmap_step_waits_for_project_setup() -> None:
+    text = STEP_COMMAND.read_text(encoding="utf-8")
+    gate = text.split("### Project setup gate", 1)[1].split("## 3. Settings gate", 1)[0]
+    flat = re.sub(r"\s+", " ", gate)
+    assert "Phase 1 Step 1 must read `Complete` on `main`" in flat
+    assert "stop and name `/roadmap-step 1 1`" in flat
+    # A roadmap written before the rule runs as it did.
+    assert "it was written before this rule. Nothing here blocks it" in flat
+    assert "`roadmodel setup-check`" in flat
+    assert "A FAIL, on a roadmap that carries Project setup: stop" in flat
+    assert (
+        "A FAIL, on a roadmap that does not: print one line naming the FAILs and continue" in flat
+    )
+    # The setup step itself is never stopped by what it is there to fix.
+    assert "the FAILs are its work list, not a stop" in flat
+
+
+def test_roadmap_refresh_reports_missing_setup_without_blocking() -> None:
+    flat = _flat(REFRESH_COMMAND)
+    assert "has no `#### 1.1 Project setup` sub-section" in flat
+    assert "Report that once, as a finding" in flat
+    assert "It never blocks the refresh" in flat

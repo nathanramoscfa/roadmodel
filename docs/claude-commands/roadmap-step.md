@@ -105,6 +105,36 @@ branch the primary checkout is on; git-excluded roadmaps (e.g.
   Markdown link to a heading whose anchor that changed. Change no Status
   value while moving it.
 
+### Project setup gate
+
+The parent ROADMAP.md's Phase 1 may carry `#### 1.1 Project setup`: the
+repository, environment, pre-commit gate, CI and activation every other
+step assumes. Phase 1 Step 1 builds them.
+
+- **The roadmap carries it, and this is any step but Phase 1 Step 1** →
+  Phase 1 Step 1 must read `Complete` on `main`, whatever the Execution
+  Order draws. If it does not, stop and name `/roadmap-step 1 1` (or
+  `/roadmap-phase 1` first, when Phase 1 has no phase roadmap yet).
+- **The roadmap does not carry it** → it was written before this rule.
+  Nothing here blocks it.
+- **This is Phase 1 Step 1 of a roadmap that carries it** → never blocked
+  by this gate. Where the folder has no repository, read the roadmaps on
+  disk: there is no `main` to read yet.
+
+Then run `roadmodel setup-check` from an up-to-date `main` (with
+`--worktree`, in the new worktree right after Stage 1 creates it). It is
+offline and read-only, and prints PASS, FAIL or SKIP per fact.
+
+- A FAIL, on a roadmap that carries Project setup: stop, and name each
+  FAIL and what it needs. Something Step 1 built is missing here (a hook
+  is installed per clone, so the project's bootstrap may be all it needs).
+- A FAIL, on a roadmap that does not: print one line naming the FAILs and
+  continue.
+- Phase 1 Step 1 itself: the FAILs are its work list, not a stop. Run it
+  again before Stage 4, when it must report none.
+- `roadmodel` is not installed, or has no `setup-check` command
+  (an older release): say so in one line and continue.
+
 ## 3. Settings gate — before any work
 
 A step's Settings table is a recommendation frozen on the day the roadmap
@@ -245,6 +275,20 @@ block once, in the PR body, not in chat:
   §5 anyway — the step's own PR flips its `**Status:**` line.
 
 ## 5. Execute
+
+**Stage 0, Phase 1 Step 1 only.** When the roadmap carries `#### 1.1
+Project setup` and `git rev-parse --show-toplevel` finds no repository,
+create it before Stage 1, as the project roadmap's "Step lifecycle"
+Stage 0 says: settle the visibility (ask when neither the brief nor the
+user-context's `## Project setup defaults` names one; never choose it),
+`git init -b main`, `.gitignore`, the secret scan by hand, one first
+commit straight to `main` of `.gitignore` and the tracked roadmaps,
+`origin` with that visibility, push, repo settings. A repository with no
+commit on `main` or no `origin` finishes only the missing parts, under the
+same visibility rule. With `--worktree`, Stage 0 runs in the primary
+checkout, since no worktree can exist before the first commit. Every other
+repository skips Stage 0: Step 1 audits each §1.1 row and fixes what is
+missing.
 
 Run the `<task>` block exactly as if the operator had pasted it. When
 `--worktree` is NOT passed, Stage 1 starts with `git checkout -b <the

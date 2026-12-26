@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Every new roadmap starts by setting its project up.** A roadmap's steps
+  assumed a repository, an environment, a pre-commit gate, CI and active
+  editor terminals that nothing in it created. Phase 1 now opens with
+  `#### 1.1 Project setup`, and Phase 1 Step 1 builds it or, in an existing
+  project, audits it. Coding agents' shells get the environment too, since
+  they never read the editor's settings. In a folder with no repository, a
+  one-time Stage 0 creates it first and asks whether the remote is public
+  when nothing says. `/roadmap-step` holds every other step until Step 1 is
+  Complete. Roadmaps written before this run as they did, and
+  `/roadmap-refresh` mentions the missing setup once (#1789).
+- **`roadmodel setup-check` reports what a project is missing.** It checks
+  for a repository, an `origin` remote, a pre-commit hook, CI and an
+  agent-instructions file, offline and without changing anything, and exits
+  1 on any FAIL. A new optional user-context section, `## Project setup
+  defaults`, names your editor, coding agents and other preferences for new
+  projects (#1789).
+- **Roadmap format, for tools that read it:** additive only. A project
+  roadmap's Phase 1 gains the fixed heading `#### 1.1 Project setup` with an
+  Item / What Step 1 sets up / Proved by table, §5 "Step lifecycle" gains a
+  Stage 0 paragraph before its six stages, and Phase 1 Step 1's `<task>` may
+  open with a `<stage_0>` block before `<lifecycle>`. Phase and step
+  headings, Status, Branch and Suggested lines, and the ladder tables are
+  unchanged.
 - **Fable is no longer free on Claude Pro.** Pro pays for Fable with usage
   credits, but the scorer, the recommender service and the site all counted
   it as covered by the plan. A Pro subscriber is now offered Opus, Sonnet and
