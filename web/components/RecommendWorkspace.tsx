@@ -308,6 +308,7 @@ export function RecommendWorkspace({
     setError(null);
     setNotice(null);
     setRunning({ startedAt: Date.now(), engine: option });
+    let receivedSuccess = false;
     try {
       const res = await fetch("/api/recommend", {
         method: "POST",
@@ -328,6 +329,7 @@ export function RecommendWorkspace({
         setError(errorMessage(res.status, body, menu, keyProvider));
         return;
       }
+      receivedSuccess = true;
       const data = (await res.json()) as MultiRecommendResponse;
       if (current !== generation.current) return;
       const entry: EngineRun = { kind: "engine", id: newId(), at: Date.now(), task: shownTask, data };
@@ -336,9 +338,11 @@ export function RecommendWorkspace({
       setEditing(false);
       saved.save(entry);
       top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-    } catch {
+    } catch (error) {
       if (current !== generation.current) return;
-      setError("The recommender is unavailable — try again in a moment.");
+      const name = error instanceof SyntaxError ? "SyntaxError" : error instanceof TypeError ? "TypeError" : error instanceof Error ? "Error" : "UnknownError";
+      console.error(name);
+      setError(receivedSuccess ? "The answer did not arrive in full. Run again." : "The recommender is unavailable — try again in a moment.");
     } finally {
       activeRequests.current.delete(controller);
       if (current === generation.current) setRunning(null);

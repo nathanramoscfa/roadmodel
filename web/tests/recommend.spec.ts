@@ -818,6 +818,13 @@ test("non-text files are skipped with a hint (file-input Phase A)", async ({ pag
   await expect(page.getByRole("listitem").filter({ hasText: "diagram.png" })).toHaveCount(0);
 });
 
+test("a truncated successful response reports an incomplete answer", async ({ page }) => {
+  await fulfill(page, '{"recommendations":[');
+  await openFreeText(page);
+  await ask(page, "hello");
+  await expect(page.getByText("The answer did not arrive in full. Run again.")).toBeVisible();
+});
+
 test("502 error renders friendly message", async ({ page }) => {
   await fulfill(page, JSON.stringify({ error: "recommender_unavailable" }), 502);
   await openFreeText(page);
