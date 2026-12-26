@@ -406,6 +406,17 @@ def test_extract_copilot_plans_live_reads_the_per_plan_table() -> None:
     assert not [m for m in pro if m.startswith("claude-opus")], pro
 
 
+def test_extract_claude_plans_live_reads_fable_per_plan() -> None:
+    """Anthropic's article says per plan whether its usage limits include
+    Fable; a moved page or a reworded bullet would freeze the Claude plans'
+    lists in update/plan-models.json while the refresh keeps the last file.
+    Which way each plan is marked is Anthropic's to change."""
+    import extract_claude_plans as ecp
+
+    marks = ecp.fable_marks(ecp.fetch_text(ecp.PLANS_URL))
+    assert set(marks) == set(ecp.TIER_WORDS), marks
+
+
 def test_mistral_models_page_still_prices_the_catalogs_mistral_models() -> None:
     """update/extract_mistral_catalog.py reads each model's structured record
     on docs.mistral.ai/models (the page's server-rendered data). A page that

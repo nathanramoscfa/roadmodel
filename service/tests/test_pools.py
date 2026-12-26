@@ -42,7 +42,13 @@ def test_profile_state_is_the_scorers_real_scarcity(
     platform: str, pool: str, state: str, scarcity: float
 ) -> None:
     catalog = load_catalog()
-    tier = next(t for t in catalog["subscription_tiers"] if platform in t.get("surface_funded", []))
+    # A plan that runs every model its surfaces offer: Claude Pro leaves Fable
+    # out, so its Fable candidates are unfunded and carry no pool state.
+    tier = next(
+        t
+        for t in catalog["subscription_tiers"]
+        if platform in t.get("surface_funded", []) and "models_included" not in t
+    )
     context: dict[str, Any] = {
         "subscriptions": [_tier_id(tier["provider"], tier["tier"])],
         "pool_states": [meter(pool, state)],

@@ -193,22 +193,9 @@ def write_plan_models(path: Path, markdown: str, selector_text: str, cost_scale_
     """Rewrite the pool plans' entries in ``path``, keeping every other plan's;
     whether its content changed. Leaves it untouched when ``plan_models`` has
     nothing to write."""
-    from extract_copilot_models import merged_plan_models, render_plan_models
+    from extract_copilot_models import update_plan_file
 
-    found = plan_models(markdown, selector_text, cost_scale_text)
-    if found is None:
-        return False
-    try:
-        current = json.loads(path.read_text())
-    except (OSError, ValueError):
-        current = {}
-    if not isinstance(current, dict):
-        current = {}
-    text = render_plan_models(merged_plan_models(current, found))
-    if path.exists() and path.read_text() == text:
-        return False
-    path.write_text(text)
-    return True
+    return update_plan_file(path, plan_models(markdown, selector_text, cost_scale_text))
 
 
 def pricing_url() -> str:

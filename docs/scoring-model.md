@@ -76,8 +76,9 @@ Funding is read from `user-context.md` the way `roadmodel.cost` reads it
 
 A subscription funds a model on a surface only when its plan runs that
 model there. A catalog tier with `models_included` (Copilot Pro: no Claude
-Opus, Fable or larger GPT and Gemini 4 models; The X Subscription's plans on
-Cursor: Grok Build's own models only) runs only those; the scorer's note names
+Opus, Fable or larger GPT and Gemini 4 models; Claude Pro: no Fable, which it
+pays for with usage credits; The X Subscription's plans on Cursor: Grok
+Build's own models only) runs only those; the scorer's note names
 the plan (`Copilot Pro does not include it`) when the held plan leaves the
 model out and nothing else funds it.
 

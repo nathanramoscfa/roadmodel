@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Fable is no longer free on Claude Pro.** Pro pays for Fable with usage
+  credits, but the scorer, the recommender service and the site all counted
+  it as covered by the plan. A Pro subscriber is now offered Opus, Sonnet and
+  Haiku at no extra cost, and Fable only with an Anthropic API key or another
+  plan that covers it. Max and Ultra are unchanged. The refresh reads which
+  plans include Fable from Anthropic's own article
+  (`update/extract_claude_plans.py`), so a change there reaches the catalog
+  by itself.
 - **The Claude plans' facts are current.** The $200 plan, now sold as
   Ultra, has 10x Pro's weekly usage, not 20x, and Pro pays for Fable with
   usage credits. The Claude Code notes add that fast mode always bills

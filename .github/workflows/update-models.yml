@@ -143,15 +143,16 @@ jobs:
 
       - name: Read the Copilot model list
         # For the source gate: a model GitHub adds to Copilot, or a change to
-        # which plan runs which model (GitHub's per-plan table, or the models
-        # The X Subscription's pool covers on Grok Build's page), starts a
-        # refresh; the overlay step syncs them. Fail-open: an empty list keeps
+        # which plan runs which model (GitHub's per-plan table, the models The
+        # X Subscription's pool covers on Grok Build's page, or Anthropic's
+        # article on Fable per plan), starts a refresh; the overlay step syncs them. Fail-open: an empty list keeps
         # the last signature, and a failed read leaves the copy as committed.
         run: |
           python update/extract_copilot_models.py > "$RUNNER_TEMP/copilot-ids.txt" || true
           cp update/plan-models.json "$RUNNER_TEMP/plan-models.json"
           python update/extract_copilot_models.py --plans "$RUNNER_TEMP/plan-models.json" || true
           python update/extract_cursor_models.py --plans "$RUNNER_TEMP/plan-models.json" || true
+          python update/extract_claude_plans.py --plans "$RUNNER_TEMP/plan-models.json" || true
 
       - name: Check for upstream source changes
         # Each provider's own sources decide; Cursor's page is one of them and
@@ -303,6 +304,11 @@ jobs:
             # they replace could never be superseded (update/supersede.py).
             python update/merge_catalog.py --sync-method claude-web --ids "${claude_code_ids}"
           fi
+          # Which Claude plan includes the Fable models, from Anthropic's
+          # article: a plan that leaves them out (Pro) gets the list of the
+          # others in update/plan-models.json, the models synced just above
+          # included. Fail-safe: a failed read keeps the file.
+          python update/extract_claude_plans.py --plans update/plan-models.json || true
           # Google's Gemini app and Gemini CLI expose its non-lite Gemini models;
           # mirror the scraped update/catalog-google.json roster onto both surfaces.
           gemini_ids="$(python -c "import json; print(','.join(m['id'] for m in json.load(open('update/catalog-google.json'))['models'] if 'lite' not in m['id']))" || true)"

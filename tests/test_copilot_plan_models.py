@@ -96,6 +96,7 @@ COST_SCALE = (
     "| Subscription | Monthly | Annual | Provider | Access methods unlocked | Coverage |\n"
     "| --- | --- | --- | --- | --- | --- |\n"
     "| claude.ai Max ($200) | $200 | — | Anthropic | claude-code, claude-web | Claude. |\n"
+    "| ChatGPT Plus | $20 | — | OpenAI | codex-cli | ChatGPT. |\n"
     "| Copilot Pro | $10 | — | GitHub | copilot | Pro. |\n"
     "| Copilot Pro+ | $39 | — | GitHub | copilot | Pro+. |\n"
     "| Copilot Max | $100 | — | GitHub | copilot | Max. |\n"
@@ -313,16 +314,13 @@ def test_a_refresh_may_narrow_or_widen_a_copilot_plan() -> None:
     )
     _check({"Copilot Pro": ["claude-haiku-5-5"]}, {})
     # An unchanged entry for another plan is not the refresh's.
-    _check(
-        {"claude.ai Max ($200)": ["claude-haiku-5-5"]},
-        {"claude.ai Max ($200)": ["claude-haiku-5-5"]},
-    )
+    _check({"ChatGPT Plus": ["claude-haiku-5-5"]}, {"ChatGPT Plus": ["claude-haiku-5-5"]})
 
 
 @pytest.mark.parametrize(
     ("new", "reason"),
     [
-        ({"claude.ai Max ($200)": ["claude-haiku-5-5"]}, "plan_models_requires_review"),
+        ({"ChatGPT Plus": ["claude-haiku-5-5"]}, "plan_models_requires_review"),
         ({"Copilot Ultra": ["claude-haiku-5-5"]}, "plan_models_requires_review"),
         ({"Copilot Pro": ["claude-sonnet-5-5"]}, "plan_models_identity"),
         ({"Copilot Pro": ["gpt-6.2-sol", "claude-haiku-5-5"]}, "plan_models_value"),

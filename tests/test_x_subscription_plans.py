@@ -212,7 +212,7 @@ def test_a_refresh_may_write_an_x_subscription_plan() -> None:
         ({"X Subscription Premium": ["no-such-model"]}, "plan_models_identity"),
         ({"X Subscription Premium": ["grok-4.7", "composer-2.5"]}, "plan_models_value"),
         ({"X Subscription Max": ["grok-4.7"]}, "plan_models_requires_review"),
-        ({"claude.ai Max ($200)": ["grok-4.7"]}, "plan_models_requires_review"),
+        ({"ChatGPT Plus": ["grok-4.7"]}, "plan_models_requires_review"),
     ],
 )
 def test_a_refresh_may_not_name_what_cursor_lacks_or_an_unknown_plan(
