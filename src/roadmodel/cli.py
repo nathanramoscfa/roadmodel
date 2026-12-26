@@ -1304,6 +1304,51 @@ def setup_mcp(scope: str, name: str, force: bool, dry_run: bool) -> None:
     click.echo('  Update:  pip install -U "roadmodel[mcp]"   (all projects, instantly)')
 
 
+@cli.command("setup-check")
+@click.argument(
+    "path",
+    type=click.Path(path_type=Path, file_okay=False, exists=True, resolve_path=True),
+    default=".",
+)
+@click.option(
+    "--output",
+    type=click.Choice(["text", "json"], case_sensitive=False),
+    default="text",
+    show_default=True,
+)
+@click.option(
+    "--user-context",
+    "user_context_path",
+    type=click.Path(path_type=Path, dir_okay=False),
+    default=None,
+    help="Path to user-context.md override.",
+)
+@_error_mapped
+def setup_check_command(path: Path, output: str, user_context_path: Path | None) -> None:
+    """Report whether PATH is set up the way a roadmap's steps assume.
+
+    Prints PASS, FAIL or SKIP for a git repository, an `origin` remote, an
+    installed pre-commit hook, a CI workflow and an agent-instructions file,
+    plus the editor and agent-shell settings your user-context's `Project
+    setup defaults` name. Offline and read-only: it changes nothing and makes
+    no model call. Exits 1 on any FAIL.
+    """
+    from roadmodel import setup_check
+
+    try:
+        report = setup_check.run(path, _scoring_user_context(user_context_path))
+    except setup_check.GitUnavailableError as exc:
+        raise click.ClickException(str(exc)) from exc
+    if output.lower() == "json":
+        click.echo(json.dumps(report.as_json(), indent=2, ensure_ascii=False))
+    else:
+        click.echo(f"Project setup: {report.path}")
+        for check in report.checks:
+            click.echo(f"  {check.status}  {check.label:<18}  {check.detail}")
+    if report.status == "FAIL":
+        raise click.exceptions.Exit(1)
+
+
 @cli.command()
 @_error_mapped
 def version() -> None:

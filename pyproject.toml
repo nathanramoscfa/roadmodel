@@ -94,6 +94,7 @@ include = [
     "src/roadmodel/recommend.py",
     "src/roadmodel/scoring.py",
     "src/roadmodel/series.py",
+    "src/roadmodel/setup_check.py",
     "src/roadmodel/usage.py",
     "src/roadmodel/user_context.py",
 ]
@@ -121,6 +122,7 @@ include = [
     "src/roadmodel/recommend.py",
     "src/roadmodel/scoring.py",
     "src/roadmodel/series.py",
+    "src/roadmodel/setup_check.py",
     "src/roadmodel/usage.py",
     "src/roadmodel/user_context.py",
     "docs/model-selector.txt",

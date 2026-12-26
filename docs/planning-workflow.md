@@ -153,6 +153,13 @@ a new chat once those prerequisites are met. For example,
 exists, go to its step tables. On Codex, substitute `$` for the
 leading slash, as in `$roadmap-phase 2`.
 
+Phase 1 always opens with **Project setup** (`#### 1.1`): the repository,
+the one-command environment, activation in editor terminals and agents'
+shells, the pre-commit gate, CI and the repo settings that every later
+step assumes. Phase 1 Step 1 builds it (§4). It takes your preferences
+from the brief, then from the optional `## Project setup defaults` in your
+[user-context](user-context-setup.md#project-setup-defaults).
+
 Every roadmap lives in `docs/roadmap/`: `ROADMAP.md` and each
 `phaseNN-roadmap.md`, together, none at the repo root. A project that
 keeps its roadmaps git-excluded (`private/`) keeps them there. The
@@ -264,6 +271,31 @@ Step 4." and nothing after it — every finding has been dispatched
 If the AI reports the step is NOT complete, it names what is
 outstanding; nothing is silently carried. Then close the chat and
 `/roadmap-step 1 4` in a new one.
+
+### The first step sets the project up
+
+`/roadmap-step 1 1` builds Phase 1's Project setup. In a folder with no
+repository it runs **Stage 0** first: `git init`, `.gitignore`, one first
+commit of the roadmaps to `main`, the remote and its settings. It asks
+whether the remote is private or public unless your brief or user-context
+says. In an existing repository it audits each row and fixes what is
+missing.
+
+Until that step reads `Complete`, every other step stops and names
+`/roadmap-step 1 1`. After that, each step starts with:
+
+```sh
+roadmodel setup-check [PATH] [--output json]
+```
+
+It prints PASS, FAIL or SKIP for a git repository, an `origin` remote, an
+installed pre-commit hook, a CI workflow and an agent-instructions file,
+plus the editor and agent-shell settings your user-context names, and exits
+1 on any FAIL. It works offline and changes nothing. A FAIL stops the step.
+
+A roadmap written before this rule has no Project setup. Its steps run as
+before, a FAIL is a one-line warning, and `/roadmap-refresh`
+mentions the missing setup once.
 
 ### Parallel steps in separate worktrees (`--worktree`)
 

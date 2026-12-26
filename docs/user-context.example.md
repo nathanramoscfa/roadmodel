@@ -450,6 +450,29 @@ allowlist").
 
 ---
 
+## Project setup defaults
+
+Optional. What `/roadmap-project` and `/roadmap-step 1 1` use when they set
+a new project up (Phase 1's "Project setup"), so no roadmap has to ask. The
+model selector does not read this section. Replace a `—` to set a default. A
+row left at `—` is decided per project, and the roadmap records the choice
+and why. Repository visibility is never guessed: where it is not set here or
+in the project's brief, the setup step asks first.
+
+| Setting               | Default | What to write                                                        |
+| --------------------- | ------- | -------------------------------------------------------------------- |
+| Environment manager   | —       | What builds a worktree-local environment (`venv`, `uv`, `conda`, `npm`). |
+| Repository visibility | —       | `private` or `public`.                                               |
+| Editor                | —       | Whose workspace settings to track (`VS Code`, `Cursor`, `PyCharm`).  |
+| Coding agents         | —       | Whose shells must open with the environment active (`Claude Code`).  |
+| Operating systems     | —       | Where the bootstrap must work (`macOS, Windows, Linux`).             |
+| CI runners            | —       | Any rule for `runs-on` (`GitHub-hosted`, `self-hosted for private repositories`). |
+
+`roadmodel setup-check` reads the Editor and Coding agents rows: it checks an
+editor's settings, or Claude Code's activation hook, only when named here.
+
+---
+
 ## How to update this file
 
 Hand-edit this file when a subscription is added, renewed at a different

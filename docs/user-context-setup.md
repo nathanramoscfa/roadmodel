@@ -391,6 +391,28 @@ know about your own headroom. `/roadmap-step` runs the option you
 opened. The table still steers `/recommend` and the `recommend_model`
 tool.
 
+### Project setup defaults
+
+An optional table of what you want in every new project: environment
+manager, repository visibility, editor, coding agents, operating systems
+and CI runner rules. `/roadmap-project` writes them into Phase 1's
+"Project setup" and `/roadmap-step 1 1` builds from it. The model
+selector ignores the section.
+
+Leave a row at `—` to decide it per project; the roadmap then records the
+choice and why. Visibility is the exception: where neither this table nor
+the project's brief gives one, the setup step stops and asks, because a
+public remote publishes the roadmap on the first push.
+
+`roadmodel setup-check` reads two rows. With an Editor it knows (VS Code
+and the editors built on it, JetBrains, Zed), it checks that the project
+tracks that editor's workspace settings. With `Claude Code` under Coding
+agents, it checks for a tracked `.claude/settings.json` whose
+SessionStart hook writes to `CLAUDE_ENV_FILE`. A row left at `—` is a SKIP.
+
+An older user-context has no such section. Copy it from
+[`user-context.example.md`](user-context.example.md) if you want it.
+
 ## When to update
 
 Hand-edit `user-context.md` whenever your subscription or API-key
