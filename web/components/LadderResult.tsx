@@ -186,7 +186,9 @@ export function LadderResult({
                 the task. <b className="text-brand-slate-800 dark:text-brand-slate-100">Cost</b> is the cheapest
                 model that still does the job, and{" "}
                 <b className="text-brand-slate-800 dark:text-brand-slate-100">Balanced</b> is the best value between
-                them. Each is read from the cost/quality frontier of the models you can run.
+                them. Each is read from the cost/quality frontier of the models you can run. Where a hard task asks for
+                more than any model on it can do, Cost and Balanced are the cheapest and the best value of the models that
+                can.
               </p>
               <h3 className="pt-2 text-xs font-semibold uppercase tracking-wide text-brand-slate-500 dark:text-brand-slate-400">
                 The three ranks

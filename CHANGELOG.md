@@ -15,6 +15,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plans include Fable from Anthropic's own article
   (`update/extract_claude_plans.py`), so a change there reaches the catalog
   by itself.
+- **Each LMArena score is read at the effort it was measured at.** LMArena
+  ran Opus 5.6 at High and GPT-6.3 Astra at Max; the scorer read both as Max
+  scores and then took two effort levels off Opus 5.6, so it looked 11 to 13
+  points behind on coding and agentic work. Each board's score now moves to
+  the row's effort by the step that board itself measured. Quality picks
+  stay as they are; the Cost pick for low-complexity coding and agentic work
+  is now Haiku 5.5 (#1891).
+- **Cost and Balanced meet the task's bar whenever a model can.** On
+  high-complexity knowledge work and novel multimodal work no model on the
+  cost/quality frontier reaches the bar, and the two picks named one that
+  fell short (GPT-6.2 Sol, 62 where the task asks for 70). They now take the
+  cheapest and the best-value model that reaches it, and their rationale
+  says that nothing on the frontier does. Quality is unchanged (#1891).
+- **A pick too small for the material is replaced wherever it stands.** The
+  context-window check looked only at models on the frontier, so a pick off
+  it was never checked.
 - **The Claude plans' facts are current.** The $200 plan, now sold as
   Ultra, has 10x Pro's weekly usage, not 20x, and Pro pays for Fable with
   usage credits. The Claude Code notes add that fast mode always bills

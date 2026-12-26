@@ -169,6 +169,17 @@ SHORTFALL_SLOPE: Final[float] = 1.5
 # within about 4.
 TIE_BAND: Final[dict[str, float]] = {}
 DEFAULT_TIE_BAND: Final[float] = 4.0
+# The LMArena board each figure comes from. A row's ``lmarena_names`` names the
+# run behind it board by board, its effort included.
+# Mirrors update/fetch_open_benchmarks.py LMARENA_SERIES.
+LMARENA_BOARDS: Final[dict[str, str]] = {
+    "lmarena_text": "text",
+    "lmarena_coding": "text",
+    "lmarena_factuality": "text_factuality",
+    "lmarena_webdev": "webdev",
+    "lmarena_agent": "agent",
+    "lmarena_vision": "vision",
+}
 # Per-effort ECI step when the benchmark layer carries a single headline ECI
 # row per model (calibrated across 7 LMArena agent multi-effort pairs: median
 # 1.11, mean 1.14 ECI points per effort rung).
@@ -577,8 +588,99 @@ def with_estimates(
 def with_unmeasured(bench: dict[str, Any], catalog: dict[str, Any]) -> dict[str, Any]:
     """The rows the scorer ranks on: AA's measurements, then for each catalog
     model AA has not measured, roadmodel's estimate (:func:`with_estimates`)
-    or, without one, its previous version's row (:func:`inherit_unmeasured`)."""
-    return with_estimates(inherit_unmeasured(bench, catalog), catalog)
+    or, without one, its previous version's row (:func:`inherit_unmeasured`),
+    each LMArena figure read at its row's effort (:func:`at_row_effort`)."""
+    return at_row_effort(with_estimates(inherit_unmeasured(bench, catalog), catalog), bench)
+
+
+def named_effort(name: Any) -> str | None:
+    """The effort an LMArena run's name states, on EFFORT_LADDER ("Claude Opus
+    5.6 (High)" → high, "GPT-5.6 Sol (xHigh, Codex Harness)" → xhigh); None
+    for a name that states none. Reads what update/fetch_open_benchmarks.py
+    ``parse_effort`` reads."""
+    if not isinstance(name, str):
+        return None
+    lowered = name.lower().strip()
+    if (paren := re.search(r"\(([^)]*)\)", lowered)) is not None:
+        inner = re.sub(r"\b(?:x-high|extra high)\b", "xhigh", paren.group(1))
+        for word in re.findall(r"[a-z]+", inner):
+            if word in LEVEL_ORDER:
+                return word if word in EFFORT_LADDER else None
+    return next((lv for lv in EFFORT_LADDER if lowered.endswith((f"_{lv}", f"-{lv}"))), None)
+
+
+def _board_effort(row: Any, key: str) -> str | None:
+    """The effort ``row``'s LMArena figure ``key`` was measured at: the one its
+    own board's run names. Each board tests a model at an effort of its own
+    choosing, so one row can hold figures from several."""
+    names = row.get("lmarena_names") if isinstance(row, dict) else None
+    return named_effort(names.get(LMARENA_BOARDS[key])) if isinstance(names, dict) else None
+
+
+def _figure(row: Any, key: str) -> float | None:
+    evals = row.get("evaluations") if isinstance(row, dict) else None
+    v = evals.get(key) if isinstance(evals, dict) else None
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(float(v)):
+        return None
+    return float(v)
+
+
+def board_effort_steps(bench: dict[str, Any]) -> dict[str, float]:
+    """What one effort level is worth on each LMArena board, in the board's own
+    points: the median, over every model the board measured at two efforts, of
+    the difference per level between them. 0 for a board that measured no
+    model twice, and never below 0."""
+    out: dict[str, float] = {}
+    for key in LMARENA_BOARDS:
+        per_level: list[float] = []
+        for row in bench.values():
+            top, at = _figure(row, key), _board_effort(row, key)
+            variants = row.get("effort_variants") if isinstance(row, dict) else None
+            if top is None or at is None or not isinstance(variants, dict):
+                continue
+            for level, variant in variants.items():
+                v = _figure(variant, key)
+                if v is None or level not in EFFORT_LADDER or level == at:
+                    continue
+                gap = EFFORT_LADDER.index(at) - EFFORT_LADDER.index(level)
+                per_level.append((top - v) / gap)
+        out[key] = max(0.0, statistics.median(per_level)) if per_level else 0.0
+    return out
+
+
+def at_row_effort(rows: dict[str, Any], measured: dict[str, Any]) -> dict[str, Any]:
+    """``rows`` (the scorer's, from ``measured``, the benchmark layer) with each
+    LMArena figure moved from the effort its board measured it at to the row's
+    own ``effort``, by that board's :func:`board_effort_steps`.
+
+    A row holds one figure per board under one effort, the highest any source
+    measured, and :func:`_at_level` works the lower efforts out from there. A
+    board that measured the model lower down must not be read as if it had run
+    at the top: LMArena ran Opus 5.6 at High and GPT-6.3 Astra at Max, and
+    ranking the two as they stand took two effort levels off Opus 5.6 (#1891).
+    A figure whose name states no effort, or that is already at the row's,
+    stays as it is. An inherited figure is read at its source's effort."""
+    steps = board_effort_steps(measured)
+    out = dict(rows)
+    for mid, row in rows.items():
+        to = row.get("effort") if isinstance(row, dict) else None
+        if to not in EFFORT_LADDER:
+            continue
+        moved: dict[str, float] = {}
+        for key, step in steps.items():
+            value = _figure(row, key)
+            own = measured.get(mid)
+            origin = (
+                own if _figure(own, key) is not None else measured.get(_inherited_from(row) or "")
+            )
+            at = _board_effort(origin, key)
+            if value is None or at is None or at == to or step == 0.0:
+                continue
+            levels = EFFORT_LADDER.index(to) - EFFORT_LADDER.index(at)
+            moved[key] = round(value + step * levels, 4)
+        if moved:
+            out[mid] = {**row, "evaluations": {**row["evaluations"], **moved}}
+    return out
 
 
 def context_windows() -> dict[str, int]:
@@ -1879,7 +1981,8 @@ class Ladder:
     # its headline AA Index and list price.
     frontier: list[FrontierPoint]
     # Points whose quality in the task's category meets the complexity's
-    # requirement, cheapest first, from ``points``.
+    # requirement, cheapest first, from ``points``; with ``bar_off_frontier``,
+    # from the settings that meet it.
     adequate: list[FrontierPoint]
     rungs: dict[str, Rung]
     # Why a rung has no backup: the pool holds no other maker's model.
@@ -1891,6 +1994,9 @@ class Ladder:
     # Every pool model at every effort it may run (:func:`effort_settings`):
     # the pool a rung's backup is read from.
     settings: list[Candidate] = field(default_factory=list)
+    # True when no frontier point meets the task's bar and COST and BALANCED
+    # were read off the models that do: neither is then on the frontier.
+    bar_off_frontier: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         def point(p: FrontierPoint) -> dict[str, Any]:
@@ -2296,7 +2402,9 @@ def ladder(
       frontier whose letter and category quality are both strictly above
       the strongest adequate frontier point's and that meets the bar itself.
       COST and BALANCED stay on the frontier, BALANCED then spanning every
-      adequate point above COST.
+      adequate point above COST, unless no frontier point meets the bar: the
+      two are then read off the frontier of the settings that meet it
+      (``bar_off_frontier``).
     - Each rung carries a BACKUP from another maker (:func:`_backup_for`):
       the cheapest point on the other makers' frontier that does the job as
       well as the rung, else the strongest substitute, giving way to a
@@ -2370,6 +2478,17 @@ def ladder(
         adequate = [p for p in points if p.candidate.requirement_penalty == 0 or p is top]
     span = adequate[: adequate.index(top) + 1]
     specialist = _specialist(task, settings, points, top, bench)
+    # Nothing on the frontier meets the bar while the specialist, off it, does:
+    # COST and BALANCED are then read off the frontier of the settings that
+    # meet it, up to the specialist's price, instead of naming a model too weak
+    # for the task (GPT-6.2 Sol, 62 on high-complexity knowledge work that asks
+    # for 70, #1891). QUALITY is the specialist either way.
+    cleared: list[FrontierPoint] = []
+    if specialist is not None and top.candidate.requirement_penalty > 0:
+        meets = frontier([c for c in settings if c.requirement_penalty == 0], bench)
+        cleared = [p for p in meets if p.price_usd <= specialist.price_usd]
+    if cleared:
+        adequate = span = cleared
     by_level = {(c.model_id, c.evidence_level): c for c in settings if c.evidence_level}
     peak = (
         top
@@ -2441,6 +2560,8 @@ def ladder(
     # effort) leaves the frontier's strongest point to BALANCED too.
     off_front = specialist is not None or peak is not top
     between = span[lo + 1 :] if off_front else span[lo + 1 : -1]
+    if cleared and specialist is not None:
+        between = [p for p in between if p.candidate != specialist.candidate]
     between = [p for p in between if _level_with(p.candidate, cost_point.candidate, task.category)]
     # Like COST, BALANCED draws on what is already paid for first: a per-token
     # point stands between only when no prepaid one out-scores COST there.
@@ -2490,6 +2611,7 @@ def ladder(
         backup_warning=warning,
         points=points,
         settings=settings,
+        bar_off_frontier=bool(cleared),
     )
 
 
@@ -3465,20 +3587,24 @@ def render_ladder_table(table: dict[str, Ladder]) -> str:
         "<model> @ <platform> · <effort>, the effort in the platform's own level words, "
         "then `backup <model> @ <platform>`: that pick's BACKUP. A QUALITY cell marked "
         "`(top for <category> work)` names a model off the frontier whose rating for that "
-        "category is above every frontier model's.",
+        "category is above every frontier model's. A COST or BALANCED cell marked "
+        "`(off the frontier)` names a model that reaches that row's bar where no frontier "
+        "model does: its rationale says so, never that the model is on the frontier.",
     ]
 
-    def cell(t: str, r: Rung, category: str) -> str:
+    def cell(t: str, r: Rung, lad: Ladder) -> str:
         text = f"{t.upper()} = {r.candidate.model_name} @ {r.candidate.platform_name} · {r.level}"
         if r.specialist:
-            text += f" (top for {category} work)"
+            text += f" (top for {lad.task.category} work)"
+        elif lad.bar_off_frontier:
+            text += " (off the frontier)"
         if r.backup is not None:
             b = r.backup.candidate
             text += f", backup {b.model_name} @ {b.platform_name}"
         return text
 
     for key, lad in table.items():
-        cells = " | ".join(cell(t, lad.rungs[t], lad.task.category) for t in LADDER_TIERS)
+        cells = " | ".join(cell(t, lad.rungs[t], lad) for t in LADDER_TIERS)
         lines.append(f"{key}: {cells}")
     lines.append("</ladder-table>")
     return "\n".join(lines)

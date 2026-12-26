@@ -1562,6 +1562,17 @@ def _rung_pick_sentence(row: scoring.Ladder, tier: str) -> str:
             f"its {row.task.category} rating ({c.letter}) is above every model on your "
             f"cost/quality frontier ({facts})."
         )
+    if row.bar_off_frontier and tier == "cost":
+        return (
+            f"{c.model_name} is the cheapest model you can run that reaches this task's bar; "
+            f"none on your cost/quality frontier does ({facts})."
+        )
+    if row.bar_off_frontier and tier == "balanced":
+        return (
+            f"{c.model_name} is the best value between the cheapest and the strongest picks "
+            "among the models you can run that reach this task's bar; none on your "
+            f"cost/quality frontier does ({facts})."
+        )
     if tier == "quality":
         return f"{c.model_name} is the strongest model on your cost/quality frontier for {row.task.category} work ({facts})."
     if tier == "cost":
@@ -1750,11 +1761,14 @@ def _fit_row_to_input(
     """The row with every model whose context window cannot hold the task's
     material left out (scoring.too_small_for), and what the check found. The
     table is computed before the engine reads the task, so the row is
-    recomputed here when a model its frontier draws on is too small. When the
+    recomputed here when a model its frontier or its picks draw on is too small
+    (a pick can stand off the frontier: a category specialist, or COST and
+    BALANCED where no frontier model meets the bar). When the
     material is larger than every known window, or none left fits, the row
     stands and ``fits`` says so."""
     small = set(scoring.too_small_for(input_tokens))
-    drawn = {p.candidate.model_id for p in [*row.frontier, *row.points]}
+    picks = [r.point for r in row.rungs.values()]
+    drawn = {p.candidate.model_id for p in [*row.frontier, *row.points, *row.adequate, *picks]}
     excluded = sorted(small & drawn)
     report: dict[str, Any] = {"input_tokens": input_tokens, "excluded": excluded, "fits": True}
     if scoring.nothing_fits(input_tokens):

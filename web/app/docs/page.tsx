@@ -54,7 +54,9 @@ export default function DocsPage() {
               task&rsquo;s category and complexity set the bar a pick must meet, from each
               model&rsquo;s <strong>per-category rating</strong> (below) and the public
               benchmarks behind it. Cost is the cheapest point on the frontier that meets
-              the bar, Quality the strongest, and Balanced the best value between them.
+              the bar, Quality the strongest, and Balanced the best value between them. Where no
+              model on the frontier meets the bar, Cost and Balanced are read from the
+              models that do.
             </p>
             <p>
               Recommendations are produced by a fast free-tier engine, or a

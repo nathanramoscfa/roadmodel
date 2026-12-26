@@ -243,6 +243,16 @@ frontier, in code (`scoring.ladder`):
    multiplier. A model AA names no effort for keeps its headline row and runs
    at its posture's effort; one AA measured only at efforts the task does
    not run is left out, since nothing says how it does at the ones it would.
+
+   A row holds one figure per LMArena board under one `effort`, the highest
+   any source measured, and lower efforts are worked out from there. Each
+   board picks its own effort to test a model at, which the run's name states
+   (`lmarena_names`: "Claude Opus 5.6 (High)" on WebDev and Agent), so every
+   board's figure is first moved from the effort it was measured at to the
+   row's (`at_row_effort`). One level is worth what that board itself shows:
+   the median difference per level over the models it measured at two efforts
+   (`board_effort_steps`). A name that states no effort leaves its figure as
+   it is, and `docs/benchmarks.json` keeps what was measured.
 4. **Adequate.** Points that meet the complexity's requirement both in the
    task's category and in general capability (the AA Index, the measure
    planning reads), each at the point's effort. A hard task needs a capable
@@ -251,7 +261,8 @@ frontier, in code (`scoring.ladder`):
    and an A-rated model clears the high-complexity bar from about 72%), and
    only the general figure then says a low-effort small model is not up to
    it. When
-   no point is adequate, the one that falls shortest of the bar stands alone.
+   no point is adequate, the one that falls shortest of the bar stands alone,
+   unless a category specialist reaches it from off the frontier (step 8).
 5. **Rungs.** QUALITY is the adequate point that scores highest in the
    category; points within run-to-run noise of the leader there stand level
    with it, and the highest AA Index of them takes the rung, giving way to a
@@ -325,7 +336,13 @@ frontier, in code (`scoring.ladder`):
    itself. Of its efforts the strongest overall takes the rung (multimodal,
    with no AA evidence, rates them alike); COST and BALANCED stay on the
    frontier, BALANCED then spanning
-   every adequate point above COST. The rung, the guard (`specialist`) and the
+   every adequate point above COST. Where no frontier point meets the bar
+   while the specialist does, those two leave the frontier as well: they are
+   read off the frontier of the settings that do meet it, up to the
+   specialist's price (`bar_off_frontier`), so no pick names a model too weak
+   for the task while a stronger one is there to run. QUALITY is the
+   specialist either way, and a pick's rationale says that nothing on the
+   frontier reaches the bar. The rung, the guard (`specialist`) and the
    pick (`specialist: true`, `specialist_category`) say so, and /recommend
    shows "Top for <category> work" under its name. The AA Index is a broad
    measure; a clearly stronger specialist earns the top pick for its
