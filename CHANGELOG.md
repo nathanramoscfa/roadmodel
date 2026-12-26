@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.139] — 2026-12-26
+
 - **Fable is no longer free on Claude Pro.** Pro pays for Fable with usage
   credits, but the scorer, the recommender service and the site all counted
   it as covered by the plan. A Pro subscriber is now offered Opus, Sonnet and
