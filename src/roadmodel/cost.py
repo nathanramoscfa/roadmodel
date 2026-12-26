@@ -406,9 +406,8 @@ _AGGREGATOR_PROVIDERS: frozenset[str] = frozenset({"cursor", "github", "openrout
 # catching Kimi-vs-Kimi. A per-model `maker` attribute would be the real fix.
 _AGGREGATOR_FALLBACK_ORDER: tuple[str, ...] = ("cursor", "openrouter", "ollama", "github")
 # Access methods that belong to a real maker but also host OTHER makers' models
-# never decide a maker: Antigravity is Google's, and it serves Claude Sonnet 4.6
-# and gpt-oss-120b too. A Gemini model's maker still resolves through Google's
-# other methods.
+# never decide a maker: Antigravity is Google's, and it serves Claude models
+# too. A Gemini model's maker still resolves through Google's other methods.
 _HOST_METHODS: frozenset[str] = frozenset({"antigravity"})
 
 # Providers whose access method is a LOCAL runtime (billing `local`). A model
