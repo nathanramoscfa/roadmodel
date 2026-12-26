@@ -118,7 +118,12 @@ def _exercise_shared_catalog_context():
 
     original = {
         path: (source / path).read_bytes()
-        for path in (*policy.DATA_PATHS, *policy.VALIDATOR_FILES, "docs/effort-tokens.json")
+        for path in (
+            *policy.DATA_PATHS,
+            *policy.VALIDATOR_FILES,
+            "docs/effort-tokens.json",
+            "update/benchmark-model-map.json",
+        )
     }
     with tempfile.TemporaryDirectory(prefix="codeql-catalog-fixture-") as temporary:
         repo = Path(temporary) / "repo"
@@ -287,6 +292,39 @@ def _exercise_shared_catalog_context():
                 "case": "moving_reviewed_baseline_invalidates_prior_context",
                 "pass": policy.context_digest(refreshed, moved_contract) != old_context,
             }
+        )
+        # A refresh may give a known model a new LMArena board under its exact
+        # mapped name, and nothing close to it; the map itself is bound as code.
+        names_path = "update/benchmark-model-map.json"
+        targets = json.loads(original[names_path])
+        boards = json.loads(original["docs/benchmarks.json"])
+        mid, board = next(
+            (mid, board)
+            for mid, row in boards["models"].items()
+            for board in ("text", "webdev", "agent", "vision")
+            if (targets.get(mid) or {}).get("lmarena") and board not in row["lmarena_names"]
+        )
+
+        def new_board(wording):
+            data = json.loads(original["docs/benchmarks.json"])
+            name = wording.format(targets[mid]["lmarena"])
+            data["models"][mid]["lmarena_names"][board] = name
+            (repo / "docs/benchmarks.json").write_text(json.dumps(data))
+
+        reset()
+        new_board("{} (Medium)")
+        rows.append(
+            {
+                "case": "known_models_new_board_preserves_context",
+                "pass": policy.context_digest(commit(), contract) == old_context,
+            }
+        )
+        denied("near_match_board_name_refused", lambda: new_board("{} Fast (Medium)"))
+        denied(
+            "name_map_edit_refused",
+            lambda: (repo / names_path).write_text(
+                json.dumps({**targets, mid: {**targets[mid], "lmarena": "Another Model"}})
+            ),
         )
         denied(
             "trusted_prose_injection_refused",
