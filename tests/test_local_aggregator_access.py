@@ -412,8 +412,8 @@ def test_conformance_gate_aggregator_set_mirrors_cost_module() -> None:
 
 
 def test_a_host_surface_never_decides_a_maker() -> None:
-    """Antigravity is Google's, and it serves Claude models and gpt-oss-120b
-    too. Counting it made those makers ambiguous (None), and would have let the
+    """Antigravity is Google's, and it serves Claude models too (and once
+    gpt-oss-120b). Counting it made those makers ambiguous (None), and would have let the
     backup guard pair two models from the same real maker. The Claude models it
     is given here are the catalog's own: which ones it serves changes with
     Google's docs, and it can be none."""
