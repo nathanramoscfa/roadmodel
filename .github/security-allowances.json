@@ -1600,11 +1600,11 @@
     }
   ],
   "context_policy": {
-    "baseline_revision": "625eebcf70ae21e5c70cb518016260aaf0e144c3",
+    "baseline_revision": "8e13b294824b13a2d5576acb4aa3ba5b63f3bc85",
     "code_context_sha256": "191369e6bfd45ac01e29a4ebdb706127166cf28dccee096875bedfcc7b4151f6",
     "date_policy": "catalog-utc-date-v1",
     "mode": "typed-catalog-v1",
-    "validator_sha256": "8617d950573f652fdd5f7ad7d5761c263b6b09818c25fa6932fae34e379eef0c"
+    "validator_sha256": "03c95e9c842c5f472b5fcb6ae3d89f6ce39a3f2fbf4759b3add7599d51fa2165"
   },
   "schema": 1
 }
