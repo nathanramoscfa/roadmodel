@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Antigravity's models are current.** The catalog said it serves Claude
+  Sonnet 4.6, Claude Opus 4.6 and gpt-oss-120b. It now lists what
+  `agy models` and Google's models page show: Claude Opus 5.5, Claude
+  Sonnet 5.5 and Gemini Helium beside the other Gemini models, with their
+  reasoning levels.
+
 ## [0.2.139] — 2026-12-26
 
 - **Fable is no longer free on Claude Pro.** Pro pays for Fable with usage
