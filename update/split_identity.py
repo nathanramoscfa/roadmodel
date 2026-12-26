@@ -172,20 +172,22 @@ def typed_costscale(base: str, proposed: str) -> str:
     return "".join(out)
 
 
-def _same_benchmark_identity(prev: dict[str, Any], row: dict[str, Any]) -> bool:
+def _same_benchmark_identity(prev: dict[str, Any], row: dict[str, Any], target: str | None) -> bool:
     return (
         row.get("aa_name") == prev.get("aa_name")
         and row.get("epoch_model") == prev.get("epoch_model")
-        and ai._same_lmarena_identity(prev.get("lmarena_names"), row.get("lmarena_names"))
+        and ai._same_lmarena_identity(prev.get("lmarena_names"), row.get("lmarena_names"), target)
     )
 
 
-def typed_benchmarks(base: str, proposed: str) -> str:
-    """``proposed`` without rows for ids base lacks or rows whose source model changed."""
+def typed_benchmarks(base: str, proposed: str, model_map: str) -> str:
+    """``proposed`` without rows for ids base lacks or rows whose source model
+    changed. ``model_map`` is base's copy, as in automation_integrity.benchmarks."""
+    targets = ai.lmarena_targets(model_map)
     old, new = json.loads(base), json.loads(proposed)
     before, after = old["models"], new["models"]
     keep = {
-        mid: (row if _same_benchmark_identity(before[mid], row) else before[mid])
+        mid: (row if _same_benchmark_identity(before[mid], row, targets.get(mid)) else before[mid])
         for mid, row in after.items()
         if mid in before
     }
@@ -325,11 +327,12 @@ def split(base_dir: Path, hold: Path, paths: list[str], day: dt.date) -> str | N
     ]
     for path in [*others, *held_data]:
         _write(path, base_text(path))
-    bench_text = typed_benchmarks(base[ai.BENCH], full[ai.BENCH])
+    model_map = base_text(ai.MODEL_MAP)
+    bench_text = typed_benchmarks(base[ai.BENCH], full[ai.BENCH], model_map)
     avail_text = typed_availability(base[ai.AVAILABILITY], full[ai.AVAILABILITY], base[ai.SELECTOR])
     _write(ai.BENCH, bench_text)
     _write(ai.AVAILABILITY, avail_text)
-    bench = ai.benchmarks(base[ai.BENCH], bench_text)
+    bench = ai.benchmarks(base[ai.BENCH], bench_text, model_map)
     available = ai.availability(base[ai.AVAILABILITY], avail_text, base[ai.SELECTOR])
 
     # Provider-direct prices follow the snapshots, which went back to base above.

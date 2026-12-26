@@ -214,13 +214,32 @@ def test_new_benchmark_rows_wait_and_known_rows_ship() -> None:
             "b": {"aa_name": "B", "evaluations": {}},
         },
     }
-    typed = json.loads(si.typed_benchmarks(base, json.dumps(proposed)))
+    typed = json.loads(si.typed_benchmarks(base, json.dumps(proposed), "{}"))
     assert typed["models"] == {"a": {"aa_name": "A", "evaluations": {"hle": 0.5}}}
     assert typed["model_count"] == 1
     renamed = {"model_count": 1, "models": {"a": {"aa_name": "Z", "evaluations": {}}}}
     assert (
-        json.loads(si.typed_benchmarks(base, json.dumps(renamed)))["models"]["a"]["aa_name"] == "A"
+        json.loads(si.typed_benchmarks(base, json.dumps(renamed), "{}"))["models"]["a"]["aa_name"]
+        == "A"
     )
+
+
+def test_a_near_match_waits_while_exact_new_boards_ship() -> None:
+    def doc(**names: dict[str, str]) -> str:
+        rows = {
+            m: {"lmarena_names": n, "evaluations": {"n": float(len(n))}} for m, n in names.items()
+        }
+        return json.dumps({"model_count": len(rows), "models": rows})
+
+    names = json.dumps({m: {"lmarena": m.title()} for m in ("nova", "comet")})
+    base = doc(nova={"agent": "Nova (High)"}, comet={"agent": "Comet (High)"})
+    head = doc(
+        nova={"agent": "Nova (High)", "text": "Nova (Medium)"},
+        comet={"agent": "Comet (High)", "text": "Comet Lite (Medium)"},
+    )
+    typed = json.loads(si.typed_benchmarks(base, head, names))["models"]
+    assert typed["nova"] == json.loads(head)["models"]["nova"]
+    assert typed["comet"] == json.loads(base)["models"]["comet"]
 
 
 def _refresh_with_a_held_row(root: Path) -> str:
