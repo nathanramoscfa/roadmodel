@@ -232,10 +232,9 @@ def render_plan_models(plans: dict[str, list[str]]) -> str:
     return json.dumps(plans, indent=2) + "\n"
 
 
-def write_plan_models(path: Path, markdown: str, selector_text: str, cost_scale_text: str) -> bool:
-    """Rewrite ``path`` from the per-plan table; whether its content changed.
-    Leaves it untouched when the table names no copilot tier."""
-    found = plan_models(markdown, selector_text, copilot_tiers(cost_scale_text))
+def update_plan_file(path: Path, found: dict[str, list[str] | None] | None) -> bool:
+    """Merge ``found`` into the plan lists in ``path``; whether its content
+    changed. Leaves it untouched when there is nothing to write (``None``)."""
     if found is None:
         return False
     try:
@@ -249,6 +248,14 @@ def write_plan_models(path: Path, markdown: str, selector_text: str, cost_scale_
         return False
     path.write_text(text)
     return True
+
+
+def write_plan_models(path: Path, markdown: str, selector_text: str, cost_scale_text: str) -> bool:
+    """Rewrite ``path`` from the per-plan table; whether its content changed.
+    Leaves it untouched when the table names no copilot tier."""
+    return update_plan_file(
+        path, plan_models(markdown, selector_text, copilot_tiers(cost_scale_text))
+    )
 
 
 def fetch_text(url: str = PRICING_URL) -> str:

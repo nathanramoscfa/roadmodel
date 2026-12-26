@@ -250,7 +250,9 @@ it is a fixed mapping from each `provider` value enumerated in
 list of `method id` values for that provider. Use this mapping
 verbatim:
 
-- `anthropic` → `claude-code, claude-web`
+- `anthropic` → `claude-code, claude-web`. Which plans include Fable is not
+  this pass's to write: code reads Anthropic's article on Fable per plan into
+  `update/plan-models.json`.
 - `openai` → `codex-cli, chatgpt-app`
 - `google` → `gemini-app, antigravity` for Google AI Pro and every Google
   AI Ultra tier, and `gemini-app` alone for every other Google tier

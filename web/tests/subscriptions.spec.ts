@@ -14,6 +14,7 @@ import {
   pickerNames,
   subscriptionRunsModel,
 } from "../lib/subscriptions";
+import catalog from "../data/catalog.json";
 
 test("derives every catalog subscription tier", () => {
   const opts = getSubscriptionOptions();
@@ -48,6 +49,22 @@ test("Copilot Pro runs fewer models on copilot than Pro+", () => {
   expect(subscriptionRunsModel("github-copilot-pro", "copilot", "")).toBe(true);
   // A plan without the key runs every model its surfaces offer.
   expect(subscriptionRunsModel("claude-max", "claude-code", "claude-opus-5-5")).toBe(true);
+});
+
+test("Claude Pro runs every Claude model but Fable", () => {
+  // Pro pays for Fable with usage credits (update/plan-models.json, read from
+  // Anthropic's article); Max and Ultra include it. Ids come from the catalog,
+  // so a new version of either family does not break this.
+  const claudeCode = catalog.access_methods.find((m) => m.id === "claude-code")!;
+  const pro = "anthropic-claude-pro";
+  expect(claudeCode.supports_models.some((m) => m.startsWith("claude-fable-"))).toBe(true);
+  for (const surface of ["claude-code", "claude-web"]) {
+    for (const model of claudeCode.supports_models) {
+      const fable = model.startsWith("claude-fable-");
+      expect(subscriptionRunsModel(pro, surface, model), `${model} on ${surface}`).toBe(!fable);
+      expect(subscriptionRunsModel("claude-max", surface, model)).toBe(true);
+    }
+  }
 });
 
 test("The X Subscription's plans fund cursor for Grok Build's own models only", () => {

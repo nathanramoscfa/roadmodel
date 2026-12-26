@@ -1,7 +1,7 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-25T20:43:29Z",
+  "generated_at_utc": "2026-12-26T03:31:43Z",
   "source_doc_sha256": {
     "model-selector.txt": "c0189ebcdc5647990e30b357cb263a8b721cb7c80e422e1f5cca2782284392c8",
     "model-tier-cost-scale.md": "7b20a335947cf5a489834783b6dfcc5d0fa59e19c72b3b264e19cfd3f3513e59"
@@ -1576,7 +1576,14 @@
         "claude-code",
         "claude-web"
       ],
-      "notes": "The current Opus, Sonnet and Haiku models on web / desktop and inside Claude Code (CLI + IDE), with at least 5x the usage of the Free tier; Fable is paid with usage credits."
+      "notes": "The current Opus, Sonnet and Haiku models on web / desktop and inside Claude Code (CLI + IDE), with at least 5x the usage of the Free tier; Fable is paid with usage credits.",
+      "models_included": [
+        "claude-haiku-5-5",
+        "claude-opus-5-5",
+        "claude-opus-5-6",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-6"
+      ]
     },
     {
       "provider": "Anthropic",

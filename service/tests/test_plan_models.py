@@ -64,6 +64,18 @@ def test_tier_ids_are_the_sites() -> None:
     assert funding._tier_id("GitHub", "Copilot Pro+") == PRO_PLUS
 
 
+def test_claude_pro_reaches_no_fable_in_the_shipped_catalog() -> None:
+    catalog = funding.load_catalog()
+    fable = {m["id"] for m in catalog["models"] if m["id"].startswith("claude-fable-")}
+    assert fable
+    pro = funding.accessible_model_ids(["anthropic-claude-pro"], [], catalog=catalog)
+    assert pro and not pro & fable
+    with_key = funding.accessible_model_ids(
+        ["anthropic-claude-pro"], ["anthropic"], catalog=catalog
+    )
+    assert with_key and fable <= with_key
+
+
 def test_held_plans_map_each_surface_to_the_models_they_run() -> None:
     assert funding._held_plan_models(TIERS, {PRO}) == {"copilot": {"haiku"}}
     # A plan that runs every model widens the surface to all of them.
