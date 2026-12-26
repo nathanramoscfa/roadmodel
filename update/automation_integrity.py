@@ -66,6 +66,12 @@ INDEX_ESTIMATES = "docs/index-estimates.json"
 # (build_catalog.PriceData). Code, not data: bound with the code context, so
 # read from the candidate as reviewed and never one of INPUTS.
 EFFORT_TOKENS = "docs/effort-tokens.json"
+# Each catalog model's exact LMArena name (update/fetch_open_benchmarks.py joins
+# on it). Code, not data, and read from the base only: a candidate cannot vouch
+# for a name with a map it brings itself.
+MODEL_MAP = "update/benchmark-model-map.json"
+# How LMArena writes the level a model ran at: "Claude Opus 5.6 (High)".
+LMARENA_LEVELS = ("Minimal", "Low", "Medium", "High", "xHigh", "Max")
 # The /recommend engine registry, kept in step by scripts/engine_candidates.py,
 # and the engine eval with its service copy, which the daily run adds new
 # records to: both admitted by update/engine_rules.py.
@@ -98,9 +104,9 @@ INPUTS = (
     ENGINE_EVAL_MIRROR,
     PLAN_MODELS,
 )
-# Every file validate_documents reads: its data, then the token table the cost
-# tier's price needs (EFFORT_TOKENS, code-bound).
-READS = (*INPUTS, EFFORT_TOKENS)
+# Every file validate_documents reads: its data, then two code-bound files, the
+# token table the cost tier's price needs and the LMArena name map.
+READS = (*INPUTS, EFFORT_TOKENS, MODEL_MAP)
 BODY = r'(?:[^"/]|/(?!>)|"(?:[^"\\]|\\.)*")*?'
 PAIR = re.compile(r'([a-z][a-z0-9-]*)="((?:[^"\\]|\\.)*)"', re.S)
 ELEMENT = re.compile(rf"^[ \t]*<model\s+({BODY})/>[ \t]*(?:\n|$)", re.M)
@@ -619,12 +625,29 @@ def costscale(
             raise ValueError("costscale_table_syntax")
 
 
-def _same_lmarena_identity(old_names: Any, new_names: Any) -> bool:
+def lmarena_targets(model_map: str) -> dict[str, str]:
+    """Each mapped model's exact LMArena name, from the text of MODEL_MAP."""
+    return {
+        mid: entry["lmarena"]
+        for mid, entry in json.loads(model_map).items()
+        if isinstance(entry, dict) and isinstance(entry.get("lmarena"), str) and entry["lmarena"]
+    }
+
+
+def _same_lmarena_identity(old_names: Any, new_names: Any, target: str | None = None) -> bool:
+    """True when ``new_names`` (board -> the name LMArena lists) still names the
+    model ``old_names`` does. A board the model already had keeps its name. A
+    new board carries a name the model already has, or ``target``, its mapped
+    name, alone or with one effort level: LMArena adds a model to its boards
+    over days, at whichever level it ran (#1963). Any other wording waits for
+    review: a date, a harness, a near match."""
     if old_names is None and new_names is None:
         return True
     if not isinstance(old_names, dict) or not isinstance(new_names, dict):
         return False
     known = {v for v in old_names.values() if isinstance(v, str)}
+    if target:
+        known |= {target, *(f"{target} ({level})" for level in LMARENA_LEVELS)}
     for split, name in new_names.items():
         if not isinstance(split, str) or not isinstance(name, str):
             return False
@@ -636,8 +659,10 @@ def _same_lmarena_identity(old_names: Any, new_names: Any) -> bool:
     return True
 
 
-def benchmarks(base: str, proposed: str) -> dict[str, Any]:
+def benchmarks(base: str, proposed: str, model_map: str) -> dict[str, Any]:
+    """``model_map`` is the base's MODEL_MAP, never the candidate's."""
     old, new = json.loads(base), json.loads(proposed)
+    targets = lmarena_targets(model_map)
     before, after = old["models"], new["models"]
     if not isinstance(after, dict) or not after.keys() <= before.keys():
         raise ValueError("benchmark_identity_requires_review")
@@ -647,7 +672,9 @@ def benchmarks(base: str, proposed: str) -> dict[str, Any]:
             raise ValueError("benchmark_name_requires_review")
         if row.get("epoch_model") != prev.get("epoch_model"):
             raise ValueError("benchmark_name_requires_review")
-        if not _same_lmarena_identity(prev.get("lmarena_names"), row.get("lmarena_names")):
+        if not _same_lmarena_identity(
+            prev.get("lmarena_names"), row.get("lmarena_names"), targets.get(mid)
+        ):
             raise ValueError("benchmark_name_requires_review")
         if row.get("release_date") is not None:
             dt.date.fromisoformat(row["release_date"])
@@ -721,7 +748,7 @@ def validate_documents(
         head[BENCH], head[INDEX_ESTIMATES], after(EFFORT_TOKENS)
     )
     costscale(base[COST], head[COST], head[SELECTOR], prices)
-    bench = benchmarks(base[BENCH], head[BENCH])
+    bench = benchmarks(base[BENCH], head[BENCH], before(MODEL_MAP))
     known = set(models(head[SELECTOR])[0])
     for path in PROVIDER_SNAPSHOTS:
         provider_snapshot(base[path], head[path])
