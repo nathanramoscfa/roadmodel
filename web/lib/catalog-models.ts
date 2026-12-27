@@ -7,7 +7,9 @@
 import catalog from "@/data/catalog.json";
 import contextWindows from "@/data/context-windows.json";
 import benchmarks from "@/data/benchmarks.json";
-import { effortGradeInputs, estimatedGradeInputs, gradePredecessor, gradeRuns } from "@/lib/grade-inputs";
+import {
+  boardSteps, effortGradeInputs, estimatedGradeInputs, gradedFigures, gradePredecessor, gradeRuns,
+} from "@/lib/grade-inputs";
 import { tokenEvidence } from "@/lib/token-evidence";
 import effortTokens from "@/data/effort-tokens.json";
 import effortRatings from "@/data/effort-ratings.json";
@@ -114,6 +116,8 @@ interface RawBench {
 const BENCH = (benchmarks as { models?: Record<string, RawBench> }).models ?? {};
 
 const GRADE_RUNS = gradeRuns(BENCH);
+const GRADED = gradedFigures(BENCH);
+const BOARD_STEPS = boardSteps(BENCH);
 // Each measured model's headline effort, the run an unmeasured successor's
 // estimate is anchored to (update/derive_ratings.py effort_figures).
 const GRADE_HEADS = Object.fromEntries(
@@ -194,12 +198,30 @@ const EFFORT_RATINGS =
   (effortRatings as { models?: Record<string, Record<string, Partial<Record<Category, Rating>>>> })
     .models ?? {};
 
+// An estimate's figures, an LMArena one read at the headline effort of the
+// earlier version it stands on (update/derive_ratings.py estimates_at_row_effort).
+function estimatedFigures(id: string): Partial<Record<BenchKey, number>> {
+  const e = ESTIMATES[id];
+  const figures: Partial<Record<BenchKey, number>> = { ...e.figures, eci: e.index };
+  const source = gradePredecessor(id, Object.keys(BENCH));
+  for (const [key, g] of Object.entries((source && GRADED[source]) || {}) as [BenchKey, { value: number; measured: number }][]) {
+    if (figures[key] != null) figures[key] = Number((figures[key]! + g.value - g.measured).toFixed(4));
+  }
+  return figures;
+}
+
 // Preserve raw inputs at each effort, even if only one part of a pair ran.
+// LMArena's figures count at the effort its board ran the model at.
 // Both the table and the smaller recommendation payload use these values.
 function directByEffort(id: string): ModelRow["direct_by_effort"] {
   const runs = BENCH[id]?.effort_variants;
-  if (!runs) return undefined;
-  return Object.fromEntries(Object.entries(runs).map(([level, run]) => [level, run.evaluations ?? {}]));
+  const lower = Object.entries(GRADED[id] ?? {}) as [BenchKey, { from: string; measured: number }][];
+  if (!runs && !lower.length) return undefined;
+  const out: Record<string, Partial<Record<BenchKey, number | null>>> = Object.fromEntries(
+    Object.entries(runs ?? {}).map(([level, run]) => [level, { ...run.evaluations }]),
+  );
+  for (const [key, { from, measured }] of lower) (out[from] ??= {})[key] ??= measured;
+  return out;
 }
 
 // The AA Index at each effort AA measured the model at, or undefined when it
@@ -333,6 +355,7 @@ function benchRowFor(id: string): BenchRow | null {
     aa_name: label,
     release_date: raw?.release_date ?? null,
     values,
+    graded: GRADED[id],
   };
 }
 
@@ -381,8 +404,11 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       speed_price_estimate: speedPriceEstimate,
       grade_inputs: !EFFORT_RATINGS[m.id] ? undefined
         : BENCH[m.id]
-          ? effortGradeInputs(m.id, BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null, GRADE_RUNS)
-          : estimatedGradeInputs(m.id, ESTIMATES[m.id], GRADE_HEADS, GRADE_RUNS, nameOf),
+          ? effortGradeInputs(
+              m.id, BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null, GRADE_RUNS,
+              Object.fromEntries(Object.entries(GRADED[m.id] ?? {}).map(([key, g]) => [key, g.value])), BOARD_STEPS,
+            )
+          : estimatedGradeInputs(m.id, ESTIMATES[m.id], GRADE_HEADS, GRADE_RUNS, nameOf, GRADED, BOARD_STEPS),
       headline_benchmarks: prose,
       pricing_notes: m.pricing_notes ?? "",
       best_for: m.best_for ?? "",
@@ -403,9 +429,7 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       aa_estimate_anchors: estimate ? estimate.anchors.map(nameOf) : null,
       aa_estimate_via: estimate && estimate.via.length ? estimate.via.map(nameOf) : null,
       aa_estimated_categories: estimate ? estimatedCategories(m.id) : null,
-      aa_estimated_figures: estimate
-        ? { ...ESTIMATES[m.id].figures, eci: ESTIMATES[m.id].index }
-        : null,
+      aa_estimated_figures: estimate ? estimatedFigures(m.id) : null,
       webdev_carried_from: estimate ? webdevSource(m.id) : null,
       aa_index_by_effort: indexByEffort(m.id),
       aa_index_effort: measured !== null ? (BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null) : (estimate?.effort ?? null),

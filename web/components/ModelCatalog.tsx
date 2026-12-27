@@ -291,7 +291,7 @@ export function ModelCatalog({
 }: {
   // Accessible rows supply the totals. The whole market supplies benchmark ranks.
   models: ModelRow[];
-  otherBenchmarks: BenchRow["values"][];
+  otherBenchmarks: Pick<BenchRow, "values" | "graded">[];
   // The rows the page's filters (CatalogFilterBar) keep.
   shown: ModelRow[];
   // Every active filter in a line; null when none is.
@@ -321,7 +321,7 @@ export function ModelCatalog({
   // as numbers only. Composite scoring needs a distinct key for each.
   const market = useMemo(() => [
     ...models,
-    ...otherBenchmarks.map((values, i) => ({ id: `#${i}`, bench: { values } })),
+    ...otherBenchmarks.map((bench, i) => ({ id: `#${i}`, bench })),
   ], [models, otherBenchmarks]);
 
   // Sorted measured values per grid column, over the WHOLE catalog (not the

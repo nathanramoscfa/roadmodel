@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-26T21:42:10Z",
+  "generated_at_utc": "2026-12-27T02:35:11Z",
   "source_doc_sha256": {
-    "model-selector.txt": "92f78a72aefbdb77b4f82a3301239d6219ee31c162d0797b80ee3ca7dfb72bf7",
+    "model-selector.txt": "c459f7d1a5e68115c1bea2a1c93cc99d11712796fe1b7db741eb4f91d19b75dc",
     "model-tier-cost-scale.md": "7b20a335947cf5a489834783b6dfcc5d0fa59e19c72b3b264e19cfd3f3513e59"
   },
   "models": [
@@ -42,9 +42,9 @@
       "cache_read_per_1m": null,
       "tier_cost": "low",
       "tiers": {
-        "coding": "B",
+        "coding": "A",
         "planning": "A",
-        "agentic": "B",
+        "agentic": "A",
         "multimodal": "B",
         "long-context": "A",
         "knowledge": "D",
@@ -53,7 +53,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 160.1 (max); LMArena WebDev 1595; LMArena Agent 1.1; GPQA Diamond 89.6%; SimpleQA Verified 23.8%; 1M-token context; 128K max output",
       "pricing_notes": "Requires Max Mode on legacy request-based plans; Requests above 100k input tokens bill at 5x the standard rates ($0.50/M input, $0.625/M cache write, $0.05/M cache read, $2.50/M output); 90% cheaper than Claude 4.5 Haiku on input and output for requests up to 100k input tokens",
-      "best_for": "Strong planning and long context, with very fast output, at a low price. Its Epoch Capabilities Index of 160.1 ranks 15th of 28 measured models, the highest of any model at its price or lower. Weakest at knowledge (D).",
+      "best_for": "Strong coding, planning, agentic work and long context, with very fast output, at a low price. Its Epoch Capabilities Index of 160.1 ranks 15th of 28 measured models, the highest of any model at its price or lower. Weakest at knowledge (D).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -339,7 +339,7 @@
       "cache_read_per_1m": null,
       "tier_cost": "high",
       "tiers": {
-        "coding": "S",
+        "coding": "A",
         "planning": "S",
         "agentic": "A",
         "multimodal": "A",
@@ -350,7 +350,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 170.9 (xhigh); LMArena WebDev 1762; LMArena Agent 23.6; GPQA Diamond 96.3%; SimpleQA Verified 75.2%",
       "pricing_notes": "Provider-direct Google API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class coding and planning, plus strong agentic work, multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.9 ranks 5th of 28 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for coding and planning.",
+      "best_for": "Frontier-class planning, plus strong coding, agentic work, multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.9 ranks 5th of 28 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for planning.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -690,7 +690,7 @@
       "cache_read_per_1m": null,
       "tier_cost": "low",
       "tiers": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
         "agentic": "D",
         "multimodal": "D",
@@ -701,7 +701,7 @@
       "jurisdiction": "cn",
       "headline_benchmarks": "Epoch Capabilities Index 158.4 (max); LMArena WebDev 1659; LMArena Agent 0.0; GPQA Diamond 93.1%; SimpleQA Verified 50.6%",
       "pricing_notes": "Hidden by default; Requires Max Mode on legacy request-based plans; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge); No separate cache-write fee",
-      "best_for": "Frontier-class long context, plus strong coding and knowledge, at a low price. Its Epoch Capabilities Index of 158.4 ranks 17th of 28 measured models. Weakest at agentic work and multimodal input (D).",
+      "best_for": "Frontier-class long context, plus strong knowledge, at a low price. Its Epoch Capabilities Index of 158.4 ranks 17th of 28 measured models. Weakest at agentic work and multimodal input (D).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -800,7 +800,7 @@
       "tiers": {
         "coding": "A",
         "planning": "A",
-        "agentic": "A",
+        "agentic": "B",
         "multimodal": "B",
         "long-context": "A",
         "knowledge": "A",
@@ -809,7 +809,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 161.7 (max); LMArena WebDev 1644; LMArena Agent 2.1; 1M-token context in Cursor Max Mode",
       "pricing_notes": "Up to 1M tokens in Max Mode at the same per-token rates (no long-context surcharge); Cached input is billed at $0.20 per million tokens with no separate cache-write charge",
-      "best_for": "Strong coding, planning, agentic work, long context and knowledge, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.7 ranks 14th of 28 measured models.",
+      "best_for": "Strong coding, planning, long context and knowledge, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.7 ranks 14th of 28 measured models.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,

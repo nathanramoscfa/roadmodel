@@ -197,6 +197,16 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
           </p>
         )}
         {e.kind === "rank" && <RankMath cat={cat} evidence={e} />}
+        {e.kind === "rank" && basis === "measured" && !level && inputs.map((key) => {
+          const g = m.bench?.graded?.[key];
+          return g && (
+            <p key={key} className="mt-2" data-testid="rating-moved">
+              LMArena ran {GRID_COLUMN_BY_KEY[key].short} at {effortWord(g.from)}: {figure(key, g.measured)}. We
+              read it at {effortWord(g.to)} as ≈{figure(key, g.value)}, adding what {g.levels === 1 ? "one effort level is" : `${g.levels} effort levels are`} worth
+              on that board, so models tested at different efforts compare fairly.
+            </p>
+          );
+        })}
         {e.kind === "gap" && (
           <div className={panel}>
             <Line label="Epoch Capabilities Index">{number(e.score)} ECI</Line>

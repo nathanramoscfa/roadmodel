@@ -43,6 +43,14 @@ model follows. That rating rose in all 11 version-to-version steps measured by D
 at most A. A model an outside host serves (gpt-oss on Groq) is lettered for that host's
 speed.
 
+LMArena picks the effort each model is tested at, and it is not always the highest.
+Ranked as they stand, a model tested at High would look weaker than it is beside one
+tested at Max. So a score from a lower effort is first read at the model's highest
+measured one, by what one effort level is worth on that board: the median difference per
+level over the models it tested at two efforts. The **Benchmark scores** view keeps every
+score as LMArena measured it, and the grade's card shows both figures. The recommender
+reads the scores the same way.
+
 ## How much evidence supports a grade?
 
 A **filled** letter is measured on every required input. A **solid outline**
@@ -58,7 +66,9 @@ user preference and fact checks. Likewise, Arena Coding compares coding
 answers and cannot replace WebDev or Agent. Both supplemental scores carry
 zero weight. The Speed card distinguishes a timing on another route from
 a measurement on the catalog host. A run at another effort never counts
-as a direct measurement at the selected effort.
+as a direct measurement at the selected effort. A headline grade counts every
+required test as measured, and its card says so where LMArena ran one at a lower
+effort.
 
 The daily benchmark refresh reports coverage for the default catalog,
 lists gaps for each model and flags lost evidence. Only complete results
