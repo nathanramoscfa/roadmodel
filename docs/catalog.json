@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-27T19:02:34Z",
+  "generated_at_utc": "2026-12-27T20:09:41Z",
   "source_doc_sha256": {
-    "model-selector.txt": "8bcd84101124415e58e4b210bce23310facbeed6a6b834840462bd17cba0e64e",
+    "model-selector.txt": "4d8ecb1630e73d0bcd22d214b081924d24de0fe078129846ea8a7485ddb20ee2",
     "model-tier-cost-scale.md": "205e54b8217eba8f1d674c61e94aa5110d1d4a5c857be2165d6fa2fa8ba0189c"
   },
   "models": [
@@ -669,12 +669,12 @@
         "multimodal": "D",
         "long-context": "A",
         "knowledge": "D",
-        "speed": "B"
+        "speed": "C"
       },
       "jurisdiction": "cn",
       "headline_benchmarks": "Epoch Capabilities Index 151.0; LMArena WebDev 1475; GPQA Diamond 87.9%; SimpleQA Verified 36.5%; \u03c4\u00b2-bench retail pass_1 90.1%",
       "pricing_notes": "Hidden by default",
-      "best_for": "Strong long context at a low price. Its Epoch Capabilities Index of 151.0 ranks 25th of 28 measured models. Weakest at coding, agentic work, multimodal input and knowledge (D).",
+      "best_for": "Strong long context at a low price. Its Epoch Capabilities Index of 151.0 ranks 25th of 28 measured models. Weakest at coding, agentic work, multimodal input and knowledge (D), then speed (C).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -750,12 +750,12 @@
         "multimodal": "B",
         "long-context": "C",
         "knowledge": "D",
-        "speed": "S"
+        "speed": "A"
       },
       "jurisdiction": "eu",
       "headline_benchmarks": "compact Mixture-of-Experts unifying the former Small / Magistral / Pixtral / Devstral lines; adjustable reasoning_effort; multimodal (text + image); Open benchmarks have not measured Mistral Small 4 yet, so its letters are estimates",
       "pricing_notes": "Provider-direct Mistral API per-token pricing (not via the Cursor pool); eu-jurisdiction",
-      "best_for": "Competent multimodal input, with very fast output, at a low price. Weakest at coding, agentic work and knowledge (D), then planning and long context (C).",
+      "best_for": "Competent multimodal input, with fast output, at a low price. Weakest at coding, agentic work and knowledge (D), then planning and long context (C).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
