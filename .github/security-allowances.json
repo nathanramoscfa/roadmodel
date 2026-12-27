@@ -1600,7 +1600,7 @@
     }
   ],
   "context_policy": {
-    "baseline_revision": "4a93ef457b7a4ddaf4ef013fa4b1b1d66e2d0405",
+    "baseline_revision": "e3ecb139d8e0090be36aadb1796df9f26b819076",
     "code_context_sha256": "23b6842450bbded525dcc9c6f9e95f321809c39c3fbfadb43f0c7a6ee531957d",
     "date_policy": "catalog-utc-date-v1",
     "mode": "typed-catalog-v1",
