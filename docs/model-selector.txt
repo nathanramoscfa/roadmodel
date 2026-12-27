@@ -1341,11 +1341,11 @@
              jurisdiction="cn"
              tier-coding="D" tier-planning="B" tier-agentic="D"
              tier-multimodal="D" tier-long-context="A" tier-knowledge="D"
-             tier-speed="B"
+             tier-speed="C"
              headline-benchmarks="Epoch Capabilities Index 151.0; LMArena WebDev 1475; GPQA Diamond 87.9%; SimpleQA Verified 36.5%; τ²-bench retail pass_1 90.1%"
              pricing-notes="Hidden by default"
              prose-generated="best-for headline-benchmarks"
-             best-for="Strong long context at a low price. Its Epoch Capabilities Index of 151.0 ranks 25th of 28 measured models. Weakest at coding, agentic work, multimodal input and knowledge (D)." />
+             best-for="Strong long context at a low price. Its Epoch Capabilities Index of 151.0 ranks 25th of 28 measured models. Weakest at coding, agentic work, multimodal input and knowledge (D), then speed (C)." />
       <model id="gemini-3-flash" name="Gemini 3 Flash"
              input-price-per-1m="$0.50" output-price-per-1m="$3.00"
              jurisdiction="us"
@@ -1459,11 +1459,11 @@
              jurisdiction="eu"
              tier-coding="D" tier-planning="C" tier-agentic="D"
              tier-multimodal="B" tier-long-context="C" tier-knowledge="D"
-             tier-speed="S"
+             tier-speed="A"
              headline-benchmarks="compact Mixture-of-Experts unifying the former Small / Magistral / Pixtral / Devstral lines; adjustable reasoning_effort; multimodal (text + image); Open benchmarks have not measured Mistral Small 4 yet, so its letters are estimates"
              pricing-notes="Provider-direct Mistral API per-token pricing (not via the Cursor pool); eu-jurisdiction"
              prose-generated="best-for headline-benchmarks"
-             best-for="Competent multimodal input, with very fast output, at a low price. Weakest at coding, agentic work and knowledge (D), then planning and long context (C)." />
+             best-for="Competent multimodal input, with fast output, at a low price. Weakest at coding, agentic work and knowledge (D), then planning and long context (C)." />
       <model id="mistral-large-3" name="Mistral Large 3"
              input-price-per-1m="$0.50" output-price-per-1m="$1.50"
              jurisdiction="eu"

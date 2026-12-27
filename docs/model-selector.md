@@ -1092,10 +1092,10 @@ Tier ratings:
 #### Kimi K2.7 Code — `kimi-k2.7-code`
 
 - **Pricing:** Input $0.95/M · Output $4.00/M
-- **Tier ratings:** Coding **D** · Planning **B** · Agentic **D** · Multimodal **D** · Long-context **A** · Knowledge **D** · Speed **B**
+- **Tier ratings:** Coding **D** · Planning **B** · Agentic **D** · Multimodal **D** · Long-context **A** · Knowledge **D** · Speed **C**
 - **Headline benchmarks:** Epoch Capabilities Index 151.0; LMArena WebDev 1475; GPQA Diamond 87.9%; SimpleQA Verified 36.5%; τ²-bench retail pass_1 90.1%
 - **Pricing notes:** Hidden by default
-- **Best for:** Strong long context at a low price. Its Epoch Capabilities Index of 151.0 ranks 25th of 28 measured models. Weakest at coding, agentic work, multimodal input and knowledge (D).
+- **Best for:** Strong long context at a low price. Its Epoch Capabilities Index of 151.0 ranks 25th of 28 measured models. Weakest at coding, agentic work, multimodal input and knowledge (D), then speed (C).
 
 #### Gemini 3 Flash — `gemini-3-flash`
 
@@ -1188,10 +1188,10 @@ Tier ratings:
 #### Mistral Small 4 — `mistral-small-4`
 
 - **Pricing:** Input $0.15/M · Output $0.60/M
-- **Tier ratings:** Coding **D** · Planning **C** · Agentic **D** · Multimodal **B** · Long-context **C** · Knowledge **D** · Speed **S**
+- **Tier ratings:** Coding **D** · Planning **C** · Agentic **D** · Multimodal **B** · Long-context **C** · Knowledge **D** · Speed **A**
 - **Headline benchmarks:** compact Mixture-of-Experts unifying the former Small / Magistral / Pixtral / Devstral lines; adjustable reasoning_effort; multimodal (text + image); Open benchmarks have not measured Mistral Small 4 yet, so its letters are estimates
 - **Pricing notes:** Provider-direct Mistral API per-token pricing (not via the Cursor pool); eu-jurisdiction
-- **Best for:** Competent multimodal input, with very fast output, at a low price. Weakest at coding, agentic work and knowledge (D), then planning and long context (C).
+- **Best for:** Competent multimodal input, with fast output, at a low price. Weakest at coding, agentic work and knowledge (D), then planning and long context (C).
 
 #### Mistral Large 3 — `mistral-large-3`
 
