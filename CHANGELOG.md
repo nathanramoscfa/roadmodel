@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.140] — 2026-12-27
+
 - **A question or two no longer decides a Knowledge letter.** Knowledge ranks
   models on GPQA Diamond and SimpleQA Verified, and any difference between two
   scores counted in full, though the best models stand within one or two of
@@ -69,13 +71,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   New models, near matches, dated names and changed labels still wait.
 - **Letter grades read each LMArena score at the effort it was tested at.**
   LMArena runs some models below their top effort, and the coding and agentic
-  letters ranked those scores as if they were the model's best. Haiku 5.5,
-  tested at High, moves from B to A in both. Gemini Neon's coding is now A,
-  Kimi K3's coding B and Muse Wonder's agentic B, since letters go by rank.
-  Letters at single effort levels follow the same rule. No recommendation
-  changes: the scorer has read the scores this way since 0.2.139. The site's
-  benchmark table still shows what LMArena measured, and a grade's card says
-  when a score was adjusted.
+  letters compared those scores as if they were the model's best. Letters at
+  single effort levels follow the same rule, and the scorer has read the
+  scores this way since 0.2.139. The site's benchmark table still shows what
+  LMArena measured, and a grade's card says when a score was adjusted.
+- **What the letter changes above add up to.** Opus 5.6 rises from A to S in
+  Knowledge, so Knowledge recommendations pick it more often; the other
+  categories' recommendations do not change. Most other moves are one letter
+  down in Coding or Agentic, now that near-equal scores are no longer spread
+  over a fixed share of letters.
+- **/recommend says when an answer was cut off.** A response that started and
+  did not arrive in full read "The recommender is unavailable". It now says the
+  answer did not arrive in full and to run it again (#916).
 
 ## [0.2.139] — 2026-12-26
 
