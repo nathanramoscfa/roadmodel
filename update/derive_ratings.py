@@ -6,68 +6,73 @@ uniform, open-licensed measurement behind them in docs/benchmarks.json
 (Epoch AI + LMArena, CC-BY 4.0, see update/fetch_open_benchmarks.py) and
 docs/effort-tokens.json (first-party output throughput):
 
-    tier-coding        ← lmarena_webdev + lmarena_agent     (mean rank, by rank)
+    tier-coding        ← lmarena_webdev + lmarena_agent     (mean of both, in points)
     tier-planning      ← eci (Epoch Capabilities Index)     (index points)
-    tier-agentic       ← lmarena_agent                      (score, by rank)
+    tier-agentic       ← lmarena_agent                      (points)
     tier-knowledge     ← gpqa_diamond + simpleqa_verified   (mean rank, by rank)
     tier-speed         ← median_output_tokens_per_second    (tokens/s, first-party)
 
 This script makes those five letters a FUNCTION of the data instead of an
-editorial judgment (multimodal and long-context remain curated). Planning
-letters the model's gap to the category leader, in ECI points, banded as
+editorial judgment (multimodal and long-context remain curated).
 
-    S  ≤ 5      frontier-class — the rule the daily cron already applies to S
-    A  ≤ 15     strong, near-frontier
-    B  ≤ 25     competent
-    C  ≤ 35     limited
-    D  > 35     far from the frontier
+Planning, coding and agentic letter the model's gap to the category leader
+(GAP_BANDS):
 
-(Equal 15-point widths below S. Narrower middle bands read wrong on HLE,
-whose leader is 59 with most of the field at 35–50: a 15-point A band
-called GPT-5.4 / Grok 4.6 / Terra "competent" at HLE 43–44.)
+              planning (ECI points)   coding, agentic (LMArena points)
+    S         ≤ 5                     ≤ 10     frontier-class
+    A         ≤ 15                    ≤ 20     strong, near-frontier
+    B         ≤ 25                    ≤ 30     competent
+    C         ≤ 35                    ≤ 40     limited
+    D         > 35                    > 40     far from the frontier
 
-Agentic and coding letter the model's RANK with the letter spread held
-fixed (RANK_SHARES): of every 40 measured models, agentic 9 S, 16 A, 7 B, 2 C,
-coding 8 S, 19 A, 6 B, 2 C, the rest D; the top-ranked model is always S, and
-tied models share their mean position, so a tie never splits across letters.
+An LMArena point is 1 point of LMArena Agent or 10 of LMArena WebDev's rating
+(POINT_SCALES): the two boards spread the field about equally that way, and
+coding is the mean of the two (POINT_MEANS). Until 2026-12-26 coding and
+agentic lettered the model's RANK with the letter spread held fixed, a rule
+made for Terminal-Bench 4.0, whose leader stood so far ahead that gap bands
+would have put 30 of 40 models at D (#789). LMArena has no such leader, and
+the fixed spread, with room for one C in 24, split scores that were all but
+equal: GLM-5.3 at 0.20 points was B, Grok 4.7 at 0.17 C and Kimi K3 at -0.01 D.
+
+Knowledge letters the model's RANK with the letter spread held fixed
+(RANK_SHARES): of every 40 measured models, 8 S, 19 A, 6 B, 2 C, the rest D;
+the top-ranked model is always S, and tied models share their mean position, so
+a tie never splits across letters. It ranks on a COMPOSITE (COMPOSITES), the
+mean of the model's percentile ranks on its two parts: GPQA Diamond is bunched
+near its ceiling, so its points cannot be averaged with SimpleQA Verified's.
+
 LMArena's boards test a model at an effort of their own choosing, which the
 run's name states ("Claude Haiku 5.5 (High)"), while a row stands for the
 highest effort any source measured. Each board's figure is first read at the
 row's effort (at_row_effort), by what one level is worth on that board, as the
-scorer reads it: ranked as they stand, a model tested at High would lose two
+scorer reads it: compared as they stand, a model tested at High would lose two
 levels to one tested at Max. docs/benchmarks.json keeps what was measured.
-Agentic ranks on Terminal-Bench 4.0, the release AA runs on new models (it
-retired 2.1 for them); it is far harder — leader 63.6%, field 0–64% — so the
-gap bands would have dropped 30 of the 40 measured models, most to D (#789).
-Coding ranks on a COMPOSITE (COMPOSITES): the mean of the model's percentile
-ranks on SciCode and Terminal-Bench 4.0, the pair AA's own Coding Index
-averaged, on the releases AA runs today. AA publishes no Coding Index for new
-models, and the composite orders the models that carry one with a Spearman ρ
-of 0.94 against it.
 
-Planning reads the AA Intelligence Index: no benchmark tests planning
-alone, and the index is AA's composite of its whole evaluation suite, the
-general reasoning a plan, a design or an architecture decision draws on.
-src/roadmodel/scoring.py already ranked planning on it. Until 2026-10-01 the
-letter was an editorial estimate that only an AI pass citing LMArena could
-move, and it disagreed with the index on 19 of 33 measured models (the
-GPT-6 family sat at a B placeholder while it ranked 4th, 5th and 9th of 54).
+Planning reads the ECI: no benchmark tests planning alone, and the index is
+Epoch AI's composite of many evaluations, the general reasoning a plan, a
+design or an architecture decision draws on. src/roadmodel/scoring.py ranks
+planning on it too.
 
-A model not measured yet is lettered on roadmodel's estimate of each
-category's evidence, by the same rules among the same measured models
-(estimated_letters): the ECI estimate; from its own launch table, the GPQA
-Diamond, SimpleQA Verified and LMArena Agent figures; and the LMArena WebDev
-rating of the version it follows, which no launch table can place
-(docs/index-estimates.json, src/roadmodel/estimate.py CARRIED_FIGURES). Until
-2026-12-23 nothing stood in for WebDev, so every new model's coding letter
-stopped at the cap: Opus 5.6 showed A after Opus 5.5's S. On the benchmarks
-used before 2026-12-21 (HLE, AA-LCR, SciCode and Terminal-Bench 4.0), tested by hiding the figures of the 35 measured
-models with a launch table, the estimate gives the exact letter 96 times in
-122 and is never more than one letter off in 120, where a placeholder B is
-exact 21 times; an estimated S is truly S 22 times in 29 and the rest are A,
-and 22 of the 29 true S models are estimated S. So an estimated S stands: a
-cap at A would mislabel every one of those 22. AA's measurement replaces the
-estimate once published.
+A category a model is not fully measured in is lettered on an estimate of what
+it lacks, by the same rules among the same measured models (estimated_letters).
+Each missing figure is, in order:
+
+  1. for a model with no measured ECI, the figure its launch table gives
+     (docs/index-estimates.json), or the LMArena WebDev rating of the version
+     it follows, which no launch table can place (src/roadmodel/estimate.py
+     CARRIED_FIGURES);
+  2. the figure measured models have at the model's ECI (index_lines): the
+     Theil-Sen line of that figure on ECI, which one outlier cannot tilt, and
+     never above the best measured result.
+
+What the model was measured at always stands. Until 2026-12-26 only the first
+existed, and only for a model without an ECI: a model Epoch AI had measured
+kept whatever letter it held in a category it lacked, so Gemini 3.5 Flash-Lite
+(ECI 145.5) showed B in coding above Gemini 3.8 Flash's C (ECI 158.2). Tested by
+hiding the figures of the live measured models, the second gives the exact
+letter 17 times in 23 for coding, 15 in 24 for agentic and 14 in 20 for
+knowledge, and is one letter off at most in 65 of those 67. An estimated S
+stands: a cap at A would mislabel the models that earn it.
 
 Speed letters the output tokens/s AA measures on the maker's own endpoint, in
 fixed bands (SPEED_BANDS):
@@ -89,8 +94,8 @@ DeepSeek-Flash) says nothing about its successor's speed and is not read.
 A model an open-weight host serves (HOST_METHODS: gpt-oss on Groq) keeps its
 letter: the host sets its speed, and AA's figure is another endpoint's.
 
-A model with no estimate for a category keeps its letter there, capped at A
-(the report says so): that letter has no evidence behind it. Multimodal is
+A model with no ECI at all, measured or estimated, keeps its letter in what it
+lacks, capped at A (the report says so): nothing stands behind that letter. Multimodal is
 never derived: AA runs no multimodal evaluation in this layer.
 
     python update/derive_ratings.py --report   # markdown diff, no edits
@@ -117,7 +122,7 @@ import re
 import statistics
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from selector_re import MODEL_RE  # noqa: E402
@@ -137,17 +142,26 @@ SPEED_KEY = "median_output_tokens_per_second"
 EFFORT_STEP_INDEX = 1.2
 
 # category → (benchmarks.json evaluations key, multiplier to points, label);
-# a COMPOSITES key is computed by with_composites() before deriving.
+# a COMPOSITES or POINT_MEANS key is computed by with_composites() before
+# deriving.
 CATEGORY_EVIDENCE: dict[str, tuple[str, float, str]] = {
-    "coding": ("coding_composite", 100.0, "LMArena WebDev + Agent"),
+    "coding": ("coding_points", 1.0, "LMArena WebDev + Agent"),
     "planning": ("eci", 1.0, "Epoch Capabilities Index"),
     "agentic": ("lmarena_agent", 100.0, "LMArena Agent"),
     "knowledge": ("knowledge_composite", 100.0, "GPQA Diamond + SimpleQA"),
     "speed": (SPEED_KEY, 1.0, "Output tokens/s"),
 }
 
-# Gap to the category leader (ECI points) → letter. Checked in order.
+# Gap to the category leader → letter, checked in order, FLOOR_LETTER beyond
+# the last: in ECI points for planning, in LMArena points (POINT_SCALES) for
+# coding and agentic. Mirrored in web/lib/benchmark-grid.ts (GAP_DERIVATION).
 BANDS: list[tuple[float, str]] = [(5.0, "S"), (15.0, "A"), (25.0, "B"), (35.0, "C")]
+TASK_BANDS: list[tuple[float, str]] = [(10.0, "S"), (20.0, "A"), (30.0, "B"), (40.0, "C")]
+GAP_BANDS: dict[str, list[tuple[float, str]]] = {
+    "planning": BANDS,
+    "coding": TASK_BANDS,
+    "agentic": TASK_BANDS,
+}
 FLOOR_LETTER = "D"
 
 # Output tokens/s → speed letter: the least each letter takes, in order,
@@ -163,8 +177,6 @@ HOST_METHODS: tuple[str, ...] = ("groq-api",)
 # for the rest. Mirrored in web/lib/benchmark-grid.ts (RANK_DERIVATION).
 RANK_OUT_OF = 40
 RANK_SHARES: dict[str, list[tuple[str, int]]] = {
-    "coding": [("S", 8), ("A", 19), ("B", 6), ("C", 2)],
-    "agentic": [("S", 9), ("A", 16), ("B", 7), ("C", 2)],
     "knowledge": [("S", 8), ("A", 19), ("B", 6), ("C", 2)],
 }
 
@@ -172,12 +184,25 @@ RANK_SHARES: dict[str, list[tuple[str, int]]] = {
 # part, among the models measured on every part.
 # Mirrored in src/roadmodel/scoring.py and web/lib/benchmark-grid.ts.
 COMPOSITES: dict[str, tuple[str, ...]] = {
-    "coding_composite": ("lmarena_webdev", "lmarena_agent"),
     "knowledge_composite": ("gpqa_diamond", "simpleqa_verified"),
 }
 
-# The highest letter an unmeasured model may hold in a derived category where
-# roadmodel has no estimate of its evidence (estimated_letters).
+# What one stored unit of an LMArena figure is worth in LMArena points: Agent is
+# a fraction shown ×100, and 10 points of WebDev's rating count as one of
+# Agent's. Mirrored in web/lib/benchmark-grid.ts (POINT_SCALES).
+POINT_SCALES: dict[str, float] = {"lmarena_webdev": 0.1, "lmarena_agent": 100.0}
+
+# Evidence that is the mean of its parts in LMArena points, for a model measured
+# on every part. Mirrored in web/lib/benchmark-grid.ts (POINT_MEANS).
+POINT_MEANS: dict[str, tuple[str, ...]] = {
+    "coding_points": ("lmarena_webdev", "lmarena_agent"),
+}
+
+# The fewest measured models a line of a figure on ECI may rest on (index_lines).
+LINE_MIN = 8
+
+# The highest letter a model may hold in a derived category where roadmodel has
+# neither a measurement nor an estimate of its evidence (estimated_letters).
 ESTIMATE_CEILING = "A"
 
 _ID_RE = re.compile(r'\bid="([^"]+)"')
@@ -194,8 +219,8 @@ _MULTIMODAL_ENUM_RE = re.compile(
 )
 
 
-def letter_for_gap(gap: float) -> str:
-    for limit, letter in BANDS:
+def letter_for_gap(gap: float, bands: list[tuple[float, str]] = BANDS) -> str:
+    for limit, letter in bands:
         if gap <= limit:
             return letter
     return FLOOR_LETTER
@@ -226,9 +251,11 @@ def letter_for_rank(better: int, tied: int, n: int, shares: list[tuple[str, int]
 
 
 def with_composites(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """A copy of ``benchmarks`` with each COMPOSITES key added to the
-    evaluations of every row measured on all its parts: the mean of the row's
-    mid-rank percentiles on those parts, among those rows (0 = lowest)."""
+    """A copy of ``benchmarks`` with two kinds of key added to the evaluations
+    of every row measured on all their parts: each COMPOSITES one, the mean of
+    the row's mid-rank percentiles on those parts among those rows (0 =
+    lowest), and each POINT_MEANS one, the mean of the parts themselves in
+    LMArena points."""
     out = {
         cid: {**row, "evaluations": dict(row.get("evaluations") or {})}
         for cid, row in benchmarks.items()
@@ -252,6 +279,13 @@ def with_composites(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str
                 for v, col in zip(values, columns, strict=True)
             ]
             out[cid]["evaluations"][key] = sum(pcts) / len(pcts)
+    for key, parts in POINT_MEANS.items():
+        for row in out.values():
+            figures = _letter_figures(row["evaluations"])
+            if all(p in figures for p in parts):
+                row["evaluations"][key] = statistics.fmean(
+                    POINT_SCALES[p] * figures[p] for p in parts
+                )
     return out
 
 
@@ -388,11 +422,13 @@ def derive(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str, dict[st
         values = list(measured.values())
         rows: dict[str, dict[str, Any]] = {}
         for cid, v in measured.items():
-            entry: dict[str, Any] = {"value": v, "leader": leader, "gap": round(leader - v, 1)}
+            # To four places, so a float's last bits never decide a letter.
+            gap = round(leader - v, 4)
+            entry: dict[str, Any] = {"value": v, "leader": leader, "gap": round(gap, 1)}
             if category == "speed":
                 entry["letter"] = letter_for_speed(v)
             elif shares is None:
-                entry["letter"] = letter_for_gap(leader - v)
+                entry["letter"] = letter_for_gap(gap, GAP_BANDS[category])
             else:
                 better = sum(1 for x in values if x > v)
                 tied = sum(1 for x in values if x == v)
@@ -603,7 +639,9 @@ def effort_figures(
     later version on its predecessor's runs, each figure moved by the gap
     between the estimate and the predecessor's headline run
     (scoring.with_estimates); a new series on the estimate alone at its top
-    effort, moved by the median shift. A figure nothing reads is left out."""
+    effort, moved by the median shift. A figure the model has at no effort is
+    the one measured models have at its ECI there (:func:`index_lines`), never
+    above its headline one. A figure nothing reads is left out."""
     estimates = load_estimates() if estimates is None else estimates
     moved = at_row_effort(benchmarks)
     estimates = estimates_at_row_effort(estimates, benchmarks, moved)
@@ -612,8 +650,10 @@ def effort_figures(
     # own headline figure is the moved one (at_row_effort).
     field_runs = {cid: _runs(row) for cid, row in benchmarks.items()}
     own_runs = {cid: _with_headline(field_runs[cid], row) for cid, row in moved.items()}
+    live = live_ids(selector)
+    lines = index_lines({cid: row for cid, row in moved.items() if cid in live})
     out: dict[str, dict[str, dict[str, float]]] = {}
-    for mid in sorted(live_ids(selector)):
+    for mid in sorted(live):
         if mid in benchmarks:
             runs, measured = own_runs[mid], field_runs[mid]
             head = benchmarks[mid].get("effort") or benchmarks[mid].get("aa_effort")
@@ -681,6 +721,13 @@ def effort_figures(
                     if head_val is not None:
                         val = min(val, head_val)
                     per_level.setdefault(level, {})[key] = _round(key, _clamp_figure(key, val))
+        headline = filled_figures(moved.get(mid), estimates.get(mid), lines)
+        for key in lines:
+            if any(key in figs for figs in runs.values()):
+                continue
+            for figs in per_level.values():
+                if INDEX_KEY in figs:
+                    figs[key] = min(headline[key], lines[key].at(figs[INDEX_KEY]))
         for level in sub_levels:
             if level in per_level:
                 out.setdefault(mid, {})[level] = per_level[level]
@@ -820,30 +867,88 @@ def _figure(value: Any) -> float | None:
     return float(value)
 
 
+class IndexLine(NamedTuple):
+    """A letter figure as a line on ECI, no higher than the best measured."""
+
+    key: str
+    intercept: float
+    slope: float
+    best: float
+
+    def at(self, index: float) -> float:
+        value = min(self.best, self.intercept + self.slope * index)
+        # WebDev to a tenth, as LMArena prints it; fractions to four places.
+        return round(value, 1 if self.key == "lmarena_webdev" else 4)
+
+
+def index_lines(benchmarks: dict[str, dict[str, Any]]) -> dict[str, IndexLine]:
+    """Each letter figure on ECI over the rows of ``benchmarks`` measured on
+    both: the Theil-Sen line (the median slope between two models, then the
+    median intercept), which an outlier such as gpt-oss-20b's GPQA Diamond
+    cannot tilt. None for a figure fewer than LINE_MIN rows hold, or one that
+    does not rise with ECI. Mirrored in web/lib/grade-inputs.ts (indexLines)."""
+    out: dict[str, IndexLine] = {}
+    for key in LETTER_FIGURES:
+        if key == INDEX_KEY:
+            continue
+        rows = [_letter_figures(row.get("evaluations")) for row in benchmarks.values()]
+        pairs = [(r[INDEX_KEY], r[key]) for r in rows if INDEX_KEY in r and key in r]
+        slopes = [
+            (y2 - y1) / (x2 - x1)
+            for i, (x1, y1) in enumerate(pairs)
+            for x2, y2 in pairs[i + 1 :]
+            if x1 != x2
+        ]
+        if len(pairs) < LINE_MIN or not slopes or (slope := statistics.median(slopes)) <= 0:
+            continue
+        intercept = statistics.median(y - slope * x for x, y in pairs)
+        out[key] = IndexLine(key, intercept, slope, max(y for _, y in pairs))
+    return out
+
+
+def filled_figures(
+    row: dict[str, Any] | None, estimate: dict[str, Any] | None, lines: dict[str, IndexLine]
+) -> dict[str, float]:
+    """A model's letter figures at its headline effort: what ``row`` was
+    measured at; for one with no measured ECI, what its ``estimate`` gives for
+    the rest; then what measured models have at its ECI (``lines``)."""
+    figures = _letter_figures((row or {}).get("evaluations"))
+    if INDEX_KEY not in figures and estimate is not None:
+        guess = _letter_figures(estimate.get("figures"))
+        if (index := _figure(estimate.get("index"))) is not None:
+            guess[INDEX_KEY] = index
+        figures = {**guess, **figures}
+    if INDEX_KEY in figures:
+        for key, line in lines.items():
+            figures.setdefault(key, line.at(figures[INDEX_KEY]))
+    return figures
+
+
 def estimated_letters(
     benchmarks: dict[str, dict[str, Any]],
     estimates: dict[str, dict[str, Any]],
     live: set[str],
 ) -> dict[str, dict[str, str]]:
-    """{model_id: {category: letter}} for each live model AA has not measured
-    that roadmodel estimates: its estimated evidence (the index and, from its
-    own launch table, the letter figures) lettered by :func:`derive`'s rules
-    among the live measured models. Each estimated model is placed alone, so no
-    estimate moves a measured model's letter or another estimate's. A category
-    whose evidence it has no estimate of is left out."""
+    """{model_id: {category: letter}} for each category a live model is not
+    fully measured in: its figures, the missing ones estimated
+    (:func:`filled_figures`), lettered by :func:`derive`'s rules among the live
+    measured models. Each model is placed alone, so no estimate moves a
+    measured model's letter or another estimate's. A category whose evidence
+    has no estimate is left out."""
     field = {cid: row for cid, row in benchmarks.items() if cid in live}
+    lines = index_lines(field)
+    measured = derive(field)
     out: dict[str, dict[str, str]] = {}
-    for mid, e in sorted(estimates.items()):
-        index = _figure(e.get("index"))
-        if mid not in live or index is None or points(field.get(mid, {}), "planning") is not None:
-            continue  # outside the catalog, no index, or AA has measured it
-        evaluations: dict[str, float] = {INDEX_KEY: index}
-        figures = e.get("figures")
-        for key, value in figures.items() if isinstance(figures, dict) else []:
-            if (v := _figure(value)) is not None:
-                evaluations[str(key)] = v
-        derived = derive({**field, mid: {"evaluations": evaluations}})
-        letters = {cat: rows[mid]["letter"] for cat, rows in derived.items() if mid in rows}
+    for mid in sorted(live):
+        figures = filled_figures(field.get(mid), estimates.get(mid), lines)
+        if INDEX_KEY not in figures:
+            continue  # nothing places it: its letters stay
+        derived = derive({**field, mid: {"evaluations": figures}})
+        letters = {
+            cat: rows[mid]["letter"]
+            for cat, rows in derived.items()
+            if mid in rows and mid not in measured[cat]
+        }
         if letters:
             out[mid] = letters
     return out
@@ -858,8 +963,9 @@ def plan_changes(
     """Return (changes, unmeasured_by_category). Leaders and ranks are taken
     over the catalog's live models only — the population /models ranks — so a
     retired model's lingering benchmark row never shifts a letter. A category
-    with no benchmark measurement takes roadmodel's estimated letter (``estimates``,
-    docs/index-estimates.json by default), or in speed the letter of the model
+    a model is not fully measured in takes the letter of its estimated evidence
+    (:func:`estimated_letters`; ``estimates`` is docs/index-estimates.json by
+    default), or in speed the letter of the model
     it follows (:func:`speed_source`); ``unmeasured`` lists the ones with
     neither, whose letters stay, capped at ESTIMATE_CEILING. The speed letter
     of a retired or host-served model is left as it is. ``benchmarks`` is the
@@ -1022,8 +1128,13 @@ def render_report(
         lines.append("No rating changes — the selector already matches the derivation.")
     else:
         lines += [
-            f"{len(changes)} rating(s) change. Letter = gap to the category leader, in ECI points: "
-            "S ≤ 5, A ≤ 15, B ≤ 25, C ≤ 35, else D"
+            f"{len(changes)} rating(s) change. Letter = gap to the category leader: "
+            + "; ".join(
+                f"{cat} "
+                + ", ".join(f"{letter} ≤ {limit:g}" for limit, letter in bands)
+                + f", else D, in {'ECI' if cat == 'planning' else 'LMArena'} points"
+                for cat, bands in GAP_BANDS.items()
+            )
             + "".join(
                 f"; {cat} = rank, of every {RANK_OUT_OF} measured models "
                 + ", ".join(f"{count} {letter}" for letter, count in shares)
@@ -1049,9 +1160,9 @@ def render_report(
     if estimated:
         lines += [
             "",
-            "Estimated from launch benchmarks (roadmodel's estimate of the category's evidence; "
-            "in speed, the tokens/s of the model it follows), until open benchmarks measure "
-            "the model:",
+            "Estimated, until open benchmarks measure the model (each missing figure from its "
+            "launch benchmarks or, once it has an ECI, from the measured models at that ECI; in "
+            "speed, the tokens/s of the model it follows):",
             "",
             *(
                 f"- {names.get(c['id'], c['id'])}: {c['category']} {c['from'] or '—'} → {c['to']}"

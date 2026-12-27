@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import {
-  COMPOSITE_DERIVATION, DERIVATION_BANDS, ESTIMATE_CEILING, GRID_COLUMN_BY_KEY,
-  RANK_OUT_OF, SPEED_BANDS, evidenceLabel, type BenchKey, type RatingRow,
+  CATEGORY_FIGURE, COMPOSITE_DERIVATION, ESTIMATE_CEILING, GRID_COLUMN_BY_KEY,
+  POINT_SCALES, RANK_OUT_OF, SPEED_BANDS, evidenceLabel, type BenchKey, type RatingRow,
 } from "@/lib/benchmark-grid";
 import { BASIS_LABEL, CATEGORY_DEFS, formatPrice, ratingBadge, type Category, type ModelRow, type Rating } from "@/lib/catalog-fields";
 import { gradeCoverage, gradeEvidence, type GradeEvidence } from "@/lib/grade-evidence";
@@ -32,9 +32,11 @@ function Scale({ evidence: e }: { evidence: Numeric }) {
   const thresholds = e.kind === "rank"
     ? e.bands.map(({ letter, limit }) => ({ letter, cutoff: "<" + pct(limit / RANK_OUT_OF) }))
     : e.kind === "gap"
-      ? DERIVATION_BANDS.map(({ letter, max }) => ({ letter, cutoff: "≤" + max }))
+      ? e.bands.map(({ letter, max }) => ({ letter, cutoff: "≤" + max }))
       : SPEED_BANDS.map(({ letter, least }) => ({ letter, cutoff: "≥" + least }));
-  const unit = e.kind === "rank" ? "Position from the top" : e.kind === "gap" ? "ECI gap in points" : "Output tokens per second";
+  const unit = e.kind === "rank" ? "Position from the top" : e.kind === "gap"
+    ? (e.components[0].key === "eci" ? "ECI gap in points" : "Gap to the leader in LMArena points")
+    : "Output tokens per second";
   return (
     <div className="mt-3" data-testid="rating-scale">
       <p className="mb-1 text-[11px]">{unit} · first matching grade wins</p>
@@ -52,8 +54,50 @@ function Scale({ evidence: e }: { evidence: Numeric }) {
   );
 }
 
-function RankMath({ evidence: e, cat }: {
-  evidence: Extract<GradeEvidence, { kind: "rank" }>; cat: Category;
+const names = (keys: readonly BenchKey[]) => keys.map((k) => GRID_COLUMN_BY_KEY[k].label).join(" and ");
+
+// The gap to the category leader: ECI as it stands, or LMArena figures in
+// LMArena points, averaged when there are two.
+function GapMath({ evidence: e, cat, estimated }: {
+  evidence: Extract<GradeEvidence, { kind: "gap" }>; cat: Category; estimated: readonly BenchKey[];
+}) {
+  const eci = e.components[0].key === "eci";
+  const unit = eci ? "ECI" : "pts";
+  const about = (key: BenchKey) => estimated.includes(key) ? "≈" : "";
+  return (
+    <div className={panel}>
+      <Line label={evidenceLabel(cat)!}>{number(e.score)} {unit}</Line>
+      {eci ? (
+        <p>Planning uses ECI as a proxy for general reasoning. We compare this score with
+          the highest ECI in the comparison group.</p>
+      ) : (
+        <>
+          <p>One LMArena point is one point of Agent, or {1 / POINT_SCALES.lmarena_webdev!} of
+            WebDev’s Elo rating. Negative scores are possible.</p>
+          {e.components.map((c) => (
+            <div key={c.key} data-testid="rating-component">
+              <Line label={GRID_COLUMN_BY_KEY[c.key].label}>
+                {about(c.key)}{figure(c.key, c.value)} = {number(c.points)} pts
+              </Line>
+            </div>
+          ))}
+          {e.components.length > 1 && (
+            <p className={"font-medium " + strong} data-testid="rating-mean">
+              Equal weights · ({e.components.map((c) => number(c.points)).join(" + ")}) ÷ {e.components.length} = {number(e.score)}
+            </p>
+          )}
+        </>
+      )}
+      <Line label={`Best of ${e.count} models`}>{number(e.top)} {unit}</Line>
+      <Line label="Gap to leader">
+        <span data-testid="rating-calculation">{number(e.top)} − {number(e.score)} = {number(e.gap)} pts → {e.letter}</span>
+      </Line>
+    </div>
+  );
+}
+
+function RankMath({ evidence: e, cat, estimated }: {
+  evidence: Extract<GradeEvidence, { kind: "rank" }>; cat: Category; estimated: readonly BenchKey[];
 }) {
   const first = e.better + 1;
   const last = e.better + e.tied;
@@ -63,29 +107,24 @@ function RankMath({ evidence: e, cat }: {
   return (
     <>
       <div className={panel}>
-        <Line label={evidenceLabel(cat)!}>{e.components ? pct(e.score) : figure(e.key!, e.score)}</Line>
-        {e.components ? (
-          <>
-            <p>Each test has equal weight. We compare only models with both results.
-              Each lower score counts as one win and each tied peer counts as half.</p>
-            {e.components.map((p) => (
-              <div key={p.key} data-testid="rating-component">
-                <Line label={GRID_COLUMN_BY_KEY[p.key].label}>{figure(p.key, p.value)}</Line>
-                {p.peers > 0 ? (
-                  <p>{p.equal
-                    ? `${p.below} lower and ${p.equal} tied · (${p.below} + ${p.equal} ÷ 2) ÷ ${p.peers}`
-                    : `${p.below} lower ÷ ${p.peers} peers`} ≈ {pct(p.fraction)}</p>
-                ) : <p>This is the only complete result, so it leads.</p>}
-              </div>
-            ))}
-            <p className={"font-medium " + strong} data-testid="rating-mean">
-              Equal weights · ({e.components.map((p) => pct(p.fraction)).join(" + ")}) ÷ {e.components.length} ≈ {pct(e.score)}
-            </p>
-          </>
-        ) : (
-          <p>LMArena Agent compares multi-step task performance. We rank the normalized scores
-            from highest to lowest. Negative scores are possible.</p>
-        )}
+        <Line label={evidenceLabel(cat)!}>{pct(e.score)}</Line>
+        <p>Each test has equal weight. We compare this model with those that have both results.
+          Each lower score counts as one win and each tied peer counts as half.</p>
+        {e.components.map((p) => (
+          <div key={p.key} data-testid="rating-component">
+            <Line label={GRID_COLUMN_BY_KEY[p.key].label}>
+              {estimated.includes(p.key) && "≈"}{figure(p.key, p.value)}
+            </Line>
+            {p.peers > 0 ? (
+              <p>{p.equal
+                ? `${p.below} lower and ${p.equal} tied · (${p.below} + ${p.equal} ÷ 2) ÷ ${p.peers}`
+                : `${p.below} lower ÷ ${p.peers} peers`} ≈ {pct(p.fraction)}</p>
+            ) : <p>This is the only complete result, so it leads.</p>}
+          </div>
+        ))}
+        <p className={"font-medium " + strong} data-testid="rating-mean">
+          Equal weights · ({e.components.map((p) => pct(p.fraction)).join(" + ")}) ÷ {e.components.length} ≈ {pct(e.score)}
+        </p>
       </div>
       <div className={panel}>
         <Line label="Catalog rank">{rank} of {e.of}</Line>
@@ -110,11 +149,16 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
 }) {
   const { basis, direct, missing, related } = gradeCoverage(m, cat, level);
   const lane = m.speed_lane === "openrouter" ? "OpenRouter" : m.speed_lane === "claude-code" ? "Claude Code" : m.speed_lane;
-  const missingNames = missing.map((k) => GRID_COLUMN_BY_KEY[k].label).join(" and ");
+  const missingNames = names(missing);
   const e = gradeEvidence(m, cat, market, level);
   const calculated = e.kind !== "missing";
-  const inputs = COMPOSITE_DERIVATION[cat]?.parts ?? (e.kind === "gap" ? ["eci" as const]
-    : e.kind === "rank" && e.key ? [e.key] : []);
+  const inputs: readonly BenchKey[] = cat === "speed" ? []
+    : COMPOSITE_DERIVATION[cat]?.parts ?? [CATEGORY_FIGURE[cat]!];
+  // The headline figures the letter stands on that nothing measured, and those
+  // of them read from the model's ECI rather than from a launch table.
+  const guessed = level ? [] : inputs.filter((k) => missing.includes(k));
+  const fromEci = guessed.filter((k) => m.figures_from_eci?.includes(k));
+  const eci = m.bench?.values.eci ?? m.aa_estimated_figures?.eci;
   return (
     <div className={"w-[25rem] max-w-full text-xs leading-[1.125rem] tabular-nums " + muted} data-testid="rating-card-body">
       <div className="flex items-center justify-between gap-3">
@@ -150,7 +194,8 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
                 )}
                 <p>{level
                   ? "The calculation below estimates the missing inputs at this effort."
-                  : "The two tests have equal weight. We cannot calculate a rank from an incomplete pair."}</p>
+                  : calculated ? "The two tests have equal weight. We estimate the missing result."
+                    : "The two tests have equal weight. We cannot grade an incomplete pair."}</p>
               </>
             )}
           </div>
@@ -175,29 +220,32 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
               <p>The snapshot records the grade at this effort without enough inputs to reproduce it.</p>
             ) : (
               <>
-                {basis === "estimated" && <p>Missing {missingNames}. There is no complete result to rank.</p>}
-                <p>Without a complete result or a launch estimate, we keep the existing catalog assessment.
-                  This estimate is capped at {ESTIMATE_CEILING}.</p>
+                {basis === "estimated" && <p>Missing {missingNames}. There is no complete result to grade.</p>}
+                <p>Without a complete result or an ECI to estimate it from, we keep the existing catalog
+                  assessment. This estimate is capped at {ESTIMATE_CEILING}.</p>
                 <p className={strong}>Catalog grade {rating} · {rating === ESTIMATE_CEILING ? "at" : "below"} the cap → {rating}</p>
               </>
             )}
           </div>
         )}
         {calculated && basis !== "measured" && !level && (
-          <p className="mt-2">
+          <p className="mt-2" data-testid="rating-estimate">
             {basis === "estimated" && `Missing ${missingNames}. `}
-            {m.aa_estimate_method === "prior"
-              ? "This estimate uses measured peers at a similar price and role."
+            {fromEci.length < guessed.length && (m.aa_estimate_method === "prior"
+              ? "This estimate uses measured peers at a similar price and release date. "
               : m.aa_estimate_method === "predecessor"
-                ? "This estimate uses the earlier model in this series."
-                : "We place the model’s launch benchmarks on the same scale as measured results."}
+                ? "This estimate uses the earlier model in this series. "
+                : "We place the model’s launch benchmarks on the same scale as measured results. ")}
             {cat === "coding" && m.webdev_carried_from &&
-              ` LMArena WebDev is ${m.webdev_carried_from}’s rating, used until LMArena rates this model.`}
-            {" "}Only this model’s estimate enters the comparison.
+              `LMArena WebDev is ${m.webdev_carried_from}’s rating, used until LMArena rates this model. `}
+            {fromEci.length > 0 && `We estimate ${names(fromEci)} from this model’s ${
+              m.bench?.values.eci == null ? "estimated " : ""}ECI (${eci}): what measured models at that ECI typically score. `}
+            Only this model’s estimate enters the comparison.
           </p>
         )}
-        {e.kind === "rank" && <RankMath cat={cat} evidence={e} />}
-        {e.kind === "rank" && basis === "measured" && !level && inputs.map((key) => {
+        {e.kind === "rank" && <RankMath cat={cat} evidence={e} estimated={guessed} />}
+        {e.kind === "gap" && <GapMath cat={cat} evidence={e} estimated={guessed} />}
+        {calculated && !level && inputs.map((key) => {
           const g = m.bench?.graded?.[key];
           return g && (
             <p key={key} className="mt-2" data-testid="rating-moved">
@@ -207,17 +255,6 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
             </p>
           );
         })}
-        {e.kind === "gap" && (
-          <div className={panel}>
-            <Line label="Epoch Capabilities Index">{number(e.score)} ECI</Line>
-            <p>Planning uses ECI as a proxy for general reasoning. We compare this score with
-              the highest ECI in the comparison group.</p>
-            <Line label={`Best of ${e.count} models`}>{number(e.top)} ECI</Line>
-            <Line label="Gap to leader">
-              <span data-testid="rating-calculation">{number(e.top)} − {number(e.score)} = {number(e.gap)} pts → {e.letter}</span>
-            </Line>
-          </div>
-        )}
         {e.kind === "speed" && (
           <div className={panel}>
             <Line label="Output speed">{e.speed} tokens/s</Line>
@@ -242,8 +279,8 @@ export function RatingCard({ model: m, category: cat, rating, market, level }: {
             })}
           </div>
         )}
-        {e.kind === "rank" && (
-          <p className="mt-2 text-[11px]">Ranks use the full catalog and unrounded calculations. Settings and filters change which rows you see.</p>
+        {(e.kind === "rank" || e.kind === "gap") && (
+          <p className="mt-2 text-[11px]">Grades compare the full catalog and use unrounded calculations. Settings and filters change which rows you see.</p>
         )}
       </div>
     </div>

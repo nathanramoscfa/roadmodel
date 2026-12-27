@@ -76,6 +76,11 @@ def test_bands_are_gap_to_leader() -> None:
     assert dr.letter_for_gap(25.1) == "C"
     assert dr.letter_for_gap(35) == "C"
     assert dr.letter_for_gap(35.1) == "D"
+    # Coding and agentic count LMArena points, in wider bands.
+    tasks = dr.GAP_BANDS["agentic"]
+    assert tasks == dr.GAP_BANDS["coding"]
+    gaps = (0, 10, 10.1, 20, 20.1, 30, 30.1, 40, 40.1)
+    assert "".join(dr.letter_for_gap(g, tasks) for g in gaps) == "SSAABBCCD"
 
 
 def test_derive_scales_fractions_to_points_and_skips_nulls() -> None:
@@ -102,24 +107,42 @@ def test_derive_scales_fractions_to_points_and_skips_nulls() -> None:
     assert "cheap_one" not in d["knowledge"]
     assert d["knowledge"]["leader"]["value"] == 100.0 and d["knowledge"]["leader"]["letter"] == "S"
     assert "cheap_one" not in d["agentic"]
-    # Coding's composite takes both of its parts: only the leader has them,
-    # and a lone measured model leads its own composite.
+    # Coding takes both of its parts too: (1800 ÷ 10 + 30) ÷ 2.
     assert "cheap_one" not in d["coding"]
-    assert d["coding"]["leader"]["value"] == 100.0 and d["coding"]["leader"]["letter"] == "S"
+    assert d["coding"]["leader"]["value"] == 105.0 and d["coding"]["leader"]["letter"] == "S"
 
 
-def test_the_coding_composite_is_the_mean_percentile_of_its_parts() -> None:
+def test_the_knowledge_composite_is_the_mean_percentile_of_its_parts() -> None:
     bench = _bench(
-        a={"lmarena_webdev": 1600.0, "lmarena_agent": 0.10},
-        b={"lmarena_webdev": 1500.0, "lmarena_agent": 0.60},
-        c={"lmarena_webdev": 1400.0, "lmarena_agent": 0.30},
-        d={"lmarena_webdev": 1700.0},  # one part only: no composite
+        a={"gpqa_diamond": 0.90, "simpleqa_verified": 0.10},
+        b={"gpqa_diamond": 0.80, "simpleqa_verified": 0.60},
+        c={"gpqa_diamond": 0.70, "simpleqa_verified": 0.30},
+        d={"gpqa_diamond": 0.95},  # one part only: no composite
     )
     out = dr.with_composites(bench)
-    composite = {cid: row["evaluations"].get("coding_composite") for cid, row in out.items()}
-    # WebDev ranks a > b > c, Agent ranks b > c > a.
+    composite = {cid: row["evaluations"].get("knowledge_composite") for cid, row in out.items()}
+    # GPQA Diamond ranks a > b > c, SimpleQA Verified ranks b > c > a.
     assert composite == {"a": 0.5, "b": 0.75, "c": 0.25, "d": None}
-    assert "coding_composite" not in bench["a"]["evaluations"]  # a copy, not a mutation
+    assert "knowledge_composite" not in bench["a"]["evaluations"]  # a copy, not a mutation
+
+
+def test_coding_is_the_mean_of_both_boards_in_points() -> None:
+    bench = _bench(
+        a={"lmarena_webdev": 1800.0, "lmarena_agent": 0.30},
+        b={"lmarena_webdev": 1700.0, "lmarena_agent": 0.20},
+        c={"lmarena_webdev": 1500.0, "lmarena_agent": -0.10},
+        d={"lmarena_webdev": 1900.0},  # one part only: no composite
+    )
+    out = dr.with_composites(bench)
+    points = {cid: row["evaluations"].get("coding_points") for cid, row in out.items()}
+    assert points == {"a": 105.0, "b": 95.0, "c": 70.0, "d": None}
+    rows = dr.derive(bench)["coding"]
+    # A gap on a band's edge keeps the better letter.
+    assert {cid: (r["gap"], r["letter"]) for cid, r in rows.items()} == {
+        "a": (0.0, "S"),
+        "b": (10.0, "S"),
+        "c": (35.0, "C"),
+    }
 
 
 def test_plan_apply_and_enumeration_round_trip() -> None:
@@ -146,8 +169,10 @@ def test_plan_apply_and_enumeration_round_trip() -> None:
     by = {(c["id"], c["category"]): (c["from"], c["to"]) for c in changes}
     # Placeholder B → derived C on planning; the leader keeps its S everywhere.
     assert by[("cheap-one", "planning")] == ("B", "C")  # gap 30
-    # Coding, agentic, knowledge are by rank: second of two measured holds its B.
-    assert ("cheap-one", "coding") not in by and ("cheap-one", "agentic") not in by
+    # 20 points behind on Agent is A; 25 on the mean of both boards holds its B.
+    assert by[("cheap-one", "agentic")] == ("B", "A")
+    assert ("cheap-one", "coding") not in by
+    # Knowledge is by rank: second of two measured holds its B.
     assert ("cheap-one", "knowledge") not in by
     assert not any(c["id"] == "leader" for c in changes)
     # The unmeasured model is reported and keeps its estimates, except that
@@ -199,13 +224,14 @@ def test_report_names_changes_caps_and_estimates() -> None:
     assert "**coding**: Cheap One, leader, unmeasured" in text
 
 
-def test_agentic_letters_by_rank_hold_the_spread() -> None:
-    """Of every 40 measured models: 9 S, 16 A, 7 B, 2 C, the rest D — by rank
+def test_knowledge_letters_by_rank_hold_the_spread() -> None:
+    """Of every 40 measured models: 8 S, 19 A, 6 B, 2 C, the rest D — by rank
     on the evidence, whatever its scale."""
-    shares = dr.RANK_SHARES["agentic"]
+    assert set(dr.RANK_SHARES) == {"knowledge"}
+    shares = dr.RANK_SHARES["knowledge"]
     n = 40
     letters = [dr.letter_for_rank(better, 1, n, shares) for better in range(n)]
-    assert [letters.count(x) for x in "SABCD"] == [9, 16, 7, 2, 6]
+    assert [letters.count(x) for x in "SABCD"] == [8, 19, 6, 2, 5]
     assert letters == sorted(letters, key="SABCD".index)
     # A tie group shares its mean position, so it never splits: eight models
     # tied at the bottom of 40 (positions 32–39) are all D.
@@ -215,23 +241,105 @@ def test_agentic_letters_by_rank_hold_the_spread() -> None:
     assert dr.letter_for_rank(1, 1, 2, shares) == "B"
 
 
-def test_derive_letters_agentic_by_rank_with_rank_and_count() -> None:
-    values = {f"m{i:02d}": (40 - i) / 100 for i in range(40)}  # m00 best
-    bench = _bench(**{cid: {"lmarena_agent": v} for cid, v in values.items()})
-    d = dr.derive(bench)["agentic"]
+def test_derive_reports_a_rank_for_knowledge_and_a_gap_for_the_rest() -> None:
+    bench = _bench(
+        **{
+            f"m{i:02d}": {"gpqa_diamond": 0.9 - i / 100, "simpleqa_verified": 0.8 - i / 100}
+            for i in range(40)  # m00 best
+        }
+    )
+    d = dr.derive(bench)["knowledge"]
     assert d["m00"] == {
-        "value": 40.0,
-        "leader": 40.0,
+        "value": 100.0,
+        "leader": 100.0,
         "gap": 0.0,
         "rank": 1,
         "of": 40,
         "letter": "S",
     }
-    assert d["m08"]["letter"] == "S" and d["m09"]["letter"] == "A"
-    assert d["m24"]["letter"] == "A" and d["m25"]["letter"] == "B"
-    assert d["m33"]["letter"] == "C" and d["m34"]["letter"] == "D"
-    # The gap rule still governs planning (ECI) on the same data shape.
-    assert "rank" not in dr.derive(_bench(a={"eci": 160.0}, b={"eci": 150.0}))["planning"]["b"]
+    assert d["m07"]["letter"] == "S" and d["m08"]["letter"] == "A"
+    assert d["m26"]["letter"] == "A" and d["m27"]["letter"] == "B"
+    assert d["m34"]["letter"] == "C" and d["m35"]["letter"] == "D"
+    agentic = dr.derive(_bench(a={"lmarena_agent": 0.3}, b={"lmarena_agent": 0.17}))["agentic"]
+    assert agentic["b"] == {"value": 17.0, "leader": 30.0, "gap": 13.0, "letter": "A"}
+
+
+def test_near_ties_share_a_letter() -> None:
+    """By rank, 0.20 was B, 0.17 C and -0.01 D while 24 models were measured."""
+    field = {f"m{i}": {"lmarena_agent": 0.42 - i / 100} for i in range(20)}
+    rows = dr.derive(_bench(**field, a={"lmarena_agent": 0.20}, b={"lmarena_agent": 0.17}))
+    assert rows["agentic"]["a"]["letter"] == rows["agentic"]["b"]["letter"] == "B"
+
+
+def _line_field(**extra: dict[str, float | None]) -> dict[str, dict[str, object]]:
+    """Nine models on one line: 0.01 of LMArena Agent a point of ECI."""
+    line = {f"m{i}": {"eci": 140.0 + 2 * i, "lmarena_agent": 0.10 + 0.02 * i} for i in range(9)}
+    return _bench(**line, **extra)
+
+
+def test_index_lines_ignore_an_outlier_and_need_enough_models() -> None:
+    bench = _line_field(odd={"eci": 141.0, "lmarena_agent": 0.90}, few={"gpqa_diamond": 0.9})
+    lines = dr.index_lines(bench)
+    assert set(lines) == {"lmarena_agent"}  # one GPQA Diamond result is no line
+    line = lines["lmarena_agent"]
+    assert line.at(145.0) == 0.15
+    assert line.best == 0.90
+    # Never above the best measured, and WebDev to a tenth.
+    assert dr.IndexLine("lmarena_agent", -1.3, 0.01, 0.26).at(170.0) == 0.26
+    assert dr.IndexLine("lmarena_webdev", 100.0, 10.0, 2000.0).at(150.123) == 1601.2
+    # A figure that falls as ECI rises says nothing.
+    falling = {f"m{i}": {"eci": 140.0 + i, "lmarena_agent": 0.5 - i / 100} for i in range(9)}
+    assert dr.index_lines(_bench(**falling)) == {}
+
+
+def test_a_missing_figure_comes_from_the_launch_table_then_from_eci() -> None:
+    lines = dr.index_lines(_line_field())
+    guess = {"index": 150.0, "figures": {"lmarena_agent": 0.05}}
+    # Epoch AI measured it: its own ECI places it, and the launch table is not read.
+    measured = {"evaluations": {"eci": 144.0}}
+    assert dr.filled_figures(measured, guess, lines) == {"eci": 144.0, "lmarena_agent": 0.14}
+    # No measured ECI: the launch table first, then the line at its estimate.
+    assert dr.filled_figures(None, guess, lines) == {"eci": 150.0, "lmarena_agent": 0.05}
+    assert dr.filled_figures(None, {"index": 150.0}, lines)["lmarena_agent"] == 0.2
+    # A measured figure always stands, and with no ECI at all nothing is filled.
+    row = {"evaluations": {"lmarena_agent": 0.01}}
+    assert dr.filled_figures(row, {"index": 150.0}, lines)["lmarena_agent"] == 0.01
+    assert dr.filled_figures(row, None, lines) == {"lmarena_agent": 0.01}
+
+
+def test_a_partly_measured_model_takes_an_estimate_not_its_old_letter() -> None:
+    """Gemini 3.5 Flash-Lite, measured on ECI alone, kept a leftover B in
+    coding above Gemini 3.8 Flash's measured C at a higher ECI (2026-12-26)."""
+    field = {
+        cid: {**row, "evaluations": {**row["evaluations"], "lmarena_webdev": 1500.0 + 20 * i}}  # type: ignore[dict-item]
+        for i, (cid, row) in enumerate(_line_field().items())
+    }
+    field["lite"] = {"aa_name": "lite", "evaluations": {"eci": 130.0}}
+    letters = dr.estimated_letters(field, {}, set(field))
+    # 0.00 of Agent and 1400 of WebDev, 26 and 26 points behind on each half.
+    assert letters == {"lite": {"coding": "B", "agentic": "B"}}
+    # Placed alone, it moves no measured model.
+    without = dr.derive({k: v for k, v in field.items() if k != "lite"})
+    assert {c: rows for c, rows in dr.derive(field).items() if c == "coding"}["coding"] == without[
+        "coding"
+    ]
+
+
+def test_an_effort_never_measured_reads_the_missing_figure_at_its_own_eci() -> None:
+    bench = _line_field()
+    bench["cheap-one"] = {
+        "effort": "high",
+        "evaluations": {"eci": 150.0},
+        "effort_variants": {"medium": {"evaluations": {"eci": 146.0}}},
+    }
+    selector = SELECTOR
+    for i in range(9):
+        selector = selector.replace(
+            "  </tier>\n  <tier",
+            f'      <model id="m{i}" name="M{i}" output-price-per-1m="$1" />\n  </tier>\n  <tier',
+        )
+    figures = dr.effort_figures(selector, bench, {})["cheap-one"]
+    assert figures["medium"] == {"eci": 146.0, "lmarena_agent": 0.16}
 
 
 def test_a_retired_models_row_never_shifts_a_letter() -> None:
@@ -266,11 +374,27 @@ def test_web_and_scoring_mirror_the_derivation() -> None:
     from roadmodel import scoring
 
     grid = (REPO_ROOT / "web" / "lib" / "benchmark-grid.ts").read_text(encoding="utf-8")
-    bands = re.findall(r'\{ max: (\d+), letter: "([SABCD])" \}', grid)
-    assert [(float(m), letter) for m, letter in bands] == dr.BANDS
+    gaps = _ts_block(grid, "GAP_DERIVATION")
+    assert set(re.findall(r"\n  (\w+): \[", gaps)) == set(dr.GAP_BANDS)
+    for cat, expected in dr.GAP_BANDS.items():
+        body = re.search(rf"\n  {cat}: \[(.*?)\],", gaps, re.S)
+        assert body, f"GAP_DERIVATION lacks {cat}"
+        bands = re.findall(r'\{ max: (\d+), letter: "([SABCD])" \}', body.group(1))
+        assert [(float(m), letter) for m, letter in bands] == expected
+    scales = re.findall(r"(\w+): ([\d.]+),", _ts_block(grid, "POINT_SCALES"))
+    assert {key: float(v) for key, v in scales} == dr.POINT_SCALES
+    inputs = (REPO_ROOT / "web" / "lib" / "grade-inputs.ts").read_text(encoding="utf-8")
+    line_min = re.search(r"export const LINE_MIN = (\d+);", inputs)
+    assert line_min and int(line_min.group(1)) == dr.LINE_MIN
+    letter_figures = re.search(
+        r"LETTER_FIGURES: readonly BenchKey\[\] =\s*\[(.*?)\];", inputs, re.S
+    )
+    assert letter_figures
+    assert tuple(re.findall(r'"(\w+)"', letter_figures.group(1))) == dr.LETTER_FIGURES
     out_of = re.search(r"export const RANK_OUT_OF = (\d+);", grid)
     assert out_of and out_of.group(1) == str(dr.RANK_OUT_OF)
     ranks = _ts_block(grid, "RANK_DERIVATION")
+    assert set(re.findall(r"\n  (\w+): \[", ranks)) == set(dr.RANK_SHARES)
     for cat, shares in dr.RANK_SHARES.items():
         body = re.search(rf"\n  {re.escape(cat)}: \[(.*?)\],", ranks, re.S)
         assert body, f"RANK_DERIVATION lacks {cat}"
@@ -286,13 +410,16 @@ def test_web_and_scoring_mirror_the_derivation() -> None:
     ceiling = re.search(r'export const ESTIMATE_CEILING: Rating = "([SABCD])";', grid)
     assert ceiling and ceiling.group(1) == dr.ESTIMATE_CEILING
     composites = _ts_block(grid, "COMPOSITE_DERIVATION")
+    pairs_of = {**dr.COMPOSITES, **dr.POINT_MEANS}
     for cat, (key, _scale, _label) in dr.CATEGORY_EVIDENCE.items():
-        # The scoring core reads the same evidence.
-        assert scoring.CATEGORY_EVIDENCE[cat] == key
-        if key in dr.COMPOSITES:
-            # A composite: the same parts in the scoring core and on the page.
-            parts = dr.COMPOSITES[key]
-            assert scoring.COMPOSITES[key] == parts
+        # The scoring core reads the same evidence, and ranks on coding's two
+        # boards what the letter averages in points.
+        scored = scoring.CATEGORY_EVIDENCE[cat]
+        assert scored == ("coding_composite" if key == "coding_points" else key)
+        if key in pairs_of:
+            # Two benchmarks: the same pair in the scoring core and on the page.
+            parts = pairs_of[key]
+            assert scoring.COMPOSITES[scored] == parts
             body = re.search(
                 rf"\n  {re.escape(cat)}: \{{.*?parts: \[(.*?)\] \}},", composites, re.S
             )
@@ -306,6 +433,23 @@ def test_web_and_scoring_mirror_the_derivation() -> None:
     derived = re.search(r"export const DERIVED_CATEGORIES[^\[]*\[(.*?)\]\);", grid, re.S)
     assert derived, "DERIVED_CATEGORIES not found"
     assert set(re.findall(r'"([a-z-]+)"', derived.group(1))) == set(dr.CATEGORY_EVIDENCE)
+
+
+def test_every_committed_task_letter_has_a_figure_behind_it() -> None:
+    """No live model with an ECI, measured or estimated, keeps a letter nothing
+    derives: the leftovers that put a weaker model's letter above a stronger one's."""
+    selector = (REPO_ROOT / "docs" / "model-selector.txt").read_text()
+    layer = json.loads((REPO_ROOT / "docs" / "benchmarks.json").read_text())["models"]
+    moved = dr.at_row_effort(layer)
+    estimates = dr.estimates_at_row_effort(dr.load_estimates(), layer, moved)
+    live = dr.live_ids(selector)
+    measured = dr.derive({cid: row for cid, row in moved.items() if cid in live})
+    estimated = dr.estimated_letters(moved, estimates, live)
+    for mid in live:
+        if dr.INDEX_KEY not in dr.filled_figures(moved.get(mid), estimates.get(mid), {}):
+            continue
+        for cat in ("coding", "planning", "agentic", "knowledge"):
+            assert mid in measured[cat] or cat in estimated.get(mid, {}), f"{mid} {cat}"
 
 
 def test_committed_selector_matches_committed_benchmark_layer() -> None:
@@ -811,14 +955,14 @@ def test_the_board_effort_rule_is_the_scorers() -> None:
                 assert ours[mid]["evaluations"].get(key) == moved[mid]["evaluations"].get(key)
 
 
-def test_a_model_tested_lower_down_is_not_ranked_as_if_at_its_top() -> None:
+def test_a_model_tested_lower_down_is_not_lettered_as_if_at_its_top() -> None:
     before = json.dumps(BOARD_LAYER)
     moved = dr.at_row_effort(BOARD_LAYER)
     # High to Max is two levels: 0.10 reads 0.14, past the 0.12 measured at Max.
     assert moved["low"]["evaluations"]["lmarena_agent"] == 0.14
     assert moved["top"] is BOARD_LAYER["top"]
-    assert dr.derive(BOARD_LAYER)["agentic"]["low"]["rank"] == 3
-    assert dr.derive(moved)["agentic"]["low"]["rank"] == 2
+    gaps = [dr.derive(layer)["agentic"]["low"]["gap"] for layer in (BOARD_LAYER, moved)]
+    assert gaps == [20.0, 16.0]
     assert json.dumps(BOARD_LAYER) == before  # the layer keeps what was measured
 
 

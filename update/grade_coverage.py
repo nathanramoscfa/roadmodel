@@ -9,7 +9,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from derive_ratings import CATEGORY_EVIDENCE, COMPOSITES, HOST_METHODS, SPEED_KEY, load_speeds
+from derive_ratings import (
+    CATEGORY_EVIDENCE,
+    COMPOSITES,
+    HOST_METHODS,
+    POINT_MEANS,
+    SPEED_KEY,
+    load_speeds,
+)
 
 # Same definitions as web/lib/grade-evidence.ts. Related tests are descriptive
 # only and never participate in derive_ratings.py or its comparison groups.
@@ -40,7 +47,7 @@ def coverage(
                 missing = ("host timing",) if mid in hosted else (() if timed else ("timing",))
                 partial = timed
             else:
-                required = COMPOSITES.get(key, (key,))
+                required = (COMPOSITES | POINT_MEANS).get(key, (key,))
                 missing = tuple(k for k in required if figures.get(k) is None)
                 partial = (
                     len(missing) < len(required)

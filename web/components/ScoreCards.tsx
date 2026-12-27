@@ -381,7 +381,7 @@ export function IndexCard({
             ? `An estimate: ${m.aa_inherited_from}'s ECI from the snapshot of ${snapshot}, which ${m.name} stands on until Epoch AI measures it. The recommender ranks it the same way.`
             : m.aa_index_source === "estimated"
               ? m.aa_estimate_method === "prior"
-                ? `roadmodel's day-one estimate, within about ${m.aa_index_band} points: placed against measured catalog models at ${m.name}'s price and role until Epoch AI measures it or its vendor publishes a benchmark comparison table. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 6) * 5) / 10} points lower for its uncertainty.`
+                ? `roadmodel's day-one estimate, within about ${m.aa_index_band} points: placed against measured catalog models at ${m.name}'s price and release date until Epoch AI measures it or its vendor publishes a benchmark comparison table. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 6) * 5) / 10} points lower for its uncertainty.`
                 : m.aa_estimate_method === "predecessor"
                   ? `roadmodel's estimate, within about ${m.aa_index_band} points: ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured ECI, until Epoch AI measures ${m.name}. The recommender ranks it on this estimate, ${Math.round((m.aa_index_band ?? 5) * 5) / 10} points lower for its uncertainty.`
                   : (m.aa_estimate_anchors?.length ?? 0) === 0
@@ -769,7 +769,7 @@ export function ScoreBreakdownCard({
               ? `ECI estimated from ${m.aa_inherited_from}'s in the open-benchmark snapshot of ${snapshot}.`
               : m.aa_index_source === "estimated"
                 ? m.aa_estimate_method === "prior"
-                  ? `ECI estimated by roadmodel from measured catalog peers at ${m.name}'s price and role (±${m.aa_index_band}), so this Score is an estimate too.`
+                  ? `ECI estimated by roadmodel from measured catalog peers at ${m.name}'s price and release date (±${m.aa_index_band}), so this Score is an estimate too.`
                   : m.aa_estimate_method === "predecessor"
                     ? `ECI estimated by roadmodel from ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured ECI (±${m.aa_index_band}), so this Score is an estimate too.`
                     : `ECI estimated by roadmodel from ${m.aa_estimate_via ? `the launch benchmarks of ${listNames(m.aa_estimate_via)}` : `${m.name}'s launch benchmarks`} (±${m.aa_index_band}), so this Score is an estimate too.`

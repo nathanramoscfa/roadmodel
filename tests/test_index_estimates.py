@@ -515,6 +515,24 @@ def test_predecessor_and_prior_fallbacks_with_catalog() -> None:
     assert prior.letters.get("speed") == "A"
 
 
+def test_the_prior_never_reads_the_letters_it_sets() -> None:
+    """Composer 2.5's estimate fell from 158.6 to 157.1 to 155.7 as each run
+    read the letters the last one had derived from it (2026-12-26)."""
+    row = {"input_price_per_1m": 0.3, "output_price_per_1m": 1.2, "added_on": "2026-06-01"}
+    bench = {f"p{i}": {"evaluations": {INDEX: 140.0 + i}} for i in range(3)}
+    peers = {mid: {**row, "id": mid} for mid in bench}
+    for i, mid in enumerate(bench):
+        bench[mid]["release_date"] = f"2026-0{i + 1}-01"
+    tasks = ("coding", "planning", "agentic", "knowledge")
+    by_letter = [
+        estimate.from_prior("new", {**row, "tiers": dict.fromkeys(tasks, letter)}, bench, peers)
+        for letter in "SBD"
+    ]
+    prior = by_letter[0]
+    assert prior is not None and by_letter == [prior] * 3
+    assert prior.figures == {}  # the index alone; the letters read the rest from it
+
+
 def test_every_live_catalog_model_has_index_and_non_placeholder_letters() -> None:
     catalog = json.loads((REPO / "docs" / "catalog.json").read_text())
     bench = json.loads((REPO / "docs" / "benchmarks.json").read_text())["models"]

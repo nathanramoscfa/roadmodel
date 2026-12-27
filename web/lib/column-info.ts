@@ -12,11 +12,12 @@
 import {
   CATEGORY_FIGURE,
   COMPOSITE_DERIVATION,
-  DERIVATION_BANDS,
   DERIVED_CATEGORIES,
   ESTIMATE_CEILING,
   evidenceLabel,
+  GAP_DERIVATION,
   GRID_COLUMN_BY_KEY,
+  POINT_SCALES,
   RANK_DERIVATION,
   RANK_OUT_OF,
   type BenchColumn,
@@ -244,17 +245,22 @@ function letterRule(cat: Category): InfoSection {
       ],
     };
   }
-  const last = DERIVATION_BANDS[DERIVATION_BANDS.length - 1];
+  const bands = GAP_DERIVATION[cat] ?? [];
   return {
     heading: "Letter by gap to the category leader",
     items: [
-      ...DERIVATION_BANDS.map(
+      ...bands.map(
         (b): InfoItem => ({
-          mark: { kind: "letter", rating: b.letter as Rating },
+          mark: { kind: "letter", rating: b.letter },
           text: `Within ${b.max} points`,
         }),
       ),
-      { mark: { kind: "letter", rating: "D" }, text: `More than ${last.max} points` },
+      { mark: { kind: "letter", rating: "D" }, text: `More than ${bands[bands.length - 1]?.max} points` },
+      {
+        term: "Point",
+        text: cat === "planning" ? "One point of ECI."
+          : `One point of LMArena Agent, or ${1 / POINT_SCALES.lmarena_webdev!} of LMArena WebDev's Elo rating.`,
+      },
     ],
   };
 }
@@ -267,7 +273,8 @@ export function categoryInfo(cat: Category): ColumnInfo {
   const estimatedMark: InfoMark = { kind: "letter", rating: "A", basis: "estimated" };
   let sections: InfoSection[];
   if (label && DERIVED_CATEGORIES.has(cat)) {
-    const averaged = COMPOSITE_DERIVATION[cat] ? ", averaging its rank on each" : "";
+    const averaged = !COMPOSITE_DERIVATION[cat] ? ""
+      : RANK_DERIVATION[cat] ? ", averaging its rank on each" : ", averaging the two";
     sections = [
       {
         heading: "Evidence behind the grade",
@@ -297,10 +304,20 @@ export function categoryInfo(cat: Category): ColumnInfo {
             text:
               cat === "speed"
                 ? "roadmodel applies the same rule to the measured speed of the version the model follows."
-                : cat === "coding"
-                  ? "roadmodel places the model's launch benchmarks on the LMArena Agent scale, uses the version it follows for LMArena WebDev, and applies the same rule."
-                  : "roadmodel places the model's launch benchmarks on the same scale and applies the same rule.",
+                : cat === "planning"
+                  ? "roadmodel applies the same rule to its estimate of the model's ECI."
+                  : cat === "coding"
+                    ? "For a model with no ECI of its own, roadmodel places its launch benchmarks on the LMArena Agent scale and uses the version it follows for LMArena WebDev."
+                    : "For a model with no ECI of its own, roadmodel places its launch benchmarks on the same scale.",
           },
+          ...(cat === "speed" || cat === "planning"
+            ? []
+            : [
+                {
+                  term: "Then",
+                  text: "A test still missing is read from the model's ECI: what measured models at that ECI typically score. The same rule then gives the letter.",
+                },
+              ]),
           {
             term: "Otherwise",
             text: `The daily catalog automation sets the letter, up to ${ESTIMATE_CEILING}.`,

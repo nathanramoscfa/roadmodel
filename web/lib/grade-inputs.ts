@@ -23,7 +23,10 @@ type Measurement = Run & {
 };
 type Runs = Record<string, Figures>;
 type Inputs = NonNullable<ModelRow["grade_inputs"]>;
-const keys: BenchKey[] = ["eci", "lmarena_webdev", "lmarena_agent", "gpqa_diamond", "simpleqa_verified"];
+// The figures the letters read (update/derive_ratings.py LETTER_FIGURES).
+export const LETTER_FIGURES: readonly BenchKey[] =
+  ["eci", "lmarena_webdev", "lmarena_agent", "gpqa_diamond", "simpleqa_verified"];
+const keys = LETTER_FIGURES;
 
 // The LMArena boards the grades read. Each tests a model at an effort of its
 // own choosing, which the run's name states ("Claude Haiku 5.5 (High)"), while
@@ -49,6 +52,7 @@ function boardEffort(row: Measurement, key: BenchKey): string | null {
 }
 
 export type BoardSteps = Partial<Record<BenchKey, number>>;
+export type Fill = { lines: IndexLines; headline: Partial<Record<BenchKey, number>> };
 
 // What one effort level is worth on each board: the median difference per
 // level over the models it measured at two efforts, never below 0.
@@ -116,15 +120,51 @@ function rounded(key: BenchKey, v: number, clamp = true) {
   return Number(v.toFixed(4));
 }
 
+// A letter figure as a line on ECI, no higher than the best measured
+// (update/derive_ratings.py IndexLine).
+export interface IndexLine { intercept: number; slope: number; best: number }
+export type IndexLines = Partial<Record<BenchKey, IndexLine>>;
+// The fewest measured models a line may rest on (LINE_MIN).
+export const LINE_MIN = 8;
+
+// Each letter figure on ECI over the rows measured on both: the Theil-Sen line,
+// the median slope between two models and then the median intercept. Mirrors
+// update/derive_ratings.py index_lines.
+export function indexLines(rows: readonly Partial<Record<string, number | null>>[]): IndexLines {
+  const out: IndexLines = {};
+  for (const key of keys) {
+    if (key === "eci") continue;
+    const pairs = rows.flatMap((r) => r.eci != null && r[key] != null ? [[r.eci, r[key]!] as const] : []);
+    const slopes = pairs.flatMap(([x1, y1], i) =>
+      pairs.slice(i + 1).flatMap(([x2, y2]) => x1 === x2 ? [] : [(y2 - y1) / (x2 - x1)]));
+    if (pairs.length < LINE_MIN || !slopes.length) continue;
+    const slope = median(slopes);
+    if (slope <= 0) continue;
+    out[key] = {
+      slope, intercept: median(pairs.map(([x, y]) => y - slope * x)), best: Math.max(...pairs.map(([, y]) => y)),
+    };
+  }
+  return out;
+}
+
+// The figure measured models have at an ECI (IndexLine.at): WebDev to a tenth,
+// as LMArena prints it, fractions to four places.
+export function figureAtIndex(key: BenchKey, line: IndexLine, index: number): number {
+  const value = Math.min(line.best, line.intercept + line.slope * index);
+  return key === "lmarena_webdev" ? round1(value) : rounded(key, value, false);
+}
+
 // `moved`: the model's figures read at `head` from a lower effort, and `steps`
 // what a level is worth on their boards. Neither is a measured run, so neither
-// enters another model's median shift.
+// enters another model's median shift. `fill`: the lines a figure the model has
+// at no effort is read from, never above its headline one.
 export function effortGradeInputs(
   id: string,
   head: string | null,
   field: Record<string, Runs>,
   moved: Figures = {},
   steps: BoardSteps = {},
+  fill?: Fill,
 ): Inputs {
   const out: Inputs = {};
   const levels = EFFORT_LADDER;
@@ -191,6 +231,19 @@ export function effortGradeInputs(
       }
     }
   }
+  for (const [key, line] of Object.entries(fill?.lines ?? {}) as [BenchKey, IndexLine][]) {
+    if (levels.some((lv) => field[id][lv]?.[key] != null)) continue;
+    for (const [level, figures] of Object.entries(out)) {
+      if (!figures.eci) continue;
+      const value = figureAtIndex(key, line, figures.eci.value);
+      const headline = fill!.headline[key] ?? Infinity;
+      figures[key] = {
+        value: Math.min(headline, value),
+        explanation: `Estimated from this model's ECI at ${effortWord(level)} (${figures.eci.value}): what measured models at that ECI typically score.`
+          + (value > headline ? " Capped at the headline result." : ""),
+      };
+    }
+  }
   return out;
 }
 
@@ -220,6 +273,7 @@ export function estimatedGradeInputs(
   nameOf: (id: string) => string = (x) => x,
   graded: Record<string, Partial<Record<BenchKey, GradedFigure>>> = {},
   steps: BoardSteps = {},
+  fill?: Fill,
 ): Inputs {
   if (!estimate || typeof estimate.index !== "number") return {};
   const guess: Figures = {};
@@ -272,7 +326,7 @@ export function estimatedGradeInputs(
     runs = { [effortHead]: guess };
     basis = () => "";
   }
-  const out = effortGradeInputs(id, effortHead, { ...field, [id]: runs }, moved, steps);
+  const out = effortGradeInputs(id, effortHead, { ...field, [id]: runs }, moved, steps, fill);
   for (const [level, figures] of Object.entries(out)) {
     for (const [key, input] of Object.entries(figures)) {
       if (!input) continue;

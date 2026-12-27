@@ -8,7 +8,8 @@ import catalog from "@/data/catalog.json";
 import contextWindows from "@/data/context-windows.json";
 import benchmarks from "@/data/benchmarks.json";
 import {
-  boardSteps, effortGradeInputs, estimatedGradeInputs, gradedFigures, gradePredecessor, gradeRuns,
+  LETTER_FIGURES, boardSteps, effortGradeInputs, estimatedGradeInputs, figureAtIndex, gradedFigures,
+  gradePredecessor, gradeRuns, indexLines, type IndexLine,
 } from "@/lib/grade-inputs";
 import { tokenEvidence } from "@/lib/token-evidence";
 import effortTokens from "@/data/effort-tokens.json";
@@ -161,25 +162,6 @@ export function estimateFor(
   };
 }
 
-// The derived categories a launch-table estimate letters (update/derive_ratings.py
-// estimated_letters): planning on the index, the others where the model's own
-// launch table places the category's benchmark.
-const ESTIMATED_FIGURES: [Category, string[]][] = [
-  ["coding", ["lmarena_webdev", "lmarena_agent"]],
-  ["planning", []],
-  ["agentic", ["lmarena_agent"]],
-  ["knowledge", ["gpqa_diamond", "simpleqa_verified"]],
-];
-
-export function estimatedCategories(id: string): Category[] {
-  const e = ESTIMATES[id];
-  if (!e || typeof e.index !== "number" || !Number.isFinite(e.index)) return [];
-  const figures = e.figures ?? {};
-  return ESTIMATED_FIGURES.filter(([, keys]) => keys.every((k) => typeof figures[k] === "number")).map(
-    ([cat]) => cat,
-  );
-}
-
 // The earlier version whose LMArena WebDev rating an estimate carries
 // (src/roadmodel/estimate.py carried_figures).
 function webdevSource(id: string): string | null {
@@ -202,12 +184,45 @@ const EFFORT_RATINGS =
 // earlier version it stands on (update/derive_ratings.py estimates_at_row_effort).
 function estimatedFigures(id: string): Partial<Record<BenchKey, number>> {
   const e = ESTIMATES[id];
+  if (!e || typeof e.index !== "number" || !Number.isFinite(e.index)) return {};
   const figures: Partial<Record<BenchKey, number>> = { ...e.figures, eci: e.index };
   const source = gradePredecessor(id, Object.keys(BENCH));
   for (const [key, g] of Object.entries((source && GRADED[source]) || {}) as [BenchKey, { value: number; measured: number }][]) {
     if (figures[key] != null) figures[key] = Number((figures[key]! + g.value - g.measured).toFixed(4));
   }
   return figures;
+}
+
+// A model's measured letter figures, each LMArena one at the row's effort.
+function measuredFigures(id: string): Partial<Record<BenchKey, number>> {
+  const evaluations = BENCH[id]?.evaluations ?? {};
+  return Object.fromEntries(LETTER_FIGURES.flatMap((key) => {
+    const v = GRADED[id]?.[key]?.value ?? evaluations[key];
+    return typeof v === "number" && Number.isFinite(v) ? [[key, v]] : [];
+  }));
+}
+
+// Every letter figure on ECI, over the catalog the letters were derived from.
+const LINES = indexLines(MODELS.map((m) => measuredFigures(m.id)));
+
+// A model's letter figures at its headline effort (update/derive_ratings.py
+// filled_figures): what it was measured at; for one with no measured ECI, what
+// its estimate gives for the rest; then what measured models have at its ECI.
+function letterFigures(id: string) {
+  const measured = measuredFigures(id);
+  const all = measured.eci != null ? { ...measured } : { ...estimatedFigures(id), ...measured };
+  const fromEci: BenchKey[] = [];
+  if (all.eci != null) {
+    for (const [key, line] of Object.entries(LINES) as [BenchKey, IndexLine][]) {
+      if (all[key] != null) continue;
+      all[key] = figureAtIndex(key, line, all.eci);
+      fromEci.push(key);
+    }
+  }
+  const estimated = Object.fromEntries(
+    Object.entries(all).filter(([key]) => measured[key as BenchKey] == null),
+  ) as Partial<Record<BenchKey, number>>;
+  return { all, estimated, fromEci };
 }
 
 // Preserve raw inputs at each effort, even if only one part of a pair ran.
@@ -383,6 +398,8 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
     const estimate = measured === null && cited === null ? estimateFor(m.id) : null;
     const inheritedIndex = source && !estimate ? BENCH[source].evaluations[INDEX_KEY] : null;
     const inherited = typeof inheritedIndex === "number" && Number.isFinite(inheritedIndex) ? inheritedIndex : null;
+    const figures = letterFigures(m.id);
+    const fill = { lines: LINES, headline: figures.all };
     const row: Omit<ModelRow, "tier_cost"> = {
       id: m.id,
       name: m.name,
@@ -406,9 +423,9 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
         : BENCH[m.id]
           ? effortGradeInputs(
               m.id, BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null, GRADE_RUNS,
-              Object.fromEntries(Object.entries(GRADED[m.id] ?? {}).map(([key, g]) => [key, g.value])), BOARD_STEPS,
+              Object.fromEntries(Object.entries(GRADED[m.id] ?? {}).map(([key, g]) => [key, g.value])), BOARD_STEPS, fill,
             )
-          : estimatedGradeInputs(m.id, ESTIMATES[m.id], GRADE_HEADS, GRADE_RUNS, nameOf, GRADED, BOARD_STEPS),
+          : estimatedGradeInputs(m.id, ESTIMATES[m.id], GRADE_HEADS, GRADE_RUNS, nameOf, GRADED, BOARD_STEPS, fill),
       headline_benchmarks: prose,
       pricing_notes: m.pricing_notes ?? "",
       best_for: m.best_for ?? "",
@@ -428,9 +445,10 @@ export function getModelRows(now: Date = new Date()): ModelRow[] {
       aa_estimate_method: estimate?.method ?? null,
       aa_estimate_anchors: estimate ? estimate.anchors.map(nameOf) : null,
       aa_estimate_via: estimate && estimate.via.length ? estimate.via.map(nameOf) : null,
-      aa_estimated_categories: estimate ? estimatedCategories(m.id) : null,
-      aa_estimated_figures: estimate ? estimatedFigures(m.id) : null,
-      webdev_carried_from: estimate ? webdevSource(m.id) : null,
+      aa_estimated_figures: Object.keys(figures.estimated).length ? figures.estimated : null,
+      figures_from_eci: figures.fromEci.length ? figures.fromEci : null,
+      webdev_carried_from: figures.estimated.lmarena_webdev != null && !figures.fromEci.includes("lmarena_webdev")
+        ? webdevSource(m.id) : null,
       aa_index_by_effort: indexByEffort(m.id),
       aa_index_effort: measured !== null ? (BENCH[m.id]?.effort ?? BENCH[m.id]?.aa_effort ?? null) : (estimate?.effort ?? null),
       token_multiplier_by_effort: resolveTokenMultipliers(m.id, TOKEN_DOC),

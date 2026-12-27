@@ -2,10 +2,10 @@
 import Link from "next/link";
 
 import {
-  DERIVATION_BANDS,
   DERIVED_CATEGORIES,
   ESTIMATE_CEILING,
   evidenceLabel,
+  GAP_RULES,
   RANK_DERIVATION,
   rankRuleText,
   SPEED_RULE,
@@ -18,8 +18,6 @@ import { RATING_SCALE } from "@/lib/glossary";
 const DERIVED = CATEGORY_ORDER.filter((c) => DERIVED_CATEGORIES.has(c));
 
 const EVIDENCE = DERIVED.map((c) => evidenceLabel(c)).join(", ");
-const GAP = DERIVED.filter((c) => !RANK_DERIVATION[c] && c !== "speed").join(", ");
-const BANDS = DERIVATION_BANDS.map((b) => `${b.letter} within ${b.max}`).join(", ");
 const RANKED = DERIVED.filter((c) => RANK_DERIVATION[c])
   .map((c) => `${c[0].toUpperCase() + c.slice(1)} uses rank (${rankRuleText(RANK_DERIVATION[c]!)})`)
   .join(". ");
@@ -53,12 +51,13 @@ export function RatingScale({ id, compact = false }: { id?: string; compact?: bo
         The <Link href="/" className="text-brand-accent hover:underline">model catalog</Link> rates
         {DERIVED.join(", ")} from S through D. Models can share a grade.
         {" "}These {DERIVED.length} grades use public benchmarks and first-party speed
-        measurements ({EVIDENCE}). For {GAP}, the distance to the leader sets the grade ({BANDS}
-        points, else D). {RANKED}. Speed uses output throughput ({SPEED_RULE}).
+        measurements ({EVIDENCE}). The distance to the leader sets three of them: {GAP_RULES}.
+        {" "}{RANKED}. Speed uses output throughput ({SPEED_RULE}).
         Filled letters have all required results. A solid outline means partial evidence, such as
         one test in a pair or a timing from a different host. A dashed outline means we have no
         direct results for this category. Both outlines mark letters that rely on estimates.
-        Estimates without supporting benchmarks are capped at {ESTIMATE_CEILING}.
+        We estimate a missing test from the model’s ECI, as what measured models at that ECI
+        typically score. Without an ECI the grade is capped at {ESTIMATE_CEILING}.
       </p>
       <p className="mt-2 text-brand-slate-600 dark:text-brand-slate-300">
         Expand a model to see image input support and context window size. The selector

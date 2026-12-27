@@ -74,11 +74,13 @@ export interface ModelRow {
   // The models whose launch tables placed an estimate, by display name, when
   // the model's own launch table is too thin; null for its own table.
   aa_estimate_via?: string[] | null;
-  // The derived categories whose letter roadmodel's launch-table estimate sets
-  // (S included), until Artificial Analysis measures the model.
-  aa_estimated_categories?: Category[] | null;
-  // Component figures from a launch-table estimate, keyed by benchmark column.
+  // The letter figures the model has no measured result for, as roadmodel
+  // estimates them, keyed by benchmark column (S included). Null when nothing
+  // places the model or nothing is missing.
   aa_estimated_figures?: Partial<Record<BenchKey, number>> | null;
+  // Those of them read from the model's ECI: what measured models at that ECI
+  // typically score (update/derive_ratings.py index_lines).
+  figures_from_eci?: BenchKey[] | null;
   // The earlier version whose LMArena WebDev rating the estimate carries.
   webdev_carried_from?: string | null;
   // The effort AA ran the headline figure at: the model's top measured effort
@@ -158,6 +160,8 @@ export interface FieldDef {
   label: string;
   // Even shorter form for a narrow, centered table header (defaults to label).
   short?: string;
+  // What the figure stands for, in a word or three under the header's label.
+  sub?: string;
   // Full name spelled out for the tooltip heading.
   fullName: string;
   // Plain-English definition: a sentence or two. The rest of what a column
@@ -277,9 +281,10 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
   },
   aa_index: {
     label: "ECI",
+    sub: "Overall",
     fullName: "Epoch Capabilities Index",
     definition:
-      "Epoch AI's continuous cross-benchmark capability score, linking evaluations onto one common scale (CC-BY 4.0). Use it to separate models that share a letter.",
+      "Epoch AI's capability score across many benchmarks, on one scale (CC-BY 4.0). It is the overall result: a model can lead here and trail on one task's letter.",
     url: "https://epoch.ai/benchmarks",
   },
   effort: {
@@ -291,6 +296,7 @@ export const FIELD_DEFS: Record<FieldKey, FieldDef> = {
   },
   value: {
     label: "Score",
+    sub: "For its price",
     fullName: "Score (cost-adjusted market percentile)",
     definition:
       "How far a model's ECI sits above or below today's market for its Adj. price, as a 0–100% percentile. 50% is right on today's market line.",
