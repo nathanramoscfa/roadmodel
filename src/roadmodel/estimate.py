@@ -143,7 +143,6 @@ _MULTIMODAL_BENCH_RE: Final = re.compile(
     re.IGNORECASE,
 )
 _VARIANT_SUFFIX_RE: Final = re.compile(r"-(?:max|plus|fast)$")
-_LETTER_POINTS: Final[dict[str, float]] = {"S": 4.0, "A": 3.0, "B": 2.0, "C": 1.0, "D": 0.0}
 _MULTIMODAL_POINTS: Final[dict[str, float]] = {
     "S": 90.0,
     "A": 78.0,
@@ -160,7 +159,6 @@ _CATEGORIES: Final = (
     "knowledge",
     "speed",
 )
-_DERIVED_CATEGORIES: Final = ("coding", "planning", "agentic", "knowledge")
 # Who makes a model, from its id (update/stale_claims.py maker_of's rules, which
 # a test holds this to). Order matters: gpt-oss is OpenAI's before "gpt" is.
 _MAKER_RULES: Final = (
@@ -805,15 +803,17 @@ def from_prior(
     model: Mapping[str, Any],
     bench: Mapping[str, Any],
     catalog_by_id: Mapping[str, Mapping[str, Any]],
+    released: str | None = None,
 ) -> Estimate | None:
-    """Calibrated fallback from curated letters + price, or price + release
-    date when only placeholder B letters exist."""
+    """Calibrated fallback from price and release date (``released``, the
+    launch table's, else the day the model joined the catalog). Never from the
+    model's letters: those are derived from this estimate
+    (update/derive_ratings.py estimated_letters), so reading them back would
+    let an estimate feed on itself. It gives the index alone; the letters read
+    each benchmark figure off the measured models at that index."""
     bp = _blended_price(model)
     if bp is None:
         return None
-    tiers = model.get("tiers") or {}
-    derived_tiers = {str(tiers.get(c, "B")) for c in _DERIVED_CATEGORIES}
-    curated = derived_tiers != {"B"} and not model.get("added_on")
 
     measured_models: list[tuple[str, Mapping[str, Any], float, float]] = []
     for cid, row in sorted(catalog_by_id.items()):
@@ -823,38 +823,6 @@ def from_prior(
             measured_models.append((cid, row, cbp, idx))
     if not measured_models:
         return None
-
-    if curated:
-        train = [
-            (
-                [math.log10(cbp)]
-                + [
-                    _LETTER_POINTS.get(str((row.get("tiers") or {}).get(c, "B")), 2.0)
-                    for c in _DERIVED_CATEGORIES
-                ],
-                idx,
-            )
-            for _, row, cbp, idx in measured_models
-        ]
-        point = [math.log10(bp)] + [
-            _LETTER_POINTS.get(str(tiers.get(c, "B")), 2.0) for c in _DERIVED_CATEGORIES
-        ]
-        pred = (
-            _ridge_predict(train, point, _PRIOR_RIDGE)
-            if len(train) >= 5
-            else statistics.fmean(y for _, y in train)
-        )
-        if pred is None:
-            return None
-        lo_idx = min(idx for _, _, _, idx in measured_models) - 20.0
-        hi_idx = max(idx for _, _, _, idx in measured_models) + 20.0
-        return Estimate(
-            index=round(min(hi_idx, max(max(5.0, lo_idx), pred)), 1),
-            band=PRIOR_BAND,
-            method=PRIOR_METHOD,
-            anchors=(),
-            rows=0,
-        )
 
     dates = [d for cid, _, _, _ in measured_models if (d := _release(bench, cid)) is not None]
     min_y = min((_years(d) for d in dates), default=0.0)
@@ -867,7 +835,7 @@ def from_prior(
         for cid, _, cbp, idx in measured_models
         if (d := _release(bench, cid)) is not None
     ]
-    raw_date = str(model.get("added_on") or "")
+    raw_date = str(released or model.get("added_on") or "")
     target_y = _years(raw_date) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_date) else max_y
     target_y = max(min_y, min(max_y + 0.25, target_y))
     if len(train_p) >= 5:
@@ -879,25 +847,12 @@ def from_prior(
     lo_idx = min(idx for _, _, _, idx in measured_models) - 20.0
     hi_idx = max(idx for _, _, _, idx in measured_models) + 20.0
     clamped_idx = round(min(hi_idx, max(max(5.0, lo_idx), pred)), 1)
-    figs: dict[str, float] = {}
-    for key in FIGURE_OPTIMISM:
-        f_train = [
-            ([idx, math.log10(cbp)], val / 100.0)
-            for cid, _, cbp, idx in measured_models
-            if (val := _value(bench, cid, key)) is not None
-        ]
-        if len(f_train) >= 5:
-            f_pred = _ridge_predict(f_train, [clamped_idx, math.log10(bp)], _PRIOR_RIDGE)
-            if f_pred is not None:
-                lo_f = -0.5 if key == "lmarena_agent" else 0.0
-                figs[key] = round(min(1.0, max(lo_f, f_pred)), 4)
     return Estimate(
         index=clamped_idx,
         band=PRIOR_BAND,
         method=PRIOR_METHOD,
         anchors=(),
         rows=0,
-        figures=figs,
     )
 
 
@@ -1030,7 +985,7 @@ def estimate_all(
 ) -> dict[str, Estimate]:
     """An estimate for every unmeasured model: launch tables (multi-anchor,
     cross-table, 1-anchor pairwise, chained second pass), then predecessor and
-    calibrated market/letter priors when ``catalog`` is provided."""
+    the price and release-date prior when ``catalog`` is provided."""
     named = set(tables)
     for entry in tables.values():
         for table in (entry.get("tables") or []) if isinstance(entry, Mapping) else []:
@@ -1087,7 +1042,10 @@ def estimate_all(
         if (est := from_predecessor(model_id, bench, out)) is not None:
             out[model_id] = est
             continue
-        if (est := from_prior(model_id, catalog_by_id[model_id], bench, catalog_by_id)) is not None:
+        entry = tables.get(model_id)
+        released = entry.get("release_date") if isinstance(entry, Mapping) else None
+        est = from_prior(model_id, catalog_by_id[model_id], bench, catalog_by_id, released)
+        if est is not None:
             out[model_id] = est
 
     for model_id, model in catalog_by_id.items():

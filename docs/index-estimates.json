@@ -1,12 +1,12 @@
 {
   "about": "roadmodel's estimate of each unmeasured catalog model's Epoch Capabilities Index (ECI), from its launch table, or from later launch tables that list it when its own is too thin (src/roadmodel/estimate.py). Shown \u2248 on /models until Epoch AI measures the model. Regenerate with update/build_index_estimates.py.",
-  "launch_tables_sha256": "8b96b6f987f9a19378ff8f7337be034da6c7ee99ec9e13d06e26b172ffa76186",
+  "launch_tables_sha256": "d38e1c68409e640ecebaf39aade086c719e5c5182751b3882ddfe121cd345f49",
   "models": {
     "composer-2.5": {
       "anchors": [],
       "band": 6.0,
       "effort": null,
-      "index": 158.6,
+      "index": 154.1,
       "letters": {
         "speed": "A"
       },
@@ -17,7 +17,7 @@
       "anchors": [],
       "band": 6.0,
       "effort": null,
-      "index": 144.7,
+      "index": 147.8,
       "method": "prior",
       "rows": 0
     }

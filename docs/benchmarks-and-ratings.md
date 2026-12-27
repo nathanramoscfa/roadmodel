@@ -28,23 +28,51 @@ rating** (High → S, Medium → A, Low → B) in the prompt's primary category,
 the highest-rated *available* model that clears the bar, breaking ties by the
 secondary category and finally by cost. Five ratings (coding, planning, agentic,
 knowledge, speed) are measured from open-licensed (CC-BY 4.0) Epoch AI and LMArena
-feeds plus first-party API throughput: planning as the model's gap to the category
-leader on the Epoch Capabilities Index (ECI), coding as its rank on LMArena WebDev and
-LMArena Agent averaged, agentic as its rank on LMArena Agent, knowledge as its rank on
-Epoch AI's first-party GPQA Diamond and SimpleQA Verified runs averaged, and speed as
-its first-party measured output tokens per second (S from 150, A from 100, B from 50,
-C from 25, else D). Planning reads ECI, Epoch AI's continuous cross-benchmark index,
-since no single benchmark tests planning alone. Until a model is measured, roadmodel
-letters it by the same rules on an estimate: its launch benchmarks placed on the same
-scale and, for speed, the measured speed of the version it follows. LMArena WebDev is an
-Elo rating that no launch benchmark maps to, so coding uses the rating of the version the
-model follows. That rating rose in all 11 version-to-version steps measured by December
-2026. A category with no estimate keeps the letter the daily catalog automation gave it,
-at most A. A model an outside host serves (gpt-oss on Groq) is lettered for that host's
-speed.
+feeds plus first-party API throughput:
+
+| Grade | What it measures | How it becomes a letter |
+|---|---|---|
+| **Coding** | LMArena WebDev and LMArena Agent, averaged | Gap to the leader in LMArena points |
+| **Planning** | Epoch Capabilities Index (ECI) | Gap to the highest ECI |
+| **Agentic** | LMArena Agent | Gap to the leader in LMArena points |
+| **Knowledge** | Epoch AI's GPQA Diamond and SimpleQA Verified runs, averaged by rank | Rank: of every 40 measured models, 8 S, 19 A, 6 B, 2 C, the rest D |
+| **Speed** | First-party output tokens per second | S from 150, A from 100, B from 50, C from 25, else D |
+
+| Gap to the leader | S | A | B | C | D |
+|---|:-:|:-:|:-:|:-:|:-:|
+| **Planning** (ECI points) | up to 5 | up to 15 | up to 25 | up to 35 | more |
+| **Coding, Agentic** (LMArena points) | up to 10 | up to 20 | up to 30 | up to 40 | more |
+
+An LMArena point is one point of LMArena Agent, or ten of LMArena WebDev's Elo rating:
+the two boards spread the models about equally that way. Planning reads ECI, Epoch AI's
+continuous cross-benchmark index, since no single benchmark tests planning alone.
+
+**Why can a model with a higher ECI have a lower letter?** ECI is one overall result
+across many benchmarks, the Score sets that result against the model's price, and each
+letter grades one task. A model can lead overall and trail on agentic work. The gap to
+the leader, rather than a fixed share of models per letter, keeps near-ties together:
+two models a point apart get different letters only when a band's edge falls between them.
+
+A model often lacks a result that one of its letters needs. roadmodel then estimates the
+missing figure and applies the same rule:
+
+1. A model with no ECI of its own takes the figure its launch benchmarks give, placed on
+   the same scale. LMArena WebDev is an Elo rating that no launch benchmark maps to, so
+   coding uses the rating of the version the model follows. That rating rose in all 11
+   version-to-version steps measured by December 2026. Speed likewise uses the measured
+   speed of the version the model follows.
+2. Any figure still missing is read from the model's ECI: what measured models at that
+   ECI typically score, by a Theil-Sen line, and never above the best measured result.
+   With known results hidden, this gave the exact letter in 46 of 67 cases and was at
+   most one letter off in 65.
+
+A measured figure always stands, and an estimate never moves another model's letter. A
+model with no ECI, measured or estimated, keeps the letter the daily catalog automation
+gave it, at most A. A model an outside host serves (gpt-oss on Groq) is lettered for that
+host's speed.
 
 LMArena picks the effort each model is tested at, and it is not always the highest.
-Ranked as they stand, a model tested at High would look weaker than it is beside one
+Compared as they stand, a model tested at High would look weaker than it is beside one
 tested at Max. So a score from a lower effort is first read at the model's highest
 measured one, by what one effort level is worth on that board: the median difference per
 level over the models it tested at two efforts. The **Benchmark scores** view keeps every
@@ -59,7 +87,8 @@ result for this category. Both outlined grades still rely on an estimate.
 Hover or focus the letter to see the available results, the missing inputs
 and how the catalog chose the letter.
 
-For example, GPQA Diamond alone cannot give a Knowledge rank. A model with
+For example, GPQA Diamond alone cannot give a measured Knowledge rank: the card shows
+that result and estimates SimpleQA Verified from the model's ECI. A model with
 only [Arena Text Factuality](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
 has related evidence and zero of the two required results. That test includes
 user preference and fact checks. Likewise, Arena Coding compares coding

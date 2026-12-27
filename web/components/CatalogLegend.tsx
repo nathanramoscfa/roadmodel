@@ -10,9 +10,9 @@
 import {
   CATEGORY_FIGURE,
   COMPOSITE_DERIVATION,
-  DERIVATION_BANDS,
   DERIVED_CATEGORIES,
   ESTIMATE_CEILING,
+  GAP_RULES,
   GRID_COLUMN_BY_KEY,
   NEW_RELEASE_DAYS,
   QUALITY_BAND_WIDTH,
@@ -49,11 +49,7 @@ const DERIVED_EVIDENCE: string = CATEGORY_ORDER.filter(
   )
   .join(", ");
 const DERIVED_NAMES: string = CATEGORY_ORDER.filter((c) => DERIVED_CATEGORIES.has(c)).join(", ");
-const BAND_RULE: string = DERIVATION_BANDS.map((b) => `${b.letter} within ${b.max}`).join(", ");
-// The categories lettered by gap, and those lettered by rank (with the rule).
-const GAP_NAMES: string = CATEGORY_ORDER.filter(
-  (c) => DERIVED_CATEGORIES.has(c) && !RANK_DERIVATION[c] && c !== "speed",
-).join(", ");
+// The categories lettered by rank, with the rule.
 const RANK_RULES: string = CATEGORY_ORDER.filter((c) => DERIVED_CATEGORIES.has(c) && RANK_DERIVATION[c])
   .map((c) => `${c} is the model's rank, holding the letter spread fixed (${rankRuleText(RANK_DERIVATION[c]!)})`)
   .join("; ");
@@ -141,19 +137,20 @@ export function CatalogLegend({ id }: { id?: string }) {
             A rating is a class several models can share. A filled letter{" "}
             <span className={BADGE + " " + RATING_COLORS.A}>A</span> is <em>measured</em>: the{" "}
             <strong>{DERIVED_NAMES}</strong> letters are derived from open-licensed (CC-BY 4.0)
-            benchmarks and first-party speed ({DERIVED_EVIDENCE}) and refresh with the data: {GAP_NAMES} as the
-            gap to the category leader &mdash; {BAND_RULE} points, else D; {RANK_RULES}; speed is
+            benchmarks and first-party speed ({DERIVED_EVIDENCE}) and refresh with the data: {GAP_RULES}; {RANK_RULES}; speed is
             the measured output speed ({SPEED_RULE}). A
             solid outline{" "}
             <span className={BADGE + " " + PARTIAL_BADGE + " " + RATING_OUTLINE_COLORS.A}>A</span>{" "}
             means <em>partially measured</em>. We have a component, a related test or a timing from
             another host. The letter still depends on an estimate. A dashed outline{" "}
             <span className={BADGE + " " + ESTIMATED_BADGE + " " + RATING_OUTLINE_COLORS.A}>A</span>{" "}
-            is <em>estimated</em> from launch results or earlier versions. Where these give
-            no result the estimate stops at {ESTIMATE_CEILING}. Hover a cell to see the evidence. A <strong>New</strong>{" "}
+            is <em>estimated</em>: from the model&rsquo;s launch results or earlier version, or from its
+            ECI, as what measured models at that ECI typically score. With no ECI at all the
+            estimate stops at {ESTIMATE_CEILING}. Hover a cell to see the evidence. A <strong>New</strong>{" "}
             tag marks a model released in the last {NEW_RELEASE_DAYS} days (or, before open
             benchmarks list it, added to this catalog in that time) and clears on its own.
-            The <strong>ECI</strong> column is Epoch AI&rsquo;s cross-benchmark capability index; hover it for the
+            The <strong>ECI</strong> column is Epoch AI&rsquo;s cross-benchmark capability index, an overall
+            result, so a model can lead on ECI and trail in one task&rsquo;s letter; hover it for the
             upstream model name and that model&rsquo;s own benchmarks,
             ranked in this catalog, with a check that they bear the index out;{" "}
             <strong>Effort</strong> shows the headline reasoning setting (hover for scores and

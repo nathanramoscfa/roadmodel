@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **A model's letters follow its results more closely.** Coding and Agentic
+  letters ranked the models and gave each letter a fixed share of them, so
+  scores that were all but equal could land two letters apart: GLM-5.3 at 0.20
+  points on LMArena Agent was B while Kimi K3 at -0.01 was D. Both now letter
+  the gap to the leader, as Planning does, in LMArena points: S within 10, A
+  within 20, B within 30, C within 40, else D. One point is a point of LMArena
+  Agent or ten of LMArena WebDev's rating. Knowledge still ranks, and Speed
+  still reads tokens per second.
+- **A missing test no longer leaves an old letter behind.** A model Epoch AI
+  had measured kept whatever letter it held in a category it lacked results
+  for, so Gemini 3.5 Flash-Lite showed B in Coding above Gemini 3.8 Flash's
+  measured C at a higher Epoch Capabilities Index (ECI). The missing figure is
+  now estimated from the model's own ECI, as what measured models at that ECI
+  typically score, and lettered by the same rule. It is still marked as an
+  estimate, and the letter's card shows the arithmetic.
+- **An estimated ECI no longer reads the letters it sets.** The estimate for a
+  model with no launch benchmarks used the model's letters, which are now
+  derived from that estimate. It uses price and release date alone.
+- **The /models headers say what each figure stands for:** ECI is "Overall",
+  the Score is "For its price", and four of the letters are "By task".
 - **Antigravity's models are current.** The catalog said it serves Claude
   Sonnet 4.6, Claude Opus 4.6 and gpt-oss-120b. It now lists what
   `agy models` and Google's models page show: Claude Opus 5.5, Claude

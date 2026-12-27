@@ -13,7 +13,7 @@
         "agentic": "S"
       },
       "high": {
-        "coding": "A",
+        "coding": "S",
         "planning": "S",
         "agentic": "S"
       },
@@ -24,24 +24,24 @@
     },
     "claude-haiku-5-5": {
       "low": {
-        "coding": "D",
+        "coding": "C",
         "planning": "B",
-        "agentic": "D"
+        "agentic": "C"
       },
       "medium": {
-        "coding": "D",
+        "coding": "C",
         "planning": "B",
-        "agentic": "D"
+        "agentic": "C"
       },
       "high": {
-        "coding": "B",
+        "coding": "C",
         "planning": "B",
-        "agentic": "B"
+        "agentic": "C"
       },
       "xhigh": {
-        "coding": "A",
+        "coding": "B",
         "planning": "B",
-        "agentic": "A",
+        "agentic": "C",
         "knowledge": "D"
       }
     },
@@ -58,22 +58,22 @@
         "agentic": "A"
       },
       "xhigh": {
-        "coding": "S",
+        "coding": "A",
         "planning": "A",
-        "agentic": "S",
+        "agentic": "A",
         "knowledge": "A"
       }
     },
     "claude-opus-5-6": {
       "low": {
-        "coding": "S",
+        "coding": "A",
         "planning": "S",
         "agentic": "A"
       },
       "medium": {
         "coding": "S",
         "planning": "S",
-        "agentic": "S"
+        "agentic": "A"
       },
       "high": {
         "coding": "S",
@@ -83,7 +83,8 @@
       "xhigh": {
         "coding": "S",
         "planning": "S",
-        "agentic": "S"
+        "agentic": "S",
+        "knowledge": "S"
       }
     },
     "claude-sonnet-5-5": {
@@ -96,7 +97,7 @@
       "high": {
         "coding": "A",
         "planning": "A",
-        "agentic": "A"
+        "agentic": "B"
       },
       "xhigh": {
         "coding": "A",
@@ -107,34 +108,38 @@
     },
     "claude-sonnet-5-6": {
       "low": {
+        "coding": "A",
         "planning": "A",
         "agentic": "A"
       },
       "medium": {
+        "coding": "A",
         "planning": "A",
         "agentic": "A"
       },
       "high": {
+        "coding": "A",
         "planning": "A",
         "agentic": "A"
       },
       "xhigh": {
-        "planning": "A"
+        "planning": "A",
+        "knowledge": "A"
       }
     },
     "deepseek-flash": {
       "low": {
         "planning": "B",
-        "agentic": "D"
+        "agentic": "C"
       },
       "medium": {
         "planning": "B",
-        "agentic": "D"
+        "agentic": "C"
       },
       "high": {
         "coding": "B",
         "planning": "B",
-        "agentic": "D"
+        "agentic": "C"
       },
       "xhigh": {
         "planning": "B",
@@ -143,10 +148,14 @@
     },
     "gemini-3.5-flash-lite": {
       "low": {
-        "planning": "C"
+        "planning": "C",
+        "agentic": "D",
+        "knowledge": "D"
       },
       "medium": {
-        "planning": "C"
+        "planning": "C",
+        "agentic": "D",
+        "knowledge": "D"
       }
     },
     "gemini-3.8-flash": {
@@ -208,7 +217,7 @@
         "agentic": "D"
       },
       "high": {
-        "coding": "D",
+        "coding": "C",
         "planning": "B",
         "agentic": "D"
       },
@@ -220,19 +229,22 @@
     "glm-5.3-flash": {
       "low": {
         "planning": "C",
-        "agentic": "D"
+        "agentic": "D",
+        "knowledge": "D"
       },
       "medium": {
         "planning": "B",
         "agentic": "D"
       },
       "high": {
-        "coding": "D",
+        "coding": "C",
         "planning": "B",
-        "agentic": "D"
+        "agentic": "D",
+        "knowledge": "D"
       },
       "xhigh": {
-        "planning": "B"
+        "planning": "B",
+        "knowledge": "C"
       }
     },
     "gpt-6-luna": {
@@ -242,54 +254,54 @@
       },
       "medium": {
         "planning": "B",
-        "agentic": "D"
+        "agentic": "C"
       },
       "high": {
-        "coding": "D",
+        "coding": "C",
         "planning": "B",
-        "agentic": "D"
+        "agentic": "C"
       },
       "xhigh": {
-        "coding": "D",
+        "coding": "C",
         "planning": "B",
-        "agentic": "D",
+        "agentic": "C",
         "knowledge": "C"
       }
     },
     "gpt-6.1-terra": {
       "low": {
         "planning": "A",
-        "agentic": "A"
+        "agentic": "C"
       },
       "medium": {
         "planning": "A",
-        "agentic": "A"
+        "agentic": "B"
       },
       "high": {
-        "coding": "A",
+        "coding": "B",
         "planning": "A",
-        "agentic": "A"
+        "agentic": "B"
       },
       "xhigh": {
-        "coding": "A",
+        "coding": "B",
         "planning": "A",
-        "agentic": "A",
+        "agentic": "B",
         "knowledge": "A"
       }
     },
     "gpt-6.2-astra": {
       "low": {
         "planning": "A",
-        "agentic": "A"
+        "agentic": "B"
       },
       "medium": {
         "planning": "A",
-        "agentic": "A"
+        "agentic": "B"
       },
       "high": {
-        "coding": "A",
+        "coding": "B",
         "planning": "A",
-        "agentic": "A"
+        "agentic": "B"
       },
       "xhigh": {
         "planning": "S",
@@ -299,16 +311,16 @@
     "gpt-6.2-sol": {
       "low": {
         "planning": "A",
-        "agentic": "A"
+        "agentic": "C"
       },
       "medium": {
         "planning": "A",
-        "agentic": "A"
+        "agentic": "B"
       },
       "high": {
-        "coding": "A",
+        "coding": "B",
         "planning": "A",
-        "agentic": "A"
+        "agentic": "B"
       },
       "xhigh": {
         "planning": "A",
@@ -327,7 +339,7 @@
       "high": {
         "coding": "S",
         "planning": "S",
-        "agentic": "S"
+        "agentic": "A"
       },
       "xhigh": {
         "coding": "S",
@@ -338,18 +350,30 @@
     },
     "gpt-oss-120b": {
       "low": {
-        "planning": "D"
+        "coding": "D",
+        "planning": "D",
+        "agentic": "D",
+        "knowledge": "D"
       },
       "medium": {
-        "planning": "D"
+        "coding": "D",
+        "planning": "D",
+        "agentic": "D",
+        "knowledge": "D"
       }
     },
     "gpt-oss-20b": {
       "low": {
-        "planning": "D"
+        "coding": "D",
+        "planning": "D",
+        "agentic": "D",
+        "knowledge": "D"
       },
       "medium": {
-        "planning": "D"
+        "coding": "D",
+        "planning": "D",
+        "agentic": "D",
+        "knowledge": "D"
       }
     },
     "grok-4.7": {
@@ -393,37 +417,45 @@
     "muse-spark-1.3": {
       "low": {
         "planning": "B",
-        "agentic": "D"
+        "agentic": "D",
+        "knowledge": "C"
       },
       "medium": {
         "planning": "B",
-        "agentic": "D"
+        "agentic": "D",
+        "knowledge": "C"
       },
       "high": {
-        "coding": "D",
+        "coding": "C",
         "planning": "B",
-        "agentic": "D"
+        "agentic": "D",
+        "knowledge": "B"
       },
       "xhigh": {
-        "planning": "B"
+        "planning": "B",
+        "knowledge": "B"
       }
     },
     "muse-wonder": {
       "low": {
         "planning": "B",
-        "agentic": "D"
+        "agentic": "D",
+        "knowledge": "B"
       },
       "medium": {
         "planning": "B",
-        "agentic": "D"
+        "agentic": "C",
+        "knowledge": "B"
       },
       "high": {
-        "coding": "D",
+        "coding": "C",
         "planning": "B",
-        "agentic": "D"
+        "agentic": "C",
+        "knowledge": "B"
       },
       "xhigh": {
-        "planning": "A"
+        "planning": "A",
+        "knowledge": "B"
       }
     }
   }

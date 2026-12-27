@@ -6,7 +6,7 @@ crons move the data. The rule: anything that CHANGES with the data — the
 Artificial Analysis snapshot date, how many models are measured, how many
 evaluations the index spans, the index version, the derivation bands, the
 evidence benchmark per category — is rendered from the data at request time
-(``SortHeader``'s ``live`` prop, the legend's ``DERIVATION_BANDS`` /
+(``SortHeader``'s ``live`` prop, the legend's ``GAP_RULES`` /
 ``CATEGORY_FIGURE`` constants, the table footer), never typed into a string.
 
 These tests fail when a stale-prone literal is typed into a definition, and
@@ -65,7 +65,7 @@ def test_definitions_carry_no_stale_prone_literals(source: Path) -> None:
             offenders.append(f"{source.relative_to(REPO_ROOT)}:{line}: {hit.group(0)!r}")
     assert not offenders, (
         "A /models definition hardcodes a value that the daily refresh changes. "
-        "Render it from the data instead (SortHeader `live`, DERIVATION_BANDS, "
+        "Render it from the data instead (SortHeader `live`, GAP_RULES, "
         "CATEGORY_FIGURE, the table footer):\n  " + "\n  ".join(offenders)
     )
 
@@ -82,9 +82,10 @@ def test_headers_render_their_live_statistics() -> None:
 
 def test_legend_derives_the_bands_and_evidence_names() -> None:
     legend = (WEB / "components" / "CatalogLegend.tsx").read_text(encoding="utf-8")
-    assert "DERIVATION_BANDS.map" in legend, "band rule must come from the constant"
+    grid = (WEB / "lib" / "benchmark-grid.ts").read_text(encoding="utf-8")
+    assert "gapRuleText(GAP_DERIVATION" in grid, "band rule must come from the constant"
     assert "CATEGORY_FIGURE" in legend, "evidence benchmark names must come from the mapping"
-    assert "{BAND_RULE}" in legend and "{DERIVED_EVIDENCE}" in legend
+    assert "{GAP_RULES}" in legend and "{DERIVED_EVIDENCE}" in legend
     # The pre-#649 hardcoded forms must not come back.
     assert "S within 5 points" not in legend
     assert "Terminal-Bench 2.1" not in legend

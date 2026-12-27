@@ -275,7 +275,7 @@ def test_the_prompt_documents_the_formats_the_guard_reads() -> None:
     for fragment in (updated, grounded, "(leader <figure>)", "update/rating_guard.py"):
         assert fragment in prompt, fragment
     # The derived-letter description names the rule agentic follows.
-    assert "rank on LMArena Agent" in prompt
+    assert "on LMArena Agent, in LMArena points" in prompt
     # Lines in those formats parse.
     decls = rg.parse_declarations(
         "tier rating updated: m tier-planning B→A — LMArena shows 1402\n"

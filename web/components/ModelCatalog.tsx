@@ -180,6 +180,11 @@ const BADGE_CLASS =
 const STICKY_CELL =
   "sticky left-0 z-10 bg-white group-hover/row:bg-brand-slate-50 dark:bg-brand-slate-900 dark:group-hover/row:bg-brand-slate-800";
 const STICKY_HEAD = "sticky left-0 z-10 bg-brand-slate-50 dark:bg-brand-slate-800";
+// What a column stands for, in small type by its label, where the ratings view
+// sets ECI and the Score beside the letters.
+const SUB_LABEL = "text-[10px] font-normal normal-case leading-tight tracking-normal";
+// The letters that grade one kind of task; Speed grades the model's pace.
+const TASK_CATEGORIES: readonly Category[] = CATEGORY_ORDER.filter((cat) => cat !== "speed");
 
 // The header row that opens a group (a cost tier, a quality band).
 const GROUP_HEADER_CELL =
@@ -664,7 +669,7 @@ export function ModelCatalog({
             }
           >
             <tr>
-              <th className="w-8 px-1 py-2" aria-hidden />
+              <th className="w-8 px-1 py-2" aria-hidden rowSpan={stacked ? 2 : undefined} />
               <SortHeader
                 stacked={stacked}
                 field="name"
@@ -775,17 +780,21 @@ export function ModelCatalog({
                   align="right"
                 />
               )}
-              {view === "ratings"
-                ? CATEGORY_ORDER.map((cat) => (
-                    <CategoryHeader
-                      key={cat}
-                      cat={cat}
-                      sortKey={sortKey}
-                      dir={sortDir}
-                      onSort={toggleSort}
-                    />
-                  ))
-                : GRID_BODY_COLUMNS.map((col) => (
+              {view === "ratings" ? (
+                <>
+                  {/* The four letters that grade one task each, under the
+                      label that sets them apart from ECI, the overall figure. */}
+                  <th
+                    colSpan={TASK_CATEGORIES.length}
+                    scope="colgroup"
+                    data-testid="task-letters-heading"
+                    className={"px-1 pt-2 text-center align-bottom " + SUB_LABEL}
+                  >
+                    By task
+                  </th>
+                  <CategoryHeader cat="speed" sortKey={sortKey} dir={sortDir} onSort={toggleSort} rowSpan={2} />
+                </>
+              ) : GRID_BODY_COLUMNS.map((col) => (
                     <BenchHeader
                       key={col.key}
                       col={col}
@@ -795,6 +804,19 @@ export function ModelCatalog({
                     />
                   ))}
             </tr>
+            {view === "ratings" && (
+              <tr>
+                {TASK_CATEGORIES.map((cat) => (
+                  <CategoryHeader
+                    key={cat}
+                    cat={cat}
+                    sortKey={sortKey}
+                    dir={sortDir}
+                    onSort={toggleSort}
+                  />
+                ))}
+              </tr>
+            )}
           </thead>
           <tbody className="divide-y divide-brand-slate-100 dark:divide-brand-slate-800">
             {rows.length === 0 ? (
@@ -985,7 +1007,7 @@ export function ModelCatalog({
                           </span>
                         ) : (
                           <HoverCard
-                            label={`${m.name}: ECI ${m.aa_index_source === "inherited" ? `about ${m.aa_index}, ${m.aa_inherited_from}'s until Epoch AI measures it` : m.aa_index_source === "estimated" ? (m.aa_estimate_method === "prior" ? `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's day-one estimate from measured catalog peers at its price and role until Epoch AI measures it` : m.aa_estimate_method === "predecessor" ? `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's estimate from ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured ECI until Epoch AI measures it` : `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's estimate from ${m.aa_estimate_via ? `the launch benchmarks of ${m.aa_estimate_via.join(", ")}` : "its launch benchmarks"} until Epoch AI measures it`) : m.aa_index}${m.aa_index_effort ? ` at ${effortWord(m.aa_index_effort)}` : ""}${m.value_frontier ? ", on the cost/quality frontier" : ""}. Show where it stands across every cost tier`}
+                            label={`${m.name}: ECI ${m.aa_index_source === "inherited" ? `about ${m.aa_index}, ${m.aa_inherited_from}'s until Epoch AI measures it` : m.aa_index_source === "estimated" ? (m.aa_estimate_method === "prior" ? `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's day-one estimate from measured catalog peers at its price and release date until Epoch AI measures it` : m.aa_estimate_method === "predecessor" ? `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's estimate from ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured ECI until Epoch AI measures it` : `about ${m.aa_index} (±${m.aa_index_band}), roadmodel's estimate from ${m.aa_estimate_via ? `the launch benchmarks of ${m.aa_estimate_via.join(", ")}` : "its launch benchmarks"} until Epoch AI measures it`) : m.aa_index}${m.aa_index_effort ? ` at ${effortWord(m.aa_index_effort)}` : ""}${m.value_frontier ? ", on the cost/quality frontier" : ""}. Show where it stands across every cost tier`}
                             card={
                               <IndexCard
                                 model={m}
@@ -1020,7 +1042,7 @@ export function ModelCatalog({
                                 data-source="estimated"
                                 title={
                                   m.aa_estimate_method === "prior"
-                                    ? `Estimated by roadmodel from measured catalog peers at ${m.name}'s price and role (±${m.aa_index_band}), until Epoch AI measures it`
+                                    ? `Estimated by roadmodel from measured catalog peers at ${m.name}'s price and release date (±${m.aa_index_band}), until Epoch AI measures it`
                                     : m.aa_estimate_method === "predecessor"
                                       ? `Estimated by roadmodel from ${m.aa_estimate_anchors?.[0] ?? m.aa_inherited_from}'s measured ECI (±${m.aa_index_band}), until Epoch AI measures ${m.name}`
                                       : m.aa_estimate_via
@@ -1586,6 +1608,7 @@ function SortHeader({
   const active = sortKey === field;
   return (
     <th
+      rowSpan={stacked ? 2 : undefined}
       className={
         (wrap ? "py-2 font-semibold leading-tight " : "whitespace-nowrap py-2 font-semibold ") +
         (stacked ? "px-1 " : "px-2 ") +
@@ -1610,6 +1633,7 @@ function SortHeader({
           {def.label}
           <SortArrow active={active} dir={dir} />
         </button>
+        {stacked && def.sub && <span className={SUB_LABEL}>{def.sub}</span>}
         <FieldInfo info={fieldInfo(field, live)} />
       </span>
     </th>
@@ -1621,16 +1645,19 @@ function CategoryHeader({
   sortKey,
   dir,
   onSort,
+  rowSpan,
 }: {
   cat: Category;
   sortKey: SortKey;
   dir: SortDir;
   onSort: (k: SortKey) => void;
+  rowSpan?: number;
 }) {
   const def = CATEGORY_DEFS[cat];
   const active = sortKey === cat;
   return (
     <th
+      rowSpan={rowSpan}
       className="w-[3.25rem] px-1 py-2 text-center align-bottom font-semibold"
       aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}
     >

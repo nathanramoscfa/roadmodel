@@ -16,10 +16,14 @@ import { scoresFor } from "../lib/benchmark-scores";
 import {
   bandFor,
   benchSortValue,
+  CATEGORY_FIGURE,
   blendedPrice,
   fitScoreModel,
   formatBench,
   formatScore,
+  GAP_DERIVATION,
+  gapBreakdown,
+  gapLetter,
   GRID_COLUMN_BY_KEY,
   GRID_COLUMNS,
   hasOpenBenchmark,
@@ -39,7 +43,8 @@ import {
   type BenchRow,
 } from "../lib/benchmark-grid";
 import { CATEGORY_ORDER, modelProvider, type Category } from "../lib/catalog-fields";
-import { estimateFor, estimatedCategories, getModelRows, inheritedSource, pastLeaveDate } from "../lib/catalog-models";
+import { estimateFor, getModelRows, inheritedSource, pastLeaveDate } from "../lib/catalog-models";
+import { gradeEvidence } from "../lib/grade-evidence";
 import { gradedFigures } from "../lib/grade-inputs";
 import {
   effortWord,
@@ -85,6 +90,14 @@ const MODEL_COUNT = catalog.models.length;
 // The first ten cells end with Score and Effort. Resolve letters by category
 // so dropping a grade does not send an evidence check to a different column.
 const gradeColumn = (category: Category) => 10 + CATEGORY_ORDER.indexOf(category);
+
+// The rows the page renders, and whether a letter on `keys` stands on a figure
+// estimated from launch results or an earlier version, not from the model's ECI.
+const ROWS_BY_ID = new Map(getModelRows().map((m) => [m.id, m]));
+function launchEstimated(id: string, keys: readonly BenchKey[]): boolean {
+  const m = ROWS_BY_ID.get(id)!;
+  return keys.some((k) => m.aa_estimated_figures?.[k] != null && !m.figures_from_eci?.includes(k));
+}
 
 // A superseded model leaves on its retires_on day (update/build_catalog.py
 // dates it from RETIRE_AFTER_DAYS). The page hides it from then on even while a
@@ -831,11 +844,8 @@ test("five grade columns show the measured and estimated letters", async ({ page
       const ev = benchmarks.models[id]?.evaluations;
       const partial = ev?.gpqa_diamond != null || ev?.simpleqa_verified != null || ev?.lmarena_factuality != null;
       await expect(cell).toHaveAttribute("data-basis", partial ? "partial" : "estimated");
-      if (estimatedCategories(model.id).includes("knowledge")) {
-        sampleLaunchKnowledge ??= id;
-      } else {
-        sampleCappedKnowledge ??= id;
-      }
+      if (launchEstimated(id, COMPOSITE_DERIVATION.knowledge!.parts)) sampleLaunchKnowledge ??= id;
+      else if (gradeEvidence(ROWS_BY_ID.get(id)!, "knowledge", [...ROWS_BY_ID.values()]).kind === "missing") sampleCappedKnowledge ??= id;
       estimatedSeen += 1;
     }
     const planning = r.locator("td").nth(CODING_TD + 1).getByTestId("rating-cell");
@@ -892,15 +902,15 @@ test("five grade columns show the measured and estimated letters", async ({ page
   }
 });
 
-test("agentic letters are each model's rank on LMArena Agent, with the letter spread held fixed", async ({ page }) => {
+test("agentic letters are each model's gap to the leader on LMArena Agent", async ({ page }) => {
   await page.goto("/models");
   // Column order: chevron, model, provider, juris, input, output, Adj. price,
   // AA index, value, effort, then coding, planning, agentic, …
   const AGENTIC_TD = 12;
-  const shares = RANK_DERIVATION.agentic!;
+  const bands = GAP_DERIVATION.agentic!;
   // Each score read at its model's headline effort, as the letters are.
   const agent = (id: string) => gradedValue({ id, bench: benchRowOf(id) }, "lmarena_agent");
-  const ag = RAW_MODELS.map((m) => agent(m.id)).filter((v): v is number => v !== null);
+  const best = Math.max(...RAW_MODELS.map((m) => agent(m.id)).filter((v): v is number => v !== null));
   const rows = page.getByTestId("model-row");
   const n = await rows.count();
   const seen: Record<string, number> = {};
@@ -915,7 +925,7 @@ test("agentic letters are each model's rank on LMArena Agent, with the letter sp
       await expect(cell).toHaveAttribute("data-basis", "estimated");
       continue;
     }
-    const letter = rankLetter(v, ag, shares);
+    const letter = gapLetter(100 * (best - v), bands);
     seen[letter] = (seen[letter] ?? 0) + 1;
     sampleAgenticId ??= id;
     await expect(cell).toHaveAttribute("data-basis", "measured");
@@ -930,7 +940,7 @@ test("agentic letters are each model's rank on LMArena Agent, with the letter sp
       .hover();
     const card = page.getByTestId("rating-card");
     await expect(card).toContainText("LMArena Agent");
-    await expect(card.getByTestId("rating-scale")).toContainText("S<22.5%");
+    await expect(card.getByTestId("rating-scale")).toContainText("S≤10");
   }
   // Every measured model is lettered, and the leader is S.
   expect(Object.values(seen).reduce((a, b) => a + b, 0)).toBe(
@@ -940,7 +950,7 @@ test("agentic letters are each model's rank on LMArena Agent, with the letter sp
   test.info().annotations.push({ type: "agentic spread", description: JSON.stringify(seen) });
 });
 
-test("coding letters are each model's rank on LMArena WebDev and Agent, and only a launch-table estimate reaches S in a measured category", async ({ page }) => {
+test("coding letters are each model's gap to the leader on LMArena WebDev and Agent, and a letter nothing places stops at A", async ({ page }) => {
   await page.goto("/models");
   // Column order: chevron, model, provider, juris, input, output, Adj. price,
   // AA index, value, effort, then coding, planning, agentic, knowledge, …
@@ -948,13 +958,12 @@ test("coding letters are each model's rank on LMArena WebDev and Agent, and only
     coding: gradeColumn("coding"), planning: gradeColumn("planning"),
     agentic: gradeColumn("agentic"), knowledge: gradeColumn("knowledge"),
   };
-  const composite = COMPOSITE_DERIVATION.coding!;
-  const scores = compositeScores(
-    RAW_MODELS.map((m) => ({ id: m.id, bench: benchRowOf(m.id) })),
-    composite.parts,
-  );
-  const sorted = [...scores.values()].sort((a, b) => a - b);
-  const shares = RANK_DERIVATION.coding!;
+  const scores = new Map(RAW_MODELS.flatMap((m) => {
+    const score = gapBreakdown({ id: m.id, bench: benchRowOf(m.id) }, "coding")?.score;
+    return score === undefined ? [] : [[m.id, score] as const];
+  }));
+  const best = Math.max(...scores.values());
+  const market = [...ROWS_BY_ID.values()];
   const rows = page.getByTestId("model-row");
   const n = await rows.count();
   let measured = 0;
@@ -971,17 +980,17 @@ test("coding letters are each model's rank on LMArena WebDev and Agent, and only
       measured += 1;
       sampleCodingId ??= id;
       await expect(coding).toHaveAttribute("data-basis", "measured");
-      await expect(coding).toHaveText(rankLetter(v, sorted, shares));
+      await expect(coding).toHaveText(gapLetter(best - v, GAP_DERIVATION.coding!));
     }
-    // In a derived category an estimate stops at A, except where roadmodel's
-    // launch-table estimate places the category's benchmark: that letter can be S.
-    const launchEstimated = new Set<string>(estimatedCategories(id));
-    for (const [cat, td] of Object.entries(TD)) {
+    // In a derived category a letter with neither a measurement nor an estimate
+    // behind it stops at A; an estimated one can be S.
+    for (const [cat, td] of Object.entries(TD) as [keyof typeof TD, number][]) {
       const cell = r.locator("td").nth(td).getByTestId("rating-cell");
       await expect(cell).not.toHaveAttribute("title");
       if ((await cell.getAttribute("data-basis")) === "measured") continue;
-      if (launchEstimated.has(cat)) {
-        sampleLaunchCell ??= { id, td };
+      const row = ROWS_BY_ID.get(id)!;
+      if (gradeEvidence(row, cat, market).kind !== "missing") {
+        if (launchEstimated(id, COMPOSITE_DERIVATION[cat]?.parts ?? [CATEGORY_FIGURE[cat]!])) sampleLaunchCell ??= { id, td };
       } else {
         await expect(cell).not.toHaveText("S");
         sampleCappedCell ??= { id, td };
@@ -1000,7 +1009,7 @@ test("coding letters are each model's rank on LMArena WebDev and Agent, and only
     await rowOf(sampleCodingId).locator("td").nth(TD.coding).getByTestId("rating-trigger").hover();
     const card = page.getByTestId("rating-card");
     await expect(card).toContainText("LMArena WebDev + Agent");
-    await expect(card.getByTestId("rating-scale")).toContainText("S<20%");
+    await expect(card.getByTestId("rating-scale")).toContainText("S≤10");
     await expect(card.getByTestId("rating-component")).toHaveCount(2);
     await clearCodingCard();
   }
@@ -1010,7 +1019,7 @@ test("coding letters are each model's rank on LMArena WebDev and Agent, and only
     // once every model with a launch table is measured, only the others remain.
     const how = getModelRows().find((m) => m.id === sampleLaunchCell!.id)?.aa_estimate_method;
     await expect(page.getByTestId("rating-card")).toContainText(
-      how === "prior" ? "measured peers at a similar price and role"
+      how === "prior" ? "measured peers at a similar price and release date"
         : how === "predecessor" ? "the earlier model in this series"
         : "launch benchmarks",
     );
@@ -2103,8 +2112,15 @@ test("a header (i) card draws the marks the column uses", async ({ page }) => {
   await page.mouse.move(2, 2);
   await expect(card).toHaveCount(0);
 
-  // Agentic is lettered by rank: one row a letter, S to D.
+  // Knowledge is lettered by rank: one row a letter, S to D.
+  await page.getByRole("link", { name: "Knowledge definition" }).hover();
+  const ranked = card.getByTestId("info-section").filter({ hasText: "Letter by rank" });
+  await expect(ranked.locator("dt")).toHaveText(["S", "A", "B", "C", "D"]);
+  await page.mouse.move(2, 2);
+  await expect(card).toHaveCount(0);
+
+  // Agentic is lettered by gap, and its last row says what a point is.
   await page.getByRole("link", { name: "Agentic definition" }).hover();
-  const rule = card.getByTestId("info-section").filter({ hasText: "Letter by rank" });
-  await expect(rule.locator("dt")).toHaveText(["S", "A", "B", "C", "D"]);
+  const gap = card.getByTestId("info-section").filter({ hasText: "Letter by gap" });
+  await expect(gap.locator("dt")).toHaveText(["S", "A", "B", "C", "D", "Point"]);
 });

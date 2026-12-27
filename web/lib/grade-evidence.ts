@@ -2,8 +2,8 @@
 // Inject only this model's estimate or alternate effort. Every peer retains
 // its measured headline figures, including peers outside the viewer's stack.
 import {
-  CATEGORY_FIGURE, COMPOSITE_DERIVATION, DERIVATION_BANDS, RANK_DERIVATION,
-  SPEED_BANDS, compositeBreakdown, gradedValue, rankBreakdown, type BenchKey, type RatingRow,
+  CATEGORY_FIGURE, COMPOSITE_DERIVATION, GAP_DERIVATION, RANK_DERIVATION, SPEED_BANDS,
+  compositeBreakdown, gapBreakdown, gapLetter, gradedValue, rankBreakdown, type BenchKey, type RatingRow,
 } from "./benchmark-grid";
 import type { Category, ModelRow, RatingBasis } from "./catalog-fields";
 
@@ -38,9 +38,11 @@ export function gradeEvidence(m: ModelRow, cat: Category, market: readonly Ratin
   const keys = composite?.parts ?? (key ? [key] : []);
   const values: Partial<Record<BenchKey, number>> = {};
   for (const k of keys) {
+    // What the model was measured at stands, and an estimate fills the rest. A
+    // host's timing is another endpoint's, so it stands for nothing here.
     const value = level ? m.grade_inputs?.[level]?.[k]?.value
-      : basis === "measured" ? gradedValue(m, k)
-      : m.aa_estimated_categories?.includes(cat) ? m.aa_estimated_figures?.[k] : null;
+      : cat === "speed" && basis !== "measured" ? null
+      : gradedValue(m, k) ?? m.aa_estimated_figures?.[k];
     if (value != null) values[k] = value;
   }
   if (keys.some((k) => values[k] == null) || !keys.length) {
@@ -54,23 +56,23 @@ export function gradeEvidence(m: ModelRow, cat: Category, market: readonly Ratin
     const next = index < 0 ? SPEED_BANDS.at(-1) : SPEED_BANDS[index - 1];
     return { kind: "speed", speed, letter: band?.letter ?? "D", min: band?.least, next } as const;
   }
-  if (cat === "planning") {
-    const score = values.eci!;
-    const scores = field.flatMap((r) => r.bench?.values.eci ?? []);
-    const top = Math.max(...scores);
+  const bands = GAP_DERIVATION[cat];
+  if (bands) {
+    const { score, components } = gapBreakdown({ id: m.id, bench: { values } }, cat)!;
+    const scores = field.flatMap((r) => gapBreakdown(r, cat)?.score ?? []);
+    const top = Math.max(score, ...scores);
     const gap = top - score;
-    const letter = DERIVATION_BANDS.find((b) => gap <= b.max)?.letter ?? "D";
-    return { kind: "gap", score, top, gap, letter, count: scores.length } as const;
+    return {
+      kind: "gap", score, top, gap, bands, components, letter: gapLetter(gap, bands), count: scores.length,
+    } as const;
   }
   // A component rank is counted from the bottom. The final rank is from
   // the top, with a different denominator and ties kept together.
-  const compositeRows = composite ? compositeBreakdown(field, composite.parts) : null;
-  const result = compositeRows?.find((r) => r.id === m.id);
-  const score = result?.score ?? values[key!]!;
-  const scores = compositeRows?.map((r) => r.score) ?? field.flatMap((r) => gradedValue(r, key!) ?? []);
+  const rows = compositeBreakdown(field, keys);
+  const { score, components } = rows.find((r) => r.id === m.id)!;
   return {
-    kind: "rank", score, components: result?.components, key,
-    ...rankBreakdown(score, scores, RANK_DERIVATION[cat]!),
+    kind: "rank", score, components,
+    ...rankBreakdown(score, rows.map((r) => r.score), RANK_DERIVATION[cat]!),
   } as const;
 }
 

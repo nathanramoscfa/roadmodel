@@ -88,7 +88,7 @@ export const GRID_COLUMNS: BenchColumn[] = [
     definition:
       "Head-to-head agentic coding and multi-step execution performance on LMArena.",
     figure: "Normalized agent score (%)",
-    note: "Can be negative for weaker models; sets the Agentic letter by rank.",
+    note: "Can be negative for weaker models. Sets the Agentic letter, and half of the Coding one.",
     source: "LMArena (CC-BY 4.0)",
     unit: "fraction",
     url: "https://lmarena.ai/",
@@ -188,7 +188,7 @@ export const CATEGORY_FIGURE: Partial<Record<Category, BenchKey>> = Object.fromE
 );
 
 // The five derived grades use the same gap, rank and speed rules as
-// update/derive_ratings.py.
+// update/derive_ratings.py (tests/test_derived_ratings.py holds them together).
 export const DERIVED_CATEGORIES: ReadonlySet<Category> = new Set<Category>([
   "coding",
   "planning",
@@ -196,12 +196,39 @@ export const DERIVED_CATEGORIES: ReadonlySet<Category> = new Set<Category>([
   "knowledge",
   "speed",
 ]);
-export const DERIVATION_BANDS: readonly { max: number; letter: string }[] = [
-  { max: 5, letter: "S" },
-  { max: 15, letter: "A" },
-  { max: 25, letter: "B" },
-  { max: 35, letter: "C" },
-];
+
+// Categories lettered by the GAP to the category leader: the widest gap each
+// letter takes, D beyond the last. Planning counts it in ECI points, coding
+// and agentic in LMArena points (POINT_SCALES). Mirrors GAP_BANDS.
+export type GapBands = readonly { max: number; letter: Rating }[];
+export const GAP_DERIVATION: Partial<Record<Category, GapBands>> = {
+  coding: [
+    { max: 10, letter: "S" },
+    { max: 20, letter: "A" },
+    { max: 30, letter: "B" },
+    { max: 40, letter: "C" },
+  ],
+  planning: [
+    { max: 5, letter: "S" },
+    { max: 15, letter: "A" },
+    { max: 25, letter: "B" },
+    { max: 35, letter: "C" },
+  ],
+  agentic: [
+    { max: 10, letter: "S" },
+    { max: 20, letter: "A" },
+    { max: 30, letter: "B" },
+    { max: 40, letter: "C" },
+  ],
+};
+
+// What one stored unit of an LMArena figure is worth in LMArena points: Agent
+// is a fraction shown ×100, and WebDev's rating spreads the same field about
+// ten times as wide. Mirrors POINT_SCALES.
+export const POINT_SCALES: Partial<Record<BenchKey, number>> = {
+  lmarena_webdev: 0.1,
+  lmarena_agent: 100,
+};
 
 // Output tokens/s → speed letter: the least each letter takes, D below the
 // last. Mirrors update/derive_ratings.py SPEED_BANDS
@@ -218,25 +245,11 @@ export const SPEED_RULE: string =
 // Categories lettered by RANK on their evidence instead of by gap: of every
 // RANK_OUT_OF measured models, the first `count` of each letter in order, D
 // for the rest. The top-ranked model is always the first letter, and a tie
-// group shares its mean position, so it never splits. Agentic reads
-// Terminal-Bench 4.0, whose leader sits far above the field, so the gap bands
-// would have dropped most models (#789). Mirrors update/derive_ratings.py
-// RANK_SHARES (tests/test_derived_ratings.py holds the two together).
+// group shares its mean position, so it never splits. Mirrors
+// update/derive_ratings.py RANK_SHARES.
 export const RANK_OUT_OF = 40;
 export type RankShares = readonly { letter: Rating; count: number }[];
 export const RANK_DERIVATION: Partial<Record<Category, RankShares>> = {
-  coding: [
-    { letter: "S", count: 8 },
-    { letter: "A", count: 19 },
-    { letter: "B", count: 6 },
-    { letter: "C", count: 2 },
-  ],
-  agentic: [
-    { letter: "S", count: 9 },
-    { letter: "A", count: 16 },
-    { letter: "B", count: 7 },
-    { letter: "C", count: 2 },
-  ],
   knowledge: [
     { letter: "S", count: 8 },
     { letter: "A", count: 19 },
@@ -245,9 +258,10 @@ export const RANK_DERIVATION: Partial<Record<Category, RankShares>> = {
   ],
 };
 
-// Categories whose evidence is a COMPOSITE: the mean of the model's mid-rank
-// percentiles (0–1) on each part, among the models measured on every part.
-// Mirrors update/derive_ratings.py COMPOSITES.
+// Categories whose evidence is a COMPOSITE of two benchmarks, for the models
+// measured on both. One lettered by rank averages the model's mid-rank
+// percentiles (0–1) on each part (derive_ratings.py COMPOSITES); one lettered
+// by gap averages the parts themselves in LMArena points (POINT_MEANS).
 export const COMPOSITE_DERIVATION: Partial<
   Record<Category, { label: string; parts: readonly BenchKey[] }>
 > = {
@@ -255,9 +269,9 @@ export const COMPOSITE_DERIVATION: Partial<
   knowledge: { label: "GPQA Diamond + SimpleQA", parts: ["gpqa_diamond", "simpleqa_verified"] },
 };
 
-// The highest letter an unmeasured model holds in a derived category when
-// roadmodel's launch-table estimate does not place that category's benchmark
-// (update/derive_ratings.py ESTIMATE_CEILING); an estimated letter can be S.
+// The highest letter a model holds in a derived category that neither a
+// measurement nor an estimate places (update/derive_ratings.py
+// ESTIMATE_CEILING); an estimated letter can be S.
 export const ESTIMATE_CEILING: Rating = "A";
 
 // The evidence a derived category's letter reads, by name.
@@ -278,6 +292,36 @@ export type RatingRow = {
 export function gradedValue(row: RatingRow, key: BenchKey): number | null {
   return row.bench?.graded?.[key]?.value ?? row.bench?.values[key] ?? null;
 }
+
+// A gap category's evidence in points, for a model with every part: ECI as it
+// stands, or the mean of its LMArena figures in LMArena points.
+export function gapBreakdown(row: RatingRow, cat: Category) {
+  const key = CATEGORY_FIGURE[cat];
+  const parts = COMPOSITE_DERIVATION[cat]?.parts ?? (key ? [key] : []);
+  const components = parts.flatMap((part) => {
+    const value = gradedValue(row, part);
+    return value === null ? [] : [{ key: part, value, points: value * (POINT_SCALES[part] ?? 1) }];
+  });
+  if (!parts.length || components.length < parts.length) return null;
+  return { components, score: components.reduce((sum, c) => sum + c.points, 0) / parts.length };
+}
+
+// To four places, as update/derive_ratings.py derive() rounds it, so a
+// float's last bits never decide a letter.
+export function gapLetter(gap: number, bands: GapBands): Rating {
+  return bands.find((b) => Number(gap.toFixed(4)) <= b.max)?.letter ?? "D";
+}
+
+// "S within 5, A within 15, B within 25, C within 35, else D": the gap rule in
+// words, from the constants.
+export function gapRuleText(bands: GapBands): string {
+  return bands.map((b) => `${b.letter} within ${b.max}`).join(", ") + ", else D";
+}
+
+// The rule of every gap category in one sentence.
+export const GAP_RULES: string =
+  `planning is the gap to the highest ECI (${gapRuleText(GAP_DERIVATION.planning!)}); ` +
+  `coding and agentic are the gap to the leader in LMArena points (${gapRuleText(GAP_DERIVATION.coding!)})`;
 
 // Return the inputs along with the score, so the grade card and the scorer
 // use exactly the same population and give half credit for each tied peer.
