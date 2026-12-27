@@ -28,6 +28,7 @@ import {
   paretoFrontier,
   COMPOSITE_DERIVATION,
   compositeScores,
+  gradedValue,
   RANK_DERIVATION,
   SPEED_BANDS,
   rankLetter,
@@ -39,6 +40,7 @@ import {
 } from "../lib/benchmark-grid";
 import { CATEGORY_ORDER, modelProvider, type Category } from "../lib/catalog-fields";
 import { estimateFor, estimatedCategories, getModelRows, inheritedSource, pastLeaveDate } from "../lib/catalog-models";
+import { gradedFigures } from "../lib/grade-inputs";
 import {
   effortWord,
   headlinePrice,
@@ -121,6 +123,7 @@ const benchmarks = JSON.parse(
 const effortTokens = JSON.parse(
   readFileSync(path.join(process.cwd(), "data", "effort-tokens.json"), "utf8"),
 ) as EffortTokensDoc;
+const GRADED = gradedFigures(benchmarks.models);
 const MEASURED_COUNT = catalog.models.filter((m) => benchmarks.models[m.id]).length;
 
 // --- The one composite number (AA Index) --------------------------------------
@@ -895,7 +898,9 @@ test("agentic letters are each model's rank on LMArena Agent, with the letter sp
   // AA index, value, effort, then coding, planning, agentic, …
   const AGENTIC_TD = 12;
   const shares = RANK_DERIVATION.agentic!;
-  const ag = DERIVED_FIELD.lmarena_agent;
+  // Each score read at its model's headline effort, as the letters are.
+  const agent = (id: string) => gradedValue({ id, bench: benchRowOf(id) }, "lmarena_agent");
+  const ag = RAW_MODELS.map((m) => agent(m.id)).filter((v): v is number => v !== null);
   const rows = page.getByTestId("model-row");
   const n = await rows.count();
   const seen: Record<string, number> = {};
@@ -903,7 +908,7 @@ test("agentic letters are each model's rank on LMArena Agent, with the letter sp
   for (let i = 0; i < n; i += 1) {
     const r = rows.nth(i);
     const id = (await r.getAttribute("data-model-id"))!;
-    const v = benchRowOf(id)?.values.lmarena_agent ?? null;
+    const v = agent(id);
     const cell = r.locator("td").nth(AGENTIC_TD).getByTestId("rating-cell");
     await expect(cell).not.toHaveAttribute("title");
     if (v === null) {
@@ -1544,6 +1549,7 @@ function benchRowOf(id: string): BenchRow | null {
     aa_name: (raw?.epoch_model ?? lmName ?? raw?.aa_name ?? id) as string,
     release_date: raw?.release_date ?? null,
     values,
+    graded: GRADED[id],
   };
 }
 const COLUMN_VALUES = Object.fromEntries(
@@ -1551,15 +1557,6 @@ const COLUMN_VALUES = Object.fromEntries(
     c.key,
     market.models
       .map((m) => benchRowOf(m.id)?.values[c.key] ?? null)
-      .filter((v): v is number => v !== null)
-      .sort((a, b) => a - b),
-  ]),
-) as Record<BenchKey, number[]>;
-// The same columns over the built catalog: the field the letters were ranked in.
-const DERIVED_FIELD = Object.fromEntries(
-  GRID_COLUMNS.map((c) => [
-    c.key,
-    RAW_MODELS.map((m) => benchRowOf(m.id)?.values[c.key] ?? null)
       .filter((v): v is number => v !== null)
       .sort((a, b) => a - b),
   ]),

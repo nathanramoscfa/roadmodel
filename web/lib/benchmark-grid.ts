@@ -268,13 +268,22 @@ export function evidenceLabel(cat: Category): string | null {
   return key ? GRID_COLUMN_BY_KEY[key].label : null;
 }
 
-export type RatingRow = { id: string; bench: { values: Partial<BenchRow["values"]> } | null };
+export type RatingRow = {
+  id: string;
+  bench: { values: Partial<BenchRow["values"]>; graded?: BenchRow["graded"] } | null;
+};
+
+// The figure a grade reads: the measured one, or, where LMArena ran the model
+// below its headline effort, that figure read at the headline one.
+export function gradedValue(row: RatingRow, key: BenchKey): number | null {
+  return row.bench?.graded?.[key]?.value ?? row.bench?.values[key] ?? null;
+}
 
 // Return the inputs along with the score, so the grade card and the scorer
 // use exactly the same population and give half credit for each tied peer.
 export function compositeBreakdown(rows: readonly RatingRow[], parts: readonly BenchKey[]) {
   const measured = rows.flatMap((r) => {
-    const values = parts.map((p) => r.bench?.values[p] ?? null);
+    const values = parts.map((p) => gradedValue(r, p));
     return values.every((v) => v !== null) ? [{ id: r.id, values: values as number[] }] : [];
   });
   const peers = measured.length - 1;
@@ -844,12 +853,25 @@ export function formatUsd(v: number): string {
 
 // What the page carries per model: just the column values (null = not
 // measured) plus the AA identity for the tooltip/attribution.
+// An LMArena figure read at the model's headline effort (`to`), from the lower
+// one its board ran the model at (`from`): `step` a level on that board.
+export interface GradedFigure {
+  value: number;
+  measured: number;
+  from: string;
+  to: string;
+  levels: number;
+  step: number;
+}
+
 export interface BenchRow {
   aa_slug: string;
   aa_name: string;
   // AA's release date for the model ("2026-09-28"), or null when AA has none.
   release_date: string | null;
   values: Record<BenchKey, number | null>;
+  // Only what the grades read differently from `values`, which stay as measured.
+  graded?: Partial<Record<BenchKey, GradedFigure>>;
 }
 
 export function formatBench(value: number | null, unit: BenchUnit): string {

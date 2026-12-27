@@ -82,7 +82,7 @@ export default async function HomePage({
               key={models.map((m) => m.id).join(",")}
               models={models}
               personalized={reachable !== null}
-              otherBenchmarks={market.flatMap((m) => !ids.has(m.id) && m.bench ? [m.bench.values] : [])}
+              otherBenchmarks={market.flatMap((m) => !ids.has(m.id) && m.bench ? [{ values: m.bench.values, graded: m.bench.graded }] : [])}
               generatedAt={getCatalogGeneratedAt()}
               benchmarksGeneratedAt={bench.generatedAt}
               measuredCount={bench.measuredCount}

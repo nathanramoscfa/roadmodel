@@ -13,6 +13,7 @@ import importlib.util
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location(
@@ -763,3 +764,89 @@ def test_committed_effort_ratings_never_invert_above_headline_or_higher_effort()
                 if prev_rank is not None:
                     assert r <= prev_rank, (mid, lv, cat, letter)
                 prev_rank = r
+
+
+# --------------------------------------------------------------------------- #
+# Each LMArena figure is read at the effort its own board measured it at
+# --------------------------------------------------------------------------- #
+
+
+def _run(
+    effort: str | None, agent_name: str, agent: float, high: float | None = None
+) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "effort": effort,
+        "lmarena_names": {"agent": agent_name},
+        "evaluations": {"lmarena_agent": agent},
+    }
+    if high is not None:
+        row["effort_variants"] = {"high": {"evaluations": {"lmarena_agent": high}}}
+    return row
+
+
+# LMArena ran "pair" at Max and High (0.02 a level), "low" at High alone.
+BOARD_LAYER: dict[str, dict[str, Any]] = {
+    "pair": _run("max", "Pair (Max)", 0.30, high=0.26),
+    "low": _run("max", "Low (High)", 0.10),
+    "top": _run("max", "Top (Max)", 0.12),
+}
+
+
+def test_the_board_effort_rule_is_the_scorers() -> None:
+    """derive_ratings.py runs without the package, so it holds its own copy."""
+    from roadmodel import scoring
+
+    layer = json.loads((REPO_ROOT / "docs" / "benchmarks.json").read_text())["models"]
+    assert dr.EFFORT_LADDER == scoring.EFFORT_LADDER
+    names = [n for row in layer.values() for n in (row.get("lmarena_names") or {}).values()]
+    names += ["M (Extra High)", "M (x-high)", "m-xhigh", "m_low", "M (Minimal)", "M", None]
+    assert [dr.named_effort(n) for n in names] == [scoring.named_effort(n) for n in names]
+    for bench in (layer, BOARD_LAYER):
+        steps, moved = scoring.board_effort_steps(bench), scoring.at_row_effort(bench, bench)
+        ours = dr.at_row_effort(bench)
+        for key, board in dr.LMARENA_BOARDS.items():
+            assert scoring.LMARENA_BOARDS[key] == board
+            assert dr.board_effort_steps(bench)[key] == steps[key]
+            for mid in bench:
+                assert ours[mid]["evaluations"].get(key) == moved[mid]["evaluations"].get(key)
+
+
+def test_a_model_tested_lower_down_is_not_ranked_as_if_at_its_top() -> None:
+    before = json.dumps(BOARD_LAYER)
+    moved = dr.at_row_effort(BOARD_LAYER)
+    # High to Max is two levels: 0.10 reads 0.14, past the 0.12 measured at Max.
+    assert moved["low"]["evaluations"]["lmarena_agent"] == 0.14
+    assert moved["top"] is BOARD_LAYER["top"]
+    assert dr.derive(BOARD_LAYER)["agentic"]["low"]["rank"] == 3
+    assert dr.derive(moved)["agentic"]["low"]["rank"] == 2
+    assert json.dumps(BOARD_LAYER) == before  # the layer keeps what was measured
+
+
+def test_a_run_counts_at_its_own_effort_and_the_rest_are_read_from_it() -> None:
+    selector = "<model-options>" + "".join(f'<model id="{m}"/>' for m in BOARD_LAYER)
+    figures = dr.effort_figures(selector + "</model-options>", BOARD_LAYER, {})["low"]
+    assert {lv: f["lmarena_agent"] for lv, f in figures.items()} == {
+        "low": 0.06,
+        "medium": 0.08,
+        "high": 0.10,  # as measured
+        "xhigh": 0.12,
+    }
+
+
+def test_an_estimate_moves_with_the_figure_it_stands_on() -> None:
+    layer = {
+        "pair": BOARD_LAYER["pair"],
+        "gem-1": {
+            "effort": "max",
+            "lmarena_names": {"agent": "Gem 1 (High)"},
+            "evaluations": {"eci": 150.0, "lmarena_agent": 0.10},
+        },
+    }
+    estimates = {"gem-2": {"index": 155.0, "figures": {"lmarena_agent": 0.13}}, "nova-1": {}}
+    moved = dr.estimates_at_row_effort(estimates, layer, dr.at_row_effort(layer))
+    assert moved["gem-2"]["figures"] == {"lmarena_agent": 0.17}
+    assert estimates["gem-2"]["figures"] == {"lmarena_agent": 0.13}
+    assert moved["nova-1"] == {}
+    selector = '<model-options><model id="gem-2"/></model-options>'
+    figures = dr.effort_figures(selector, layer, estimates)["gem-2"]
+    assert figures["high"]["lmarena_agent"] == 0.13  # beside Gem 1's own run at High

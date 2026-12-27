@@ -6,7 +6,7 @@
       "anchors": [],
       "band": 6.0,
       "effort": null,
-      "index": 158.5,
+      "index": 158.6,
       "letters": {
         "speed": "A"
       },
@@ -17,7 +17,7 @@
       "anchors": [],
       "band": 6.0,
       "effort": null,
-      "index": 145.0,
+      "index": 144.7,
       "method": "prior",
       "rows": 0
     }

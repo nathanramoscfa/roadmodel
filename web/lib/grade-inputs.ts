@@ -1,7 +1,7 @@
 // Server-only counterpart of update/derive_ratings.py effort_figures.
 // The generated file contains letters only. Recover their inputs from the
 // same snapshot, including older runs used to estimate changes in effort.
-import type { BenchKey } from "./benchmark-grid";
+import type { BenchKey, GradedFigure } from "./benchmark-grid";
 import type { ModelRow } from "./catalog-fields";
 import { EFFORT_LADDER, EFFORT_STEP_INDEX, median, monotoneBlocks, round1 } from "./effort-index";
 import { effortWord } from "./pick-effort";
@@ -18,19 +18,88 @@ type Run = { evaluations?: Figures };
 type Measurement = Run & {
   effort?: string | null;
   aa_effort?: string | null;
+  lmarena_names?: Record<string, string>;
   effort_variants?: Record<string, Run>;
 };
 type Runs = Record<string, Figures>;
 type Inputs = NonNullable<ModelRow["grade_inputs"]>;
 const keys: BenchKey[] = ["eci", "lmarena_webdev", "lmarena_agent", "gpqa_diamond", "simpleqa_verified"];
 
+// The LMArena boards the grades read. Each tests a model at an effort of its
+// own choosing, which the run's name states ("Claude Haiku 5.5 (High)"), while
+// the row stands for the highest effort any source measured. These four mirror
+// update/derive_ratings.py (named_effort, board_effort_steps, at_row_effort,
+// _runs); grade-evidence.spec.ts checks every letter against its evidence.
+const BOARDS: Partial<Record<BenchKey, string>> = { lmarena_webdev: "webdev", lmarena_agent: "agent" };
+const boardKeys = Object.keys(BOARDS) as BenchKey[];
+const rank = (level: string) => (EFFORT_LADDER as readonly string[]).indexOf(level);
+
+export function namedEffort(name: string | undefined): string | null {
+  if (!name) return null;
+  const lowered = name.toLowerCase().trim();
+  const inner = /\(([^)]*)\)/.exec(lowered)?.[1].replace(/\b(?:x-high|extra high)\b/g, "xhigh");
+  const word = inner?.match(/[a-z]+/g)?.find((w) => w === "minimal" || rank(w) >= 0);
+  if (word) return word === "minimal" ? null : word;
+  return EFFORT_LADDER.find((lv) => lowered.endsWith("_" + lv) || lowered.endsWith("-" + lv)) ?? null;
+}
+
+function boardEffort(row: Measurement, key: BenchKey): string | null {
+  const board = BOARDS[key];
+  return board ? namedEffort(row.lmarena_names?.[board]) : null;
+}
+
+export type BoardSteps = Partial<Record<BenchKey, number>>;
+
+// What one effort level is worth on each board: the median difference per
+// level over the models it measured at two efforts, never below 0.
+export function boardSteps(bench: Record<string, Measurement>): BoardSteps {
+  return Object.fromEntries(boardKeys.map((key) => {
+    const perLevel = Object.values(bench).flatMap((row) => {
+      const top = row.evaluations?.[key], at = boardEffort(row, key);
+      if (top == null || at === null) return [];
+      return Object.entries(row.effort_variants ?? {}).flatMap(([level, run]) => {
+        const v = run.evaluations?.[key];
+        return v == null || rank(level) < 0 || level === at ? [] : [(top - v) / (rank(at) - rank(level))];
+      });
+    });
+    return [key, perLevel.length ? Math.max(0, median(perLevel)) : 0];
+  }));
+}
+
+// Each model's LMArena figures read at its headline effort, where the board
+// ran it at another.
+export function gradedFigures(bench: Record<string, Measurement>): Record<string, Partial<Record<BenchKey, GradedFigure>>> {
+  const steps = boardSteps(bench);
+  const out: Record<string, Partial<Record<BenchKey, GradedFigure>>> = {};
+  for (const [id, row] of Object.entries(bench)) {
+    const to = row.effort ?? row.aa_effort;
+    for (const key of boardKeys) {
+      const measured = row.evaluations?.[key], from = boardEffort(row, key), step = steps[key]!;
+      if (measured == null || !from || !to || rank(to) < 0 || from === to || step === 0) continue;
+      const levels = rank(to) - rank(from);
+      (out[id] ??= {})[key] = {
+        value: rounded(key, measured + step * levels, false), measured, from, to, levels, step,
+      };
+    }
+  }
+  return out;
+}
+
+// Every measured run by effort, an LMArena figure at the effort its board ran.
 export function gradeRuns(bench: Record<string, Measurement>): Record<string, Runs> {
   return Object.fromEntries(Object.entries(bench).map(([id, row]) => {
     const head = row.effort ?? row.aa_effort;
     const runs: Runs = {};
     for (const level of EFFORT_LADDER) {
       const figures = (level === head ? row : row.effort_variants?.[level])?.evaluations;
-      if (figures) runs[level] = figures;
+      if (figures) runs[level] = { ...figures };
+    }
+    for (const key of boardKeys) {
+      const at = boardEffort(row, key), value = row.evaluations?.[key];
+      if (value == null || !head || rank(head) < 0 || !at || at === head) continue;
+      delete runs[head][key];
+      const run = (runs[at] ??= {});
+      run[key] ??= value;
     }
     return [id, runs];
   }));
@@ -47,7 +116,16 @@ function rounded(key: BenchKey, v: number, clamp = true) {
   return Number(v.toFixed(4));
 }
 
-export function effortGradeInputs(id: string, head: string | null, field: Record<string, Runs>): Inputs {
+// `moved`: the model's figures read at `head` from a lower effort, and `steps`
+// what a level is worth on their boards. Neither is a measured run, so neither
+// enters another model's median shift.
+export function effortGradeInputs(
+  id: string,
+  head: string | null,
+  field: Record<string, Runs>,
+  moved: Figures = {},
+  steps: BoardSteps = {},
+): Inputs {
   const out: Inputs = {};
   const levels = EFFORT_LADDER;
   const top = levels.findIndex((lv) => lv === head);
@@ -55,6 +133,11 @@ export function effortGradeInputs(id: string, head: string | null, field: Record
   const peers = Object.entries(field).filter(([other]) => other !== id).map(([, runs]) => runs);
   for (const key of keys) {
     const have = levels.map((lv) => field[id][lv]?.[key]);
+    const raised = have[top] == null && moved[key] != null;
+    if (raised) have[top] = moved[key];
+    const step = raised ? steps[key] : undefined;
+    const stood = (i: number) =>
+      `${effortWord(levels[i])} ${raised && i === top ? "is estimated at" : "scored"} ${points(key, have[i]!)}.`;
     const known = have.flatMap((v, i) => v != null ? [i] : []);
     if (!known.length) continue;
     const estimates: { level: string; value: number; explanation: string }[] = [];
@@ -75,7 +158,7 @@ export function effortGradeInputs(id: string, head: string | null, field: Record
       if (lo != null && hi != null) {
         const t = (i - lo) / (hi - lo);
         value = base + t * (have[hi]! - base);
-        explanation = `Interpolated ${i - lo}/${hi - lo} of the way from ${effortWord(from)} (${points(key, base)}) to ${effortWord(levels[hi])} (${points(key, have[hi]!)}).`;
+        explanation = `Interpolated ${i - lo}/${hi - lo} of the way from ${effortWord(from)} (${points(key, base)}) to ${effortWord(levels[hi])} (${points(key, have[hi]!)}${raised && hi === top ? ", estimated" : ""}).`;
       } else {
         const shifts = peers.flatMap((runs) => {
           const x = runs[from]?.[key], y = runs[level]?.[key];
@@ -85,12 +168,15 @@ export function effortGradeInputs(id: string, head: string | null, field: Record
           const shift = median(shifts);
           value = base + (i < a ? Math.min(0, shift) : Math.max(0, shift));
           const delta = points(key, shift);
-          explanation = `${effortWord(from)} scored ${points(key, base)}. The median shift across ${shifts.length} paired ${shifts.length === 1 ? "model was" : "models was"} ${delta} points.`;
+          explanation = `${stood(a)} The median shift across ${shifts.length} paired ${shifts.length === 1 ? "model was" : "models was"} ${delta} points.`;
           if (value === base && shift !== 0) explanation += " We use zero when the change reverses the effort order.";
         } else if (key === "eci" && !Object.values(field).some((r) =>
           levels.filter((lv) => r[lv]?.eci != null).length > 1)) {
           value = base + (i - a) * EFFORT_STEP_INDEX;
           explanation = `${base} − ${a - i} × ${EFFORT_STEP_INDEX} points per effort step, rounded to one decimal.`;
+        } else if (step !== undefined) {
+          value = base + (i - a) * step;
+          explanation = `${stood(a)} One effort level is worth ${points(key, step)} points on this board.`;
         } else continue;
       }
       estimates.push({ level, value: rounded(key, value), explanation });
@@ -132,6 +218,8 @@ export function estimatedGradeInputs(
   heads: Record<string, string | null>,
   field: Record<string, Runs>,
   nameOf: (id: string) => string = (x) => x,
+  graded: Record<string, Partial<Record<BenchKey, GradedFigure>>> = {},
+  steps: BoardSteps = {},
 ): Inputs {
   if (!estimate || typeof estimate.index !== "number") return {};
   const guess: Figures = {};
@@ -143,9 +231,21 @@ export function estimatedGradeInputs(
   const head = source ? heads[source] : null;
   let runs: Runs;
   let effortHead: string | null;
+  const moved: Figures = {};
   let basis: (level: string, key: BenchKey) => string;
   if (source && head && field[source]?.[head]) {
-    const anchor = field[source][head];
+    // The source's own figures, an LMArena one wherever its board ran it: the
+    // estimate and the source are both read at the headline effort, so the gap
+    // between them is the same at either.
+    const raised = graded[source] ?? {};
+    const anchor: Figures = { ...field[source][head] };
+    for (const key of boardKeys) {
+      const g = raised[key];
+      if (g) {
+        anchor[key] = g.measured;
+        if (guess[key] != null) moved[key] = rounded(key, g.value + guess[key]! - g.measured, false);
+      }
+    }
     runs = {};
     for (const [level, figs] of Object.entries(field[source])) {
       const shifted: Figures = {};
@@ -172,7 +272,7 @@ export function estimatedGradeInputs(
     runs = { [effortHead]: guess };
     basis = () => "";
   }
-  const out = effortGradeInputs(id, effortHead, { ...field, [id]: runs });
+  const out = effortGradeInputs(id, effortHead, { ...field, [id]: runs }, moved, steps);
   for (const [level, figures] of Object.entries(out)) {
     for (const [key, input] of Object.entries(figures)) {
       if (!input) continue;

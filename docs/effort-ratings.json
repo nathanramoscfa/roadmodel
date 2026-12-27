@@ -3,15 +3,17 @@
   "models": {
     "claude-fable-5.2": {
       "low": {
+        "coding": "A",
         "planning": "A",
         "agentic": "S"
       },
       "medium": {
+        "coding": "A",
         "planning": "A",
         "agentic": "S"
       },
       "high": {
-        "coding": "S",
+        "coding": "A",
         "planning": "S",
         "agentic": "S"
       },
@@ -22,20 +24,24 @@
     },
     "claude-haiku-5-5": {
       "low": {
-        "planning": "B",
-        "agentic": "D"
-      },
-      "medium": {
-        "planning": "B",
-        "agentic": "D"
-      },
-      "high": {
         "coding": "D",
         "planning": "B",
         "agentic": "D"
       },
-      "xhigh": {
+      "medium": {
+        "coding": "D",
         "planning": "B",
+        "agentic": "D"
+      },
+      "high": {
+        "coding": "B",
+        "planning": "B",
+        "agentic": "B"
+      },
+      "xhigh": {
+        "coding": "A",
+        "planning": "B",
+        "agentic": "A",
         "knowledge": "D"
       }
     },
@@ -60,20 +66,24 @@
     },
     "claude-opus-5-6": {
       "low": {
-        "planning": "S",
-        "agentic": "A"
-      },
-      "medium": {
-        "planning": "S",
-        "agentic": "A"
-      },
-      "high": {
         "coding": "S",
         "planning": "S",
         "agentic": "A"
       },
+      "medium": {
+        "coding": "S",
+        "planning": "S",
+        "agentic": "S"
+      },
+      "high": {
+        "coding": "S",
+        "planning": "S",
+        "agentic": "S"
+      },
       "xhigh": {
-        "planning": "S"
+        "coding": "S",
+        "planning": "S",
+        "agentic": "S"
       }
     },
     "claude-sonnet-5-5": {
@@ -363,7 +373,7 @@
         "agentic": "D"
       },
       "high": {
-        "coding": "D",
+        "coding": "C",
         "planning": "B",
         "agentic": "D"
       },
@@ -390,6 +400,7 @@
         "agentic": "D"
       },
       "high": {
+        "coding": "D",
         "planning": "B",
         "agentic": "D"
       },

@@ -30,6 +30,12 @@ Agentic and coding letter the model's RANK with the letter spread held
 fixed (RANK_SHARES): of every 40 measured models, agentic 9 S, 16 A, 7 B, 2 C,
 coding 8 S, 19 A, 6 B, 2 C, the rest D; the top-ranked model is always S, and
 tied models share their mean position, so a tie never splits across letters.
+LMArena's boards test a model at an effort of their own choosing, which the
+run's name states ("Claude Haiku 5.5 (High)"), while a row stands for the
+highest effort any source measured. Each board's figure is first read at the
+row's effort (at_row_effort), by what one level is worth on that board, as the
+scorer reads it: ranked as they stand, a model tested at High would lose two
+levels to one tested at Max. docs/benchmarks.json keeps what was measured.
 Agentic ranks on Terminal-Bench 4.0, the release AA runs on new models (it
 retired 2.1 for them); it is far harder — leader 63.6%, field 0–64% — so the
 gap bands would have dropped 30 of the 40 measured models, most to D (#789).
@@ -249,6 +255,112 @@ def with_composites(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str
     return out
 
 
+# The LMArena boards the letters read, by figure. A row's ``lmarena_names``
+# names the run behind each, its effort included. Mirrors scoring.LMARENA_BOARDS
+# (tests/test_derived_ratings.py holds this and the three functions below to
+# the scorer's): this file has to run without the package, beside the other
+# validators scripts/security_catalog.py binds.
+LMARENA_BOARDS: dict[str, str] = {"lmarena_webdev": "webdev", "lmarena_agent": "agent"}
+
+
+def named_effort(name: Any) -> str | None:
+    """The effort an LMArena run's name states, on EFFORT_LADDER ("Claude Opus
+    5.6 (High)" → high); None for a name that states none (scoring.named_effort)."""
+    if not isinstance(name, str):
+        return None
+    lowered = name.lower().strip()
+    if (paren := re.search(r"\(([^)]*)\)", lowered)) is not None:
+        inner = re.sub(r"\b(?:x-high|extra high)\b", "xhigh", paren.group(1))
+        for word in re.findall(r"[a-z]+", inner):
+            if word in ("minimal", *EFFORT_LADDER):
+                return word if word in EFFORT_LADDER else None
+    return next((lv for lv in EFFORT_LADDER if lowered.endswith((f"_{lv}", f"-{lv}"))), None)
+
+
+def _board_effort(row: Any, key: str) -> str | None:
+    """The effort ``row``'s LMArena figure ``key`` was measured at."""
+    names = row.get("lmarena_names") if isinstance(row, dict) else None
+    return named_effort(names.get(LMARENA_BOARDS[key])) if isinstance(names, dict) else None
+
+
+def _head(row: Any) -> str | None:
+    level = (row.get("effort") or row.get("aa_effort")) if isinstance(row, dict) else None
+    return level if level in EFFORT_LADDER else None
+
+
+def board_effort_steps(benchmarks: dict[str, dict[str, Any]]) -> dict[str, float]:
+    """What one effort level is worth on each LMArena board: the median, over
+    every model the board measured at two efforts, of the difference per level
+    between them, never below 0 (scoring.board_effort_steps)."""
+    out: dict[str, float] = {}
+    for key in LMARENA_BOARDS:
+        per_level: list[float] = []
+        for row in benchmarks.values():
+            top, at = _figure((row.get("evaluations") or {}).get(key)), _board_effort(row, key)
+            variants = row.get("effort_variants")
+            if top is None or at is None or not isinstance(variants, dict):
+                continue
+            for level, variant in variants.items():
+                v = _figure((variant.get("evaluations") or {}).get(key))
+                if v is None or level not in EFFORT_LADDER or level == at:
+                    continue
+                gap = EFFORT_LADDER.index(at) - EFFORT_LADDER.index(level)
+                per_level.append((top - v) / gap)
+        out[key] = max(0.0, statistics.median(per_level)) if per_level else 0.0
+    return out
+
+
+def at_row_effort(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """A copy of ``benchmarks`` with each LMArena figure moved from the effort
+    its board measured it at to the row's own, by :func:`board_effort_steps`
+    (scoring.at_row_effort). A figure whose run names no effort, or that is
+    already at the row's, stays as measured. Apply it once, to the layer as
+    committed: the runs' names still state where a moved figure came from."""
+    steps = board_effort_steps(benchmarks)
+    out = dict(benchmarks)
+    for cid, row in benchmarks.items():
+        to = _head(row)
+        moved: dict[str, float] = {}
+        for key, step in steps.items():
+            value, at = _figure((row.get("evaluations") or {}).get(key)), _board_effort(row, key)
+            if value is None or at is None or to is None or at == to or step == 0.0:
+                continue
+            levels = EFFORT_LADDER.index(to) - EFFORT_LADDER.index(at)
+            moved[key] = round(value + step * levels, 4)
+        if moved:
+            out[cid] = {**row, "evaluations": {**row["evaluations"], **moved}}
+    return out
+
+
+def estimates_at_row_effort(
+    estimates: dict[str, dict[str, Any]],
+    benchmarks: dict[str, dict[str, Any]],
+    moved: dict[str, dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """``estimates`` with each LMArena figure read at the effort of the model it
+    stands on: moved as far as :func:`at_row_effort` moved (``moved``) that
+    model's own figure in ``benchmarks``. An estimate that stands on none, or on
+    a figure that did not move, stays."""
+    out = dict(estimates)
+    for mid, e in estimates.items():
+        figures = e.get("figures")
+        if not isinstance(figures, dict) or not any(k in figures for k in LMARENA_BOARDS):
+            continue
+        source = _predecessor(mid, benchmarks)
+        if source is None:
+            continue
+        shifted = {}
+        for key in LMARENA_BOARDS:
+            guess = _figure(figures.get(key))
+            was = _figure((benchmarks[source].get("evaluations") or {}).get(key))
+            now = _figure((moved[source].get("evaluations") or {}).get(key))
+            if guess is not None and was is not None and now is not None and now != was:
+                shifted[key] = round(guess + now - was, 4)
+        if shifted:
+            out[mid] = {**e, "figures": {**figures, **shifted}}
+    return out
+
+
 def points(row: dict[str, Any], category: str) -> float | None:
     key, scale, _ = CATEGORY_EVIDENCE[category]
     if key == SPEED_KEY:
@@ -315,9 +427,10 @@ def _letter_figures(evaluations: Any) -> dict[str, float]:
 
 
 def _runs(row: Any) -> dict[str, dict[str, float]]:
-    """{level: figures}: AA's runs of a model on the effort ladder, its
-    headline row at its own level (``aa_effort``) and each ``effort_variants``
-    row (scoring.measured_levels). Empty when AA names no level for it."""
+    """{level: figures}: the runs of a model on the effort ladder, its
+    headline row at its own level (``effort``) and each ``effort_variants``
+    row (scoring.measured_levels), an LMArena figure at the effort its own
+    board ran. Empty when nothing names a level for it."""
     if not isinstance(row, dict):
         return {}
     out: dict[str, dict[str, float]] = {}
@@ -325,10 +438,28 @@ def _runs(row: Any) -> dict[str, dict[str, float]]:
     for level, variant in variants.items() if isinstance(variants, dict) else []:
         if level in EFFORT_LADDER and isinstance(variant, dict):
             out[level] = _letter_figures(variant.get("evaluations"))
-    level = row.get("effort") or row.get("aa_effort")
-    if isinstance(level, str) and level in EFFORT_LADDER:
-        out[level] = _letter_figures(row.get("evaluations"))
+    if (level := _head(row)) is not None:
+        figures = _letter_figures(row.get("evaluations"))
+        elsewhere = {
+            key: at
+            for key in LMARENA_BOARDS
+            if key in figures and (at := _board_effort(row, key)) not in (None, level)
+        }
+        out[level] = {k: v for k, v in figures.items() if k not in elsewhere}
+        for key, at in elsewhere.items():
+            out.setdefault(str(at), {}).setdefault(key, figures[key])
     return out
+
+
+def _with_headline(
+    runs: dict[str, dict[str, float]], moved_row: dict[str, Any]
+) -> dict[str, dict[str, float]]:
+    """``runs`` with the headline effort's LMArena figures as
+    :func:`at_row_effort` read them there, where the board ran another."""
+    level = _head(moved_row)
+    if level is None:
+        return runs
+    return {**runs, level: {**_letter_figures(moved_row.get("evaluations")), **runs[level]}}
 
 
 def _round(key: str, value: float) -> float:
@@ -364,13 +495,15 @@ def _figure_at(
     key: str,
     want: str,
     field_runs: dict[str, dict[str, dict[str, float]]],
+    step: float | None = None,
 ) -> float | None:
     """Figure ``key`` at effort ``want`` from the efforts ``have`` holds, by
     the rule scoring.estimated_aa_index reads the AA Index at an effort AA did
     not run: between two efforts, read between them; above or below them all,
     the nearest one moved by the median shift between those two efforts across
     every model AA measured at both (clamped so an unmeasured lower effort
-    never outscores a higher one, and accuracy fractions stay within [0, 1]).
+    never outscores a higher one, and accuracy fractions stay within [0, 1]),
+    or, where no model was measured at both, by ``step`` a level when given.
     None when nothing says how they differ."""
     if want in have:
         return have[want]
@@ -393,9 +526,11 @@ def _figure_at(
         if key == INDEX_KEY and not any(
             sum(1 for figs in runs.values() if key in figs) >= 2 for runs in field_runs.values()
         ):
-            step = EFFORT_LADDER.index(want) - EFFORT_LADDER.index(a)
-            return _round(key, _clamp_figure(key, have[a] + step * EFFORT_STEP_INDEX))
-        return None
+            step = EFFORT_STEP_INDEX
+        if step is None:
+            return None
+        levels = EFFORT_LADDER.index(want) - EFFORT_LADDER.index(a)
+        return _round(key, _clamp_figure(key, have[a] + levels * step))
     shift = statistics.median(shifts)
     if i < EFFORT_LADDER.index(a):
         shift = min(0.0, shift)
@@ -470,11 +605,17 @@ def effort_figures(
     (scoring.with_estimates); a new series on the estimate alone at its top
     effort, moved by the median shift. A figure nothing reads is left out."""
     estimates = load_estimates() if estimates is None else estimates
+    moved = at_row_effort(benchmarks)
+    estimates = estimates_at_row_effort(estimates, benchmarks, moved)
+    steps = board_effort_steps(benchmarks)
+    # Shifts between efforts are read from what was measured alone; a model's
+    # own headline figure is the moved one (at_row_effort).
     field_runs = {cid: _runs(row) for cid, row in benchmarks.items()}
+    own_runs = {cid: _with_headline(field_runs[cid], row) for cid, row in moved.items()}
     out: dict[str, dict[str, dict[str, float]]] = {}
     for mid in sorted(live_ids(selector)):
         if mid in benchmarks:
-            runs = field_runs[mid]
+            runs, measured = own_runs[mid], field_runs[mid]
             head = benchmarks[mid].get("effort") or benchmarks[mid].get("aa_effort")
         else:
             e = estimates.get(mid) or {}
@@ -496,20 +637,21 @@ def effort_figures(
                 if source
                 else None
             )
-            if source and src_head in field_runs[source]:
-                anchor = field_runs[source][src_head]
+            if source and src_head in own_runs[source]:
+                anchor = own_runs[source][src_head]
+                measured = field_runs[source]
                 runs = {
                     level: {
                         k: _round(k, figs[k] + guess[k] - anchor[k])
                         for k in guess
                         if k in figs and k in anchor
                     }
-                    for level, figs in field_runs[source].items()
+                    for level, figs in own_runs[source].items()
                 }
                 head = src_head
             else:
                 head = e.get("effort")
-                runs = {head: guess} if head in EFFORT_LADDER else {}
+                runs = measured = {head: guess} if head in EFFORT_LADDER else {}
         if head not in EFFORT_LADDER:
             continue
         sub_levels = list(EFFORT_LADDER[: EFFORT_LADDER.index(head)])
@@ -518,10 +660,13 @@ def effort_figures(
             have = {lv: figs[key] for lv, figs in runs.items() if key in figs}
             if not have:
                 continue
+            # Where the headline figure was moved up from the effort its board
+            # ran, the efforts under that run are read down from it alike.
+            step = steps.get(key) if head in have and key not in measured.get(head, {}) else None
             est_levels: list[str] = []
             est_vals: list[float] = []
             for level in sub_levels:
-                v = _figure_at(mid, have, key, level, field_runs)
+                v = _figure_at(mid, have, key, level, field_runs, step)
                 if v is None:
                     continue
                 if level in have:
@@ -556,7 +701,8 @@ def effort_letters(
     figures are read from its other efforts (an estimated one) the web reads
     from benchmarks.json. A category with no figure there is left out: the
     headline letter stands."""
-    live = {cid: row for cid, row in benchmarks.items() if cid in live_ids(selector)}
+    live_set = live_ids(selector)
+    live = {cid: row for cid, row in at_row_effort(benchmarks).items() if cid in live_set}
     out: dict[str, dict[str, dict[str, str]]] = {}
     for mid, levels in effort_figures(selector, benchmarks, estimates).items():
         for level, figures in levels.items():
@@ -716,11 +862,17 @@ def plan_changes(
     docs/index-estimates.json by default), or in speed the letter of the model
     it follows (:func:`speed_source`); ``unmeasured`` lists the ones with
     neither, whose letters stay, capped at ESTIMATE_CEILING. The speed letter
-    of a retired or host-served model is left as it is."""
-    benchmarks = with_speeds(benchmarks, speeds)
+    of a retired or host-served model is left as it is. ``benchmarks`` is the
+    layer as committed: each LMArena figure is read at its row's effort here
+    (:func:`at_row_effort`)."""
+    measured = benchmarks
+    moved = at_row_effort(measured)
+    benchmarks = with_speeds(moved, speeds)
     live = live_ids(selector)
     derived = derive({cid: row for cid, row in benchmarks.items() if cid in live})
-    estimates_map = load_estimates() if estimates is None else estimates
+    estimates_map = estimates_at_row_effort(
+        load_estimates() if estimates is None else estimates, measured, moved
+    )
     estimated = estimated_letters(benchmarks, estimates_map, live)
     hosted = host_served(selector)
     shut_down = shut_down_for(selector)
@@ -878,6 +1030,7 @@ def render_report(
                 + ", the rest D"
                 for cat, shares in RANK_SHARES.items()
             )
+            + " (LMArena scores read at each model's top measured effort)"
             + "; speed = output tokens/s, "
             + ", ".join(f"{letter} ≥ {least:g}" for least, letter in SPEED_BANDS)
             + ", else D.",

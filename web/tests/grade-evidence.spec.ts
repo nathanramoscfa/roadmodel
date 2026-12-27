@@ -3,7 +3,9 @@ import { getModelRows } from "../lib/catalog-models";
 import { CATEGORY_ORDER, type Category } from "../lib/catalog-fields";
 import { RANK_DERIVATION, compositeBreakdown, rankBreakdown } from "../lib/benchmark-grid";
 import { gradeBasis, gradeCoverage, gradeEvidence } from "../lib/grade-evidence";
-import { effortGradeInputs, estimatedGradeInputs } from "../lib/grade-inputs";
+import {
+  boardSteps, effortGradeInputs, estimatedGradeInputs, gradeRuns, gradedFigures, namedEffort,
+} from "../lib/grade-inputs";
 
 const market = getModelRows();
 
@@ -225,4 +227,60 @@ test("an unmeasured model's efforts stand on its predecessor's runs, moved by it
   expect(fresh.low.eci?.value).toBe(156);
   expect(fresh.low.eci?.explanation).toMatch(/^High is estimated at 160\./);
   expect(estimatedGradeInputs("nova-1", undefined, {}, {})).toEqual({});
+});
+
+// A board that ran "low" at High and "top" at Max; "pair" at both, 0.02 a level.
+const BOARD_BENCH = {
+  pair: {
+    effort: "max", lmarena_names: { agent: "Pair (Max)" }, evaluations: { lmarena_agent: 0.3 },
+    effort_variants: { high: { evaluations: { lmarena_agent: 0.26 } } },
+  },
+  low: { effort: "max", lmarena_names: { agent: "Low (High)" }, evaluations: { eci: 150, lmarena_agent: 0.1 } },
+  top: { effort: "max", lmarena_names: { agent: "Top (Max)" }, evaluations: { lmarena_agent: 0.12 } },
+};
+
+test("an LMArena score is graded at the headline effort and kept as measured at its own", () => {
+  expect(namedEffort("Claude Opus 5.6 (High)")).toBe("high");
+  expect(namedEffort("GPT-5.6 Sol (xHigh, Codex Harness)")).toBe("xhigh");
+  expect(namedEffort("Some Model (Extra High)")).toBe("xhigh");
+  expect(namedEffort("Some Model (Minimal)")).toBeNull();
+  expect(namedEffort("GLM-5.3-Flash")).toBeNull();
+
+  const steps = boardSteps(BOARD_BENCH);
+  expect(steps.lmarena_agent).toBeCloseTo(0.02, 10);
+  expect(steps.lmarena_webdev).toBe(0);
+  const graded = gradedFigures(BOARD_BENCH);
+  expect(Object.keys(graded)).toEqual(["low"]);
+  expect(graded.low.lmarena_agent).toMatchObject({ value: 0.14, measured: 0.1, from: "high", to: "max", levels: 2 });
+
+  // The run counts at the effort it was made at, and nowhere else.
+  const runs = gradeRuns(BOARD_BENCH);
+  expect(runs.low).toEqual({ high: { lmarena_agent: 0.1 }, max: { eci: 150 } });
+  const inputs = effortGradeInputs("low", "max", runs, { lmarena_agent: 0.14 }, steps);
+  expect(inputs.high.lmarena_agent).toEqual({ value: 0.1 });
+  expect(inputs.xhigh.lmarena_agent?.value).toBe(0.12);
+  expect(inputs.xhigh.lmarena_agent?.explanation).toContain("Max (14, estimated)");
+  expect(inputs.medium.lmarena_agent?.value).toBe(0.08);
+  expect(inputs.medium.lmarena_agent?.explanation).toBe("High scored 10. One effort level is worth 2 points on this board.");
+});
+
+test("an adjusted score moves the grade, never the benchmark table, and its card says so", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByTestId("rating-card");
+  const adjusted = market.filter((m) => !m.superseded_by && m.bench?.graded?.lmarena_agent && gradeBasis(m, "agentic") === "measured");
+  for (const m of adjusted) {
+    const g = m.bench!.graded!.lmarena_agent!;
+    expect(m.bench!.values.lmarena_agent).toBe(g.measured);
+    expect(m.direct_by_effort?.[g.from]?.lmarena_agent).toBe(g.measured);
+    const badge = page.locator(`[data-testid="model-row"][data-model-id="${m.id}"] [data-category="agentic"]`);
+    await badge.hover();
+    await expect(card.getByTestId("rating-moved")).toContainText("LMArena ran Agent at");
+    await expect(card.getByTestId("rating-calculation")).toContainText("→ " + await badge.innerText());
+    await page.mouse.move(1, 1);
+    await expect(card).toHaveCount(0);
+  }
+  const plain = market.find((m) => !m.superseded_by && !m.bench?.graded && gradeBasis(m, "agentic") === "measured")!;
+  await page.locator(`[data-testid="model-row"][data-model-id="${plain.id}"] [data-category="agentic"]`).hover();
+  await expect(card.getByTestId("rating-calculation")).toBeVisible();
+  await expect(card.getByTestId("rating-moved")).toHaveCount(0);
 });

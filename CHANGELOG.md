@@ -41,6 +41,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ships one that is the model's exact name in
   `update/benchmark-model-map.json`, alone or with one plain effort level.
   New models, near matches, dated names and changed labels still wait.
+- **Letter grades read each LMArena score at the effort it was tested at.**
+  LMArena runs some models below their top effort, and the coding and agentic
+  letters ranked those scores as if they were the model's best. Haiku 5.5,
+  tested at High, moves from B to A in both. Gemini Neon's coding is now A,
+  Kimi K3's coding B and Muse Wonder's agentic B, since letters go by rank.
+  Letters at single effort levels follow the same rule. No recommendation
+  changes: the scorer has read the scores this way since 0.2.139. The site's
+  benchmark table still shows what LMArena measured, and a grade's card says
+  when a score was adjusted.
 
 ## [0.2.139] — 2026-12-26
 

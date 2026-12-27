@@ -49,7 +49,7 @@ export function ModelsExplorer({
   prefs,
 }: {
   models: ModelRow[];
-  otherBenchmarks: BenchRow["values"][];
+  otherBenchmarks: Pick<BenchRow, "values" | "graded">[];
   personalized: boolean;
   generatedAt: string;
   benchmarksGeneratedAt: string;

@@ -3,7 +3,7 @@
 // its measured headline figures, including peers outside the viewer's stack.
 import {
   CATEGORY_FIGURE, COMPOSITE_DERIVATION, DERIVATION_BANDS, RANK_DERIVATION,
-  SPEED_BANDS, compositeBreakdown, rankBreakdown, type BenchKey, type RatingRow,
+  SPEED_BANDS, compositeBreakdown, gradedValue, rankBreakdown, type BenchKey, type RatingRow,
 } from "./benchmark-grid";
 import type { Category, ModelRow, RatingBasis } from "./catalog-fields";
 
@@ -39,7 +39,7 @@ export function gradeEvidence(m: ModelRow, cat: Category, market: readonly Ratin
   const values: Partial<Record<BenchKey, number>> = {};
   for (const k of keys) {
     const value = level ? m.grade_inputs?.[level]?.[k]?.value
-      : basis === "measured" ? m.bench?.values[k]
+      : basis === "measured" ? gradedValue(m, k)
       : m.aa_estimated_categories?.includes(cat) ? m.aa_estimated_figures?.[k] : null;
     if (value != null) values[k] = value;
   }
@@ -67,7 +67,7 @@ export function gradeEvidence(m: ModelRow, cat: Category, market: readonly Ratin
   const compositeRows = composite ? compositeBreakdown(field, composite.parts) : null;
   const result = compositeRows?.find((r) => r.id === m.id);
   const score = result?.score ?? values[key!]!;
-  const scores = compositeRows?.map((r) => r.score) ?? field.flatMap((r) => r.bench?.values[key!] ?? []);
+  const scores = compositeRows?.map((r) => r.score) ?? field.flatMap((r) => gradedValue(r, key!) ?? []);
   return {
     kind: "rank", score, components: result?.components, key,
     ...rankBreakdown(score, scores, RANK_DERIVATION[cat]!),

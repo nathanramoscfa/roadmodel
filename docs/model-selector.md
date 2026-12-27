@@ -888,10 +888,10 @@ Tier ratings:
 #### Gemini Neon — `gemini-4-neon`
 
 - **Pricing:** Input $3.00/M · Output $15.00/M
-- **Tier ratings:** Coding **S** · Planning **S** · Agentic **A** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
+- **Tier ratings:** Coding **A** · Planning **S** · Agentic **A** · Multimodal **A** · Long-context **A** · Knowledge **A** · Speed **A**
 - **Headline benchmarks:** Epoch Capabilities Index 170.9 (xhigh); LMArena WebDev 1762; LMArena Agent 23.6; GPQA Diamond 96.3%; SimpleQA Verified 75.2%
 - **Pricing notes:** Provider-direct Google API per-token pricing (not via the Cursor pool)
-- **Best for:** Frontier-class coding and planning, plus strong agentic work, multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.9 ranks 5th of 28 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for coding and planning.
+- **Best for:** Frontier-class planning, plus strong coding, agentic work, multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 170.9 ranks 5th of 28 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for planning.
 
 #### Gemini Carbon — `gemini-4-carbon`
 
@@ -962,10 +962,10 @@ Tier ratings:
 #### Muse Wonder — `muse-wonder`
 
 - **Pricing:** Input $4.00/M · Output $20.00/M
-- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **S**
+- **Tier ratings:** Coding **A** · Planning **A** · Agentic **B** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **S**
 - **Headline benchmarks:** Epoch Capabilities Index 161.7 (max); LMArena WebDev 1644; LMArena Agent 2.1; 1M-token context in Cursor Max Mode
 - **Pricing notes:** Up to 1M tokens in Max Mode at the same per-token rates (no long-context surcharge); Cached input is billed at $0.20 per million tokens with no separate cache-write charge
-- **Best for:** Strong coding, planning, agentic work, long context and knowledge, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.7 ranks 14th of 28 measured models.
+- **Best for:** Strong coding, planning, long context and knowledge, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.7 ranks 14th of 28 measured models.
 
 #### Opus 4.7 — `opus-4.7`
 
@@ -1068,10 +1068,10 @@ Tier ratings:
 #### Haiku 5.5 — `claude-haiku-5-5`
 
 - **Pricing:** Input $0.10/M · Output $0.50/M
-- **Tier ratings:** Coding **B** · Planning **A** · Agentic **B** · Multimodal **B** · Long-context **A** · Knowledge **D** · Speed **S**
+- **Tier ratings:** Coding **A** · Planning **A** · Agentic **A** · Multimodal **B** · Long-context **A** · Knowledge **D** · Speed **S**
 - **Headline benchmarks:** Epoch Capabilities Index 160.1 (max); LMArena WebDev 1595; LMArena Agent 1.1; GPQA Diamond 89.6%; SimpleQA Verified 23.8%; 1M-token context; 128K max output
 - **Pricing notes:** Requires Max Mode on legacy request-based plans; Requests above 100k input tokens bill at 5x the standard rates ($0.50/M input, $0.625/M cache write, $0.05/M cache read, $2.50/M output); 90% cheaper than Claude 4.5 Haiku on input and output for requests up to 100k input tokens
-- **Best for:** Strong planning and long context, with very fast output, at a low price. Its Epoch Capabilities Index of 160.1 ranks 15th of 28 measured models, the highest of any model at its price or lower. Weakest at knowledge (D).
+- **Best for:** Strong coding, planning, agentic work and long context, with very fast output, at a low price. Its Epoch Capabilities Index of 160.1 ranks 15th of 28 measured models, the highest of any model at its price or lower. Weakest at knowledge (D).
 
 #### Muse Spark 1.3 — `muse-spark-1.3`
 
@@ -1420,10 +1420,10 @@ Tier ratings:
 #### Kimi K3 — `kimi-k3`
 
 - **Pricing:** Input $3.00/M · Output $15.00/M
-- **Tier ratings:** Coding **A** · Planning **B** · Agentic **D** · Multimodal **D** · Long-context **S** · Knowledge **A** · Speed **B**
+- **Tier ratings:** Coding **B** · Planning **B** · Agentic **D** · Multimodal **D** · Long-context **S** · Knowledge **A** · Speed **B**
 - **Headline benchmarks:** Epoch Capabilities Index 158.4 (max); LMArena WebDev 1659; LMArena Agent 0.0; GPQA Diamond 93.1%; SimpleQA Verified 50.6%
 - **Pricing notes:** Hidden by default; Requires Max Mode on legacy request-based plans; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge); No separate cache-write fee
-- **Best for:** Frontier-class long context, plus strong coding and knowledge, at a low price. Its Epoch Capabilities Index of 158.4 ranks 17th of 28 measured models. Weakest at agentic work and multimodal input (D).
+- **Best for:** Frontier-class long context, plus strong knowledge, at a low price. Its Epoch Capabilities Index of 158.4 ranks 17th of 28 measured models. Weakest at agentic work and multimodal input (D).
 
 #### Gemini Helium — `gemini-helium`
 
@@ -1775,8 +1775,8 @@ Guardrails:
     context (opus-4.7 1M, opus-4.8 1M, claude-opus-5 1M, claude-opus-5-5 1M, gemini-3.1-pro 1M, gemini-3.5-flash-lite 1M) over forcing
     a smaller-context model into Max Mode truncation.
   - For PRIMARY = `coding` at S-tier requirement, the candidate set is
-    gemini-4-neon, claude-opus-5-5, claude-opus-5-6, claude-fable-5.2, gpt-6.3-astra; cost tie-breaker favors
-    gemini-4-neon when the ratings are equivalent for the prompt.
+    claude-opus-5-5, claude-opus-5-6, claude-fable-5.2, gpt-6.3-astra; cost tie-breaker favors
+    claude-opus-5-5 when the ratings are equivalent for the prompt.
   - Default to composer-2.5 for routine multi-file implementation when a
     coding-A rating suffices; escalate only on a concrete capability
     gap.
