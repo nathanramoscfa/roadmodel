@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **A question or two no longer decides a Knowledge letter.** Knowledge ranks
+  models on GPQA Diamond and SimpleQA Verified, and any difference between two
+  scores counted in full, though the best models stand within one or two of
+  GPQA Diamond's 198 questions of each other. Scores closer than one standard
+  error of their difference, given how many questions the test asks, now tie
+  and count half. An accuracy estimated from a low ECI also stops at 0%.
 - **A model's letters follow its results more closely.** Coding and Agentic
   letters ranked the models and gave each letter a fixed share of them, so
   scores that were all but equal could land two letters apart: GLM-5.3 at 0.20

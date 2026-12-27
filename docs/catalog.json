@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2026-12-27T03:43:03Z",
+  "generated_at_utc": "2026-12-27T17:52:18Z",
   "source_doc_sha256": {
-    "model-selector.txt": "c509fb379a31a1fc2b5acd98b058e079b8ac551d0ed0463701c33ffec325f497",
+    "model-selector.txt": "8bcd84101124415e58e4b210bce23310facbeed6a6b834840462bd17cba0e64e",
     "model-tier-cost-scale.md": "7b20a335947cf5a489834783b6dfcc5d0fa59e19c72b3b264e19cfd3f3513e59"
   },
   "models": [
@@ -695,13 +695,13 @@
         "agentic": "C",
         "multimodal": "D",
         "long-context": "S",
-        "knowledge": "A",
+        "knowledge": "B",
         "speed": "B"
       },
       "jurisdiction": "cn",
       "headline_benchmarks": "Epoch Capabilities Index 158.4 (max); LMArena WebDev 1659; LMArena Agent 0.0; GPQA Diamond 93.1%; SimpleQA Verified 50.6%",
       "pricing_notes": "Hidden by default; Requires Max Mode on legacy request-based plans; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge); No separate cache-write fee",
-      "best_for": "Frontier-class long context, plus strong knowledge, at a low price. Its Epoch Capabilities Index of 158.4 ranks 17th of 28 measured models. Weakest at multimodal input (D), then agentic work (C).",
+      "best_for": "Frontier-class long context at a low price. Its Epoch Capabilities Index of 158.4 ranks 17th of 28 measured models. Weakest at multimodal input (D), then agentic work (C).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -803,13 +803,13 @@
         "agentic": "C",
         "multimodal": "B",
         "long-context": "A",
-        "knowledge": "B",
+        "knowledge": "A",
         "speed": "S"
       },
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 161.7 (max); LMArena WebDev 1644; LMArena Agent 2.1; 1M-token context in Cursor Max Mode",
       "pricing_notes": "Up to 1M tokens in Max Mode at the same per-token rates (no long-context surcharge); Cached input is billed at $0.20 per million tokens with no separate cache-write charge",
-      "best_for": "Strong planning and long context, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.7 ranks 14th of 28 measured models. Weakest at agentic work (C).",
+      "best_for": "Strong planning, long context and knowledge, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.7 ranks 14th of 28 measured models. Weakest at agentic work (C).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,

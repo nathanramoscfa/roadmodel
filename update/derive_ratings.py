@@ -40,6 +40,11 @@ the top-ranked model is always S, and tied models share their mean position, so
 a tie never splits across letters. It ranks on a COMPOSITE (COMPOSITES), the
 mean of the model's percentile ranks on its two parts: GPQA Diamond is bunched
 near its ceiling, so its points cannot be averaged with SimpleQA Verified's.
+For the same reason two scores a test cannot tell apart count as a tie there,
+half a win each (same_result): those closer than one standard error of their
+difference, given how many questions the test asks (TEST_QUESTIONS). Until
+2026-12-27 any difference counted, so on GPQA Diamond one question in 198 could
+pass several models and move a letter.
 
 LMArena's boards test a model at an effort of their own choosing, which the
 run's name states ("Claude Haiku 5.5 (High)"), while a row stands for the
@@ -70,7 +75,7 @@ existed, and only for a model without an ECI: a model Epoch AI had measured
 kept whatever letter it held in a category it lacked, so Gemini 3.5 Flash-Lite
 (ECI 145.5) showed B in coding above Gemini 3.8 Flash's C (ECI 158.2). Tested by
 hiding the figures of the live measured models, the second gives the exact
-letter 17 times in 23 for coding, 15 in 24 for agentic and 14 in 20 for
+letter 17 times in 23 for coding, 15 in 24 for agentic and 15 in 20 for
 knowledge, and is one letter off at most in 65 of those 67. An estimated S
 stands: a cap at A would mislabel the models that earn it.
 
@@ -118,6 +123,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import statistics
 import sys
@@ -187,6 +193,12 @@ COMPOSITES: dict[str, tuple[str, ...]] = {
     "knowledge_composite": ("gpqa_diamond", "simpleqa_verified"),
 }
 
+# How many questions stand behind each accuracy a COMPOSITES part reads: the
+# sample that says how close two scores have to be to count as a tie
+# (same_result). Repeat runs of the same questions do not enlarge it. Mirrored
+# in web/lib/benchmark-grid.ts (TEST_QUESTIONS).
+TEST_QUESTIONS: dict[str, int] = {"gpqa_diamond": 198, "simpleqa_verified": 1000}
+
 # What one stored unit of an LMArena figure is worth in LMArena points: Agent is
 # a fraction shown ×100, and 10 points of WebDev's rating count as one of
 # Agent's. Mirrored in web/lib/benchmark-grid.ts (POINT_SCALES).
@@ -250,11 +262,24 @@ def letter_for_rank(better: int, tied: int, n: int, shares: list[tuple[str, int]
     return FLOOR_LETTER
 
 
+def same_result(key: str, a: float, b: float) -> bool:
+    """Whether the test ``key`` cannot tell accuracies ``a`` and ``b`` apart: they
+    differ by no more than one standard error of their difference, given its
+    TEST_QUESTIONS. Equal figures always tie; a figure with no question count
+    ties on nothing else. Mirrored in web/lib/benchmark-grid.ts (sameResult)."""
+    if a == b:
+        return True
+    n = TEST_QUESTIONS.get(key)
+    if n is None:
+        return False
+    return abs(a - b) <= math.sqrt((a * (1 - a) + b * (1 - b)) / n)
+
+
 def with_composites(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """A copy of ``benchmarks`` with two kinds of key added to the evaluations
     of every row measured on all their parts: each COMPOSITES one, the mean of
     the row's mid-rank percentiles on those parts among those rows (0 =
-    lowest), and each POINT_MEANS one, the mean of the parts themselves in
+    lowest; a peer with the :func:`same_result` counts half), and each POINT_MEANS one, the mean of the parts themselves in
     LMArena points."""
     out = {
         cid: {**row, "evaluations": dict(row.get("evaluations") or {})}
@@ -272,12 +297,11 @@ def with_composites(benchmarks: dict[str, dict[str, Any]]) -> dict[str, dict[str
         n = len(rows)
         for cid, values in rows.items():
             # A lone measured model leads its own composite.
-            pcts = [
-                (sum(1 for x in col if x < v) + (sum(1 for x in col if x == v) - 1) / 2) / (n - 1)
-                if n > 1
-                else 1.0
-                for v, col in zip(values, columns, strict=True)
-            ]
+            pcts = []
+            for part, v, col in zip(parts, values, columns, strict=True):
+                tied = sum(1 for x in col if same_result(part, x, v)) - 1
+                below = sum(1 for x in col if x < v and not same_result(part, x, v))
+                pcts.append((below + tied / 2) / (n - 1) if n > 1 else 1.0)
             out[cid]["evaluations"][key] = sum(pcts) / len(pcts)
     for key, parts in POINT_MEANS.items():
         for row in out.values():
@@ -868,7 +892,8 @@ def _figure(value: Any) -> float | None:
 
 
 class IndexLine(NamedTuple):
-    """A letter figure as a line on ECI, no higher than the best measured."""
+    """A letter figure as a line on ECI, no higher than the best measured; an
+    accuracy stays within 0 and 1."""
 
     key: str
     intercept: float
@@ -876,7 +901,7 @@ class IndexLine(NamedTuple):
     best: float
 
     def at(self, index: float) -> float:
-        value = min(self.best, self.intercept + self.slope * index)
+        value = _clamp_figure(self.key, min(self.best, self.intercept + self.slope * index))
         # WebDev to a tenth, as LMArena prints it; fractions to four places.
         return round(value, 1 if self.key == "lmarena_webdev" else 4)
 

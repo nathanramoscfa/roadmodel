@@ -269,6 +269,21 @@ export const COMPOSITE_DERIVATION: Partial<
   knowledge: { label: "GPQA Diamond + SimpleQA", parts: ["gpqa_diamond", "simpleqa_verified"] },
 };
 
+// How many questions stand behind each accuracy a rank composite reads, and
+// whether a test can tell two accuracies apart: scores closer than one standard
+// error of their difference count as a tie. Mirrors
+// update/derive_ratings.py TEST_QUESTIONS and same_result.
+export const TEST_QUESTIONS: Partial<Record<BenchKey, number>> = {
+  gpqa_diamond: 198,
+  simpleqa_verified: 1000,
+};
+export function sameResult(key: BenchKey, a: number, b: number): boolean {
+  if (a === b) return true;
+  const n = TEST_QUESTIONS[key];
+  if (n === undefined) return false;
+  return Math.abs(a - b) <= Math.sqrt((a * (1 - a) + b * (1 - b)) / n);
+}
+
 // The highest letter a model holds in a derived category that neither a
 // measurement nor an estimate places (update/derive_ratings.py
 // ESTIMATE_CEILING); an estimated letter can be S.
@@ -333,8 +348,9 @@ export function compositeBreakdown(rows: readonly RatingRow[], parts: readonly B
   const peers = measured.length - 1;
   return measured.map((r) => {
     const components = r.values.map((value, i) => {
-      const below = measured.filter((o) => o.values[i] < value).length;
-      const equal = measured.filter((o) => o.values[i] === value).length - 1;
+      const tied = (o: { values: number[] }) => sameResult(parts[i], o.values[i], value);
+      const below = measured.filter((o) => o.values[i] < value && !tied(o)).length;
+      const equal = measured.filter(tied).length - 1;
       const fraction = peers ? (below + equal / 2) / peers : 1;
       return { key: parts[i], value, below, equal, peers, fraction };
     });

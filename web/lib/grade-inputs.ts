@@ -148,10 +148,10 @@ export function indexLines(rows: readonly Partial<Record<string, number | null>>
 }
 
 // The figure measured models have at an ECI (IndexLine.at): WebDev to a tenth,
-// as LMArena prints it, fractions to four places.
+// as LMArena prints it, fractions to four places, an accuracy within 0 and 1.
 export function figureAtIndex(key: BenchKey, line: IndexLine, index: number): number {
   const value = Math.min(line.best, line.intercept + line.slope * index);
-  return key === "lmarena_webdev" ? round1(value) : rounded(key, value, false);
+  return key === "lmarena_webdev" ? round1(value) : rounded(key, value);
 }
 
 // `moved`: the model's figures read at `head` from a lower effort, and `steps`

@@ -1179,12 +1179,12 @@
              input-price-per-1m="$4.00" output-price-per-1m="$20.00"
              jurisdiction="us"
              tier-coding="B" tier-planning="A" tier-agentic="C"
-             tier-multimodal="B" tier-long-context="A" tier-knowledge="B"
+             tier-multimodal="B" tier-long-context="A" tier-knowledge="A"
              tier-speed="S"
              headline-benchmarks="Epoch Capabilities Index 161.7 (max); LMArena WebDev 1644; LMArena Agent 2.1; 1M-token context in Cursor Max Mode"
              pricing-notes="Up to 1M tokens in Max Mode at the same per-token rates (no long-context surcharge); Cached input is billed at $0.20 per million tokens with no separate cache-write charge"
              prose-generated="best-for headline-benchmarks"
-             best-for="Strong planning and long context, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.7 ranks 14th of 28 measured models. Weakest at agentic work (C)." added-on="2026-10-20"/>
+             best-for="Strong planning, long context and knowledge, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.7 ranks 14th of 28 measured models. Weakest at agentic work (C)." added-on="2026-10-20"/>
       <model id="opus-4.7" name="Opus 4.7"
              input-price-per-1m="$5.00" output-price-per-1m="$25.00"
              jurisdiction="us"
@@ -1747,12 +1747,12 @@
              input-price-per-1m="$3.00" output-price-per-1m="$15.00"
              jurisdiction="cn"
              tier-coding="B" tier-planning="B" tier-agentic="C"
-             tier-multimodal="D" tier-long-context="S" tier-knowledge="A"
+             tier-multimodal="D" tier-long-context="S" tier-knowledge="B"
              tier-speed="B"
              headline-benchmarks="Epoch Capabilities Index 158.4 (max); LMArena WebDev 1659; LMArena Agent 0.0; GPQA Diamond 93.1%; SimpleQA Verified 50.6%"
              pricing-notes="Hidden by default; Requires Max Mode on legacy request-based plans; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge); No separate cache-write fee"
              prose-generated="best-for headline-benchmarks"
-             best-for="Frontier-class long context, plus strong knowledge, at a low price. Its Epoch Capabilities Index of 158.4 ranks 17th of 28 measured models. Weakest at multimodal input (D), then agentic work (C)." />
+             best-for="Frontier-class long context at a low price. Its Epoch Capabilities Index of 158.4 ranks 17th of 28 measured models. Weakest at multimodal input (D), then agentic work (C)." />
       <model id="gemini-helium" name="Gemini Helium"
              input-price-per-1m="$1.50" output-price-per-1m="$7.50"
              jurisdiction="us"

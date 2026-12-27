@@ -962,10 +962,10 @@ Tier ratings:
 #### Muse Wonder — `muse-wonder`
 
 - **Pricing:** Input $4.00/M · Output $20.00/M
-- **Tier ratings:** Coding **B** · Planning **A** · Agentic **C** · Multimodal **B** · Long-context **A** · Knowledge **B** · Speed **S**
+- **Tier ratings:** Coding **B** · Planning **A** · Agentic **C** · Multimodal **B** · Long-context **A** · Knowledge **A** · Speed **S**
 - **Headline benchmarks:** Epoch Capabilities Index 161.7 (max); LMArena WebDev 1644; LMArena Agent 2.1; 1M-token context in Cursor Max Mode
 - **Pricing notes:** Up to 1M tokens in Max Mode at the same per-token rates (no long-context surcharge); Cached input is billed at $0.20 per million tokens with no separate cache-write charge
-- **Best for:** Strong planning and long context, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.7 ranks 14th of 28 measured models. Weakest at agentic work (C).
+- **Best for:** Strong planning, long context and knowledge, with very fast output, at a medium price. Its Epoch Capabilities Index of 161.7 ranks 14th of 28 measured models. Weakest at agentic work (C).
 
 #### Opus 4.7 — `opus-4.7`
 
@@ -1420,10 +1420,10 @@ Tier ratings:
 #### Kimi K3 — `kimi-k3`
 
 - **Pricing:** Input $3.00/M · Output $15.00/M
-- **Tier ratings:** Coding **B** · Planning **B** · Agentic **C** · Multimodal **D** · Long-context **S** · Knowledge **A** · Speed **B**
+- **Tier ratings:** Coding **B** · Planning **B** · Agentic **C** · Multimodal **D** · Long-context **S** · Knowledge **B** · Speed **B**
 - **Headline benchmarks:** Epoch Capabilities Index 158.4 (max); LMArena WebDev 1659; LMArena Agent 0.0; GPQA Diamond 93.1%; SimpleQA Verified 50.6%
 - **Pricing notes:** Hidden by default; Requires Max Mode on legacy request-based plans; Up to 1M tokens with extended context at the same per-token rates (no long-context surcharge); No separate cache-write fee
-- **Best for:** Frontier-class long context, plus strong knowledge, at a low price. Its Epoch Capabilities Index of 158.4 ranks 17th of 28 measured models. Weakest at multimodal input (D), then agentic work (C).
+- **Best for:** Frontier-class long context at a low price. Its Epoch Capabilities Index of 158.4 ranks 17th of 28 measured models. Weakest at multimodal input (D), then agentic work (C).
 
 #### Gemini Helium — `gemini-helium`
 
