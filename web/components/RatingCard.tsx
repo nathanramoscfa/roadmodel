@@ -109,7 +109,8 @@ function RankMath({ evidence: e, cat, estimated }: {
       <div className={panel}>
         <Line label={evidenceLabel(cat)!}>{pct(e.score)}</Line>
         <p>Each test has equal weight. We compare this model with those that have both results.
-          Each lower score counts as one win and each tied peer counts as half.</p>
+          Each lower score counts as one win and each tied peer counts as half. Scores too close for
+          the test to tell apart, given how many questions it asks, count as tied.</p>
         {e.components.map((p) => (
           <div key={p.key} data-testid="rating-component">
             <Line label={GRID_COLUMN_BY_KEY[p.key].label}>

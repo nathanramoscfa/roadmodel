@@ -223,7 +223,7 @@
       },
       "xhigh": {
         "planning": "B",
-        "knowledge": "B"
+        "knowledge": "C"
       }
     },
     "glm-5.3-flash": {
@@ -244,7 +244,7 @@
       },
       "xhigh": {
         "planning": "B",
-        "knowledge": "C"
+        "knowledge": "D"
       }
     },
     "gpt-6-luna": {
@@ -265,7 +265,7 @@
         "coding": "C",
         "planning": "B",
         "agentic": "C",
-        "knowledge": "C"
+        "knowledge": "B"
       }
     },
     "gpt-6.1-terra": {
@@ -429,7 +429,7 @@
         "coding": "C",
         "planning": "B",
         "agentic": "D",
-        "knowledge": "B"
+        "knowledge": "C"
       },
       "xhigh": {
         "planning": "B",

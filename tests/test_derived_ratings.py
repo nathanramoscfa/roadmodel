@@ -15,6 +15,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location(
     "derive_ratings", REPO_ROOT / "update" / "derive_ratings.py"
@@ -124,6 +126,32 @@ def test_the_knowledge_composite_is_the_mean_percentile_of_its_parts() -> None:
     # GPQA Diamond ranks a > b > c, SimpleQA Verified ranks b > c > a.
     assert composite == {"a": 0.5, "b": 0.75, "c": 0.25, "d": None}
     assert "knowledge_composite" not in bench["a"]["evaluations"]  # a copy, not a mutation
+
+
+def test_scores_a_test_cannot_tell_apart_tie() -> None:
+    # Two 95% runs of GPQA Diamond's 198 questions stand 2.2 points apart by
+    # chance alone; on SimpleQA Verified's 1,000, two 75% runs 1.9.
+    assert dr.same_result("gpqa_diamond", 0.96, 0.94)
+    assert dr.same_result("gpqa_diamond", 0.94, 0.96)
+    assert not dr.same_result("gpqa_diamond", 0.97, 0.94)
+    assert dr.same_result("simpleqa_verified", 0.75, 0.735)
+    assert not dr.same_result("simpleqa_verified", 0.75, 0.72)
+    assert dr.same_result("gpqa_diamond", 1.0, 1.0)
+    # A figure with no question count ties only when equal.
+    assert not dr.same_result("lmarena_agent", 0.300, 0.301)
+    assert set(dr.TEST_QUESTIONS) == {p for parts in dr.COMPOSITES.values() for p in parts}
+
+
+def test_a_near_tie_counts_half_on_that_test_alone() -> None:
+    bench = _bench(
+        a={"gpqa_diamond": 0.965, "simpleqa_verified": 0.70},
+        b={"gpqa_diamond": 0.955, "simpleqa_verified": 0.90},
+        c={"gpqa_diamond": 0.80, "simpleqa_verified": 0.30},
+    )
+    out = dr.with_composites(bench)
+    composite = {cid: row["evaluations"]["knowledge_composite"] for cid, row in out.items()}
+    # GPQA Diamond ties a and b above c (0.75 each); SimpleQA Verified ranks b > a > c.
+    assert composite == {"a": 0.625, "b": 0.875, "c": 0.0}
 
 
 def test_coding_is_the_mean_of_both_boards_in_points() -> None:
@@ -249,9 +277,12 @@ def test_derive_reports_a_rank_for_knowledge_and_a_gap_for_the_rest() -> None:
         }
     )
     d = dr.derive(bench)["knowledge"]
+    # A point apart is a near-tie: m00 ties the next three on GPQA Diamond and
+    # the next one on SimpleQA Verified, half a win each, and still leads.
+    top = pytest.approx(100 * ((36 + 3 / 2) / 39 + (38 + 1 / 2) / 39) / 2)
     assert d["m00"] == {
-        "value": 100.0,
-        "leader": 100.0,
+        "value": top,
+        "leader": top,
         "gap": 0.0,
         "rank": 1,
         "of": 40,
@@ -287,6 +318,9 @@ def test_index_lines_ignore_an_outlier_and_need_enough_models() -> None:
     # Never above the best measured, and WebDev to a tenth.
     assert dr.IndexLine("lmarena_agent", -1.3, 0.01, 0.26).at(170.0) == 0.26
     assert dr.IndexLine("lmarena_webdev", 100.0, 10.0, 2000.0).at(150.123) == 1601.2
+    # An accuracy stops at 0; an Agent score can be negative.
+    assert dr.IndexLine("simpleqa_verified", -3.25, 0.02, 0.9).at(150.0) == 0.0
+    assert dr.IndexLine("lmarena_agent", -3.25, 0.02, 0.9).at(150.0) == -0.25
     # A figure that falls as ECI rises says nothing.
     falling = {f"m{i}": {"eci": 140.0 + i, "lmarena_agent": 0.5 - i / 100} for i in range(9)}
     assert dr.index_lines(_bench(**falling)) == {}
@@ -383,6 +417,8 @@ def test_web_and_scoring_mirror_the_derivation() -> None:
         assert [(float(m), letter) for m, letter in bands] == expected
     scales = re.findall(r"(\w+): ([\d.]+),", _ts_block(grid, "POINT_SCALES"))
     assert {key: float(v) for key, v in scales} == dr.POINT_SCALES
+    questions = re.findall(r"(\w+): (\d+),", _ts_block(grid, "TEST_QUESTIONS"))
+    assert {key: int(n) for key, n in questions} == dr.TEST_QUESTIONS
     inputs = (REPO_ROOT / "web" / "lib" / "grade-inputs.ts").read_text(encoding="utf-8")
     line_min = re.search(r"export const LINE_MIN = (\d+);", inputs)
     assert line_min and int(line_min.group(1)) == dr.LINE_MIN

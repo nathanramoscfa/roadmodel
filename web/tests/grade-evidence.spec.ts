@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { getModelRows } from "../lib/catalog-models";
 import { CATEGORY_ORDER } from "../lib/catalog-fields";
-import { RANK_DERIVATION, compositeBreakdown, rankBreakdown } from "../lib/benchmark-grid";
+import { RANK_DERIVATION, compositeBreakdown, rankBreakdown, sameResult } from "../lib/benchmark-grid";
 import { gradeBasis, gradeCoverage, gradeEvidence } from "../lib/grade-evidence";
 import {
   boardSteps, effortGradeInputs, estimatedGradeInputs, figureAtIndex, gradeRuns, gradedFigures, indexLines,
@@ -123,6 +123,23 @@ test("percentiles use complete pairs and grade ties respect exact boundaries", (
   expect(rankBreakdown(9, [1, 2, 3, 4, 5, 6, 7, 9, 9, 10], shares))
     .toMatchObject({ better: 1, tied: 2, fraction: 0.2, letter: "A" });
   expect(rankBreakdown(1, [1, 1], shares).letter).toBe("S");
+});
+
+test("scores a test cannot tell apart tie, and an estimated accuracy stays within 0 and 1", () => {
+  expect(sameResult("gpqa_diamond", 0.96, 0.94)).toBe(true);
+  expect(sameResult("gpqa_diamond", 0.97, 0.94)).toBe(false);
+  expect(sameResult("simpleqa_verified", 0.75, 0.735)).toBe(true);
+  expect(sameResult("simpleqa_verified", 0.75, 0.72)).toBe(false);
+  expect(sameResult("lmarena_agent", 0.3, 0.301)).toBe(false);
+  const data = [[0.965, 0.7], [0.955, 0.9], [0.8, 0.3]].map(([a, b], i) => ({
+    id: String(i), bench: { values: { gpqa_diamond: a, simpleqa_verified: b } },
+  }));
+  const scores = compositeBreakdown(data, ["gpqa_diamond", "simpleqa_verified"]);
+  expect(scores.map((r) => r.score)).toEqual([0.625, 0.875, 0]);
+  expect(scores[0].components[0]).toMatchObject({ below: 1, equal: 1, fraction: 0.75 });
+  const line = { intercept: -3.25, slope: 0.02, best: 0.9 };
+  expect(figureAtIndex("simpleqa_verified", line, 150)).toBe(0);
+  expect(figureAtIndex("lmarena_agent", line, 150)).toBe(-0.25);
 });
 
 test("coding averages WebDev and Agent in LMArena points and letters the gap to the leader", () => {

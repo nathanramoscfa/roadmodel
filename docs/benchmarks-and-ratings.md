@@ -35,7 +35,7 @@ feeds plus first-party API throughput:
 | **Coding** | LMArena WebDev and LMArena Agent, averaged | Gap to the leader in LMArena points |
 | **Planning** | Epoch Capabilities Index (ECI) | Gap to the highest ECI |
 | **Agentic** | LMArena Agent | Gap to the leader in LMArena points |
-| **Knowledge** | Epoch AI's GPQA Diamond and SimpleQA Verified runs, averaged by rank | Rank: of every 40 measured models, 8 S, 19 A, 6 B, 2 C, the rest D |
+| **Knowledge** | Epoch AI's GPQA Diamond and SimpleQA Verified runs, averaged by rank, near-equal scores tied | Rank: of every 40 measured models, 8 S, 19 A, 6 B, 2 C, the rest D |
 | **Speed** | First-party output tokens per second | S from 150, A from 100, B from 50, C from 25, else D |
 
 | Gap to the leader | S | A | B | C | D |
@@ -53,6 +53,12 @@ letter grades one task. A model can lead overall and trail on agentic work. The 
 the leader, rather than a fixed share of models per letter, keeps near-ties together:
 two models a point apart get different letters only when a band's edge falls between them.
 
+Knowledge ranks instead, because the best models all score close to 100% on GPQA Diamond.
+There, two scores tie when the test cannot tell them apart: when they differ by no more than
+one standard error of their difference, given that GPQA Diamond asks 198 questions and
+SimpleQA Verified 1,000. Near 95% on GPQA Diamond that is about two points. A tied model
+counts as half a win, so one or two questions cannot carry a model past several others.
+
 A model often lacks a result that one of its letters needs. roadmodel then estimates the
 missing figure and applies the same rule:
 
@@ -63,7 +69,7 @@ missing figure and applies the same rule:
    speed of the version the model follows.
 2. Any figure still missing is read from the model's ECI: what measured models at that
    ECI typically score, by a Theil-Sen line, and never above the best measured result.
-   With known results hidden, this gave the exact letter in 46 of 67 cases and was at
+   With known results hidden, this gave the exact letter in 47 of 67 cases and was at
    most one letter off in 65.
 
 A measured figure always stands, and an estimate never moves another model's letter. A
