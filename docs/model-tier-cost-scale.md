@@ -281,8 +281,8 @@ the two agree.
 | glm-5.3               | $1.40 | $4.40  | $4.61      | Low          | Low          | ✓      |
 | muse-spark-1.3        | $1.25 | $4.25  | $3.58      | Low          | Low          | ✓      |
 | gemini-3.8-flash      | $0.75 | $3.75  | $3.14      | Low          | Low          | ✓      |
-| gemini-3.5-flash-lite | $0.30 | $2.50  | $2.49      | Low          | Low          | ✓      |
 | gpt-6.1-terra         | $1.00 | $5.00  | $2.37      | Low          | Low          | ✓      |
+| gemini-3.5-flash-lite | $0.30 | $2.50  | $2.28      | Low          | Low          | ✓      |
 | claude-haiku-5-5      | $0.10 | $0.50  | $1.93      | Low          | Low          | ✓      |
 | kimi-k2.7-code        | $0.95 | $4.00  | $1.71      | Low          | Low          | ✓      |
 | mistral-large-4       | $0.70 | $2.10  | $1.05      | Low          | Low          | ✓      |
