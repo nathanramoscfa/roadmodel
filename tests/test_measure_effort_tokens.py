@@ -804,10 +804,12 @@ def test_measure_weekly_script_runs_python_only_through_uv() -> None:
 
 
 def test_measure_weekly_script_rewrites_prose_between_retier_and_render() -> None:
-    # A re-tiered model's best-for names its price, so the prose must follow it.
+    # A re-tiered model's best-for names its price, and its letters, which a new
+    # speed can move (#1976, #1986), so the prose must follow both.
     script = (REPO_ROOT / "scripts" / "measure-weekly.sh").read_text(encoding="utf-8")
     steps = [
         "update/merge_catalog.py --retier",
+        "update/derive_ratings.py --write",
         "update/model_prose.py --write",
         "update/render_md.py",
         "update/build_catalog.py --audit",
