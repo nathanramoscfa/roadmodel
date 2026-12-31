@@ -111,6 +111,14 @@ export function currentModelIds(
   );
 }
 
+// The rows in the jurisdictions a viewer's Settings allow, with the frontier
+// redrawn over them. A page that falls back to the catalog for a viewer with
+// no pool of their own draws these, so it never shows a model they left out.
+export function inJurisdictions(rows: readonly ModelRow[], allowed: readonly string[]): ModelRow[] {
+  const codes = new Set(allowed);
+  return withFrontier(rows.filter((r) => codes.has(r.jurisdiction)));
+}
+
 // The rows with the frontier recomputed over exactly these rows: fresh
 // copies, each on the frontier or naming the model among them that beats it.
 // The server marks the whole catalog this way; the page re-marks the pool.
