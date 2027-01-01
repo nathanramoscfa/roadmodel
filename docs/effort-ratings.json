@@ -13,7 +13,7 @@
         "agentic": "S"
       },
       "high": {
-        "coding": "S",
+        "coding": "A",
         "planning": "S",
         "agentic": "S"
       },
@@ -95,7 +95,7 @@
         "planning": "A"
       },
       "high": {
-        "coding": "A",
+        "coding": "B",
         "planning": "A",
         "agentic": "B"
       },
@@ -311,7 +311,7 @@
     "gpt-6.2-sol": {
       "low": {
         "planning": "A",
-        "agentic": "C"
+        "agentic": "B"
       },
       "medium": {
         "planning": "A",
@@ -444,13 +444,13 @@
       },
       "medium": {
         "planning": "B",
-        "agentic": "C",
+        "agentic": "D",
         "knowledge": "B"
       },
       "high": {
         "coding": "C",
         "planning": "B",
-        "agentic": "C",
+        "agentic": "D",
         "knowledge": "B"
       },
       "xhigh": {
