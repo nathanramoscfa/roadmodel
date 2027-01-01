@@ -29,6 +29,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
+      actions: read # the last run's page-hash artifact
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -62,17 +63,23 @@ jobs:
       - name: Install dependencies
         run: pip install --require-hashes -r .github/requirements-updater.txt
 
-      - name: Restore Gemini source-hash cache
-        # Extracted-facts signature from the previous successful run. Restore-keys
-        # falls back to the most recent saved entry if the exact run_id key
-        # misses (always, by design).
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            update/.cache/gemini-docs-hash
-          key: gemini-hash-${{ github.run_id }}
-          restore-keys: |
-            gemini-hash-
+      - name: Restore the stored page hash
+        # From the last run's artifact: the docs signature
+        # (update/tracker_state.py). A hash GitHub cannot hand over stops the run
+        # here, before any model call.
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python update/tracker_state.py restore gemini
+
+      - name: Report a lost page hash
+        # One issue for all trackers; the next run that finds its hash closes it.
+        if: github.event.inputs.dry_run != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          STATE: ${{ steps.state.outputs.state }}
+        run: python update/tracker_state.py report gemini --state "$STATE"
 
       - name: Check for upstream docs changes
         id: gate
@@ -249,3 +256,17 @@ jobs:
             mv "update/.cache/gemini-docs-hash.new" "update/.cache/gemini-docs-hash"
             echo "Promoted gemini-docs-hash for next-run comparison."
           fi
+
+      - name: Collect the page hash for the next run
+        if: success() && github.event.inputs.dry_run != 'true'
+        run: python update/tracker_state.py save gemini --to "$RUNNER_TEMP/tracker-state"
+
+      - name: Store the page hash
+        if: success() && github.event.inputs.dry_run != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tracker-state-gemini
+          path: ${{ runner.temp }}/tracker-state
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true # a re-run of the same run replaces its own
