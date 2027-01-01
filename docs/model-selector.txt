@@ -1268,7 +1268,7 @@
              prose-generated="best-for"
              best-for="Frontier-class multimodal input, plus strong coding, planning, agentic work, long context and knowledge, with very fast output, at a low price. Its AA Intelligence Index of 39.1 ranks 24th of 59 measured models. Superseded by Gemini 3.8 Flash." superseded-by="gemini-3.8-flash" superseded-on="2026-09-24" retired-on="2026-10-28"/>
       <model id="gemini-3.8-flash" name="Gemini 3.8 Flash"
-             input-price-per-1m="$0.75" output-price-per-1m="$3.75"
+             input-price-per-1m="$1.50" output-price-per-1m="$7.50"
              jurisdiction="us"
              tier-coding="C" tier-planning="B" tier-agentic="C"
              tier-multimodal="S" tier-long-context="A" tier-knowledge="A"

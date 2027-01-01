@@ -278,9 +278,9 @@ the two agree.
 | kimi-k3               | $3.00 | $15.00 | $7.60      | Low          | Low          | ✓      |
 | grok-4.7              | $2.00 | $6.00  | $7.32      | Low          | Low          | ✓      |
 | gpt-6.2-sol           | $2.00 | $10.00 | $6.30      | Low          | Low          | ✓      |
+| gemini-3.8-flash      | $1.50 | $7.50  | $6.29      | Low          | Low          | ✓      |
 | glm-5.3               | $1.40 | $4.40  | $4.61      | Low          | Low          | ✓      |
 | muse-spark-1.3        | $1.25 | $4.25  | $3.58      | Low          | Low          | ✓      |
-| gemini-3.8-flash      | $0.75 | $3.75  | $3.14      | Low          | Low          | ✓      |
 | gpt-6.1-terra         | $1.00 | $5.00  | $2.37      | Low          | Low          | ✓      |
 | gemini-3.5-flash-lite | $0.30 | $2.50  | $2.28      | Low          | Low          | ✓      |
 | claude-haiku-5-5      | $0.10 | $0.50  | $1.93      | Low          | Low          | ✓      |
@@ -449,3 +449,4 @@ model per line, in exactly this form:
 - mistral/Ministral 3 3B — named by one source only; re-checked each run (declined 2026-12-09)
 - mistral/Ministral 3 8B — named by one source only; re-checked each run (declined 2026-12-09)
 - google/Gemini Nano Banana 2.1 — an image, audio, video, embedding, robotics or computer-use model; the catalog rates general text models (declined 2026-12-15)
+- xai/grok-5-beta — no price on the provider page; re-checked each run (declined 2027-01-01)

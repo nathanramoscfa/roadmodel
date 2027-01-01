@@ -1035,7 +1035,7 @@ Tier ratings:
 
 #### Gemini 3.8 Flash — `gemini-3.8-flash`
 
-- **Pricing:** Input $0.75/M · Output $3.75/M
+- **Pricing:** Input $1.50/M · Output $7.50/M
 - **Tier ratings:** Coding **C** · Planning **B** · Agentic **C** · Multimodal **S** · Long-context **A** · Knowledge **A** · Speed **A**
 - **Headline benchmarks:** Epoch Capabilities Index 158.2 (high); LMArena WebDev 1585; LMArena Agent 0.6; GPQA Diamond 95.4%; SimpleQA Verified 69.7%
 - **Pricing notes:** -
