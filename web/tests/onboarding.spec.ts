@@ -7,7 +7,7 @@ import { ORIGIN_HEADERS } from "./fixtures/origin";
 
 import { test, expect } from "@playwright/test";
 
-import { modelNamesInJurisdiction } from "../lib/catalog-models";
+import { modelNamesInJurisdiction, modelsInJurisdiction } from "../lib/catalog-models";
 
 import {
   resetE2eState,
@@ -278,6 +278,13 @@ test("restrict path excludes cn-jurisdiction models from recommendations", async
   // cost-table alternative (the edge filter matches the cost row's
   // `model_name`, not just `model`).
   await expect(page.getByText(CN_PICK)).toHaveCount(0);
+  // Nor a dot on the chart, which only names the models on the frontier: with
+  // no plan saved it falls back to the catalog.
+  const points = page.getByTestId("picks-chart-point");
+  await expect(points.first()).toBeAttached();
+  const drawn = await points.evaluateAll((els) => els.map((e) => e.getAttribute("data-model-id")!));
+  const cn = modelsInJurisdiction("cn");
+  expect(drawn.filter((id) => cn.has(id))).toEqual([]);
 });
 
 test("default path (cn included) surfaces the cn pick", async ({ page }) => {

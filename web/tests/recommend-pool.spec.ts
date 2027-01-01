@@ -10,7 +10,9 @@
 import { test, expect } from "@playwright/test";
 
 import catalog from "../data/catalog.json";
+import { inJurisdictions } from "../lib/catalog-filter";
 import { getModelRows } from "../lib/catalog-models";
+import { frontierOf } from "../lib/frontier-points";
 import { headlinePrice } from "../lib/pick-effort";
 import { reachableModelIds } from "../lib/funding";
 import { picksData, viewerPool } from "../lib/recommend-picks";
@@ -74,6 +76,25 @@ test("too few measured models for a frontier: no pool", () => {
   const models = getModelRows();
   const one = models.find((m) => m.aa_index !== null)!;
   expect(viewerPool(models, new Set([one.id]))).toBeNull();
+});
+
+test("without a pool the page falls back to the catalog in the viewer's jurisdictions alone", () => {
+  const allowed = ALL.filter((j) => j !== "cn");
+  const models = inJurisdictions(getModelRows(), allowed);
+  // No plan and no key, then a key for a maker the viewer left out.
+  for (const keys of [[], ["deepseek"]]) {
+    const pool = viewerPool(models, reachableModelIds([], keys, allowed));
+    expect(pool).toBeNull();
+    const data = picksData(models, { pool });
+    const { points } = frontierOf(data, null);
+    expect(points.length).toBeGreaterThan(1);
+    expect(points.filter((p) => p.row.jurisdiction === "cn").map((p) => p.key)).toEqual([]);
+    for (const row of Object.values(data.rows)) {
+      if (row.value_beaten_by) expect(data.rows[row.value_beaten_by], `${row.id}'s leader`).toBeDefined();
+    }
+  }
+  // Every jurisdiction allowed: the whole catalog, as before.
+  expect(inJurisdictions(getModelRows(), ALL)).toEqual(getModelRows());
 });
 
 test("the frontier is redrawn over the pool: every mark and every leader is a model the viewer can run", () => {

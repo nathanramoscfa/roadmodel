@@ -5,6 +5,7 @@ import Link from "next/link";
 import { RecommendWorkspace } from "@/components/RecommendWorkspace";
 import { getServerSession } from "@/lib/auth";
 import { getModelAvailability } from "@/lib/availability";
+import { inJurisdictions } from "@/lib/catalog-filter";
 import { getBenchmarkMeta, getModelRows, getScoreFit } from "@/lib/catalog-models";
 import { reachableModelIds } from "@/lib/funding";
 import { keylessAgreement } from "@/lib/keyless-eval";
@@ -31,18 +32,21 @@ export default async function RecommendPage() {
   // The engine the visitor last chose, if they may still use it.
   const saved = parseEnginePref((await cookies()).get(RECOMMEND_PREFS_COOKIE)?.value);
   const initialEngine = engines.find((e) => e.hint === saved && e.allowed)?.hint ?? DEFAULT_ENGINE.hint;
-  const models = getModelRows();
-  const bench = getBenchmarkMeta();
+  const profile = session ? await getProfile(session.id) : null;
+  const market = getModelRows();
+  // Only the jurisdictions this visitor allows: without a plan or an API key
+  // there is no pool below, and the page draws every row it is given.
+  const models = profile ? inJurisdictions(market, profile.allowed_jurisdictions) : market;
+  const bench = getBenchmarkMeta(models);
   // The models this visitor's Settings reach, so the picks' frontier is drawn
   // over what they can run; the availability read only when there is a pool.
-  const profile = session ? await getProfile(session.id) : null;
   const reachable = profile
     ? reachableModelIds(profile.subscriptions, profile.api_providers, profile.allowed_jurisdictions)
     : null;
   const unavailable = reachable ? (await getModelAvailability()).ids : [];
   const picks = picksData(models, {
     pool: viewerPool(models, reachable, unavailable),
-    fit: getScoreFit(models),
+    fit: getScoreFit(market),
     snapshot: bench.generatedAt,
   });
 

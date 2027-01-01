@@ -245,10 +245,12 @@ if git diff --quiet -- docs/effort-tokens.json; then
 fi
 
 # The cost tier goes by the effort-adjusted price, which these measurements
-# move: re-place the models, rewrite the prose that names their price, then
+# move, and the Speed letter by the measured tokens per second: re-place the
+# models, re-derive their letters, rewrite the prose that names both, then
 # regenerate what the selector feeds. macOS has no bare `python`, so these go
 # through uv too; they need only the stdlib.
 uv run --quiet --no-project python update/merge_catalog.py --retier
+uv run --quiet --no-project python update/derive_ratings.py --write
 uv run --quiet --no-project python update/model_prose.py --write
 uv run --quiet --no-project python update/render_md.py
 uv run --quiet --no-project python update/build_catalog.py --audit
