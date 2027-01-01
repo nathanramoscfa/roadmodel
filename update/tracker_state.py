@@ -1,11 +1,15 @@
-"""Keep each docs tracker's page hash between its daily runs.
+"""Keep the page hashes of the docs trackers and the catalog refresh between runs.
 
 The Claude Code, Codex, Gemini and DeepSeek trackers call a model only when
-their page changed, so each needs the page hash of its last run. Until 2027-01
+their page changed, so each needs the page hash of its last run. So does the
+catalog refresh (``catalog``, update-models.yml), for Cursor's page. Until 2027-01
 the hash lived in the Actions cache, which GitHub trims to 10 GiB by dropping
 the entries unused for longest. Test caches filled it, and a hash used once a day
 was often gone by the next run: in December 2026, 54 of the trackers' 67 model
 calls followed a missing hash, and 44 of the 67 had no page change behind them.
+The catalog refresh runs hourly and lost its hash less often, but an hourly run
+without one forgot Cursor's page, and the next daily run then called the model:
+5 of its 10 scheduled calls that month followed such a loss.
 
 Each run now stores its hash as a workflow artifact, kept for 90 days and
 renewed daily. That needs no push and no pull request, starts no workflow, and
@@ -22,9 +26,9 @@ artifact, so two runs cannot overwrite each other.
   run stops before any model call, and cron-health.yml reports the red run.
 - **missing** (no artifact): the docs hash is taken from the committed snapshot's
   ``section_sha256``, which is the same digest, so an unchanged page still costs
-  nothing. Claude Code's CHANGELOG has no committed copy, so that tracker makes
-  one call. ``report`` opens an issue, and the next run that finds its hash
-  closes it. The run stays green because the refresh merger refuses a pull
+  nothing. Claude Code's CHANGELOG and Cursor's page have no committed copy, so
+  those two make one call. ``report`` opens an issue, and the next run of the
+  same job that finds its hash closes it. The run stays green because the refresh merger refuses a pull
   request from a red run (scripts/cron_pr.py).
 """
 
@@ -47,12 +51,14 @@ import requests
 UPDATE_DIR = Path(__file__).resolve().parent
 CACHE_DIR = UPDATE_DIR / ".cache"
 API_URL = "https://api.github.com"
-ISSUE_TITLE = "chore(cron): a docs tracker lost its stored page hash"
+ISSUE_TITLE = "chore(cron): a refresh job lost its stored page hash"
 MAX_BYTES = 10_000
 ATTEMPTS = 3
 
 _SIGNATURE = re.compile(r"[0-9a-f]{64}  https://\S+\n")
 _VERSION = re.compile(r"\d+(\.\d+)+\n")
+# update/check_sources.py: one "<source> <digest>" line per source.
+_SOURCES = re.compile(r"([a-z][a-z0-9:-]* [0-9a-f]{64}\n)+")
 
 
 class StateUnreadable(RuntimeError):
@@ -61,12 +67,13 @@ class StateUnreadable(RuntimeError):
 
 @dataclass(frozen=True)
 class Tracker:
-    """One tracker's files in ``update/.cache``. ``suffix`` ends the docs
-    signature its gate writes (update/check_<name>_source.py)."""
+    """One job's files in ``update/.cache``. ``suffix`` ends the docs signature
+    a docs tracker's gate writes (update/check_<name>_source.py); ``snapshot`` is
+    the committed file that holds the same digest, None where there is none."""
 
     docs_hash: str
-    snapshot: str
-    suffix: str
+    snapshot: str | None = None
+    suffix: str = ""
     others: tuple[str, ...] = ()
 
 
@@ -80,6 +87,7 @@ TRACKERS = {
     "codex": Tracker("codex-docs-hash", "codex-reasoning.json", "#reasoning"),
     "gemini": Tracker("gemini-docs-hash", "gemini-thinking.json", "#facts"),
     "deepseek": Tracker("deepseek-docs-hash", "deepseek-thinking.json", "#facts"),
+    "catalog": Tracker("sources-hash"),
 }
 
 
@@ -123,10 +131,14 @@ class GitHub:
     def download(self, artifact: dict[str, Any]) -> bytes:
         return self.request("GET", str(artifact["archive_download_url"])).content
 
-    def open_issues(self, title: str) -> list[int]:
+    def open_issues(self, title: str) -> list[tuple[int, str]]:
         url = f"{API_URL}/repos/{self.repo}/issues"
         found = self.request("GET", url, params={"state": "open", "per_page": 100}).json()
-        return [i["number"] for i in found if i["title"] == title and "pull_request" not in i]
+        return [
+            (i["number"], i["body"] or "")
+            for i in found
+            if i["title"] == title and "pull_request" not in i
+        ]
 
     def create_issue(self, title: str, body: str) -> None:
         url = f"{API_URL}/repos/{self.repo}/issues"
@@ -156,6 +168,8 @@ def newest(artifacts: list[dict[str, Any]], name: str) -> dict[str, Any] | None:
 
 def check_text(filename: str, text: str) -> None:
     pattern = _VERSION if filename.endswith("-last-version") else _SIGNATURE
+    if filename == TRACKERS["catalog"].docs_hash:
+        pattern = _SOURCES
     if not pattern.fullmatch(text):
         raise StateUnreadable(f"{filename} does not hold what its tracker writes")
 
@@ -180,8 +194,10 @@ def unpack(data: bytes, tracker: Tracker) -> dict[str, str]:
     return files
 
 
-def committed_signature(tracker: Tracker) -> str:
+def committed_signature(tracker: Tracker) -> str | None:
     """The docs signature of the snapshot main holds, as the gate writes it."""
+    if tracker.snapshot is None:
+        return None
     snapshot = json.loads((UPDATE_DIR / tracker.snapshot).read_text())
     return f"{snapshot['section_sha256']}  {snapshot['source_url']}{tracker.suffix}\n"
 
@@ -192,7 +208,8 @@ def restore(name: str, github: GitHub) -> str:
     tracker = TRACKERS[name]
     found = newest(github.artifacts(artifact_name(name)), name)
     if found is None:
-        files, state = {tracker.docs_hash: committed_signature(tracker)}, "missing"
+        known = committed_signature(tracker)
+        files, state = {tracker.docs_hash: known} if known else {}, "missing"
     else:
         files, state = unpack(github.download(found), tracker), "restored"
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -222,23 +239,24 @@ def save(name: str, folder: Path) -> list[str]:
 
 
 def report(name: str, state: str, github: GitHub, run_url: str) -> str:
-    """One open issue for all trackers while a hash is missing."""
+    """One open issue while a hash is missing, closed by the job it names."""
     issues = github.open_issues(ISSUE_TITLE)
     if state == "restored":
-        for number in issues:
+        own = [number for number, body in issues if body.startswith(f"`{name}`")]
+        for number in own:
             github.close_issue(number)
-        return f"closed {len(issues)}" if issues else "nothing to report"
+        return f"closed {len(own)}" if own else "nothing to report"
     if issues:
         return "already reported"
     github.create_issue(
         ISSUE_TITLE,
-        f"The `{name}` tracker found no stored page hash (update/tracker_state.py) and "
-        "compared the page with the committed snapshot instead. Claude Code's tracker also "
-        "makes one model call, because its CHANGELOG has no committed copy.\n\n"
+        f"`{name}` found no stored page hash (update/tracker_state.py). A docs tracker then "
+        "compares its page with the committed snapshot. Claude Code's CHANGELOG and Cursor's "
+        "page (`catalog`) have no committed copy, so those two jobs make one model call.\n\n"
         f"Run: {run_url}\n\n"
         "This is expected once, on the first run after the hashes moved out of the Actions "
-        "cache. The next tracker run that finds its hash closes this issue. If it keeps coming "
-        "back, look at the run's upload step.",
+        "cache. The next run of this job that finds its hash closes the issue. If it keeps "
+        "coming back, look at the run's upload step.",
     )
     return "reported"
 
@@ -272,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
             if state == "missing":
                 print(
                     f"::warning::tracker_state: no stored hash for {args.tracker}; "
-                    "comparing with the committed snapshot"
+                    "its page is compared with the committed snapshot where there is one"
                 )
             print(f"tracker_state: {args.tracker} {state}")
             if env.get("GITHUB_OUTPUT"):

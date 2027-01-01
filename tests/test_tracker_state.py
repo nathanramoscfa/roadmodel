@@ -1,4 +1,4 @@
-"""The docs trackers' stored page hash (update/tracker_state.py).
+"""The stored page hashes of the refresh jobs (update/tracker_state.py).
 
 Each test runs a tracker's real gate on a made-up page, against a made-up
 GitHub that keeps artifacts in memory: an unchanged page, a changed page, a
@@ -23,6 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 UPDATE_DIR = REPO_ROOT / "update"
 FIXTURES = REPO_ROOT / "tests" / "fixtures"
 NAMES = ("claude-code", "codex", "gemini", "deepseek")
+WORKFLOWS = {**{name: f"update-{name}.yml" for name in NAMES}, "catalog": "update-models.yml"}
 
 # tracker: (gate module, fetch function, docs page, an edit inside its scope)
 PAGES: dict[str, tuple[str, str, str, tuple[str, str]]] = {
@@ -63,7 +64,7 @@ class FakeGitHub:
 
     def __init__(self) -> None:
         self.stored: list[dict[str, Any]] = []
-        self.issues: dict[int, str] = {}
+        self.issues: dict[int, tuple[str, str]] = {}
         self.down: Exception | None = None
         self.lock = threading.Lock()
 
@@ -101,11 +102,11 @@ class FakeGitHub:
     def download(self, artifact: dict[str, Any]) -> bytes:
         return bytes(artifact["data"])
 
-    def open_issues(self, title: str) -> list[int]:
-        return [n for n, t in self.issues.items() if t == title]
+    def open_issues(self, title: str) -> list[tuple[int, str]]:
+        return [(n, body) for n, (t, body) in self.issues.items() if t == title]
 
     def create_issue(self, title: str, body: str) -> None:
-        self.issues[len(self.issues) + 1] = title
+        self.issues[len(self.issues) + 1] = (title, body)
 
     def close_issue(self, number: int) -> None:
         del self.issues[number]
@@ -239,6 +240,89 @@ def test_a_new_changelog_alone_calls_the_model(
     assert job.run("day3") == ("restored", False)
 
 
+class Catalog:
+    """The catalog refresh's hourly and daily runs on made-up pages: restore,
+    the real gate (update/check_sources.py), promote, save and upload."""
+
+    def __init__(self, github: FakeGitHub, tmp: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.github, self.tmp, self.monkeypatch = github, tmp, monkeypatch
+        self.state, self.gate = _load("tracker_state"), _load("check_sources")
+        self.cursor, self.google, self.runs = b"cursor page 1", '{"price": 1}', 0
+        self.update = tmp / "repo" / "update"
+        self.update.mkdir(parents=True)
+
+    def run(self, daily: bool = False) -> tuple[str, bool, bool]:
+        """(restore's answer, refresh started, model called)."""
+        self.runs += 1
+        cache, out = self.tmp / f"run{self.runs}", self.tmp / f"out{self.runs}"
+        (self.update / "catalog-google.json").write_text(self.google)
+        mp = self.monkeypatch
+        mp.setattr(self.state, "CACHE_DIR", cache)
+        for attr, path in {
+            "UPDATE_DIR": self.update,
+            "CACHE_DIR": cache,
+            "HASH_PATH": cache / "sources-hash",
+            "HASH_STAGING_PATH": cache / "sources-hash.new",
+            "SUMMARY_PATH": self.tmp / "summary",
+        }.items():
+            mp.setattr(self.gate, attr, path)
+        mp.setattr(self.gate, "fetch_bytes", lambda url: self.cursor)
+        mp.setenv("GITHUB_OUTPUT", str(out))
+        mp.setattr(sys, "argv", ["check_sources.py", "--cursor-due", str(daily).lower()])
+        restored = self.state.restore("catalog", self.github)
+        assert self.gate.main() == 0
+        (cache / "sources-hash.new").rename(cache / "sources-hash")
+        folder = self.tmp / f"upload{self.runs}"
+        self.state.save("catalog", folder)
+        self.github.upload(self.state.artifact_name("catalog"), folder)
+        answers = dict(line.split("=", 1) for line in out.read_text().splitlines())
+        return restored, answers["changed"] == "true", answers["cursor_changed"] == "true"
+
+
+@pytest.fixture
+def catalog(github: FakeGitHub, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Catalog:
+    job = Catalog(github, tmp_path, monkeypatch)
+    job.run(daily=True)
+    return job
+
+
+def test_the_catalog_refresh_calls_no_model_for_an_unchanged_page(catalog: Catalog) -> None:
+    for daily in (False, False, True, False, True):
+        assert catalog.run(daily) == ("restored", False, False)
+
+
+def test_a_changed_cursor_page_calls_the_model_once_on_the_daily_run(catalog: Catalog) -> None:
+    catalog.cursor = b"cursor page 2"
+    assert catalog.run() == ("restored", False, False)
+    assert catalog.run(daily=True) == ("restored", True, True)
+    assert catalog.run(daily=True) == ("restored", False, False)
+
+
+def test_a_changed_provider_page_needs_no_model(catalog: Catalog) -> None:
+    catalog.google = '{"price": 2}'
+    assert catalog.run() == ("restored", True, False)
+    assert catalog.run(daily=True) == ("restored", False, False)
+
+
+def test_lost_source_hashes_are_named_and_cost_one_call(catalog: Catalog) -> None:
+    """What the evicted cache did in silence: the hourly run that lost the
+    hashes made the next daily run call the model."""
+    catalog.github.stored.clear()
+    assert catalog.run() == ("missing", True, False)
+    assert catalog.run(daily=True) == ("restored", True, True)
+    assert catalog.run(daily=True) == ("restored", False, False)
+
+
+@pytest.mark.parametrize(
+    "text", ["", "cursor abc\n", "0" * 64 + "  https://cursor.com/docs\n", f"cursor {'a' * 64}"]
+)
+def test_damaged_source_hashes_are_refused(text: str) -> None:
+    state = _load("tracker_state")
+    with pytest.raises(state.StateUnreadable):
+        state.check_text("sources-hash", text)
+    state.check_text("sources-hash", f"cursor {'a' * 64}\ntracker:gemini-thinking {'b' * 64}\n")
+
+
 def test_an_unreadable_hash_stops_the_run_and_writes_nothing(
     github: FakeGitHub,
     tmp_path: Path,
@@ -276,28 +360,28 @@ def test_an_unreadable_hash_stops_the_run_and_writes_nothing(
 def test_two_jobs_at_once_keep_their_own_hashes(
     github: FakeGitHub, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Four trackers store at the same moment; each finds its own next time."""
+    """All five jobs store at the same moment; each finds its own next time."""
     state = _load("tracker_state")
-    start = threading.Barrier(len(NAMES))
+    start = threading.Barrier(len(WORKFLOWS))
+    texts = {name: f"{i}" * 64 + f"  https://x.test/{name}\n" for i, name in enumerate(NAMES)}
+    texts["catalog"] = f"cursor {'a' * 64}\nprovider:google {'b' * 64}\n"
 
     def store(name: str) -> None:
         folder = tmp_path / name
         folder.mkdir()
-        digest = f"{NAMES.index(name)}" * 64
-        (folder / state.TRACKERS[name].docs_hash).write_text(f"{digest}  https://x.test/{name}\n")
+        (folder / state.TRACKERS[name].docs_hash).write_text(texts[name])
         start.wait()
         github.upload(state.artifact_name(name), folder)
 
-    jobs = [threading.Thread(target=store, args=(name,)) for name in NAMES]
+    jobs = [threading.Thread(target=store, args=(name,)) for name in WORKFLOWS]
     for job in jobs:
         job.start()
     for job in jobs:
         job.join()
     monkeypatch.setattr(state, "CACHE_DIR", tmp_path / "cache")
-    for name in NAMES:
+    for name, text in texts.items():
         assert state.restore(name, github) == "restored"
-        text = (tmp_path / "cache" / state.TRACKERS[name].docs_hash).read_text()
-        assert text.endswith(f"/{name}\n")
+        assert (tmp_path / "cache" / state.TRACKERS[name].docs_hash).read_text() == text
 
 
 def test_two_runs_of_one_tracker_leave_the_newer_hash(github: FakeGitHub) -> None:
@@ -324,8 +408,10 @@ def test_a_lost_hash_is_one_issue_that_closes_itself(github: FakeGitHub) -> None
     state = _load("tracker_state")
     assert state.report("codex", "missing", github, "url") == "reported"
     assert state.report("gemini", "missing", github, "url") == "already reported"
-    assert list(github.issues.values()) == [state.ISSUE_TITLE]
-    assert state.report("claude-code", "restored", github, "url") == "closed 1"
+    assert [title for title, _ in github.issues.values()] == [state.ISSUE_TITLE]
+    # The hourly catalog run must not close another job's report within the hour.
+    assert state.report("catalog", "restored", github, "url") == "nothing to report"
+    assert state.report("codex", "restored", github, "url") == "closed 1"
     assert github.issues == {}
 
 
@@ -369,10 +455,10 @@ def test_the_committed_snapshot_holds_a_usable_hash(name: str) -> None:
     assert url in [v["url"] for v in sources.values() if isinstance(v, dict) and "url" in v]
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", WORKFLOWS)
 def test_the_workflow_restores_before_the_gate_and_stores_last(name: str) -> None:
     state = _load("tracker_state")
-    path = REPO_ROOT / ".github" / "workflows" / f"update-{name}.yml"
+    path = REPO_ROOT / ".github" / "workflows" / WORKFLOWS[name]
     (job,) = yaml.safe_load(path.read_text())["jobs"].values()
     steps = job["steps"]
     runs = [str(s.get("run", "")) for s in steps]
@@ -383,16 +469,16 @@ def test_the_workflow_restores_before_the_gate_and_stores_last(name: str) -> Non
         for key, text in {
             "restore": f"tracker_state.py restore {name}",
             "report": f"tracker_state.py report {name}",
-            "gate": "_source.py",
-            "promote": ".new",
+            "gate": "update/check_sources.py --" if name == "catalog" else "_source.py",
             "save": f"tracker_state.py save {name}",
         }.items()
-        if key != "promote"
     }
     promote = next(i for i, s in enumerate(steps) if str(s.get("name")).startswith("Promote"))
-    assert at["restore"] < at["report"] < at["gate"] < promote < at["save"] == len(steps) - 2
+    assert at["restore"] < at["report"] < at["gate"] < promote < at["save"]
+    # Only the catalog's reader report, which may fail the run on purpose, comes after.
+    assert len(steps) - at["save"] == (3 if name == "catalog" else 2)
     assert steps[at["report"]]["continue-on-error"] is True
-    upload = steps[-1]
+    upload = steps[at["save"] + 1]
     assert upload["with"]["name"] == state.artifact_name(name)
     assert upload["with"]["if-no-files-found"] == "error"
     for step in (steps[at["save"]], upload):
