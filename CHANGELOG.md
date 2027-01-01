@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The Claude Code notes cover 2.1.354.** They name Claude Opus 5.6 and
+  Claude Sonnet 5.6 as the default Opus and Sonnet on most plans, and add
+  that a level saved for the 5.5 models does not carry over and that
+  Sonnet 5.6 rejects a request body that sets thinking to `disabled` or
+  `between_tools`.
+
 ## [0.2.140] — 2026-12-27
 
 - **A question or two no longer decides a Knowledge letter.** Knowledge ranks
