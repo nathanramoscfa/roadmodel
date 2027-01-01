@@ -1,9 +1,9 @@
 {
   "schema_version": "5",
   "output_contract_version": 2,
-  "generated_at_utc": "2027-01-01T22:04:58Z",
+  "generated_at_utc": "2027-01-01T22:04:54Z",
   "source_doc_sha256": {
-    "model-selector.txt": "92f4be33dcd52689010c7166afd05a352c7440204ab903edd516e3eaa500f03c",
+    "model-selector.txt": "f8ee8978b482598e292b461bbe282cbd268aecfd3777deb84e2a61456decf6ed",
     "model-tier-cost-scale.md": "63373f37861f230dd1cd41014bd73652a80b836d574d9e6221b7c6d640d30d12"
   },
   "models": [
@@ -43,7 +43,7 @@
       "tier_cost": "low",
       "tiers": {
         "coding": "B",
-        "planning": "A",
+        "planning": "B",
         "agentic": "B",
         "multimodal": "B",
         "long-context": "A",
@@ -53,7 +53,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 160.0 (max); LMArena WebDev 1593; LMArena Agent 1.2; GPQA Diamond 89.6%; SimpleQA Verified 23.8%; 1M-token context; 128K max output",
       "pricing_notes": "Requires Max Mode on legacy request-based plans; Requests above 100k input tokens bill at 5x the standard rates ($0.50/M input, $0.625/M cache write, $0.05/M cache read, $2.50/M output); 90% cheaper than Claude 4.5 Haiku on input and output for requests up to 100k input tokens",
-      "best_for": "Strong planning and long context, with very fast output, at a low price. Its Epoch Capabilities Index of 160.0 ranks 15th of 28 measured models, the highest of any model at its price or lower. Weakest at knowledge (D).",
+      "best_for": "Strong long context, with very fast output, at a low price. Its Epoch Capabilities Index of 160.0 ranks 15th of 28 measured models, the highest of any model at its price or lower. Weakest at knowledge (D).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -105,9 +105,9 @@
         "speed": "A"
       },
       "jurisdiction": "us",
-      "headline_benchmarks": "Epoch Capabilities Index 174.7 (max); LMArena WebDev 1853; LMArena Agent 26.5; SimpleQA Verified 89.1%",
+      "headline_benchmarks": "Epoch Capabilities Index 176.5 (max); LMArena WebDev 1914; LMArena Agent 28.1; SimpleQA Verified 89.1%",
       "pricing_notes": "Provider-direct Anthropic API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, with fast output, at a medium price. Its Epoch Capabilities Index of 174.7 is the highest in the catalog.",
+      "best_for": "Frontier-class coding, planning, agentic work, long context and knowledge, plus strong multimodal input, with fast output, at a medium price. Its Epoch Capabilities Index of 176.5 is the highest in the catalog. It is the cheapest model in the catalog rated S for planning.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -286,7 +286,7 @@
       "tier_cost": "high",
       "tiers": {
         "coding": "A",
-        "planning": "S",
+        "planning": "A",
         "agentic": "A",
         "multimodal": "S",
         "long-context": "S",
@@ -296,7 +296,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 169.8 (high); LMArena WebDev 1758; LMArena Agent 21.4; GPQA Diamond 96.5%; SimpleQA Verified 77.7%",
       "pricing_notes": "Provider-direct Google API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class planning, multimodal input, long context and knowledge, plus strong coding and agentic work, at a high price. Its Epoch Capabilities Index of 169.8 ranks 6th of 28 measured models.",
+      "best_for": "Frontier-class multimodal input, long context and knowledge, plus strong coding, planning and agentic work, at a high price. Its Epoch Capabilities Index of 169.8 ranks 6th of 28 measured models.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -340,7 +340,7 @@
       "tier_cost": "high",
       "tiers": {
         "coding": "A",
-        "planning": "S",
+        "planning": "A",
         "agentic": "A",
         "multimodal": "A",
         "long-context": "A",
@@ -350,7 +350,7 @@
       "jurisdiction": "us",
       "headline_benchmarks": "Epoch Capabilities Index 171.2 (xhigh); LMArena WebDev 1760; LMArena Agent 23.7; GPQA Diamond 96.3%; SimpleQA Verified 75.2%",
       "pricing_notes": "Provider-direct Google API per-token pricing (not via the Cursor pool)",
-      "best_for": "Frontier-class planning, plus strong coding, agentic work, multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 171.2 ranks 5th of 28 measured models, the highest of any model at its price or lower. It is the cheapest model in the catalog rated S for planning.",
+      "best_for": "Strong coding, planning, agentic work, multimodal input, long context and knowledge, with fast output, at a high price. Its Epoch Capabilities Index of 171.2 ranks 5th of 28 measured models, the highest of any model at its price or lower.",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,
@@ -664,7 +664,7 @@
       "tier_cost": "low",
       "tiers": {
         "coding": "D",
-        "planning": "B",
+        "planning": "C",
         "agentic": "D",
         "multimodal": "D",
         "long-context": "A",
@@ -674,7 +674,7 @@
       "jurisdiction": "cn",
       "headline_benchmarks": "Epoch Capabilities Index 151.0; LMArena WebDev 1475; GPQA Diamond 87.9%; SimpleQA Verified 36.5%; \u03c4\u00b2-bench retail pass_1 90.1%",
       "pricing_notes": "Hidden by default",
-      "best_for": "Strong long context at a low price. Its Epoch Capabilities Index of 151.0 ranks 25th of 28 measured models. Weakest at coding, agentic work, multimodal input and knowledge (D), then speed (C).",
+      "best_for": "Strong long context at a low price. Its Epoch Capabilities Index of 151.0 ranks 25th of 28 measured models. Weakest at coding, agentic work, multimodal input and knowledge (D), then planning and speed (C).",
       "superseded_by": null,
       "superseded_on": null,
       "shutdown_on": null,

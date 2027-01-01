@@ -14,11 +14,11 @@
       },
       "high": {
         "coding": "A",
-        "planning": "S",
+        "planning": "A",
         "agentic": "S"
       },
       "xhigh": {
-        "planning": "S",
+        "planning": "A",
         "knowledge": "S"
       }
     },
@@ -66,14 +66,12 @@
     },
     "claude-opus-5-6": {
       "low": {
-        "coding": "A",
         "planning": "S",
         "agentic": "A"
       },
       "medium": {
-        "coding": "S",
         "planning": "S",
-        "agentic": "A"
+        "agentic": "S"
       },
       "high": {
         "coding": "S",
@@ -89,7 +87,7 @@
     },
     "claude-sonnet-5-5": {
       "low": {
-        "planning": "A"
+        "planning": "B"
       },
       "medium": {
         "planning": "A"
@@ -137,7 +135,7 @@
         "agentic": "C"
       },
       "high": {
-        "coding": "B",
+        "coding": "C",
         "planning": "B",
         "agentic": "C"
       },
@@ -193,7 +191,7 @@
         "planning": "A"
       },
       "high": {
-        "planning": "S"
+        "planning": "A"
       }
     },
     "gemini-helium": {
@@ -233,12 +231,12 @@
         "knowledge": "D"
       },
       "medium": {
-        "planning": "B",
+        "planning": "C",
         "agentic": "D"
       },
       "high": {
         "coding": "C",
-        "planning": "B",
+        "planning": "C",
         "agentic": "D",
         "knowledge": "D"
       },
@@ -304,7 +302,7 @@
         "agentic": "B"
       },
       "xhigh": {
-        "planning": "S",
+        "planning": "A",
         "knowledge": "S"
       }
     },
@@ -329,11 +327,11 @@
     },
     "gpt-6.3-astra": {
       "low": {
-        "planning": "S",
+        "planning": "A",
         "agentic": "A"
       },
       "medium": {
-        "planning": "S",
+        "planning": "A",
         "agentic": "A"
       },
       "high": {
@@ -408,7 +406,7 @@
     },
     "mistral-large-4": {
       "low": {
-        "planning": "B"
+        "planning": "C"
       },
       "medium": {
         "planning": "B"
@@ -454,7 +452,7 @@
         "knowledge": "B"
       },
       "xhigh": {
-        "planning": "A",
+        "planning": "B",
         "knowledge": "B"
       }
     }
