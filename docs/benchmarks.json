@@ -142,30 +142,36 @@
       "lmarena_names": {
         "text": "Claude Opus 5.6 (Medium)",
         "text_factuality": "Claude Opus 5.6 (Medium)",
-        "webdev": "Claude Opus 5.6 (High)",
+        "webdev": "Claude Opus 5.6 (Max)",
         "agent": "Claude Opus 5.6 (High)"
       },
       "creator": "Anthropic",
       "release_date": "2026-12-21",
       "effort": "max",
       "evaluations": {
-        "eci": 174.7,
-        "eci_ci_low": 169.98,
-        "eci_ci_high": 180.18,
+        "eci": 176.46,
+        "eci_ci_low": 171.72,
+        "eci_ci_high": 181.76,
         "gpqa_diamond": null,
         "simpleqa_verified": 0.891,
         "otis_mock_aime": 1.0,
         "frontiermath_tiers_1_3": null,
         "frontiermath_tier_4": null,
         "mirrorcode": null,
-        "lmarena_text": 1467.9,
-        "lmarena_coding": 1484.6,
-        "lmarena_factuality": 1477.6,
-        "lmarena_webdev": 1852.9,
-        "lmarena_agent": 0.265,
+        "lmarena_text": 1468.1,
+        "lmarena_coding": 1490.9,
+        "lmarena_factuality": 1476.0,
+        "lmarena_webdev": 1913.8,
+        "lmarena_agent": 0.2805,
         "lmarena_vision": null
       },
-      "effort_variants": {}
+      "effort_variants": {
+        "high": {
+          "evaluations": {
+            "lmarena_webdev": 1862.2
+          }
+        }
+      }
     },
     "claude-sonnet-5-5": {
       "epoch_model": "Claude Sonnet 5.5",
